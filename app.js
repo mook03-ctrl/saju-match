@@ -1146,10 +1146,38 @@ document.getElementById('download-btn').addEventListener('click', () => {
 let currentMatches = [];
 let currentMatchIndex = 0;
 
-document.getElementById('btn-open-partner-registration').addEventListener('click', () => {
+function showAdLoadingScreen(text, durationMs) {
+    return new Promise(resolve => {
+        document.querySelectorAll('.screen').forEach(el => {
+            el.classList.remove('active');
+            if (el.id !== 'ad-loading-section') {
+                el.classList.add('hidden');
+            }
+        });
+        
+        const adLoadingSec = document.getElementById('ad-loading-section');
+        if (adLoadingSec) {
+            document.getElementById('ad-loading-text').textContent = text;
+            adLoadingSec.classList.remove('hidden');
+            adLoadingSec.classList.add('active');
+        }
+        
+        setTimeout(() => {
+            if (adLoadingSec) {
+                adLoadingSec.classList.remove('active');
+                adLoadingSec.classList.add('hidden');
+            }
+            resolve();
+        }, durationMs);
+    });
+}
+
+document.getElementById('btn-open-partner-registration').addEventListener('click', async () => {
     if (!window.currentUserSession) return;
     const sess = window.currentUserSession;
-    document.getElementById('result-section').classList.remove('active');
+    
+    await showAdLoadingScreen("운명의 파트너 탐색 공간을 준비 중입니다...", 3000);
+    
     document.getElementById('partner-registration-section').classList.add('active');
     document.getElementById('partner-registration-section').classList.remove('hidden');
     
@@ -1207,6 +1235,9 @@ document.getElementById('partner-form').addEventListener('submit', async (e) => 
         
         currentMatches.sort((a, b) => b.compat.overall - a.compat.overall);
         currentMatchIndex = 0;
+        
+        await showAdLoadingScreen("사주 단자를 전송하고 매칭 상대를 찾는 중입니다...", 3500);
+        
         showPartnerResult();
         
     } catch (err) {
