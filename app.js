@@ -956,7 +956,9 @@ document.getElementById('saju-form').addEventListener('submit', async (e) => {
             renderPartnerResult(partnerData, loadedSrcs.partner, finalFilters.partner, gender);
             document.getElementById('loading-section').classList.remove('active');
             document.getElementById('result-section').classList.add('active');
-            triggerAdSense('ad-result-bottom');
+            setTimeout(() => {
+                triggerAdSense('ad-result-bottom');
+            }, 100);
         }
     };
 
@@ -1174,7 +1176,9 @@ function showAdLoadingScreen(text, durationMs) {
             document.getElementById('ad-loading-text').textContent = text;
             adLoadingSec.classList.remove('hidden');
             adLoadingSec.classList.add('active');
-            triggerAdSense('ad-loading-center');
+            setTimeout(() => {
+                triggerAdSense('ad-loading-center');
+            }, 100);
         }
         
         setTimeout(() => {
