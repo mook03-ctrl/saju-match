@@ -1547,3 +1547,151 @@ document.getElementById('btn-admin-logout').addEventListener('click', () => {
     document.getElementById('user-dob').value = '';
     document.getElementById('user-time').value = '';
 });
+
+// --- Consulting (Saju x Astrology) Engine ---
+const ZODIAC_SIGNS = [
+    { sign: "양자리", elem: "불" }, { sign: "황소자리", elem: "흙" }, { sign: "쌍둥이자리", elem: "공기" },
+    { sign: "게자리", elem: "물" }, { sign: "사자자리", elem: "불" }, { sign: "처녀자리", elem: "흙" },
+    { sign: "천칭자리", elem: "공기" }, { sign: "전갈자리", elem: "물" }, { sign: "사수자리", elem: "불" },
+    { sign: "염소자리", elem: "흙" }, { sign: "물병자리", elem: "공기" }, { sign: "물고기자리", elem: "물" }
+];
+
+function getTransitMoonSign() {
+    let epoch = new Date("2024-01-01T00:00:00Z"); // Approx Moon in Virgo (150 deg)
+    let now = new Date();
+    let diffDays = (now - epoch) / (1000 * 60 * 60 * 24);
+    let degreesPerDay = 360 / 27.321661;
+    let totalDegrees = (155 + (diffDays * degreesPerDay)) % 360;
+    if (totalDegrees < 0) totalDegrees += 360;
+    let signIndex = Math.floor(totalDegrees / 30);
+    return ZODIAC_SIGNS[signIndex];
+}
+
+const CONSULTING_DATA = {
+    saju_traits: {
+        "비견": { key: "주관과 독립", overall: "오늘은 내 의견을 확실히 관철할 일이 생기는 날입니다.", work: "직장에서 동료와 경쟁하거나, 협력하여 주도적으로 일을 이끌 기회가 옵니다.", romance: "동등한 입장의 친구 같은 만남이나 데이트가 예상됩니다.", health: "활동력이 크게 상승하니 무리하지 않게 페이스를 조절하세요.", wealth: "나를 위한 지출이나 충동적인 소비를 조심해야 합니다." },
+        "겁재": { key: "경쟁과 자극", overall: "뜻밖의 라이벌이 등장하거나 강한 승부욕이 발동하는 날입니다.", work: "팀 내 갈등이나 의견 충돌에 주의하세요. 양보가 이길 때도 있습니다.", romance: "상대에게 묘한 질투심이 생기거나, 내 매력을 강하게 발산하고 싶은 날입니다.", health: "에너지 소모가 극심해 과로하기 쉬우니 틈틈이 쉬어야 합니다.", wealth: "경쟁심에 의한 과시성 지출, 혹은 충동적인 큰 소비를 강하게 경계하세요." },
+        "식신": { key: "생산과 여유", overall: "의식주가 풍족해지고 마음에 여유가 생기는 평화로운 날입니다.", work: "순조로운 업무 흐름과 좋은 아이디어가 번뜩여 칭찬받을 수 있습니다.", romance: "맛있는 음식을 함께 먹으며 부드럽고 낭만적인 로맨스가 피어납니다.", health: "컨디션이 아주 양호합니다. 잘 먹고 잘 쉬는 것이 최고입니다.", wealth: "소소하지만 기분 좋은 수입이 있거나, 가치 있는 곳에 돈을 쓰게 됩니다." },
+        "상관": { key: "파격과 표현", overall: "기존의 틀을 깨고 나를 강하게 표현하고 싶은 충동이 드는 날입니다.", work: "번뜩이는 재치가 빛나지만, 상사나 동료와의 소통에서 오해가 없도록 주의하세요.", romance: "관계가 빠르게 전개될 수 있으나, 생각 없는 말실수로 다툴 위험이 있습니다.", health: "감정 기복이 심해지고 피로가 누적되기 쉬우니 멘탈 관리가 필수입니다.", wealth: "예상치 못한 독특한 물건에 꽂히거나 리스크 있는 투자 충동이 들 수 있습니다." },
+        "편재": { key: "확장과 기회", overall: "시야가 넓어지고 큰 기회나 새로운 대인관계가 열리는 날입니다.", work: "프로젝트가 확장되거나 중요한 계약, 스케일이 큰 업무를 맡을 수 있습니다.", romance: "화려하고 눈에 띄는 데이트, 혹은 전혀 새로운 타입의 사람과 인연이 닿습니다.", health: "외출이나 이동이 잦아져 체력 방전이나 잔병치레에 주의해야 합니다.", wealth: "큰 돈이 훅 들어오거나 반대로 크게 나갈 수 있는 역동적인 재물운입니다." },
+        "정재": { key: "안정과 결과", overall: "계획했던 일들이 예상대로 차곡차곡 흘러가며 안정감을 줍니다.", work: "꼼꼼하고 성실한 일처리가 인정받아 확실한 보상이나 칭찬을 얻습니다.", romance: "불안감 없이 서로를 신뢰하는 매우 안정적인 관계가 유지됩니다.", health: "규칙적인 생활 리듬이 몸과 마음의 밸런스를 완벽하게 잡아줍니다.", wealth: "계획적인 지출과 저축이 이루어지는, 재물 관리에 최적화된 하루입니다." },
+        "편관": { key: "압박과 인내", overall: "막중한 책임감이나 보이지 않는 압박으로 인내심이 요구되는 날입니다.", work: "어려운 과제가 주어지거나 윗사람의 깐깐한 요구로 스트레스를 받을 수 있습니다.", romance: "상대에게 강렬한 끌림을 느끼거나, 반대로 강한 간섭으로 답답할 수 있습니다.", health: "스트레스성 두통이나 소화불량, 혹은 가벼운 사고수에 유의하세요.", wealth: "하이리스크-하이리턴의 유혹이 심해집니다. 무리한 투자는 절대 금물입니다." },
+        "정관": { key: "명예와 규칙", overall: "원칙과 규칙을 지키며 나의 명예나 평판이 올라가는 바른 날입니다.", work: "주어진 책임을 완벽히 소화하여 윗사람의 신임과 인정을 받게 됩니다.", romance: "상호 존중과 예의를 바탕으로 한 진지하고 발전적인 만남이 이루어집니다.", health: "육체적으로나 심리적으로 동요 없이 아주 안정적인 텐션을 유지합니다.", wealth: "정도(正道)를 걷는 것이 최고입니다. 예상된 범위 내의 수익이 확실합니다." },
+        "편인": { key: "직관과 몰입", overall: "직관력이 매우 예리해지고 무언가에 깊이 몰입하게 되는 날입니다.", work: "특수한 기술, 기획력, 예술적 감각을 발휘하여 남다른 성과를 낼 수 있습니다.", romance: "상대의 속마음을 의심하거나 혼자만의 생각에 빠질 수 있으니 대화가 필요합니다.", health: "잡념이 많아져 수면이 부족해지거나 예민해지기 쉬우니 명상이 도움됩니다.", wealth: "부동산, 문서, 지식재산과 관련된 숨겨진 이익이나 정보를 얻을 수 있습니다." },
+        "정인": { key: "수용과 보살핌", overall: "누군가의 따뜻한 도움을 받거나 내면의 상처가 치유되는 휴식 같은 날입니다.", work: "윗사람이나 멘토의 훌륭한 조언으로 어려운 문제를 쉽게 해결할 수 있습니다.", romance: "상대방으로부터 포근한 배려를 받으며 사랑받고 있음을 깊이 느낍니다.", health: "지쳤던 심신이 회복되는 시기입니다. 억지로 무리하지 말고 몸을 뉘이세요.", wealth: "계약운이나 문서운이 안정적입니다. 누군가의 지원이나 혜택을 받을 수 있습니다." }
+    },
+    astro_moods: {
+        "불": { key: "직관과 스피드", mood_desc: "오늘은 달이 불의 자리에 위치해 감정선이 매우 역동적입니다. '당장 행동하고 싶은 충동'과 '뜨거운 열정'이 지배하는 하루입니다.", remedy: "무언가 결정을 내리기 전 속으로 3초만 세어보세요. 템포를 한 박자 늦추는 여유가 화를 면하게 해줍니다." },
+        "흙": { key: "현실과 신중함", mood_desc: "오늘은 달이 흙의 자리에 위치해 무의식이 지극히 현실적으로 변합니다. '눈에 보이는 결과'에 집착하고 변화를 기피하는 신중한 하루입니다.", remedy: "내 방식만 고집하지 마세요. 타인의 의견에 유연하게 대처하는 '오픈 마인드'가 의외의 행운을 가져옵니다." },
+        "공기": { key: "소통과 아이디어", mood_desc: "오늘은 달이 공기의 자리에 위치해 호기심이 폭발합니다. 정보 수집에 능해지지만, 마음이 갈대처럼 산만해지기 쉬운 하루입니다.", remedy: "여기저기 말을 얹기보다 '경청'의 자세를 유지하세요. 말수를 줄이는 것이 불필요한 구설수를 막아줍니다." },
+        "물": { key: "감정과 예민함", mood_desc: "오늘은 달이 물의 자리에 위치해 타인의 감정에 깊이 동기화됩니다. 공감 능력이 탁월해지지만, 작은 말에도 상처받기 쉬운 하루입니다.", remedy: "타인의 말이나 행동에 '과도한 의미'를 부여하지 마세요. 혼자만의 조용한 공간에서 마음을 정화하는 것이 좋습니다." }
+    }
+};
+
+document.getElementById('btn-open-consulting').addEventListener('click', async () => {
+    const name = document.getElementById('user-name').value.trim();
+    const dob = document.getElementById('user-dob').value;
+    const time = document.getElementById('user-time').value;
+    
+    if (name === '관리자170924') {
+        // Skip validation
+    } else if (!name || dob.replace(/[^0-9]/g, '').length < 8 || time.replace(/[^0-9]/g, '').length < 4) {
+        alert("이름, 생년월일, 태어난 시간을 정확히 입력해주세요.");
+        return;
+    }
+
+    let year = 1990; let month = 1; let day = 1; let hour = 12;
+    if (dob.replace(/[^0-9]/g, '').length >= 8) {
+        let cleanDob = dob.replace(/[^0-9]/g, '');
+        year = parseInt(cleanDob.substring(0, 4));
+        month = parseInt(cleanDob.substring(4, 6));
+        day = parseInt(cleanDob.substring(6, 8));
+        let cleanTime = time.replace(/[^0-9]/g, '');
+        hour = parseInt(cleanTime.substring(0, 2));
+    }
+
+    document.getElementById('input-section').classList.remove('active');
+    document.getElementById('input-section').classList.add('hidden');
+    
+    const loadingSec = document.getElementById('consulting-loading-section');
+    loadingSec.classList.remove('hidden');
+    loadingSec.classList.add('active');
+
+    // Simulate Step Animations
+    const steps = [
+        document.getElementById('c-step-1'),
+        document.getElementById('c-step-2'),
+        document.getElementById('c-step-3'),
+        document.getElementById('c-step-4')
+    ];
+    
+    for (let i = 0; i < steps.length; i++) {
+        await new Promise(r => setTimeout(r, 800));
+        steps.forEach(s => s.classList.remove('active-step'));
+        steps[i].classList.add('active-step');
+        steps[i].style.opacity = '1';
+        if (i > 0) steps[i-1].style.opacity = '0.5';
+    }
+    
+    await new Promise(r => setTimeout(r, 1000));
+
+    // --- Calculation Logic ---
+    let solar = Solar.fromYmdHms(year, month, day, hour, 0, 0);
+    let lunar = solar.getLunar();
+    let baZi = lunar.getEightChar();
+    let userDayStem = baZi.getDayGan();
+
+    let now = new Date();
+    let todaySolar = Solar.fromYmdHms(now.getFullYear(), now.getMonth() + 1, now.getDate(), now.getHours(), now.getMinutes(), 0);
+    let todayLunar = todaySolar.getLunar();
+    let todayBaZi = todayLunar.getEightChar();
+    
+    let todayStem = todayBaZi.getDayGan();
+    let todayBranch = todayBaZi.getDayZhi();
+    
+    let tenGodBranch = getExactTenGod(userDayStem, todayBranch);
+    let todayTenGod = tenGodBranch || "비견";
+
+    let moonTransit = getTransitMoonSign();
+
+    // --- Rendering Results ---
+    let sajuData = CONSULTING_DATA.saju_traits[todayTenGod] || CONSULTING_DATA.saju_traits["비견"];
+    let astroData = CONSULTING_DATA.astro_moods[moonTransit.elem];
+
+    document.getElementById('c-title').innerHTML = `오늘은 <strong>${todayStem}${todayBranch}일</strong>,<br>당신에게는 <strong>[${todayTenGod}]</strong>의 기운이 지배합니다.`;
+    document.getElementById('c-saju-key').textContent = `명리학: ${sajuData.key}`;
+    document.getElementById('c-astro-key').textContent = `점성학: 달이 ${moonTransit.sign} (${moonTransit.elem})에 위치하여 ${astroData.key} 상승`;
+
+    document.getElementById('c-desc-overall').innerHTML = `<strong>사주 기반:</strong> ${sajuData.overall}<br><br><strong>점성학 기반:</strong> ${astroData.mood_desc}<br><br><strong>💡 종합 조언:</strong> 사주에서 보여지는 [${sajuData.key}]의 사건이 점성학의 [${astroData.key}] 무드와 만납니다. ${sajuData.overall.replace('날입니다.', '')} 동시에 ${astroData.mood_desc.split('.')[1]}`;
+    
+    document.getElementById('c-desc-work').textContent = sajuData.work;
+    document.getElementById('c-desc-romance').textContent = sajuData.romance;
+    document.getElementById('c-desc-wealth').textContent = sajuData.wealth;
+    document.getElementById('c-desc-health').textContent = sajuData.health;
+    
+    document.getElementById('c-remedy').innerHTML = `${astroData.remedy} 특히 오늘은 <strong>[${todayTenGod}]</strong>의 영향으로 ${sajuData.health.split(' ')[0]} 측면이 부각되니 의식적으로 주의하세요.`;
+
+    // Switch to Result Screen
+    loadingSec.classList.remove('active');
+    loadingSec.classList.add('hidden');
+    document.getElementById('consulting-result-section').classList.remove('hidden');
+    document.getElementById('consulting-result-section').classList.add('active');
+});
+
+// Tab Logic for Consulting
+document.querySelectorAll('.c-tab-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        document.querySelectorAll('.c-tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.c-tab-content').forEach(c => c.classList.remove('active'));
+        
+        e.target.classList.add('active');
+        document.getElementById(e.target.getAttribute('data-target')).classList.add('active');
+    });
+});
+
+document.getElementById('consulting-back-btn').addEventListener('click', () => {
+    document.getElementById('consulting-result-section').classList.remove('active');
+    document.getElementById('consulting-result-section').classList.add('hidden');
+    document.getElementById('input-section').classList.remove('hidden');
+    document.getElementById('input-section').classList.add('active');
+});
