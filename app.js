@@ -959,7 +959,7 @@ document.getElementById('saju-form').addEventListener('submit', async (e) => {
             document.getElementById('result-section').classList.add('active');
             setTimeout(() => {
                 triggerAdSense('ad-result-bottom');
-            }, 100);
+            }, 600);
         }
     };
 
@@ -1179,7 +1179,7 @@ function showAdLoadingScreen(text, durationMs) {
             adLoadingSec.classList.add('active');
             setTimeout(() => {
                 triggerAdSense('ad-loading-center');
-            }, 100);
+            }, 600);
         }
         
         setTimeout(() => {
