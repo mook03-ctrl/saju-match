@@ -956,6 +956,8 @@ document.getElementById('saju-form').addEventListener('submit', async (e) => {
             renderManseGrid(sajuResult); // Add Manse Grid rendering
             renderPartnerResult(partnerData, loadedSrcs.partner, finalFilters.partner, gender);
             document.getElementById('loading-section').classList.remove('active');
+            document.getElementById('loading-section').classList.add('hidden');
+            document.getElementById('result-section').classList.remove('hidden');
             document.getElementById('result-section').classList.add('active');
             setTimeout(() => {
                 triggerAdSense('ad-result-bottom');
@@ -989,6 +991,8 @@ document.getElementById('saju-form').addEventListener('submit', async (e) => {
 
 document.getElementById('back-btn').addEventListener('click', () => {
     document.getElementById('result-section').classList.remove('active');
+    document.getElementById('result-section').classList.add('hidden');
+    document.getElementById('input-section').classList.remove('hidden');
     document.getElementById('input-section').classList.add('active');
 });
 
@@ -1208,6 +1212,7 @@ document.getElementById('btn-open-partner-registration').addEventListener('click
 document.getElementById('btn-cancel-partner').addEventListener('click', () => {
     document.getElementById('partner-registration-section').classList.remove('active');
     document.getElementById('partner-registration-section').classList.add('hidden');
+    document.getElementById('result-section').classList.remove('hidden');
     document.getElementById('result-section').classList.add('active');
 });
 
@@ -1370,6 +1375,7 @@ document.getElementById('btn-close-modal').addEventListener('click', () => {
 document.getElementById('btn-back-to-main').addEventListener('click', () => {
     document.getElementById('partner-matching-results-section').classList.remove('active');
     document.getElementById('partner-matching-results-section').classList.add('hidden');
+    document.getElementById('result-section').classList.remove('hidden');
     document.getElementById('result-section').classList.add('active');
 });
 
