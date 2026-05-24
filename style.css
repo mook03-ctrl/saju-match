@@ -25,7 +25,8 @@ body {
     color: var(--text-main);
     display: flex;
     justify-content: center;
-    align-items: center;
+    align-items: flex-start; /* Changed from center to prevent top-cutoff on tall content */
+    padding: 2rem 1rem; /* Added padding to prevent touching edges */
     min-height: 100vh;
     margin: 0;
     word-break: keep-all;
@@ -35,31 +36,32 @@ body {
 .app-container {
     width: 100%;
     max-width: 480px;
-    height: 100vh;
+    min-height: calc(100vh - 4rem);
     background: var(--bg-color);
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.05);
     position: relative;
-    overflow: hidden;
+    border-radius: 16px;
+    overflow: hidden; /* keep this only for border-radius clipping if needed, but actually we shouldn't hide Y overflow if content expands */
+}
+
+/* Fix overflow so the container can grow with its content */
+.app-container {
+    overflow: visible;
 }
 
 @media (min-width: 481px) {
     .app-container {
-        height: 85vh;
+        min-height: 85vh;
         border-radius: 24px;
     }
 }
 
 .screen {
-    position: absolute;
-    top: 0;
-    left: 0;
     width: 100%;
-    height: 100%;
     display: none;
     flex-direction: column;
     padding: 2rem;
     transition: opacity 0.4s ease;
-    overflow-y: auto;
 }
 
 .screen.active {
