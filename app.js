@@ -1658,16 +1658,96 @@ document.getElementById('btn-open-consulting').addEventListener('click', async (
     let sajuData = CONSULTING_DATA.saju_traits[todayTenGod] || CONSULTING_DATA.saju_traits["비견"];
     let astroData = CONSULTING_DATA.astro_moods[moonTransit.elem];
 
+    // Score calculation
+    function getScore(base, modifierSeed) {
+        let score = base + (modifierSeed % 21) - 10;
+        if (score > 100) score = 100;
+        if (score < 30) score = 30 + (modifierSeed % 20);
+        return score;
+    }
+    const seed = userDayStem.charCodeAt(0) + todayBranch.charCodeAt(0) + todayStem.charCodeAt(0);
+    const scoreMap = {
+        "비견": { w: 80, r: 60, we: 50, h: 85 }, "겁재": { w: 75, r: 50, we: 40, h: 60 },
+        "식신": { w: 85, r: 85, we: 80, h: 90 }, "상관": { w: 65, r: 55, we: 70, h: 50 },
+        "편재": { w: 80, r: 85, we: 90, h: 65 }, "정재": { w: 85, r: 80, we: 85, h: 80 },
+        "편관": { w: 55, r: 60, we: 50, h: 45 }, "정관": { w: 90, r: 80, we: 75, h: 85 },
+        "편인": { w: 75, r: 55, we: 70, h: 55 }, "정인": { w: 80, r: 80, we: 80, h: 80 }
+    };
+    let baseScores = scoreMap[todayTenGod] || scoreMap["비견"];
+    let s_work = getScore(baseScores.w, seed + 1);
+    let s_romance = getScore(baseScores.r, seed + 2);
+    let s_wealth = getScore(baseScores.we, seed + 3);
+    let s_health = getScore(baseScores.h, seed + 4);
+    let s_overall = Math.round((s_work + s_romance + s_wealth + s_health) / 4);
+
+    function renderScoreBar(score) {
+        let color = score >= 80 ? '#10b981' : score >= 60 ? '#f59e0b' : '#ef4444';
+        return `<div style="margin-bottom: 1.2rem; background: #f8fafc; padding: 1rem; border-radius: 8px; border: 1px solid #e2e8f0;">
+            <div style="display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 0.5rem; font-size: 0.9rem;">
+                <span style="color: #334155;">분석 점수</span>
+                <span style="color: ${color}; font-size: 1.1rem;">${score} <span style="font-size: 0.8rem; color: #94a3b8;">/ 100</span></span>
+            </div>
+            <div style="width: 100%; background: #e2e8f0; border-radius: 8px; height: 8px; overflow: hidden;">
+                <div style="width: ${score}%; background: ${color}; height: 100%; border-radius: 8px; transition: width 1s ease-in-out;"></div>
+            </div>
+        </div>`;
+    }
+
     document.getElementById('c-title').innerHTML = `오늘은 <strong>${todayStem}${todayBranch}일</strong>,<br>당신에게는 <strong>[${todayTenGod}]</strong>의 기운이 지배합니다.`;
     document.getElementById('c-saju-key').textContent = `명리학: ${sajuData.key}`;
     document.getElementById('c-astro-key').textContent = `점성학: 달이 ${moonTransit.sign} (${moonTransit.elem})에 위치하여 ${astroData.key} 상승`;
 
-    document.getElementById('c-desc-overall').innerHTML = `<strong>사주 기반:</strong> ${sajuData.overall}<br><br><strong>점성학 기반:</strong> ${astroData.mood_desc}<br><br><strong>💡 종합 조언:</strong> 사주에서 보여지는 [${sajuData.key}]의 사건이 점성학의 [${astroData.key}] 무드와 만납니다. ${sajuData.overall.replace('날입니다.', '')} 동시에 ${astroData.mood_desc.split('.')[1]}`;
+    document.getElementById('c-desc-overall').innerHTML = renderScoreBar(s_overall) + `<strong>사주 기반:</strong> ${sajuData.overall}<br><br><strong>점성학 기반:</strong> ${astroData.mood_desc}<br><br><strong>💡 종합 조언:</strong> 사주에서 보여지는 [${sajuData.key}]의 사건이 점성학의 [${astroData.key}] 무드와 만납니다. ${sajuData.overall.replace('날입니다.', '')} 동시에 ${astroData.mood_desc.split('.')[1]}`;
     
-    document.getElementById('c-desc-work').textContent = sajuData.work;
-    document.getElementById('c-desc-romance').textContent = sajuData.romance;
-    document.getElementById('c-desc-wealth').textContent = sajuData.wealth;
-    document.getElementById('c-desc-health').textContent = sajuData.health;
+    // --- Outfit Suggestion Logic ---
+    let stemChar = todayStem;
+    let elementColor = "블랙/화이트";
+    let elementStyle = "단정한";
+    let outfit_work = "", outfit_romance = "", outfit_wealth = "", outfit_health = "";
+
+    if (["갑", "을"].includes(stemChar)) {
+        elementColor = "그린/블루 톤"; elementStyle = "자연스럽고 편안한 코튼 소재의";
+        outfit_work = "신뢰감을 주는 네이비/블루 셔츠나 블라우스";
+        outfit_romance = "생기를 더하는 싱그러운 그린 포인트 액세서리나 니트";
+        outfit_wealth = "금전운을 꽉 잡아주는 나무 소재의 포인트 아이템(팔찌 등)";
+        outfit_health = "혈액순환을 돕는 넉넉하고 편안한 에코룩";
+    } else if (["병", "정"].includes(stemChar)) {
+        elementColor = "레드/핑크 톤"; elementStyle = "화려하고 포인트가 있는";
+        outfit_work = "열정을 보여주는 붉은 계열의 넥타이나 스카프 포인트";
+        outfit_romance = "상대의 시선을 사로잡는 화사한 핑크/피치 톤의 상의";
+        outfit_wealth = "재물을 끌어당기는 반짝이는 골드/로즈골드 액세서리";
+        outfit_health = "활동성을 극대화하는 통기성 좋은 밝은 색상의 스포티룩";
+    } else if (["무", "기"].includes(stemChar)) {
+        elementColor = "옐로우/브라운 톤"; elementStyle = "안정적이고 부드러운";
+        outfit_work = "차분함과 전문성을 강조하는 베이지/카키 톤의 셋업 수트";
+        outfit_romance = "따뜻하고 포근한 인상을 주는 브라운/오트밀 컬러의 니트";
+        outfit_wealth = "금전의 안정감을 주는 두께감 있는 가죽 지갑이나 벨트";
+        outfit_health = "몸을 따뜻하게 보호해주는 겹쳐 입기 좋은 웜톤 카디건";
+    } else if (["경", "신"].includes(stemChar)) {
+        elementColor = "화이트/실버 톤"; elementStyle = "깔끔하고 세련된 미니멀";
+        outfit_work = "결단력을 보여주는 군더더기 없는 화이트 셔츠와 블랙 슬랙스";
+        outfit_romance = "이성적인 매력을 돋보이게 하는 모노톤의 세련된 원피스나 재킷";
+        outfit_wealth = "결실을 맺게 도와주는 차가운 실버/플래티넘 소재의 시계나 반지";
+        outfit_health = "위생적이고 활동이 편한 화이트 계열의 깔끔한 애슬레저룩";
+    } else if (["임", "계"].includes(stemChar)) {
+        elementColor = "블랙/네이비 톤"; elementStyle = "유연하고 시크한 흐름의";
+        outfit_work = "깊이 있는 통찰력을 암시하는 다크 네이비/블랙 정장";
+        outfit_romance = "신비로운 매력을 어필하는 실루엣이 부드럽게 떨어지는 룩";
+        outfit_wealth = "새로운 수익원을 유연하게 흡수하는 은은한 광택감의 액세서리";
+        outfit_health = "몸을 조이지 않고 부드럽게 감싸는 루즈핏 코디";
+    }
+
+    function renderOutfit(category, text) {
+        return `<div style="margin-top: 1rem; padding: 1rem; background: #f0fdf4; border-left: 3px solid #22c55e; border-radius: 4px;">
+            <div style="font-weight: bold; color: #166534; font-size: 0.85rem; margin-bottom: 0.3rem;">👕 [${category} 개운 코디 제안]</div>
+            <div style="font-size: 0.9rem; color: #15803d;">${text}</div>
+        </div>`;
+    }
+
+    document.getElementById('c-desc-work').innerHTML = renderScoreBar(s_work) + sajuData.work + renderOutfit('직장/학업', outfit_work);
+    document.getElementById('c-desc-romance').innerHTML = renderScoreBar(s_romance) + sajuData.romance + renderOutfit('연애/대인', outfit_romance);
+    document.getElementById('c-desc-wealth').innerHTML = renderScoreBar(s_wealth) + sajuData.wealth + renderOutfit('재물', outfit_wealth);
+    document.getElementById('c-desc-health').innerHTML = renderScoreBar(s_health) + sajuData.health + renderOutfit('건강/심리', outfit_health);
     
     document.getElementById('c-remedy').innerHTML = `${astroData.remedy} 특히 오늘은 <strong>[${todayTenGod}]</strong>의 영향으로 ${sajuData.health.split(' ')[0]} 측면이 부각되니 의식적으로 주의하세요.`;
 
