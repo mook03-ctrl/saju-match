@@ -73,8 +73,9 @@ const JIJANGGAN_HAN = {
     "午": "丙,己,丁", "未": "丁,乙,己", "申": "戊,壬,庚", "酉": "庚,辛", "戌": "辛,丁,戊", "亥": "戊,甲,壬"
 };
 
-const YIN_YANG_STEMS = {
-    "甲":"+", "乙":"-", "丙":"+", "丁":"-", "戊":"+", "己":"-", "庚":"+", "辛":"-", "壬":"+", "癸":"-"
+const YIN_YANG_ALL = {
+    "甲":"+", "乙":"-", "丙":"+", "丁":"-", "戊":"+", "己":"-", "庚":"+", "辛":"-", "壬":"+", "癸":"-",
+    "子":"-", "丑":"-", "寅":"+", "卯":"-", "辰":"+", "巳":"+", "午":"-", "未":"-", "申":"+", "酉":"-", "戌":"+", "亥":"+"
 };
 
 const SINSAL_DATA = {
@@ -162,12 +163,12 @@ function getTenGod(dmEl, otherEl) {
     return TEN_GODS_MAP[diff];
 }
 
-function getExactTenGod(dayStem, targetStem) {
-    if(!targetStem) return "";
-    let tg = getTenGod(ELEMENTS_KR[dayStem], ELEMENTS_KR[targetStem]);
+function getExactTenGod(dayStem, targetChar) {
+    if(!targetChar) return "";
+    let tg = getTenGod(ELEMENTS_KR[dayStem], ELEMENTS_KR[targetChar]);
     if (!tg) return "비견"; 
     
-    let isSameYinYang = YIN_YANG_STEMS[dayStem] === YIN_YANG_STEMS[targetStem];
+    let isSameYinYang = YIN_YANG_ALL[dayStem] === YIN_YANG_ALL[targetChar];
     
     if (tg === "재성") return isSameYinYang ? "편재" : "정재";
     if (tg === "관성") return isSameYinYang ? "편관" : "정관";
@@ -773,8 +774,8 @@ function renderManseGrid(sajuResult) {
         const isMe = p.name === "일주(나)";
         const dm = sajuResult.primaryElement;
         
-        let tgStem = isMe ? "일간" : getTenGod(dm, ELEMENTS_KR[p.s]);
-        let tgBranch = getTenGod(dm, ELEMENTS_KR[p.b]);
+        let tgStem = isMe ? "일간" : getExactTenGod(sajuResult.palja.dS, p.s);
+        let tgBranch = getExactTenGod(sajuResult.palja.dS, p.b);
         let jj = JIJANGGAN_HAN[p.b];
 
         let sColor = ELEMENT_COLORS[ELEMENTS_KR[p.s]];
