@@ -1699,38 +1699,67 @@ document.getElementById('btn-open-consulting').addEventListener('click', async (
 
     document.getElementById('c-desc-overall').innerHTML = renderScoreBar(s_overall) + `<strong>사주 기반:</strong> ${sajuData.overall}<br><br><strong>점성학 기반:</strong> ${astroData.mood_desc}<br><br><strong>💡 종합 조언:</strong> 사주에서 보여지는 [${sajuData.key}]의 사건이 점성학의 [${astroData.key}] 무드와 만납니다. ${sajuData.overall.replace('날입니다.', '')} 동시에 ${astroData.mood_desc.split('.')[1]}`;
     
-    // --- Outfit Suggestion Logic ---
-    let stemChar = todayStem;
-    let elementColor = "블랙/화이트";
-    let elementStyle = "단정한";
+    // --- Outfit Suggestion Logic (User Chart Based) ---
+    function getElementValue(stem) {
+        if (["甲", "乙"].includes(stem)) return 0; // Wood
+        if (["丙", "丁"].includes(stem)) return 1; // Fire
+        if (["戊", "己"].includes(stem)) return 2; // Earth
+        if (["庚", "辛"].includes(stem)) return 3; // Metal
+        if (["壬", "癸"].includes(stem)) return 4; // Water
+        return 0;
+    }
+    
+    let uElem = getElementValue(userDayStem);
+    let remedyElem;
+    let remedyReason = "";
+
+    // Saju Logic: Judge today's energy based on Ten God relationship to Day Master
+    if (["비견", "겁재"].includes(todayTenGod)) {
+        remedyElem = (uElem + 1) % 5;
+        remedyReason = "경쟁과 에너지가 과잉된 날입니다. 기운을 자연스럽게 밖으로 발산하는";
+    } else if (["편인", "정인"].includes(todayTenGod)) {
+        remedyElem = (uElem + 1) % 5;
+        remedyReason = "생각이 많아지고 정체되기 쉬운 날입니다. 몸을 움직이고 표현력을 높이는";
+    } else if (["식신", "상관"].includes(todayTenGod)) {
+        remedyElem = (uElem + 4) % 5;
+        remedyReason = "기운의 소모가 많고 피로하기 쉬운 날입니다. 나를 보호하고 에너지를 충전해주는";
+    } else if (["편관", "정관"].includes(todayTenGod)) {
+        remedyElem = (uElem + 4) % 5;
+        remedyReason = "외부의 압박과 스트레스가 있는 날입니다. 충돌을 부드럽게 무마시켜주는";
+    } else { // 편재, 정재
+        remedyElem = uElem;
+        remedyReason = "결과를 얻기 위해 바쁘게 움직이는 날입니다. 나의 중심을 단단하게 지켜주는";
+    }
+
+    let elementColor = "", elementStyle = "";
     let outfit_work = "", outfit_romance = "", outfit_wealth = "", outfit_health = "";
 
-    if (["甲", "乙"].includes(stemChar)) {
-        elementColor = "그린/블루 톤"; elementStyle = "자연스럽고 편안한 코튼 소재의";
+    if (remedyElem === 0) { // Wood
+        elementColor = "그린/블루 톤"; elementStyle = "자연스럽고 편안한 코튼 소재";
         outfit_work = "신뢰감을 주는 네이비/블루 셔츠나 블라우스";
         outfit_romance = "생기를 더하는 싱그러운 그린 포인트 액세서리나 니트";
         outfit_wealth = "금전운을 꽉 잡아주는 나무 소재의 포인트 아이템(팔찌 등)";
         outfit_health = "혈액순환을 돕는 넉넉하고 편안한 에코룩";
-    } else if (["丙", "丁"].includes(stemChar)) {
-        elementColor = "레드/핑크 톤"; elementStyle = "화려하고 포인트가 있는";
+    } else if (remedyElem === 1) { // Fire
+        elementColor = "레드/핑크 톤"; elementStyle = "화려하고 포인트가 있는 스타일";
         outfit_work = "열정을 보여주는 붉은 계열의 넥타이나 스카프 포인트";
         outfit_romance = "상대의 시선을 사로잡는 화사한 핑크/피치 톤의 상의";
         outfit_wealth = "재물을 끌어당기는 반짝이는 골드/로즈골드 액세서리";
         outfit_health = "활동성을 극대화하는 통기성 좋은 밝은 색상의 스포티룩";
-    } else if (["戊", "己"].includes(stemChar)) {
-        elementColor = "옐로우/브라운 톤"; elementStyle = "안정적이고 부드러운";
+    } else if (remedyElem === 2) { // Earth
+        elementColor = "옐로우/브라운 톤"; elementStyle = "안정적이고 부드러운 웜톤 룩";
         outfit_work = "차분함과 전문성을 강조하는 베이지/카키 톤의 셋업 수트";
         outfit_romance = "따뜻하고 포근한 인상을 주는 브라운/오트밀 컬러의 니트";
         outfit_wealth = "금전의 안정감을 주는 두께감 있는 가죽 지갑이나 벨트";
         outfit_health = "몸을 따뜻하게 보호해주는 겹쳐 입기 좋은 웜톤 카디건";
-    } else if (["庚", "辛"].includes(stemChar)) {
-        elementColor = "화이트/실버 톤"; elementStyle = "깔끔하고 세련된 미니멀";
+    } else if (remedyElem === 3) { // Metal
+        elementColor = "화이트/실버 톤"; elementStyle = "깔끔하고 세련된 미니멀 룩";
         outfit_work = "결단력을 보여주는 군더더기 없는 화이트 셔츠와 블랙 슬랙스";
         outfit_romance = "이성적인 매력을 돋보이게 하는 모노톤의 세련된 원피스나 재킷";
         outfit_wealth = "결실을 맺게 도와주는 차가운 실버/플래티넘 소재의 시계나 반지";
         outfit_health = "위생적이고 활동이 편한 화이트 계열의 깔끔한 애슬레저룩";
-    } else if (["壬", "癸"].includes(stemChar)) {
-        elementColor = "블랙/네이비 톤"; elementStyle = "유연하고 시크한 흐름의";
+    } else if (remedyElem === 4) { // Water
+        elementColor = "블랙/네이비 톤"; elementStyle = "유연하고 시크한 흐름의 실루엣";
         outfit_work = "깊이 있는 통찰력을 암시하는 다크 네이비/블랙 정장";
         outfit_romance = "신비로운 매력을 어필하는 실루엣이 부드럽게 떨어지는 룩";
         outfit_wealth = "새로운 수익원을 유연하게 흡수하는 은은한 광택감의 액세서리";
@@ -1739,8 +1768,9 @@ document.getElementById('btn-open-consulting').addEventListener('click', async (
 
     function renderOutfit(category, text) {
         return `<div style="margin-top: 1rem; padding: 1rem; background: #f0fdf4; border-left: 3px solid #22c55e; border-radius: 4px;">
-            <div style="font-weight: bold; color: #166534; font-size: 0.85rem; margin-bottom: 0.3rem;">👕 [${category} 개운 코디 제안]</div>
-            <div style="font-size: 0.9rem; color: #15803d;">${text}</div>
+            <div style="font-weight: bold; color: #166534; font-size: 0.85rem; margin-bottom: 0.3rem;">👕 [${category} 맞춤 개운 코디]</div>
+            <div style="font-size: 0.8rem; color: #15803d; margin-bottom: 0.5rem; opacity: 0.9;">💡 ${remedyReason} <strong>${elementColor} (${elementStyle})</strong>을(를) 추천합니다.</div>
+            <div style="font-size: 0.9rem; color: #15803d;">▶ ${text}</div>
         </div>`;
     }
 
