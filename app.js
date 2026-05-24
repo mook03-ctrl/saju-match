@@ -1705,31 +1705,31 @@ document.getElementById('btn-open-consulting').addEventListener('click', async (
     let elementStyle = "단정한";
     let outfit_work = "", outfit_romance = "", outfit_wealth = "", outfit_health = "";
 
-    if (["갑", "을"].includes(stemChar)) {
+    if (["甲", "乙"].includes(stemChar)) {
         elementColor = "그린/블루 톤"; elementStyle = "자연스럽고 편안한 코튼 소재의";
         outfit_work = "신뢰감을 주는 네이비/블루 셔츠나 블라우스";
         outfit_romance = "생기를 더하는 싱그러운 그린 포인트 액세서리나 니트";
         outfit_wealth = "금전운을 꽉 잡아주는 나무 소재의 포인트 아이템(팔찌 등)";
         outfit_health = "혈액순환을 돕는 넉넉하고 편안한 에코룩";
-    } else if (["병", "정"].includes(stemChar)) {
+    } else if (["丙", "丁"].includes(stemChar)) {
         elementColor = "레드/핑크 톤"; elementStyle = "화려하고 포인트가 있는";
         outfit_work = "열정을 보여주는 붉은 계열의 넥타이나 스카프 포인트";
         outfit_romance = "상대의 시선을 사로잡는 화사한 핑크/피치 톤의 상의";
         outfit_wealth = "재물을 끌어당기는 반짝이는 골드/로즈골드 액세서리";
         outfit_health = "활동성을 극대화하는 통기성 좋은 밝은 색상의 스포티룩";
-    } else if (["무", "기"].includes(stemChar)) {
+    } else if (["戊", "己"].includes(stemChar)) {
         elementColor = "옐로우/브라운 톤"; elementStyle = "안정적이고 부드러운";
         outfit_work = "차분함과 전문성을 강조하는 베이지/카키 톤의 셋업 수트";
         outfit_romance = "따뜻하고 포근한 인상을 주는 브라운/오트밀 컬러의 니트";
         outfit_wealth = "금전의 안정감을 주는 두께감 있는 가죽 지갑이나 벨트";
         outfit_health = "몸을 따뜻하게 보호해주는 겹쳐 입기 좋은 웜톤 카디건";
-    } else if (["경", "신"].includes(stemChar)) {
+    } else if (["庚", "辛"].includes(stemChar)) {
         elementColor = "화이트/실버 톤"; elementStyle = "깔끔하고 세련된 미니멀";
         outfit_work = "결단력을 보여주는 군더더기 없는 화이트 셔츠와 블랙 슬랙스";
         outfit_romance = "이성적인 매력을 돋보이게 하는 모노톤의 세련된 원피스나 재킷";
         outfit_wealth = "결실을 맺게 도와주는 차가운 실버/플래티넘 소재의 시계나 반지";
         outfit_health = "위생적이고 활동이 편한 화이트 계열의 깔끔한 애슬레저룩";
-    } else if (["임", "계"].includes(stemChar)) {
+    } else if (["壬", "癸"].includes(stemChar)) {
         elementColor = "블랙/네이비 톤"; elementStyle = "유연하고 시크한 흐름의";
         outfit_work = "깊이 있는 통찰력을 암시하는 다크 네이비/블랙 정장";
         outfit_romance = "신비로운 매력을 어필하는 실루엣이 부드럽게 떨어지는 룩";
