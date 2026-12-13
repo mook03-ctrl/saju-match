@@ -1149,6 +1149,181 @@ document.getElementById('download-btn').addEventListener('click', () => {
     });
 });
 
+// --- 결과 이미지 저장 / SNS 공유 ---
+const SHARE_URL = 'https://saju-match.com/';
+
+function captureToCanvas(element, backgroundColor) {
+    return html2canvas(element, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: (backgroundColor === undefined) ? null : backgroundColor
+    });
+}
+
+function downloadCanvasAsImage(canvas, filename) {
+    const link = document.createElement('a');
+    link.download = filename;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+}
+
+function canvasToShareFile(canvas, filename) {
+    return new Promise((resolve, reject) => {
+        if (!canvas.toBlob) {
+            reject(new Error('toBlob을 지원하지 않습니다.'));
+            return;
+        }
+        canvas.toBlob(blob => {
+            if (!blob) {
+                reject(new Error('이미지 변환에 실패했습니다.'));
+                return;
+            }
+            try {
+                resolve(new File([blob], filename, { type: 'image/png' }));
+            } catch (err) {
+                reject(err);
+            }
+        }, 'image/png');
+    });
+}
+
+function copyTextSafely(payload) {
+    // 클립보드 API → execCommand → prompt 순서로 안전하게 복사
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(payload)
+            .then(() => true)
+            .catch(() => copyTextWithExecCommand(payload));
+    }
+    return Promise.resolve(copyTextWithExecCommand(payload));
+}
+
+function copyTextWithExecCommand(payload) {
+    try {
+        const area = document.createElement('textarea');
+        area.value = payload;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.top = '-1000px';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        area.setSelectionRange(0, payload.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(area);
+        if (ok) return true;
+    } catch (err) {
+        console.warn('클립보드 복사 실패:', err);
+    }
+    try {
+        window.prompt('아래 내용을 복사해 공유해 주세요.', payload);
+    } catch (err) {
+        console.warn('prompt 표시 실패:', err);
+    }
+    return false;
+}
+
+/**
+ * 결과 영역을 이미지로 캡처해 카톡·SNS 공유를 시도하는 공통 헬퍼.
+ * navigator.share(파일) → navigator.share(링크) → 링크 복사 순서로 폴백한다.
+ */
+async function shareCaptureResult({ element, filename, title, text, button, backgroundColor }) {
+    if (!element) return;
+
+    const originalHtml = button ? button.innerHTML : '';
+    const shareText = (text || title || '사주 매치').trim();
+    const shareTitle = title || '사주 매치';
+
+    if (button) button.disabled = true;
+
+    try {
+        let canvas = null;
+        try {
+            canvas = await captureToCanvas(element, backgroundColor);
+        } catch (err) {
+            console.warn('결과 이미지 캡처 실패:', err);
+        }
+
+        if (navigator.share) {
+            let file = null;
+            if (canvas) {
+                try {
+                    file = await canvasToShareFile(canvas, filename || 'saju-match.png');
+                } catch (err) {
+                    console.warn('공유용 이미지 변환 실패:', err);
+                }
+            }
+
+            if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+                try {
+                    await navigator.share({ files: [file], title: shareTitle, text: shareText, url: SHARE_URL });
+                    return;
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                    console.warn('이미지 공유 실패, 링크 공유로 재시도합니다:', err);
+                }
+            }
+
+            try {
+                await navigator.share({ title: shareTitle, text: shareText, url: SHARE_URL });
+                return;
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+                console.warn('공유 실패, 링크 복사로 전환합니다:', err);
+            }
+        }
+
+        const copied = await copyTextSafely(`${shareText}\n${SHARE_URL}`);
+        if (button) {
+            button.textContent = copied ? '링크 복사됨!' : '공유하기';
+            setTimeout(() => { button.innerHTML = originalHtml; }, 2000);
+        }
+    } finally {
+        if (button) button.disabled = false;
+    }
+}
+
+document.getElementById('share-appearance-btn').addEventListener('click', () => {
+    const name = (document.getElementById('result-name').textContent || '').trim();
+    const elementLabel = (document.getElementById('primary-element').textContent || '').replace(/\s+/g, ' ').trim();
+    const summary = `${name ? name + '님' : '나'}의 사주 외모 분석 결과`;
+
+    shareCaptureResult({
+        element: document.getElementById('capture-area'),
+        filename: 'saju-match-result.png',
+        title: '사주 외모 분석 결과 - 사주 매치',
+        text: elementLabel ? `${summary}: ${elementLabel}. 지금 확인해보세요!` : `${summary}를 확인해보세요!`,
+        button: document.getElementById('share-appearance-btn')
+    });
+});
+
+document.getElementById('consulting-download-btn').addEventListener('click', async () => {
+    const target = document.querySelector('#consulting-result-section .consulting-cards');
+    const button = document.getElementById('consulting-download-btn');
+    if (!target) return;
+    button.disabled = true;
+    try {
+        const canvas = await captureToCanvas(target, '#ffffff');
+        downloadCanvasAsImage(canvas, 'saju-match-daily.png');
+    } catch (err) {
+        console.warn('오늘의 운세 이미지 저장 실패:', err);
+        alert('이미지 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+    } finally {
+        button.disabled = false;
+    }
+});
+
+document.getElementById('consulting-share-btn').addEventListener('click', () => {
+    const title = (document.getElementById('c-title').textContent || '').replace(/\s+/g, ' ').trim();
+    shareCaptureResult({
+        element: document.querySelector('#consulting-result-section .consulting-cards'),
+        filename: 'saju-match-daily.png',
+        title: '오늘의 운세 - 사주 매치',
+        text: title ? `${title} 오늘의 운세를 확인해보세요!` : '오늘의 운세(사주×별자리)를 확인해보세요!',
+        button: document.getElementById('consulting-share-btn'),
+        backgroundColor: '#ffffff'
+    });
+});
+
 
 // --- Partner DB Matching Logic ---
 let currentMatches = [];
