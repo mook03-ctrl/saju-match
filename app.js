@@ -962,6 +962,11 @@ document.getElementById('saju-form').addEventListener('submit', async (e) => {
             setTimeout(() => {
                 triggerAdSense('ad-result-bottom');
             }, 600);
+            // 공유 버튼을 눌렀을 때 지체 없이 공유할 수 있도록 미리 결과 이미지를 준비
+            prepareShareImage('appearance', {
+                element: document.getElementById('capture-area'),
+                filename: 'saju-match-result.png'
+            });
         }
     };
 
@@ -1223,10 +1228,60 @@ function copyTextWithExecCommand(payload) {
 }
 
 /**
+ * 공유용 결과 이미지를 미리 만들어 두는 저장소.
+ * html2canvas 캡처는 1초 이상 걸릴 수 있고, 그 사이에 클릭의 transient activation이
+ * 끝나면 navigator.share가 거부되므로 결과 화면이 그려질 때 미리 준비해 둔다.
+ */
+const shareImageCache = {};
+
+function prepareShareImage(key, { element, filename, backgroundColor, delay }) {
+    if (!element) return;
+    const entry = { file: null, pending: null };
+    shareImageCache[key] = entry;
+    const wait = (delay === undefined) ? 800 : delay;
+    entry.pending = new Promise(resolve => setTimeout(resolve, wait))
+        .then(() => captureToCanvas(element, backgroundColor))
+        .then(canvas => canvasToShareFile(canvas, filename || 'saju-match.png'))
+        .then(file => {
+            entry.file = file;
+            entry.pending = null;
+            return file;
+        })
+        .catch(err => {
+            console.warn('공유 이미지 준비 실패:', err);
+            entry.pending = null;
+            return null;
+        });
+}
+
+async function getShareFile({ key, element, filename, backgroundColor }) {
+    const entry = key ? shareImageCache[key] : null;
+    if (entry) {
+        if (entry.file) return entry.file;
+        if (entry.pending) {
+            // 거의 다 끝난 경우에만 기다리고, 늦어지면 링크 공유로 넘어간다.
+            const settled = await Promise.race([
+                entry.pending,
+                new Promise(resolve => setTimeout(() => resolve(null), 800))
+            ]);
+            if (settled) return settled;
+            if (entry.file) return entry.file;
+        }
+    }
+    try {
+        const canvas = await captureToCanvas(element, backgroundColor);
+        return await canvasToShareFile(canvas, filename || 'saju-match.png');
+    } catch (err) {
+        console.warn('결과 이미지 캡처 실패:', err);
+        return null;
+    }
+}
+
+/**
  * 결과 영역을 이미지로 캡처해 카톡·SNS 공유를 시도하는 공통 헬퍼.
  * navigator.share(파일) → navigator.share(링크) → 링크 복사 순서로 폴백한다.
  */
-async function shareCaptureResult({ element, filename, title, text, button, backgroundColor }) {
+async function shareCaptureResult({ element, filename, title, text, button, backgroundColor, cacheKey }) {
     if (!element) return;
 
     const originalHtml = button ? button.innerHTML : '';
@@ -1236,22 +1291,13 @@ async function shareCaptureResult({ element, filename, title, text, button, back
     if (button) button.disabled = true;
 
     try {
-        let canvas = null;
-        try {
-            canvas = await captureToCanvas(element, backgroundColor);
-        } catch (err) {
-            console.warn('결과 이미지 캡처 실패:', err);
-        }
-
         if (navigator.share) {
-            let file = null;
-            if (canvas) {
-                try {
-                    file = await canvasToShareFile(canvas, filename || 'saju-match.png');
-                } catch (err) {
-                    console.warn('공유용 이미지 변환 실패:', err);
-                }
-            }
+            const file = await getShareFile({
+                key: cacheKey,
+                element: element,
+                filename: filename,
+                backgroundColor: backgroundColor
+            });
 
             if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
                 try {
@@ -1292,7 +1338,8 @@ document.getElementById('share-appearance-btn').addEventListener('click', () => 
         filename: 'saju-match-result.png',
         title: '사주 외모 분석 결과 - 사주 매치',
         text: elementLabel ? `${summary}: ${elementLabel}. 지금 확인해보세요!` : `${summary}를 확인해보세요!`,
-        button: document.getElementById('share-appearance-btn')
+        button: document.getElementById('share-appearance-btn'),
+        cacheKey: 'appearance'
     });
 });
 
@@ -1320,7 +1367,8 @@ document.getElementById('consulting-share-btn').addEventListener('click', () => 
         title: '오늘의 운세 - 사주 매치',
         text: title ? `${title} 오늘의 운세를 확인해보세요!` : '오늘의 운세(사주×별자리)를 확인해보세요!',
         button: document.getElementById('consulting-share-btn'),
-        backgroundColor: '#ffffff'
+        backgroundColor: '#ffffff',
+        cacheKey: 'consulting'
     });
 });
 
@@ -1961,6 +2009,13 @@ document.getElementById('btn-open-consulting').addEventListener('click', async (
     loadingSec.classList.add('hidden');
     document.getElementById('consulting-result-section').classList.remove('hidden');
     document.getElementById('consulting-result-section').classList.add('active');
+
+    // 공유 버튼 클릭 시 바로 공유할 수 있도록 결과 이미지 미리 준비
+    prepareShareImage('consulting', {
+        element: document.querySelector('#consulting-result-section .consulting-cards'),
+        filename: 'saju-match-daily.png',
+        backgroundColor: '#ffffff'
+    });
 });
 
 // Tab Logic for Consulting
