@@ -1360,7 +1360,7 @@ document.getElementById('consulting-download-btn').addEventListener('click', asy
 });
 
 document.getElementById('consulting-share-btn').addEventListener('click', () => {
-    const title = (document.getElementById('c-title').textContent || '').replace(/\s+/g, ' ').trim();
+    const title = (document.getElementById('c-title').textContent || '').replace(/\s+/g, ' ').replace(/,\s*(?=\S)/g, ', ').trim();
     shareCaptureResult({
         element: document.querySelector('#consulting-result-section .consulting-cards'),
         filename: 'saju-match-daily.png',
