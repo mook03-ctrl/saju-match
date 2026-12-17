@@ -705,6 +705,291 @@ input:focus {
     color: var(--accent);
 }
 
+/* --- 💰 투자 방향 & 🛡 보험 제안 --- */
+.finance-section {
+    margin-top: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.finance-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.4rem 1.25rem;
+    box-shadow: 0 12px 28px -22px rgba(15, 23, 42, 0.55);
+}
+
+.finance-card-insure {
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+}
+
+.finance-badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: #1d4ed8;
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+    border-radius: 999px;
+    padding: 0.25rem 0.6rem;
+    margin-bottom: 0.6rem;
+}
+
+.finance-badge-insure {
+    color: #0f766e;
+    background: #ecfdf5;
+    border-color: #ccfbf1;
+}
+
+.finance-badge-card {
+    color: #7c3aed;
+    background: #f5f3ff;
+    border-color: #ede9fe;
+}
+
+.finance-head h4 {
+    font-size: 1.1rem;
+    margin: 0 0 0.5rem 0;
+    color: var(--accent);
+    letter-spacing: -0.2px;
+}
+
+.finance-summary {
+    font-size: 0.88rem;
+    line-height: 1.65;
+    color: #334155;
+    margin: 0 0 1rem;
+}
+
+.finance-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+}
+
+.finance-tag {
+    font-size: 0.74rem;
+    font-weight: 500;
+    padding: 0.35rem 0.6rem;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #94a3b8;
+    border: 1px solid #e2e8f0;
+}
+
+.finance-tag.on {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.finance-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 0.9rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.finance-list li {
+    position: relative;
+    padding-left: 1.05rem;
+    font-size: 0.87rem;
+    line-height: 1.6;
+    color: #1e293b;
+}
+
+.finance-list li::before {
+    content: "\2022";
+    position: absolute;
+    left: 0.15rem;
+    color: #1d4ed8;
+    font-weight: 700;
+}
+
+.finance-list li strong {
+    color: #0f172a;
+}
+
+.finance-caution {
+    font-size: 0.8rem;
+    line-height: 1.55;
+    color: #92400e;
+    background: #fffbeb;
+    border-left: 3px solid #fbbf24;
+    border-radius: 6px;
+    padding: 0.7rem 0.8rem;
+    margin: 0;
+}
+
+.insurance-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+}
+
+.insurance-item {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 0.8rem 0.9rem;
+    background: #ffffff;
+}
+
+.insurance-item-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.3rem;
+}
+
+.insurance-name {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.insurance-priority {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #0f766e;
+    background: #ecfdf5;
+    border-radius: 999px;
+    padding: 0.15rem 0.5rem;
+    white-space: nowrap;
+}
+
+.insurance-reason {
+    font-size: 0.82rem;
+    line-height: 1.55;
+    color: #475569;
+    margin: 0;
+}
+
+.insurance-rest {
+    font-size: 0.78rem;
+    line-height: 1.6;
+    color: #64748b;
+    margin: 0.9rem 0 0;
+}
+
+.insurance-rest:empty {
+    display: none;
+}
+
+.finance-disclaimer {
+    font-size: 0.72rem;
+    line-height: 1.6;
+    color: #6b7280;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 10px;
+    padding: 0.8rem;
+    margin: 0;
+}
+
+/* 신용카드 컬러 스와치 · 혜택 요약 */
+.card-swatch-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.card-swatch {
+    flex: 1 1 45%;
+    min-height: 74px;
+    border-radius: 12px;
+    padding: 0.7rem 0.8rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    color: #ffffff;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25), 0 8px 18px -12px rgba(15, 23, 42, 0.8);
+}
+
+.card-swatch-sub {
+    opacity: 0.72;
+}
+
+.card-swatch-name {
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+.card-swatch-tag {
+    font-size: 0.65rem;
+    font-weight: 600;
+    opacity: 0.95;
+    background: rgba(0, 0, 0, 0.22);
+    border-radius: 999px;
+    padding: 0.1rem 0.45rem;
+    width: fit-content;
+}
+
+.card-swatch-sub .card-swatch-tag {
+    background: rgba(255, 255, 255, 0.25);
+}
+
+.card-benefits {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #f8fafc;
+    padding: 0.85rem 0.9rem;
+    margin-bottom: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.card-benefit-row {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    font-size: 0.8rem;
+    line-height: 1.5;
+}
+
+.card-benefit-label {
+    flex: 0 0 5.2rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #7c3aed;
+    padding-top: 0.1rem;
+    letter-spacing: -0.2px;
+}
+
+.card-benefit-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+}
+
+.card-benefit-chip {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #4c1d95;
+    background: #ede9fe;
+    border-radius: 6px;
+    padding: 0.12rem 0.45rem;
+}
+
+.card-benefit-text {
+    flex: 1;
+    color: #334155;
+}
+
 .c-step {
     padding: 0.5rem 0;
 }
