@@ -27,6 +27,17 @@
     <meta name="twitter:description" content="사주팔자 분석을 통해 나와 완벽하게 어울리는 파트너 얼굴을 AI로 시각화해드립니다.">
     <meta name="twitter:image" content="https://saju-match.com/og-image.jpg">
     <link rel="canonical" href="https://saju-match.com/">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "사주 매치",
+      "alternateName": "saju-match.com",
+      "url": "https://saju-match.com/",
+      "description": "만세력으로 사주 명식을 계산해 오행·십성·신살을 풀고, 오늘의 운세와 궁합을 확인하는 무료 사이트.",
+      "inLanguage": "ko-KR"
+    }
+    </script>
     
     <!-- Google Search Console Verification (구글 서치콘솔 등록 시 메타태그 복사해서 여기에 넣으세요) -->
     <meta name="google-site-verification" content="JwEkbHb57eE_m4wi7UfagPupyZnLBbAKVvBYuxbPbuI" />
@@ -84,6 +95,12 @@
             </form>
             <footer style="text-align: center; font-size: 0.75rem; color: #888; margin-top: 3rem;">
                 Copyright 2026 saju-match.com (v0.9 by mook)
+                <nav style="margin-top: 0.6rem; display: flex; gap: 0.8rem; justify-content: center; flex-wrap: wrap;">
+                    <a href="/about/" style="color: #888; text-decoration: underline;">사이트 소개</a>
+                    <a href="/privacy/" style="color: #888; text-decoration: underline;">개인정보처리방침</a>
+                    <a href="/terms/" style="color: #888; text-decoration: underline;">이용약관</a>
+                    <a href="/contact/" style="color: #888; text-decoration: underline;">문의</a>
+                </nav>
             </footer>
         </section>
 
@@ -241,25 +258,26 @@
 
             <footer style="text-align: center; font-size: 0.75rem; color: #888; margin-top: 2rem; margin-bottom: 2rem;">
                 Copyright 2026 saju-match.com (v0.9 by mook)
+                <nav style="margin-top: 0.6rem; display: flex; gap: 0.8rem; justify-content: center; flex-wrap: wrap;">
+                    <a href="/about/" style="color: #888; text-decoration: underline;">사이트 소개</a>
+                    <a href="/privacy/" style="color: #888; text-decoration: underline;">개인정보처리방침</a>
+                    <a href="/terms/" style="color: #888; text-decoration: underline;">이용약관</a>
+                    <a href="/contact/" style="color: #888; text-decoration: underline;">문의</a>
+                </nav>
             </footer>
         </section>
 
-        <!-- Interstitial Ad Loading Section -->
-        <section id="ad-loading-section" class="screen hidden" style="display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 100vh; padding: 2rem;">
+        <!-- Analysis Progress Section (콘텐츠만 표시하며 광고는 넣지 않습니다) -->
+        <section id="progress-loading-section" class="screen hidden" style="display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 100vh; padding: 2rem;">
             <div style="text-align: center; margin-bottom: 2rem;">
                 <div class="spinner" style="margin-bottom: 1rem;"></div>
-                <h3 id="ad-loading-text" style="color: var(--primary-color); font-size: 1.2rem; margin-bottom: 0.5rem;">데이터를 처리 중입니다...</h3>
+                <h3 id="progress-loading-text" style="color: var(--primary-color); font-size: 1.2rem; margin-bottom: 0.5rem;">명식을 정리하고 있습니다...</h3>
                 <p style="color: #666; font-size: 0.9rem;">잠시만 기다려주세요</p>
             </div>
-            
-            <!-- AdSense Area for Loading Screen -->
-            <div id="ad-loading-center" class="adsense-container" style="width: 100%; max-width: 350px; min-height: 250px; background: transparent;">
-                <ins class="adsbygoogle"
-                     style="display:block; min-width: 250px; min-height: 250px; width: 100%;"
-                     data-ad-client="ca-pub-7863183620197765"
-                     data-ad-slot="9565295171"
-                     data-ad-format="auto"
-                     data-full-width-responsive="true"></ins>
+            <div style="width: 100%; max-width: 350px; background: rgba(0,0,0,0.03); border-radius: 12px; padding: 1.2rem; text-align: left;">
+                <p style="font-size: 0.8rem; color: #888; margin-bottom: 0.4rem;">오늘의 일진</p>
+                <p id="progress-loading-iljin" style="font-size: 0.95rem; color: var(--text-main); margin-bottom: 0.8rem;">계산 중...</p>
+                <p style="font-size: 0.75rem; color: #888; line-height: 1.6;">사주 명식과 오늘의 일진을 함께 놓고 봅니다. 결과는 입력한 값으로 이 브라우저에서 바로 계산됩니다.</p>
             </div>
         </section>
 
@@ -539,6 +557,6 @@
         </div>
 
     </div>
-    <script type="module" src="app.js?v=35"></script>
+    <script type="module" src="app.js?v=36"></script>
 </body>
 </html>
