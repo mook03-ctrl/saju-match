@@ -279,6 +279,17 @@ article ul.plain > li:last-child {
     -webkit-overflow-scrolling: touch;
     border: 1px solid var(--line);
     border-radius: 10px;
+    /* 오른쪽에 콘텐츠가 더 있다는 것을 알려 주는 가장자리 표시 */
+    background:
+        linear-gradient(to left, rgba(15, 23, 42, 0.06), rgba(15, 23, 42, 0) 14px) right center / 14px 100% no-repeat,
+        #ffffff;
+}
+
+/* 열이 다섯 개 이상인 표는 좁은 화면에서 가로 스크롤로 읽습니다 */
+@media (max-width: 560px) {
+    .table-wrap.wide table {
+        min-width: 520px;
+    }
 }
 
 table {
