@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
-import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, orderBy, limit, where, doc, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, where } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 
 // Firebase configuration (reused from Todac)
 const firebaseConfig = {
@@ -840,13 +840,6 @@ document.getElementById('user-time').addEventListener('input', function(e) {
     e.target.value = val;
 });
 
-// 관리자 로그인 시 required 해제
-document.getElementById('user-name').addEventListener('input', (e) => {
-    const isAdmin = e.target.value === '관리자170924';
-    document.getElementById('user-dob').required = !isAdmin;
-    document.getElementById('user-time').required = !isAdmin;
-});
-
 // UI Flow
 document.getElementById('saju-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -855,14 +848,6 @@ document.getElementById('saju-form').addEventListener('submit', async (e) => {
     const gender = document.querySelector('input[name="gender"]:checked').value;
     const dob = document.getElementById('user-dob').value;
     const time = document.getElementById('user-time').value;
-
-    if (name === "관리자170924") {
-        document.getElementById('input-section').classList.remove('active');
-        document.getElementById('admin-section').classList.remove('hidden');
-        document.getElementById('admin-section').classList.add('active');
-        loadAdminData();
-        return;
-    }
 
     if(!name || !dob || !time) return;
 
@@ -1618,175 +1603,6 @@ document.getElementById('btn-back-to-main').addEventListener('click', () => {
     document.getElementById('result-section').classList.add('active');
 });
 
-// --- Admin Section Logic ---
-let currentAdminTab = 'partners'; // 'searches' or 'partners'
-
-window.loadAdminData = async function() {
-    const searchesContainer = document.getElementById('admin-list-searches');
-    const partnersContainer = document.getElementById('admin-list-partners');
-    const countSpan = document.getElementById('admin-count');
-    
-    document.getElementById('tab-btn-searches').style.color = currentAdminTab === 'searches' ? 'var(--primary-color, #333)' : '#aaa';
-    document.getElementById('tab-btn-searches').style.borderBottomColor = currentAdminTab === 'searches' ? 'var(--primary-color, #333)' : 'transparent';
-    document.getElementById('tab-btn-partners').style.color = currentAdminTab === 'partners' ? 'var(--primary-color, #333)' : '#aaa';
-    document.getElementById('tab-btn-partners').style.borderBottomColor = currentAdminTab === 'partners' ? 'var(--primary-color, #333)' : 'transparent';
-    
-    searchesContainer.style.display = currentAdminTab === 'searches' ? 'flex' : 'none';
-    partnersContainer.style.display = currentAdminTab === 'partners' ? 'flex' : 'none';
-
-    const container = currentAdminTab === 'searches' ? searchesContainer : partnersContainer;
-    container.innerHTML = '<p style="text-align:center;">데이터를 불러오는 중입니다...</p>';
-    
-    try {
-        const targetCollection = currentAdminTab === 'searches' ? sajuSearches : sajuPartners;
-        const querySnapshot = await getDocs(targetCollection);
-        const docs = [];
-        querySnapshot.forEach((doc) => {
-            docs.push({ id: doc.id, ...doc.data() });
-        });
-        
-        docs.reverse();
-        countSpan.textContent = `총 ${docs.length}명`;
-        
-        if (docs.length === 0) {
-            container.innerHTML = `<p style="text-align:center; color:#888;">등록된 데이터가 없습니다. (DB에 문서가 0개입니다.)</p>`;
-            return;
-        }
-        
-        container.innerHTML = '';
-        docs.forEach(d => {
-            const div = document.createElement('div');
-            div.style.cssText = 'background: #f9f9f9; padding: 1rem; border-radius: 8px; border: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;';
-            
-            const info = document.createElement('div');
-            let infoHTML = `
-                <div style="font-weight: bold; color: #333; margin-bottom: 0.3rem;">${d.name} <span style="font-size: 0.8rem; color: #666; font-weight: normal;">(${d.gender === 'male' ? '남' : '여'})</span></div>
-                <div style="font-size: 0.8rem; color: #666; margin-bottom: 0.2rem;">${d.dob} ${d.time} ${d.primaryElement ? '/ ' + d.primaryElement + ' ' + d.dominantTenGod : ''}</div>
-            `;
-            if (currentAdminTab === 'partners') {
-                infoHTML += `<div style="font-size: 0.8rem; color: #888;">${d.instagram || '인스타없음'} | ${d.otherContact || '기타연락처없음'} | ${d.email || ''}</div>`;
-            }
-            info.innerHTML = infoHTML;
-            
-            const btnContainer = document.createElement('div');
-            btnContainer.style.display = 'flex';
-            btnContainer.style.gap = '0.5rem';
-
-            const editBtn = document.createElement('button');
-            editBtn.textContent = '수정';
-            editBtn.style.cssText = 'background: #4facfe; color: white; border: none; padding: 0.5rem 0.8rem; border-radius: 6px; cursor: pointer; font-size: 0.8rem;';
-            editBtn.onclick = () => openEditModal(d.id, d, currentAdminTab);
-
-            const delBtn = document.createElement('button');
-            delBtn.textContent = '삭제';
-            delBtn.style.cssText = 'background: #ff4d4d; color: white; border: none; padding: 0.5rem 0.8rem; border-radius: 6px; cursor: pointer; font-size: 0.8rem;';
-            delBtn.onclick = () => deleteAdminData(d.id, div, currentAdminTab);
-            
-            btnContainer.appendChild(editBtn);
-            btnContainer.appendChild(delBtn);
-
-            div.appendChild(info);
-            div.appendChild(btnContainer);
-            container.appendChild(div);
-        });
-    } catch (err) {
-        console.error(err);
-        container.innerHTML = `<p style="text-align:center; color:red;">데이터를 불러오는 데 실패했습니다.<br><small>${err.message}</small></p>`;
-    }
-};
-
-window.deleteAdminData = async function(id, el, tab) {
-    if(!confirm('정말 삭제하시겠습니까?')) return;
-    try {
-        const collectionName = tab === 'searches' ? "saju_searches" : "saju_partners";
-        await deleteDoc(doc(db, collectionName, id));
-        el.remove();
-        alert('삭제되었습니다.');
-        loadAdminData();
-    } catch(err) {
-        console.error(err);
-        alert('삭제에 실패했습니다.');
-    }
-};
-
-window.openEditModal = function(id, data, tab) {
-    document.getElementById('admin-edit-modal').classList.remove('hidden');
-    document.getElementById('edit-id').value = id;
-    document.getElementById('edit-collection').value = tab;
-    
-    document.getElementById('edit-name').value = data.name || '';
-    document.getElementById('edit-dob').value = data.dob || '';
-    document.getElementById('edit-time').value = data.time || '';
-    
-    if (tab === 'partners') {
-        document.getElementById('edit-partner-fields').classList.remove('hidden');
-        document.getElementById('edit-instagram').value = data.instagram || '';
-        document.getElementById('edit-other-contact').value = data.otherContact || '';
-        document.getElementById('edit-email').value = data.email || '';
-    } else {
-        document.getElementById('edit-partner-fields').classList.add('hidden');
-    }
-};
-
-document.getElementById('btn-edit-cancel').addEventListener('click', () => {
-    document.getElementById('admin-edit-modal').classList.add('hidden');
-});
-
-document.getElementById('btn-edit-save').addEventListener('click', async () => {
-    const id = document.getElementById('edit-id').value;
-    const tab = document.getElementById('edit-collection').value;
-    const collectionName = tab === 'searches' ? "saju_searches" : "saju_partners";
-    
-    const updateData = {
-        name: document.getElementById('edit-name').value,
-        dob: document.getElementById('edit-dob').value,
-        time: document.getElementById('edit-time').value
-    };
-    
-    if (tab === 'partners') {
-        updateData.instagram = document.getElementById('edit-instagram').value;
-        updateData.otherContact = document.getElementById('edit-other-contact').value;
-        updateData.email = document.getElementById('edit-email').value;
-    }
-    
-    document.getElementById('btn-edit-save').textContent = '저장 중...';
-    try {
-        await updateDoc(doc(db, collectionName, id), updateData);
-        alert('성공적으로 수정되었습니다.');
-        document.getElementById('admin-edit-modal').classList.add('hidden');
-        loadAdminData();
-    } catch (err) {
-        console.error(err);
-        alert('수정에 실패했습니다.');
-    } finally {
-        document.getElementById('btn-edit-save').textContent = '저장';
-    }
-});
-
-document.getElementById('tab-btn-searches').addEventListener('click', () => {
-    currentAdminTab = 'searches';
-    loadAdminData();
-});
-
-document.getElementById('tab-btn-partners').addEventListener('click', () => {
-    currentAdminTab = 'partners';
-    loadAdminData();
-});
-
-document.getElementById('btn-admin-refresh').addEventListener('click', () => {
-    loadAdminData();
-});
-
-document.getElementById('btn-admin-logout').addEventListener('click', () => {
-    document.getElementById('admin-section').classList.remove('active');
-    document.getElementById('admin-section').classList.add('hidden');
-    document.getElementById('input-section').classList.add('active');
-    
-    document.getElementById('user-name').value = '';
-    document.getElementById('user-dob').value = '';
-    document.getElementById('user-time').value = '';
-});
-
 // --- Consulting (Saju x Astrology) Engine ---
 const ZODIAC_SIGNS = [
     { sign: "양자리", elem: "불" }, { sign: "황소자리", elem: "흙" }, { sign: "쌍둥이자리", elem: "공기" },
@@ -2168,9 +1984,7 @@ document.getElementById('btn-open-consulting').addEventListener('click', async (
     const dob = document.getElementById('user-dob').value;
     const time = document.getElementById('user-time').value;
     
-    if (name === '관리자170924') {
-        // Skip validation
-    } else if (!name || dob.replace(/[^0-9]/g, '').length < 8 || time.replace(/[^0-9]/g, '').length < 4) {
+    if (!name || dob.replace(/[^0-9]/g, '').length < 8 || time.replace(/[^0-9]/g, '').length < 4) {
         alert("이름, 생년월일, 태어난 시간을 정확히 입력해주세요.");
         return;
     }
