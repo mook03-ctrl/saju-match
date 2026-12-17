@@ -1390,29 +1390,45 @@ function triggerAdSense(containerId) {
     }
 }
 
-function showAdLoadingScreen(text, durationMs) {
+function getTodayIljinLabel() {
+    try {
+        const now = new Date();
+        const todayLunar = Solar.fromYmdHms(now.getFullYear(), now.getMonth() + 1, now.getDate(), now.getHours(), now.getMinutes(), 0).getLunar();
+        const todayBaZi = todayLunar.getEightChar();
+        return `오늘은 ${todayBaZi.getDayGan()}${todayBaZi.getDayZhi()}일 · 음력 ${todayLunar.getMonthInChinese()}월 ${todayLunar.getDayInChinese()}`;
+    } catch (err) {
+        console.error("Today iljin error:", err);
+        return '';
+    }
+}
+
+// 진행 화면: 광고 없이 실제 정보(오늘의 일진)만 보여 줍니다.
+function showProgressScreen(text, durationMs) {
     return new Promise(resolve => {
         document.querySelectorAll('.screen').forEach(el => {
             el.classList.remove('active');
-            if (el.id !== 'ad-loading-section') {
+            if (el.id !== 'progress-loading-section') {
                 el.classList.add('hidden');
             }
         });
-        
-        const adLoadingSec = document.getElementById('ad-loading-section');
-        if (adLoadingSec) {
-            document.getElementById('ad-loading-text').textContent = text;
-            adLoadingSec.classList.remove('hidden');
-            adLoadingSec.classList.add('active');
-            setTimeout(() => {
-                triggerAdSense('ad-loading-center');
-            }, 600);
+
+        const progressSec = document.getElementById('progress-loading-section');
+        if (progressSec) {
+            const textEl = document.getElementById('progress-loading-text');
+            if (textEl) textEl.textContent = text;
+            const iljinEl = document.getElementById('progress-loading-iljin');
+            if (iljinEl) {
+                const label = getTodayIljinLabel();
+                iljinEl.textContent = label || '오늘의 일진을 불러왔습니다.';
+            }
+            progressSec.classList.remove('hidden');
+            progressSec.classList.add('active');
         }
-        
+
         setTimeout(() => {
-            if (adLoadingSec) {
-                adLoadingSec.classList.remove('active');
-                adLoadingSec.classList.add('hidden');
+            if (progressSec) {
+                progressSec.classList.remove('active');
+                progressSec.classList.add('hidden');
             }
             resolve();
         }, durationMs);
@@ -1423,7 +1439,7 @@ document.getElementById('btn-open-partner-registration').addEventListener('click
     if (!window.currentUserSession) return;
     const sess = window.currentUserSession;
     
-    await showAdLoadingScreen("운명의 파트너 탐색 공간을 준비 중입니다...", 3000);
+    await showProgressScreen("오늘의 일진과 내 명식을 함께 준비하고 있습니다...", 900);
     
     document.getElementById('partner-registration-section').classList.add('active');
     document.getElementById('partner-registration-section').classList.remove('hidden');
@@ -1484,7 +1500,7 @@ document.getElementById('partner-form').addEventListener('submit', async (e) => 
         currentMatches.sort((a, b) => b.compat.overall - a.compat.overall);
         currentMatchIndex = 0;
         
-        await showAdLoadingScreen("사주 단자를 전송하고 매칭 상대를 찾는 중입니다...", 3500);
+        await showProgressScreen("사주 단자를 전송하고 매칭 상대를 찾는 중입니다...", 1200);
         
         showPartnerResult();
         
