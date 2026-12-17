@@ -49,7 +49,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Inter:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=37">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/lunar-javascript/1.7.4/lunar.min.js"></script>
 </head>
@@ -358,6 +358,44 @@
                     <p id="c-remedy" style="font-size: 0.9rem; color: #92400e; margin-bottom: 0; line-height: 1.5;"></p>
                 </div>
 
+                <!-- 💰 오늘의 투자 방향 + 🛡 사주 맞춤 보험 제안 -->
+                <div id="finance-section" class="finance-section">
+                    <div class="finance-card">
+                        <div class="finance-head">
+                            <span class="finance-badge">오늘의 투자 방향</span>
+                            <h4>💰 자산·재테크 성향</h4>
+                            <p id="fin-summary" class="finance-summary"></p>
+                        </div>
+                        <div class="finance-tags" id="fin-tags"></div>
+                        <ul class="finance-list" id="fin-actions"></ul>
+                        <p class="finance-caution" id="fin-caution"></p>
+                    </div>
+
+                    <div class="finance-card finance-card-insure">
+                        <div class="finance-head">
+                            <span class="finance-badge finance-badge-insure">사주 맞춤 방어막</span>
+                            <h4>🛡 추천 보험 유형</h4>
+                            <p id="ins-summary" class="finance-summary"></p>
+                        </div>
+                        <ul class="insurance-list" id="ins-list"></ul>
+                        <p id="ins-rest" class="insurance-rest"></p>
+                    </div>
+
+                    <div class="finance-card">
+                        <div class="finance-head">
+                            <span class="finance-badge finance-badge-card">오행 컬러 카드</span>
+                            <h4>💳 보충 오행 컬러 추천 카드</h4>
+                            <p id="card-summary" class="finance-summary"></p>
+                        </div>
+                        <div class="card-swatch-row" id="card-swatches"></div>
+                        <div class="card-benefits" id="card-benefits"></div>
+                        <ul class="finance-list" id="card-actions"></ul>
+                        <p class="finance-caution" id="card-caution"></p>
+                    </div>
+
+                    <p class="finance-disclaimer">본 내용은 사주·오행 풀이를 바탕으로 한 참고용 재미 콘텐츠이며, 실제 투자 권유나 금융·보험·카드 상품 가입을 유도하는 자문이 아닙니다. 특정 상품명이나 혜택 수치는 제시하지 않습니다.</p>
+                </div>
+
                 <!-- 결과 저장 / 공유 -->
                 <div class="consulting-actions" data-html2canvas-ignore="true" style="display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.5rem;">
                     <button id="consulting-download-btn" class="btn-primary" data-html2canvas-ignore="true" style="flex: 1 1 140px; font-size: 0.9rem; padding: 0.8rem 1rem; border-radius: 30px; display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0;">
@@ -557,6 +595,6 @@
         </div>
 
     </div>
-    <script type="module" src="app.js?v=36"></script>
+    <script type="module" src="app.js?v=37"></script>
 </body>
 </html>
