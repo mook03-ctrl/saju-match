@@ -1827,6 +1827,342 @@ const CONSULTING_DATA = {
     }
 };
 
+/* =========================================================
+   💰 오늘의 투자 방향 + 🛡 사주 맞춤 보험 제안
+   사주 원국의 오행 분포와 오늘 일진의 십신을 조합한 참고 콘텐츠
+   ========================================================= */
+const FIN_ASSET_CHIPS = ["적립식 ETF", "배당주", "예적금·채권", "파킹통장·CMA", "금·달러 환테크", "ISA·연금저축", "분산투자·리스크 관리"];
+
+const FIN_INSURANCE_ALL = ["실손의료비보험", "암·심뇌혈관 2대 질병 진단비", "치아보험", "골절·상해보험", "운전자보험·여행자보험", "간병·장기요양보험", "연금보험"];
+
+const FIN_ELEMENT_INFO = {
+    "목": {
+        han: "木", organ: "근골격·눈·간",
+        assets: ["적립식 ETF", "ISA·연금저축"],
+        strongTip: "계획만 세우고 실행이 밀리기 쉬운 구조입니다. 자동이체로 '한 번 정하면 손대지 않는' 적립식 ETF가 잘 맞습니다.",
+        weakTip: "성장의 동력이 얇은 구조입니다. ISA·연금저축 안에서 적립식 ETF를 길게 쌓는 편이 어울립니다.",
+        insurance: "골절·상해보험",
+        insReason: "木은 근골격과 눈을 주관합니다. 木이 {w} 사주라, 운동·이동 중 다리와 허리 부상에 대한 대비가 다른 보장보다 먼저입니다."
+    },
+    "화": {
+        han: "火", organ: "심혈관·혈압",
+        assets: ["분산투자·리스크 관리"],
+        strongTip: "오르내림에 끌려 매매 횟수가 늘기 쉬운 구조입니다. 분산투자·리스크 관리 규칙을 종이에 적어 두세요.",
+        weakTip: "수익보다 방어가 먼저인 구조입니다. 예적금·채권 비중을 확인하고 무리한 베팅은 미루는 편이 낫습니다.",
+        insurance: "암·심뇌혈관 2대 질병 진단비",
+        insReason: "火는 심혈관과 혈압을 주관합니다. 火가 {w} 사주라, 큰 병으로 한 번에 생기는 목돈을 2대 질병 진단비로 미리 세워 두는 편이 맞습니다."
+    },
+    "토": {
+        han: "土", organ: "소화기·위장",
+        assets: ["예적금·채권", "파킹통장·CMA"],
+        strongTip: "안정만 좇다 물가에 뒤처지기 쉬운 구조입니다. 예적금·채권에만 두지 말고 적립식 ETF를 소액이라도 섞으세요.",
+        weakTip: "돈이 새는 구멍이 생기기 쉬운 구조입니다. 파킹통장·CMA로 생활비를 분리하고 고정지출을 먼저 잠그세요.",
+        insurance: "실손의료비보험",
+        insReason: "土는 소화기와 위장을 주관합니다. 土가 {w} 사주라, 통원과 처방이 잦아질 때를 대비해 실손의료비를 촘촘히 채우는 게 우선입니다."
+    },
+    "금": {
+        han: "金", organ: "치아·호흡기·뼈",
+        assets: ["배당주", "분산투자·리스크 관리"],
+        strongTip: "지나친 절약과 규칙으로 기회를 놓치기 쉬운 구조입니다. 배당주처럼 현금흐름이 남는 자산을 소량 편입해 보세요.",
+        weakTip: "결실을 챙기는 힘이 약한 구조입니다. 배당주와 리스크 관리 규칙으로 '남는 구조'를 만들어 두세요.",
+        insurance: "치아보험",
+        insReason: "金은 치아와 호흡기, 뼈를 주관합니다. 金이 {w} 사주라, 임플란트·보철처럼 보험 적용이 적은 치과 치료비를 치아보험으로 메워 두세요."
+    },
+    "수": {
+        han: "水", organ: "신장·관절·방광",
+        assets: ["파킹통장·CMA", "금·달러 환테크"],
+        strongTip: "유동성만 쌓이고 굴리는 힘이 떨어지기 쉬운 구조입니다. 파킹통장·CMA에 세워 둔 돈의 상한을 정해 두세요.",
+        weakTip: "비상금의 흐름이 마른 구조입니다. 파킹통장·CMA로 생활비 3~6개월치를 먼저 세우고, 금·달러 환테크로 분산해 보세요.",
+        insurance: "간병·장기요양보험",
+        insReason: "水는 신장과 관절을 주관합니다. 水가 {w} 사주라, 나이가 들며 길어지는 관절 치료와 간병 기간을 미리 준비해 두면 좋습니다."
+    }
+};
+
+const FIN_TENGOD_ASSETS = {
+    "비견": ["적립식 ETF"], "겁재": ["분산투자·리스크 관리"],
+    "식신": ["적립식 ETF", "예적금·채권"], "상관": ["분산투자·리스크 관리"],
+    "편재": ["금·달러 환테크", "배당주"], "정재": ["예적금·채권", "적립식 ETF"],
+    "편관": ["예적금·채권"], "정관": ["ISA·연금저축", "배당주"],
+    "편인": ["ISA·연금저축"], "정인": ["예적금·채권", "ISA·연금저축"]
+};
+
+const FIN_TENGODS = {
+    "비견": {
+        key: "주관과 독립",
+        line: "내 돈은 내가 결정하는 날입니다. 남의 수익 인증에 흔들리지 말고, 정해 둔 적립식 ETF 자동이체 금액만 확인하세요.",
+        caution: "동업·보증·'같이 하자'는 제안은 오늘 결정하지 마세요."
+    },
+    "겁재": {
+        key: "경쟁과 자극",
+        line: "라이벌의 성과가 눈에 들어오는 날입니다. 비교 대신 내 계좌의 분산투자·리스크 관리 비중을 점검하는 데 쓰세요.",
+        caution: "경쟁심에 따른 과시 소비와 레버리지(신용·미수)는 오늘 가장 비싼 실수입니다."
+    },
+    "식신": {
+        key: "생산과 여유",
+        line: "현금흐름이 부드러운 날입니다. 고정지출을 정리하고 남는 돈을 적립식 ETF·예적금으로 자동 배분해 두기 좋습니다.",
+        caution: "기분 좋은 소비가 늘기 쉬우니 먹고 마시는 데 쓰는 돈의 상한만 정해 두세요."
+    },
+    "상관": {
+        key: "표현과 파격",
+        line: "남다른 아이디어가 떠오르는 날입니다. 다만 새로운 금융상품에 끌리는 충동은 메모만 하고 하루 묵혀 두세요.",
+        caution: "수익 구조가 복잡한 신상품은 오늘 결론을 내리지 않는 편이 안전합니다."
+    },
+    "편재": {
+        key: "확장과 기회",
+        line: "돈이 크게 들어오고 크게 나가는 날입니다. 기회가 보이면 소액 분산으로 접근하고, 금·달러 환테크 같은 분산 수단을 함께 두세요.",
+        caution: "한 곳에 몰아 넣는 베팅은 금물입니다. 들어온 돈의 절반은 파킹통장·CMA에 세워 두세요."
+    },
+    "정재": {
+        key: "안정과 결과",
+        line: "재테크에 가장 정직한 날입니다. 적립식 ETF 납입일, 예적금 만기, 배당주 배당일을 확인하고 계획대로만 굴리세요.",
+        caution: "수익률을 서두르지 마세요. 오늘의 성과는 '계획을 지켰는가'로만 판단하면 됩니다."
+    },
+    "편관": {
+        key: "압박과 인내",
+        line: "외부 압박이 큰 날입니다. 수익을 내야 한다는 조급함이 판단을 흐리니 방어 자산(예적금·채권) 비중부터 확인하세요.",
+        caution: "고위험·고수익 제안과 급한 돈 쓸 일로 인한 손절은 오늘 피하세요."
+    },
+    "정관": {
+        key: "명예와 규칙",
+        line: "원칙이 통하는 날입니다. ISA·연금저축의 세제 한도와 연말정산 공제 항목을 정리하기에 가장 좋습니다.",
+        caution: "규정을 벗어난 편법·우회 투자 제안은 오늘 거절하는 게 이득입니다."
+    },
+    "편인": {
+        key: "직관과 몰입",
+        line: "공부가 돈이 되는 날입니다. 배당주와 ETF의 구조, 금리와 환율의 관계를 한 시간만 파고들어 보세요.",
+        caution: "혼자만의 확신으로 검증 없이 뛰어드는 것은 경계하세요."
+    },
+    "정인": {
+        key: "수용과 보살핌",
+        line: "도움을 받아 정리하는 날입니다. 연금저축·ISA처럼 세제 혜택으로 지켜 주는 계좌를 점검하기 좋습니다.",
+        caution: "권유에 따른 가입은 하루 묵혀 두고 수수료와 해지 조건을 먼저 확인하세요."
+    }
+};
+
+const FIN_CARD_INFO = {
+    "목": {
+        han: "木", colorName: "그린·민트",
+        gradient: "linear-gradient(135deg, #059669 0%, #34d399 100%)",
+        areas: ["대중교통·친환경", "구독료(음악·영상)", "편의점·카페"],
+        pattern: "출퇴근과 구독이 많은 직장인, 차 없이 생활하는 사람",
+        fee: "월 실적 낮은 카드 우선, 연회비 대비 혜택 계산",
+        style: "대중교통·구독·생활비 할인형 신용카드, 친환경·모빌리티 혜택 카드",
+        benefit: "출퇴근 대중교통과 구독료(음악·영상), 편의점·카페 같은 생활 지출에 청구할인이나 캐시백이 붙는 구조가 잘 맞습니다.",
+        check: "월 실적 조건이 낮은 카드부터 보세요. 혜택을 못 채우면 연회비만 남습니다.",
+        caution: "구독 자동결제를 늘려 실적을 채우면 오히려 새는 돈이 커집니다. 지금 쓰는 구독만 옮겨 담으세요."
+    },
+    "화": {
+        han: "火", colorName: "레드·핑크·오렌지",
+        gradient: "linear-gradient(135deg, #dc2626 0%, #fb7185 100%)",
+        areas: ["외식·카페", "온라인 쇼핑", "여행·항공 적립"],
+        pattern: "모임·외식과 여행 지출이 많은 사람",
+        fee: "프리미엄은 연간 혜택이 연회비를 넘는지 계산",
+        style: "외식·쇼핑·여행 적립형 신용카드, 프리미엄 라이프스타일 카드",
+        benefit: "외식·카페·온라인 쇼핑·여행 결제에 포인트 적립이 큰 구조가 어울립니다. 여행 적립은 카드사 포인트로 모아 두면 항공·숙박에 쓰기 좋습니다.",
+        check: "연회비가 높은 프리미엄 카드는 한 해 혜택이 연회비를 넘는지 계산해 보고 고르세요.",
+        caution: "할인율이 높은 카드일수록 지출도 같이 늘기 쉽습니다. 한도보다 결제 습관이 먼저입니다."
+    },
+    "토": {
+        han: "土", colorName: "골드·옐로우·베이지",
+        gradient: "linear-gradient(135deg, #b45309 0%, #f5c451 100%)",
+        areas: ["항공 마일리지", "백화점·대형마트", "가족 생활비"],
+        pattern: "가족 단위 생활비 지출이 큰 사람",
+        fee: "마일리지 유효기간·사용처, 청구할인 월 한도 확인",
+        style: "항공 마일리지 적립형, 백화점·대형마트 청구할인형 신용카드",
+        benefit: "마일리지 적립이나 백화점·마트 청구할인처럼 살림 지출에 바로 돌아오는 혜택이 잘 맞습니다. 가족 지출이 큰 달에 특히 유리합니다.",
+        check: "마일리지는 사용처와 유효기간을, 청구할인은 월 한도와 제외 항목을 먼저 확인하세요.",
+        caution: "포인트를 쌓기만 하고 안 쓰기 쉽습니다. 연에 한 번은 현금성 혜택으로 정리하세요."
+    },
+    "금": {
+        han: "金", colorName: "실버·화이트·메탈",
+        gradient: "linear-gradient(135deg, #475569 0%, #e2e8f0 100%)",
+        areas: ["전가맹점 적립", "간편결제(카카오페이·삼성페이)", "무실적 캐시백"],
+        pattern: "관리가 귀찮아 카드 한 장으로 끝내고 싶은 사람",
+        fee: "무실적·연회비 확인, 적립률은 낮아도 단순함",
+        style: "전가맹점 무실적 적립형 신용카드, 간편결제 할인형 카드",
+        benefit: "실적 조건 없이 모든 가맹점에서 포인트 적립·캐시백이 쌓이는 구조, 카카오페이·삼성페이 같은 간편결제 할인이 붙는 카드가 어울립니다.",
+        check: "무실적 카드는 적립률이 낮은 대신 관리가 쉽습니다. 연회비 대비 실제 적립액을 석 달만 기록해 보세요.",
+        caution: "카드 혜택을 계산하는 데 시간을 쓰기 쉽습니다. 계산이 아까우면 단순한 카드 하나로 끝내세요."
+    },
+    "수": {
+        han: "水", colorName: "블랙·네이비·딥블루",
+        gradient: "linear-gradient(135deg, #0b1220 0%, #1d4ed8 100%)",
+        areas: ["공과금·통신비 자동이체", "해외결제·환전", "공항 라운지"],
+        pattern: "해외 출장·여행이 잦고 고정지출이 많은 사람",
+        fee: "해외 이용 수수료·환율 기준, 라운지 연회비",
+        style: "공과금·통신비 자동이체 할인형, 해외결제·공항 라운지 특화 신용카드",
+        benefit: "공과금·통신비 자동이체 청구할인, 해외 결제 수수료 우대·환전 혜택, 공항 라운지처럼 '새는 돈을 막는' 혜택이 잘 맞습니다.",
+        check: "해외겸용 카드는 해외 이용 수수료와 환율 기준을 확인하세요. 라운지 카드는 출국 횟수로 연회비를 따져 보면 됩니다.",
+        caution: "결제가 잦은 사주라 자동이체를 카드로 몰면 청구서가 커집니다. 고정지출만 묶어 두세요."
+    }
+};
+
+function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod) {
+    const section = document.getElementById('finance-section');
+    if (!section) return;
+
+    try {
+        const palja = {
+            yS: baZi.getYearGan(), yB: baZi.getYearZhi(),
+            mS: baZi.getMonthGan(), mB: baZi.getMonthZhi(),
+            dS: baZi.getDayGan(), dB: baZi.getDayZhi(),
+            hS: baZi.getTimeGan(), hB: baZi.getTimeZhi()
+        };
+        const chars = Object.values(palja).filter(ch => ch && ELEMENTS_KR[ch]);
+        const dayStem = palja.dS;
+        if (!dayStem || chars.length < 4) { section.classList.add('hidden'); return; }
+
+        const counts = { "목": 0, "화": 0, "토": 0, "금": 0, "수": 0 };
+        chars.forEach(ch => counts[ELEMENTS_KR[ch]]++);
+
+        const EL_ORDER = ["목", "화", "토", "금", "수"];
+        const sorted = EL_ORDER.slice().sort((a, b) => (counts[a] - counts[b]) || (EL_ORDER.indexOf(a) - EL_ORDER.indexOf(b)));
+        const weakest = sorted[0];
+        const second = sorted[1];
+        const strongest = sorted[4];
+        const flat = counts[strongest] - counts[weakest] <= 0;
+
+        const distText = EL_ORDER.map(el => `${FIN_ELEMENT_INFO[el].han} ${counts[el]}`).join(" · ");
+        const stateWord = (n) => n === 0 ? "아예 비어 있는" : n === 1 ? "얇은" : n >= 3 ? "넘치는" : "고른";
+
+        const finData = FIN_TENGODS[todayTenGod] || FIN_TENGODS["비견"];
+
+        // 오늘 강조할 자산 키워드 (부족한 오행 + 오늘 십신)
+        const active = new Set();
+        [weakest, second].forEach(el => (FIN_ELEMENT_INFO[el].assets || []).forEach(a => active.add(a)));
+        (FIN_TENGOD_ASSETS[todayTenGod] || []).forEach(a => active.add(a));
+        const activeList = FIN_ASSET_CHIPS.filter(a => active.has(a));
+
+        const dayText = `오늘은 ${todayStem}${todayBranch}일, ${todayTenGod}의 기운이 들어오는 날입니다`;
+        const weakList = EL_ORDER.filter(el => counts[el] === counts[weakest]);
+        const strongList = EL_ORDER.filter(el => counts[el] === counts[strongest]);
+        const elNames = (list) => list.map(el => `${FIN_ELEMENT_INFO[el].han}(${el})`).join("·");
+        const elSummary = flat
+            ? `사주 원국의 오행은 ${distText}로 비교적 고르게 퍼져 있습니다. ${dayText} — 투자 태도의 키는 "${finData.key}"입니다.`
+            : `사주 원국의 오행은 ${distText}입니다. ${elNames(weakList)} 기운이 가장 얇고 ${elNames(strongList)} 기운이 가장 두텁습니다. ${dayText} — 투자 태도의 키는 "${finData.key}"입니다.`;
+
+        const weakInfo = FIN_ELEMENT_INFO[weakest];
+        const weakLine = counts[weakest] >= 3
+            ? `<strong>${weakInfo.han}(${weakest}) 과다</strong> — ${weakInfo.strongTip}`
+            : `<strong>${weakInfo.han}(${weakest}) 부족</strong> — ${weakInfo.weakTip}`;
+
+        const shapeLine = `<strong>오늘의 십신 ${todayTenGod}(${finData.key})</strong> — ${finData.line}`;
+        const checkLine = `<strong>오늘 확인할 것</strong> — ${activeList.join(" · ")}의 비중과 자동이체·납입일.`;
+
+        document.getElementById('fin-summary').innerHTML = elSummary;
+        document.getElementById('fin-tags').innerHTML = FIN_ASSET_CHIPS
+            .map(ch => `<span class="finance-tag${active.has(ch) ? " on" : ""}">${ch}</span>`).join("");
+        document.getElementById('fin-actions').innerHTML = [weakLine, shapeLine, checkLine]
+            .map(t => `<li>${t}</li>`).join("");
+        document.getElementById('fin-caution').innerHTML = `<strong>오늘의 금기</strong> — ${finData.caution}`;
+
+        // --- 사주 구조: 역마·충·재성 ---
+        const branches = [palja.yB, palja.mB, palja.dB, palja.hB].filter(Boolean);
+        const YEOKMA_SET = {
+            "申": "寅", "子": "寅", "辰": "寅", "寅": "申", "午": "申", "戌": "申",
+            "亥": "巳", "卯": "巳", "未": "巳", "巳": "亥", "酉": "亥", "丑": "亥"
+        };
+        const hasYeokma = branches.includes(YEOKMA_SET[palja.yB]) || branches.includes(YEOKMA_SET[palja.dB]);
+        const CHUNG_PAIRS = [["子", "午"], ["丑", "未"], ["寅", "申"], ["卯", "酉"], ["辰", "戌"], ["巳", "亥"]];
+        const hasChung = CHUNG_PAIRS.some(pair => branches.includes(pair[0]) && branches.includes(pair[1]));
+        const move = hasYeokma || hasChung;
+
+        let jaeCount = 0;
+        chars.forEach(ch => { if (getTenGod(ELEMENTS_KR[dayStem], ELEMENTS_KR[ch]) === "재성") jaeCount++; });
+        const inSeongEl = EL_ORDER.find(el => getTenGod(ELEMENTS_KR[dayStem], el) === "인성");
+        const mySideCount = counts[ELEMENTS_KR[dayStem]] + (inSeongEl ? counts[inSeongEl] : 0);
+        const isSinyak = mySideCount < 4;
+
+        const insItems = [];
+        const used = new Set();
+        const addIns = (name, priority, reason) => {
+            if (insItems.length >= 4 || used.has(name)) return;
+            used.add(name);
+            insItems.push({ name, priority, reason });
+        };
+
+        addIns("실손의료비보험", "기본", "어떤 사주든 병원비의 첫 방어선입니다. 입원·통원·처방 실손을 먼저 채워 두면 다른 보장의 빈틈이 줄어듭니다.");
+        addIns(FIN_ELEMENT_INFO[weakest].insurance, "우선", FIN_ELEMENT_INFO[weakest].insReason.replace("{w}", stateWord(counts[weakest])));
+        addIns(FIN_ELEMENT_INFO[second].insurance, "우선", FIN_ELEMENT_INFO[second].insReason.replace("{w}", stateWord(counts[second])));
+        if (move) {
+            addIns("운전자보험·여행자보험", "구조", `사주에 ${hasYeokma ? "역마" : "충"}의 움직임이 보여 이동과 변동이 잦은 구조입니다. 차를 몰거나 떠나는 일이 많은 만큼 운전자보험·여행자보험으로 밖에서의 사고를 방어해 두세요.`);
+        }
+        addIns("연금보험", "노후", (jaeCount > 0
+            ? `사주에 재성이 ${jaeCount}개 있습니다. 지금 들어오는 돈의 일부를 연금보험·연금저축으로 옮겨 두면 은퇴 후에도 현금흐름이 끊기지 않습니다.`
+            : `사주에 재성이 거의 보이지 않는 구조입니다. 들어오는 돈을 쌓아 두는 장치가 필요하니 연금보험·연금저축으로 노후 현금흐름을 미리 만들어 두세요.`));
+        addIns("간병·장기요양보험", "노후", "사주가 길게 늘어지는 병을 견디는 힘을 봅니다. 간병·장기요양보험은 가족의 부담을 돈으로 바꿔 두는 보장입니다.");
+        addIns("치아보험", "참고", "사주에서 金(치아·뼈)의 결을 함께 봅니다. 보험 적용이 적은 임플란트·보철을 대비해 두면 좋습니다.");
+        addIns("골절·상해보험", "참고", "木(근골격)의 결을 함께 봅니다. 운동·이동 중 생기는 골절과 상해는 실손만으로는 부족할 때가 있습니다.");
+        addIns("암·심뇌혈관 2대 질병 진단비", "참고", "火(심혈관)의 결을 함께 봅니다. 큰 병의 진단비는 실손과 별개로 목돈을 만들어 두는 보장입니다.");
+
+        const remaining = FIN_INSURANCE_ALL.filter(name => !used.has(name));
+
+        const insSummary = flat
+            ? `오행이 고르게 퍼진 사주라 ${FIN_ELEMENT_INFO[weakest].han}(${weakest}) ${counts[weakest]}개 축부터 보장의 우선순위를 잡았습니다.${move ? " 역마·충의 움직임이 있어 이동·변동 보장도 함께 봅니다." : ""}`
+            : `${FIN_ELEMENT_INFO[weakest].han}(${weakest}) ${counts[weakest]}개, ${FIN_ELEMENT_INFO[second].han}(${second}) ${counts[second]}개로 약한 축을 기준으로 우선순위를 잡았습니다.${move ? " 역마·충의 움직임이 있어 이동·변동 보장도 함께 봅니다." : ""}${isSinyak ? " 신약(에너지 유연함) 구조라 노후 대비 보장의 비중을 조금 더 두었습니다." : ""}`;
+
+        document.getElementById('ins-summary').innerHTML = insSummary;
+        document.getElementById('ins-list').innerHTML = insItems.map(it =>
+            `<li class="insurance-item">
+                <div class="insurance-item-head">
+                    <span class="insurance-name">${it.name}</span>
+                    <span class="insurance-priority">${it.priority}</span>
+                </div>
+                <p class="insurance-reason">${it.reason}</p>
+            </li>`).join("");
+        const restEl = document.getElementById('ins-rest');
+        if (restEl) restEl.innerHTML = remaining.length ? `함께 점검할 보장 — ${remaining.join(" · ")}` : "";
+
+        // --- 💳 보충 오행 컬러별 카드 추천 ---
+        const cardInfo = FIN_CARD_INFO[weakest];
+        const cardSub = FIN_CARD_INFO[second];
+        const cardSummary = flat
+            ? `오행이 고르게 퍼진 사주라 보충 색은 ${cardInfo.han}(${weakest}) ${cardInfo.colorName} 계열로 잡았습니다. 카드 추천은 특정 상품명이 아니라 컬러와 혜택 카테고리 기준입니다.`
+            : `사주에서 ${cardInfo.han}(${weakest}) 기운이 ${counts[weakest]}개로 가장 얇아, 보충 색은 <strong>${cardInfo.colorName}</strong> 계열입니다. 지갑을 열 때마다 그 색이 보충 오행을 떠올리게 하는 가벼운 개운 아이템으로 보시면 됩니다. 카드 추천은 특정 상품명이 아니라 컬러와 혜택 카테고리 기준으로 골랐습니다.`;
+
+        const cardEls = {
+            summary: document.getElementById('card-summary'),
+            swatches: document.getElementById('card-swatches'),
+            benefits: document.getElementById('card-benefits'),
+            actions: document.getElementById('card-actions'),
+            caution: document.getElementById('card-caution')
+        };
+        if (cardEls.summary && cardEls.swatches && cardEls.actions) {
+            cardEls.summary.innerHTML = cardSummary;
+            cardEls.swatches.innerHTML =
+                `<span class="card-swatch" style="background:${cardInfo.gradient}"><span class="card-swatch-name">${cardInfo.han} ${cardInfo.colorName}</span><span class="card-swatch-tag">보충 색</span></span>` +
+                `<span class="card-swatch card-swatch-sub" style="background:${cardSub.gradient}"><span class="card-swatch-name">${cardSub.han} ${cardSub.colorName}</span><span class="card-swatch-tag">보조</span></span>`;
+            if (cardEls.benefits) {
+                cardEls.benefits.innerHTML = `
+                    <div class="card-benefit-row">
+                        <span class="card-benefit-label">주요 혜택 영역</span>
+                        <span class="card-benefit-tags">${cardInfo.areas.map(a => `<span class="card-benefit-chip">${a}</span>`).join("")}</span>
+                    </div>
+                    <div class="card-benefit-row">
+                        <span class="card-benefit-label">어울리는 소비</span>
+                        <span class="card-benefit-text">${cardInfo.pattern}</span>
+                    </div>
+                    <div class="card-benefit-row">
+                        <span class="card-benefit-label">연회비·전월실적</span>
+                        <span class="card-benefit-text">${cardInfo.fee}</span>
+                    </div>`;
+            }
+            cardEls.actions.innerHTML = [
+                `<strong>추천 카드 스타일</strong> — ${cardInfo.style}`,
+                `<strong>혜택 포인트</strong> — ${cardInfo.benefit}`,
+                `<strong>연회비·실적 체크</strong> — ${cardInfo.check}`,
+                `<strong>신용카드가 부담되면</strong> — 같은 컬러의 체크카드로 시작해도 됩니다. 체크카드는 연회비·실적 부담이 적고 캐시백이 바로 붙는 경우가 많습니다.`
+            ].map(t => `<li>${t}</li>`).join("");
+            if (cardEls.caution) cardEls.caution.innerHTML = `<strong>오늘의 카드 주의</strong> — ${cardInfo.caution}`;
+        }
+
+        section.classList.remove('hidden');
+    } catch (err) {
+        console.error('Finance insight render failed:', err);
+        section.classList.add('hidden');
+    }
+}
+
 document.getElementById('btn-open-consulting').addEventListener('click', async () => {
     const name = document.getElementById('user-name').value.trim();
     const dob = document.getElementById('user-dob').value;
@@ -2019,6 +2355,9 @@ document.getElementById('btn-open-consulting').addEventListener('click', async (
     document.getElementById('c-desc-health').innerHTML = renderScoreBar(s_health) + sajuData.health + renderOutfit('건강/심리', outfit_health);
     
     document.getElementById('c-remedy').innerHTML = `${astroData.remedy} 특히 오늘은 <strong>[${todayTenGod}]</strong>의 영향으로 ${sajuData.health.split(' ')[0]} 측면이 부각되니 의식적으로 주의하세요.`;
+
+    // 💰 오늘의 투자 방향 + 🛡 사주 맞춤 보험 제안 (사주 원국·오늘 일진 기반)
+    renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod);
 
     // Switch to Result Screen
     loadingSec.classList.remove('active');
