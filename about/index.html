@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>사이트 소개 | 사주 매치</title>
+    <meta name="description" content="사주 매치(saju-match.com)는 만세력으로 사주 명식을 계산해 오행·십성·신살을 풀어 보고, 오늘의 운세와 궁합을 재미로 확인하는 무료 사이트입니다. 무엇을 어떻게 계산하는지, 어떤 정보가 저장되는지 소개합니다.">
+    <link rel="canonical" href="https://saju-match.com/about/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="사주 매치">
+    <meta property="og:title" content="사이트 소개 | 사주 매치">
+    <meta property="og:description" content="만세력 계산으로 사주 명식과 오늘의 운세, 궁합을 재미로 확인하는 무료 사이트입니다.">
+    <meta property="og:url" content="https://saju-match.com/about/">
+    <meta property="og:image" content="https://saju-match.com/og-image.jpg">
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <link rel="stylesheet" href="/legal.css">
+</head>
+<body>
+    <main class="doc">
+        <header class="doc-header">
+            <a class="brand" href="/">사주 매치 · saju-match.com</a>
+            <h1>사이트 소개</h1>
+            <p class="updated">최종 정리: 2026년 12월 17일</p>
+        </header>
+
+        <p>사주 매치는 태어난 연·월·일·시로 사주 명식(四柱)을 세우고, 그 안의 오행·십성·신살을 풀어서 읽어 보는 <strong>무료 사주·운세 사이트</strong>입니다. 결과를 재미와 자기 성찰의 재료로 쓰실 수 있도록 만들었고, 회원 가입이나 결제 없이 바로 볼 수 있습니다.</p>
+
+        <h2>무엇을 볼 수 있나요</h2>
+        <ul>
+            <li><strong>사주 외모·이상형 풀이</strong> — 명식의 오행 구성과 십성·신살을 바탕으로 나와 잘 맞는 상대의 인상과 성향을 문장으로 풀어 줍니다.</li>
+            <li><strong>오늘의 운세(사주 × 별자리)</strong> — 오늘의 일진(日辰)과 내 일간(日干)의 관계, 그리고 달이 지나는 별자리를 함께 놓고 직장·연애·재물·건강의 흐름을 정리합니다.</li>
+            <li><strong>궁합과 사주 단자</strong> — 사주 단자를 남기면 다른 이용자가 남긴 단자와 네 가지 궁합(성격·재물·속궁합 등)을 비교해 볼 수 있습니다.</li>
+            <li><strong>연애운·이달의 운세</strong> — 같은 명식이라도 날짜가 바뀌면 결과가 달라지도록 일진을 다시 계산합니다.</li>
+        </ul>
+
+        <h2>결과는 어떻게 만들어지나요</h2>
+        <p>사주 명식은 절기(24절기)를 반영하는 만세력 계산 라이브러리(<em>lunar-javascript</em>)로 세웁니다. 연주·월주·일주·시주 여덟 글자와 그 안의 오행 분포, 십성, 신살을 계산한 뒤, 사이트에 정리해 둔 해석 규칙에 따라 문장을 조합합니다. 오늘의 운세는 오늘 날짜의 일진과 달의 위치를 같은 방식으로 계산해 더합니다.</p>
+        <p>결과에 함께 보이는 그림은 사이트에 미리 준비해 둔 이미지 가운데 계산 결과에 맞는 것을 골라 보여 주는 방식입니다. 화면에 나오는 문장과 점수는 위 계산과 규칙의 결과이며, 사람이 매번 새로 써 넣는 방식이 아닙니다.</p>
+
+        <div class="note">사주와 운세는 전통적인 해석 방식에 기반한 <strong>재미·참고용 콘텐츠</strong>입니다. 의학적 진단, 법률 자문, 투자 판단처럼 정확성이 중요한 결정의 근거로 쓰일 수 없습니다. 중요한 결정은 해당 분야의 전문가와 상의하세요.</div>
+
+        <h2>운영</h2>
+        <p>이 사이트는 개인 개발자 <strong>mook</strong>이 직접 만들고 운영합니다. 별도의 회사나 단체가 아니라 한 사람이 기획·개발·운영을 맡고 있으며, 문의는 <a href="/contact/">문의 페이지</a>로 받습니다. 서버는 GitHub Pages(정적 파일)를 쓰고, 사주 단자와 분석 기록 저장에는 Google Firebase(Firestore)를 씁니다.</p>
+
+        <h2>비용</h2>
+        <p>사주 풀이, 오늘의 운세, 궁합 확인은 모두 무료입니다. 운영 비용을 조금이나마 나누기 위해 화면 일부에 광고를 싣고 있으며, 광고는 결과를 보신 뒤 화면 아래쪽에만 배치합니다. 광고와 쿠키에 대한 안내는 <a href="/privacy/">개인정보처리방침</a>에 적어 두었습니다.</p>
+
+        <h2>함께 보면 좋은 문서</h2>
+        <ul>
+            <li><a href="/privacy/">개인정보처리방침</a> — 어떤 정보를 저장하고 어떻게 쓰는지</li>
+            <li><a href="/terms/">이용약관</a> — 서비스 이용에 대한 약속</li>
+            <li><a href="/contact/">문의</a> — 오류 제보, 삭제 요청, 그 밖의 연락</li>
+        </ul>
+
+        <a class="cta" href="/">사주 매치에서 내 사주 보기</a>
+
+        <footer class="doc-footer">
+            Copyright 2026 saju-match.com (v0.9 by mook)
+            <nav>
+                <a href="/about/">사이트 소개</a>
+                <a href="/privacy/">개인정보처리방침</a>
+                <a href="/terms/">이용약관</a>
+                <a href="/contact/">문의</a>
+            </nav>
+        </footer>
+    </main>
+</body>
+</html>
