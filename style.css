@@ -1062,7 +1062,6 @@ input:focus {
 
 .real-card-tag {
     flex: 0 0 auto;
-    margin-left: auto;
     font-size: 0.62rem;
     font-weight: 700;
     color: #7c3aed;
