@@ -1765,7 +1765,31 @@ const FIN_CARD_INFO = {
         style: "대중교통·구독·생활비 할인형 신용카드, 친환경·모빌리티 혜택 카드",
         benefit: "출퇴근 대중교통과 구독료(음악·영상), 편의점·카페 같은 생활 지출에 청구할인이나 캐시백이 붙는 구조가 잘 맞습니다.",
         check: "월 실적 조건이 낮은 카드부터 보세요. 혜택을 못 채우면 연회비만 남습니다.",
-        caution: "구독 자동결제를 늘려 실적을 채우면 오히려 새는 돈이 커집니다. 지금 쓰는 구독만 옮겨 담으세요."
+        caution: "구독 자동결제를 늘려 실적을 채우면 오히려 새는 돈이 커집니다. 지금 쓰는 구독만 옮겨 담으세요.",
+        cards: [
+            {
+                name: "BC 바로카드 그린카드", issuer: "BC카드", tag: "무연회비",
+                plate: "진초록 그린", gradient: "linear-gradient(135deg,#1a8f4c 0%,#3ecf8e 100%)",
+                plateDesc: "잎사귀 그래픽이 들어간 진초록 플레이트",
+                benefits: [
+                    "국내 가맹점 이용금액 0.2~0.8% 에코머니 적립(전월 20만원 이상, 이용금액 구간별 차등)",
+                    "버스·지하철 대중교통 최대 20% 에코머니 적립",
+                    "친환경 인증제품 최대 24% 적립, 공공시설 무료입장·최대 50% 할인"
+                ],
+                fee: "연회비 없음", spend: "전월 20만원 이상", type: "친환경·교통 적립형"
+            },
+            {
+                name: "NH농협카드 어디로든 그린카드", issuer: "NH농협카드", tag: "교통·커피",
+                plate: "선명한 그린", gradient: "linear-gradient(135deg,#0f8a3c 0%,#57c785 100%)",
+                plateDesc: "플러그·잎사귀 그래픽의 선명한 그린 플레이트",
+                benefits: [
+                    "전기·수소차 충전 20~40% 에코머니 적립(월 2만 포인트 한도)",
+                    "버스·지하철·고속버스·공유모빌리티·커피전문점 각 10% 적립",
+                    "국내 전 가맹점 0.2% 적립, 통합 월 3만~4만 포인트"
+                ],
+                fee: "연회비 15,000원(국내전용)·17,000원(해외겸용)", spend: "전월 30만원 이상", type: "친환경·교통 적립형"
+            }
+        ]
     },
     "화": {
         han: "火", colorName: "레드·핑크·오렌지",
@@ -1776,7 +1800,31 @@ const FIN_CARD_INFO = {
         style: "외식·쇼핑·여행 적립형 신용카드, 프리미엄 라이프스타일 카드",
         benefit: "외식·카페·온라인 쇼핑·여행 결제에 포인트 적립이 큰 구조가 어울립니다. 여행 적립은 카드사 포인트로 모아 두면 항공·숙박에 쓰기 좋습니다.",
         check: "연회비가 높은 프리미엄 카드는 한 해 혜택이 연회비를 넘는지 계산해 보고 고르세요.",
-        caution: "할인율이 높은 카드일수록 지출도 같이 늘기 쉽습니다. 한도보다 결제 습관이 먼저입니다."
+        caution: "할인율이 높은 카드일수록 지출도 같이 늘기 쉽습니다. 한도보다 결제 습관이 먼저입니다.",
+        cards: [
+            {
+                name: "신한카드 Mr.Life", issuer: "신한카드", tag: "생활비 절약",
+                plate: "광택 레드", gradient: "linear-gradient(135deg,#8f1024 0%,#d7263d 100%)",
+                plateDesc: "붉은 바탕에 Mr.Life 레터링이 크게 들어간 플레이트",
+                benefits: [
+                    "전기·도시가스·이동통신요금 10% 할인(건당 최대 5천원, 전월실적별 월 3천~1만원)",
+                    "편의점·병원/약국·세탁 10%, 밤 9시~오전 9시 온라인쇼핑·택시·식음료 10% 할인",
+                    "주말 할인마트 10%, 주말 주유 리터당 60원 할인"
+                ],
+                fee: "연회비 15,000원(S&)·18,000원(VISA)", spend: "전월 30만원 이상", type: "생활비 할인형"
+            },
+            {
+                name: "현대카드 the Red", issuer: "현대카드", tag: "프리미엄",
+                plate: "레드·핫핑크", gradient: "linear-gradient(135deg,#c1121f 0%,#ff4d6d 100%)",
+                plateDesc: "레드 광택·블랙 위 레드 붓터치·핫핑크 테두리 3가지 플레이트",
+                benefits: [
+                    "전월 50만원 이상 시 국내외 1.5% M포인트 또는 1,500원당 1 대한항공 마일리지",
+                    "연 30만원 상당 바우처(쇼핑·여행·호텔·골프·M포인트 교환)",
+                    "전 세계 공항 라운지 연 10회, 공항·특급호텔 발레파킹 무료"
+                ],
+                fee: "연회비 300,000원", spend: "전월 50만원 이상", type: "프리미엄 라이프스타일"
+            }
+        ]
     },
     "토": {
         han: "土", colorName: "골드·옐로우·베이지",
@@ -1787,7 +1835,31 @@ const FIN_CARD_INFO = {
         style: "항공 마일리지 적립형, 백화점·대형마트 청구할인형 신용카드",
         benefit: "마일리지 적립이나 백화점·마트 청구할인처럼 살림 지출에 바로 돌아오는 혜택이 잘 맞습니다. 가족 지출이 큰 달에 특히 유리합니다.",
         check: "마일리지는 사용처와 유효기간을, 청구할인은 월 한도와 제외 항목을 먼저 확인하세요.",
-        caution: "포인트를 쌓기만 하고 안 쓰기 쉽습니다. 연에 한 번은 현금성 혜택으로 정리하세요."
+        caution: "포인트를 쌓기만 하고 안 쓰기 쉽습니다. 연에 한 번은 현금성 혜택으로 정리하세요.",
+        cards: [
+            {
+                name: "현대카드 GOLD FOR LOTTE DEPARTMENT STORE", issuer: "현대카드", tag: "백화점 특화",
+                plate: "블랙·골드", gradient: "linear-gradient(135deg,#1c1917 0%,#c9a227 100%)",
+                plateDesc: "블랙과 골드의 대비, 골드 패턴·골드 브러시까지 3가지 플레이트",
+                benefits: [
+                    "롯데백화점·롯데아울렛·롯데몰·롯데백화점몰 10% M포인트 적립(월 4만 M포인트 한도)",
+                    "국내외 가맹점 1% M포인트 적립, 연간 보너스 10만 M포인트",
+                    "롯데백화점 6개월 무이자 할부, 공항 라운지 연 10회·발레파킹 무료"
+                ],
+                fee: "연회비 150,000원", spend: "전월 50만원 이상", type: "백화점 적립형"
+            },
+            {
+                name: "아메리칸 익스프레스 골드 카드 Edition2", issuer: "현대카드 발급", tag: "마일리지",
+                plate: "골드·로즈골드 메탈", gradient: "linear-gradient(135deg,#8a6a2f 0%,#e8c877 100%)",
+                plateDesc: "센츄리온 디자인의 골드·로즈골드 메탈 플레이트",
+                benefits: [
+                    "1,000원당 1 멤버십 리워즈(MR), 5개 영역(해외·특급호텔·여행/항공·골프·면세점) 1,000원당 3MR",
+                    "연 25만원 상당 트래블·패션/뷰티 바우처",
+                    "공항 라운지 연 10회, 공항 리무진·공항철도 연 12회, 발레파킹 월 5회"
+                ],
+                fee: "연회비 300,000원", spend: "전월 50만원 이상", type: "마일리지·호텔 프리미엄"
+            }
+        ]
     },
     "금": {
         han: "金", colorName: "실버·화이트·메탈",
@@ -1798,7 +1870,31 @@ const FIN_CARD_INFO = {
         style: "전가맹점 무실적 적립형 신용카드, 간편결제 할인형 카드",
         benefit: "실적 조건 없이 모든 가맹점에서 포인트 적립·캐시백이 쌓이는 구조, 카카오페이·삼성페이 같은 간편결제 할인이 붙는 카드가 어울립니다.",
         check: "무실적 카드는 적립률이 낮은 대신 관리가 쉽습니다. 연회비 대비 실제 적립액을 석 달만 기록해 보세요.",
-        caution: "카드 혜택을 계산하는 데 시간을 쓰기 쉽습니다. 계산이 아까우면 단순한 카드 하나로 끝내세요."
+        caution: "카드 혜택을 계산하는 데 시간을 쓰기 쉽습니다. 계산이 아까우면 단순한 카드 하나로 끝내세요.",
+        cards: [
+            {
+                name: "현대카드 ZERO Edition3(할인형)", issuer: "현대카드", tag: "무실적",
+                plate: "화이트·실버", gradient: "linear-gradient(135deg,#f4f6f8 0%,#c2cad3 100%)", light: true,
+                plateDesc: "화이트 플레이트에 음각 ZERO, 실버 메탈 플레이트 선택 가능",
+                benefits: [
+                    "실적·한도 제한 없이 국내외 가맹점 0.8% 청구할인",
+                    "최대 50만원 긴급할인(선지급 포인트) 이용 가능",
+                    "실버 메탈 플레이트 신청 시 발급 수수료 10만원"
+                ],
+                fee: "연회비 15,000원", spend: "전월 실적 조건 없음", type: "무실적 할인형"
+            },
+            {
+                name: "현대카드 ZERO Edition3(포인트형)", issuer: "현대카드", tag: "무실적",
+                plate: "화이트·실버", gradient: "linear-gradient(135deg,#fbfcfd 0%,#d4dae0 100%)", light: true,
+                plateDesc: "할인형과 같은 화이트 플레이트, 실버 메탈 선택 가능",
+                benefits: [
+                    "실적·한도 제한 없이 국내외 가맹점 1.2% M포인트 적립",
+                    "M포인트로 연회비 100%까지 결제 가능",
+                    "최대 50만 M포인트 긴급적립(선지급 포인트)"
+                ],
+                fee: "연회비 15,000원", spend: "전월 실적 조건 없음", type: "무실적 적립형"
+            }
+        ]
     },
     "수": {
         han: "水", colorName: "블랙·네이비·딥블루",
@@ -1809,7 +1905,31 @@ const FIN_CARD_INFO = {
         style: "공과금·통신비 자동이체 할인형, 해외결제·공항 라운지 특화 신용카드",
         benefit: "공과금·통신비 자동이체 청구할인, 해외 결제 수수료 우대·환전 혜택, 공항 라운지처럼 '새는 돈을 막는' 혜택이 잘 맞습니다.",
         check: "해외겸용 카드는 해외 이용 수수료와 환율 기준을 확인하세요. 라운지 카드는 출국 횟수로 연회비를 따져 보면 됩니다.",
-        caution: "결제가 잦은 사주라 자동이체를 카드로 몰면 청구서가 커집니다. 고정지출만 묶어 두세요."
+        caution: "결제가 잦은 사주라 자동이체를 카드로 몰면 청구서가 커집니다. 고정지출만 묶어 두세요.",
+        cards: [
+            {
+                name: "현대카드 MX Black Edition2", issuer: "현대카드", tag: "프리미엄",
+                plate: "블랙", gradient: "linear-gradient(135deg,#0b0b0d 0%,#2b2f36 100%)",
+                plateDesc: "Black & Line·Canvas·Paper·Carving 4가지 블랙 플레이트",
+                benefits: [
+                    "국내외 가맹점 1% M포인트 적립(전월 50만원 이상)",
+                    "전월 100만·200만원 이상 시 5개 영역(온라인쇼핑·백화점·커피/베이커리·편의점·주유/대중교통) 10% 청구할인",
+                    "공항 라운지 무료, 인천공항·특급호텔 발레파킹 무료"
+                ],
+                fee: "연회비 200,000원", spend: "전월 50만원 이상", type: "할인+적립 프리미엄"
+            },
+            {
+                name: "현대카드 Summit", issuer: "현대카드", tag: "교육·여행",
+                plate: "딥네이비", gradient: "linear-gradient(135deg,#101c33 0%,#2e4a73 100%)",
+                plateDesc: "곡선 그래픽의 딥네이비(Classy), 브라운(Peak), 블랙·골드(Royal) 플레이트",
+                benefits: [
+                    "국내외 가맹점 1.5% M포인트 적립(전월 50만원 이상)",
+                    "교육·병원·여행·골프 영역 5% 적립(월 2만 M포인트, 전월 100만원 이상)",
+                    "연 15만원 상당 바우처, 공항 라운지·발레파킹 무료"
+                ],
+                fee: "연회비 200,000원", spend: "전월 50만원 이상", type: "교육·여행 적립형"
+            }
+        ]
     }
 };
 
@@ -1929,16 +2049,20 @@ function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod) {
         const restEl = document.getElementById('ins-rest');
         if (restEl) restEl.innerHTML = remaining.length ? `함께 점검할 보장 — ${remaining.join(" · ")}` : "";
 
-        // --- 💳 보충 오행 컬러별 카드 추천 ---
+        // --- 💳 보충 오행 컬러별 카드 추천 (실제 플레이트 색 매칭) ---
         const cardInfo = FIN_CARD_INFO[weakest];
         const cardSub = FIN_CARD_INFO[second];
+        const cardList = cardInfo.cards || [];
+        const subCardList = (cardSub.cards || []).filter(c => !cardList.some(o => o.name === c.name));
         const cardSummary = flat
-            ? `오행이 고르게 퍼진 사주라 보충 색은 ${cardInfo.han}(${weakest}) ${cardInfo.colorName} 계열로 잡았습니다. 카드 추천은 특정 상품명이 아니라 컬러와 혜택 카테고리 기준입니다.`
-            : `사주에서 ${cardInfo.han}(${weakest}) 기운이 ${counts[weakest]}개로 가장 얇아, 보충 색은 <strong>${cardInfo.colorName}</strong> 계열입니다. 지갑을 열 때마다 그 색이 보충 오행을 떠올리게 하는 가벼운 개운 아이템으로 보시면 됩니다. 카드 추천은 특정 상품명이 아니라 컬러와 혜택 카테고리 기준으로 골랐습니다.`;
+            ? `오행이 고르게 퍼진 사주라 보충 색은 ${cardInfo.han}(${weakest}) ${cardInfo.colorName} 계열로 잡았습니다. 아래 카드들은 <strong>실제 플레이트(디자인) 색이 그 계열인 국내 신용카드</strong>입니다.`
+            : `사주에서 ${cardInfo.han}(${weakest}) 기운이 ${counts[weakest]}개로 가장 얇아, 보충 색은 <strong>${cardInfo.colorName}</strong> 계열입니다. 지갑을 열 때마다 그 색이 보충 오행을 떠올리게 하는 가벼운 개운 아이템으로 보시면 됩니다. 아래 카드들은 <strong>실제 플레이트(디자인) 색이 그 계열로 확인된 국내 신용카드</strong>입니다.`;
 
         const cardEls = {
             summary: document.getElementById('card-summary'),
             swatches: document.getElementById('card-swatches'),
+            real: document.getElementById('card-real-list'),
+            realNote: document.getElementById('card-real-note'),
             benefits: document.getElementById('card-benefits'),
             actions: document.getElementById('card-actions'),
             caution: document.getElementById('card-caution')
@@ -1948,6 +2072,28 @@ function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod) {
             cardEls.swatches.innerHTML =
                 `<span class="card-swatch" style="background:${cardInfo.gradient}"><span class="card-swatch-name">${cardInfo.han} ${cardInfo.colorName}</span><span class="card-swatch-tag">보충 색</span></span>` +
                 `<span class="card-swatch card-swatch-sub" style="background:${cardSub.gradient}"><span class="card-swatch-name">${cardSub.han} ${cardSub.colorName}</span><span class="card-swatch-tag">보조</span></span>`;
+
+            if (cardEls.real) {
+                cardEls.real.innerHTML = cardList.map(c => `
+                    <div class="real-card">
+                        <div class="real-card-head">
+                            <span class="real-card-plate${c.light ? " is-light" : ""}" style="background:${c.gradient}"><span class="real-card-plate-label">${c.plate}</span></span>
+                            <div class="real-card-title">
+                                <span class="real-card-name">${c.name}</span>
+                                <span class="real-card-meta">${c.issuer} · ${c.type}</span>
+                            </div>
+                            <span class="real-card-tag">${c.tag}</span>
+                        </div>
+                        <p class="real-card-plate-desc">플레이트 — ${c.plateDesc}</p>
+                        <ul class="real-card-benefits">${c.benefits.map(b => `<li>${b}</li>`).join("")}</ul>
+                        <div class="real-card-terms"><span>${c.fee}</span><span>${c.spend}</span></div>
+                    </div>`).join("");
+            }
+            if (cardEls.realNote) {
+                cardEls.realNote.innerHTML = subCardList.length
+                    ? `<strong>보조 색 ${cardSub.han}(${second}) ${cardSub.colorName}</strong> 플레이트 카드 — ${subCardList.map(c => `${c.name}(${c.plate})`).join(" · ")}.`
+                    : "";
+            }
             if (cardEls.benefits) {
                 cardEls.benefits.innerHTML = `
                     <div class="card-benefit-row">
@@ -1959,14 +2105,13 @@ function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod) {
                         <span class="card-benefit-text">${cardInfo.pattern}</span>
                     </div>
                     <div class="card-benefit-row">
-                        <span class="card-benefit-label">연회비·전월실적</span>
-                        <span class="card-benefit-text">${cardInfo.fee}</span>
+                        <span class="card-benefit-label">고르는 기준</span>
+                        <span class="card-benefit-text">${cardInfo.check}</span>
                     </div>`;
             }
             cardEls.actions.innerHTML = [
-                `<strong>추천 카드 스타일</strong> — ${cardInfo.style}`,
-                `<strong>혜택 포인트</strong> — ${cardInfo.benefit}`,
-                `<strong>연회비·실적 체크</strong> — ${cardInfo.check}`,
+                `<strong>이 색이 맞는 이유</strong> — ${cardInfo.benefit}`,
+                `<strong>실적·연회비 체크</strong> — 전월 실적을 못 채우면 혜택이 사라지고 연회비만 남습니다. 위 카드의 전월실적과 연회비를 내 소비 규모에 먼저 대 보세요.`,
                 `<strong>신용카드가 부담되면</strong> — 같은 컬러의 체크카드로 시작해도 됩니다. 체크카드는 연회비·실적 부담이 적고 캐시백이 바로 붙는 경우가 많습니다.`
             ].map(t => `<li>${t}</li>`).join("");
             if (cardEls.caution) cardEls.caution.innerHTML = `<strong>오늘의 카드 주의</strong> — ${cardInfo.caution}`;
