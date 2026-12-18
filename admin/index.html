@@ -88,7 +88,7 @@
         .row .meta { font-size: 0.78rem; color: var(--text-light); margin-top: 0.2rem; line-height: 1.5; }
         .row .contact { font-size: 0.78rem; color: #475569; margin-top: 0.25rem; line-height: 1.5; word-break: break-all; }
         .row .stamp { font-size: 0.74rem; color: #64748b; margin-top: 0.3rem; font-variant-numeric: tabular-nums; }
-        .row .stamp .k { color: #94a3b8; margin-right: 0.25rem; }
+        .row .stamp .k { color: #94a3b8; }
         .row .actions { display: flex; gap: 0.4rem; flex-shrink: 0; }
         .empty { text-align: center; color: #94a3b8; font-size: 0.85rem; padding: 2rem 0; }
         .modal {
@@ -386,7 +386,7 @@ async function loadData() {
                 + '<div class="nm">' + esc(d.name || "(이름 없음)") + ' <span class="sex">(' + sex + ")</span></div>"
                 + '<div class="meta">' + esc(d.dob || "-") + " " + esc(d.time || "") + (saju ? " · " + esc(saju) : "")
                 + "</div>"
-                + '<div class="stamp"><span class="k">입력</span>' + esc(when) + "</div>"
+                + '<div class="stamp"><span class="k">입력</span> ' + esc(when) + "</div>"
                 + contact
                 + "</div>"
                 + '<div class="actions">'

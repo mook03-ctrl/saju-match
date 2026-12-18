@@ -81,7 +81,7 @@
         .row .meta { font-size: 0.78rem; color: var(--text-light); margin-top: 0.2rem; line-height: 1.5; }
         .row .contact { font-size: 0.78rem; color: #475569; margin-top: 0.25rem; line-height: 1.5; word-break: break-all; }
         .row .stamp { font-size: 0.74rem; color: #64748b; margin-top: 0.3rem; font-variant-numeric: tabular-nums; }
-        .row .stamp .k { color: #94a3b8; margin-right: 0.25rem; }
+        .row .stamp .k { color: #94a3b8; }
         .row .actions { display: flex; gap: 0.4rem; flex-shrink: 0; }
         .empty { text-align: center; color: #94a3b8; font-size: 0.85rem; padding: 2rem 0; }
         .modal {
@@ -248,7 +248,7 @@ list.innerHTML = docs.map((d) => {
                 + '<div class="nm">' + esc(d.name || "(이름 없음)") + ' <span class="sex">(' + sex + ")</span></div>"
                 + '<div class="meta">' + esc(d.dob || "-") + " " + esc(d.time || "") + (saju ? " · " + esc(saju) : "")
                 + "</div>"
-                + '<div class="stamp"><span class="k">입력</span>' + esc(when) + "</div>"
+                + '<div class="stamp"><span class="k">입력</span> ' + esc(when) + "</div>"
                 + contact
                 + "</div>"
                 + '<div class="actions">'
@@ -261,8 +261,8 @@ const rowEls = [...list.querySelectorAll(".row")];
 t("행 개수", rowEls.length === 5, String(rowEls.length));
 const stamps = rowEls.map(r => (r.querySelector(".stamp") || {}).textContent);
 t("모든 행에 입력날짜 표기", stamps.every(s => s && s.trim().startsWith("입력")), stamps.join(" | "));
-t("첫 행 날짜", stamps[0] === "입력2026-12-18 13:26", stamps[0]);
-t("마지막 행 '-'", stamps[4] === "입력-", stamps[4]);
+t("첫 행 날짜", stamps[0] === "입력 2026-12-18 13:26", stamps[0]);
+t("마지막 행 '-'", stamps[4] === "입력 -", stamps[4]);
 t("DOM 순서 = 최신순", rowEls.map(r => r.dataset.id).join(",") === "dd4,zz9,bb2,aa1,cc3", rowEls.map(r => r.dataset.id).join(","));
 t("가로 넘침 없음", document.documentElement.scrollWidth <= document.documentElement.clientWidth,
   document.documentElement.scrollWidth + " / " + document.documentElement.clientWidth);
