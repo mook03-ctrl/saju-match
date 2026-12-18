@@ -205,6 +205,109 @@ const DEFAULT_TOPICS = [
 ];
 
 /* ------------------------------------------------------------
+ * 샘플 체험 — 로그인·이메일 인증 전에 보여 주는 예시 프로필
+ *   · 실제 회원이 아닌 가상의 예시다. 카드·리포트에 "샘플 체험" 배지와 안내를 표시한다.
+ *   · 생년월일·출생시각으로 실제 사주(오행)를 계산해 computeCompat·buildReport 로 궁합을 계산한다.
+ * ------------------------------------------------------------ */
+const SAMPLE_NOTICE = "실제 회원이 아닌 예시 프로필입니다";
+const SAMPLE_DEFAULT_ME = { dob: "1992-04-18", time: "09:30" };
+const SAMPLE_PARTNERS_FEMALE = [
+  {
+    id: "sample-f1", gender: "female", dob: "1992-05-01", time: "04:30",
+    nickname: "하늘결",
+    region: { sido: "서울특별시", district: "마포구" },
+    jobField: "디자인·콘텐츠",
+    introShort: "주말엔 전시 보고 조용한 카페에서 책 읽는 걸 좋아해요.",
+    tags: { interests: ["전시", "카페 투어", "독서"] },
+    detail: {
+      interests: ["전시", "카페 투어", "독서", "산책", "사진"],
+      values: ["솔직함", "서로의 시간 존중", "안정"],
+      datingStyle: "주말 낮 데이트 · 전시 · 산책",
+      introLong: "그래픽 디자이너로 일하고 있어요. 주말마다 새로운 전시를 한 곳씩 보러 다니고, 마음에 드는 카페를 찾으면 오래 다니는 편이에요. 대화할 때는 솔직하게, 서로의 시간을 존중하는 관계를 좋아해요.",
+      sajuNote: "표현은 차분한 편이지만 좋아하는 것에는 솔직하게 말해요."
+    }
+  },
+  {
+    id: "sample-f2", gender: "female", dob: "1994-03-18", time: "16:45",
+    nickname: "다온",
+    region: { sido: "경기도", district: "성남시 분당구" },
+    jobField: "미디어·마케팅",
+    introShort: "콘텐츠 만드는 일을 하고, 퇴근 후엔 한강 산책을 즐겨요.",
+    tags: { interests: ["산책", "러닝", "영화"] },
+    detail: {
+      interests: ["산책", "러닝", "영화", "맛집", "음악"],
+      values: ["표현력", "유머", "꾸준함"],
+      datingStyle: "가벼운 저녁 산책 · 영화 · 동네 맛집",
+      introLong: "브랜드 콘텐츠를 기획하는 일을 하고 있어요. 사람 이야기 듣는 걸 좋아하고, 퇴근하면 한강을 걸으며 하루를 정리해요. 유머가 통하는 편안한 관계를 원해요.",
+      sajuNote: "생각이 많지만 마음먹으면 먼저 다가가는 편이에요."
+    }
+  },
+  {
+    id: "sample-f3", gender: "female", dob: "1996-10-26", time: "10:25",
+    nickname: "소담",
+    region: { sido: "부산광역시", district: "해운대구" },
+    jobField: "의료·바이오",
+    introShort: "바다 가까이 살아요. 주말엔 서점과 바닷길 산책을 좋아해요.",
+    tags: { interests: ["서점", "바다 산책", "요가"] },
+    detail: {
+      interests: ["서점", "바다 산책", "요가", "베이킹", "사진"],
+      values: ["다정함", "경계 존중", "건강"],
+      datingStyle: "조용한 카페 · 바닷길 드라이브",
+      introLong: "부산에서 병원 행정 일을 하고 있어요. 주말에는 동네 서점에 들러 책 한 권을 고르고, 바닷길을 천천히 걸어요. 차분하지만 표현은 분명하게 하는 편이에요.",
+      sajuNote: "분위기를 잘 읽고, 좋아하는 사람에게는 다정한 편이에요."
+    }
+  }
+];
+const SAMPLE_PARTNERS_MALE = [
+  {
+    id: "sample-m1", gender: "male", dob: "1991-06-11", time: "02:55",
+    nickname: "시온",
+    region: { sido: "서울특별시", district: "강남구" },
+    jobField: "IT·개발",
+    introShort: "개발자로 일해요. 주말엔 러닝과 커피 원두 탐방을 즐겨요.",
+    tags: { interests: ["러닝", "커피", "가전"] },
+    detail: {
+      interests: ["러닝", "커피", "가전", "캠핑", "독서"],
+      values: ["성실함", "솔직함", "유머"],
+      datingStyle: "아침 러닝 · 커피 산책 · 캠핑",
+      introLong: "앱을 만드는 개발자예요. 아침에 30분씩 뛰고, 주말에는 동네 카페 원두를 골라 보는 걸 좋아해요. 약속을 잘 지키고, 솔직하게 이야기하는 관계를 원해요.",
+      sajuNote: "결정을 미루지 않고 생각을 말로 잘 표현해요."
+    }
+  },
+  {
+    id: "sample-m2", gender: "male", dob: "1993-10-02", time: "03:00",
+    nickname: "도윤",
+    region: { sido: "경기도", district: "수원시 영통구" },
+    jobField: "제조·엔지니어링",
+    introShort: "제조 엔지니어로 일하고, 주말엔 드라이브와 사진을 즐겨요.",
+    tags: { interests: ["드라이브", "사진", "맛집"] },
+    detail: {
+      interests: ["드라이브", "사진", "맛집", "전시", "등산"],
+      values: ["책임감", "안정", "배려"],
+      datingStyle: "주말 드라이브 · 사진 찍기 · 맛집 탐방",
+      introLong: "수원에서 제조 엔지니어로 일하고 있어요. 주말에는 카메라 들고 드라이브하거나 산에 오르는 걸 좋아해요. 묵묵히 챙겨 주는 편이지만 표현을 아끼지는 않으려고 노력해요.",
+      sajuNote: "한번 마음을 열면 오래 가는 편이에요."
+    }
+  },
+  {
+    id: "sample-m3", gender: "male", dob: "1989-04-04", time: "02:20",
+    nickname: "한결",
+    region: { sido: "대구광역시", district: "수성구" },
+    jobField: "금융·회계",
+    introShort: "은행에서 일해요. 주말엔 테니스, 독서, 맛집 다니기를 좋아하죠.",
+    tags: { interests: ["테니스", "독서", "맛집"] },
+    detail: {
+      interests: ["테니스", "독서", "맛집", "와인", "여행"],
+      values: ["주관", "솔직함", "예의"],
+      datingStyle: "저녁 식사 · 와인 한 잔 · 주말 여행",
+      introLong: "대구에서 은행원으로 일하고 있어요. 주말에는 테니스를 치거나 책을 읽고, 괜찮은 식당을 찾아다녀요. 주관이 뚜렷하지만 상대 이야기를 귀 기울여 듣는 편이에요.",
+      sajuNote: "표현이 직설적인 대신 뒤끝은 없어요."
+    }
+  }
+];
+const SAMPLE_CACHE = {};
+
+/* ------------------------------------------------------------
  * UI 상수
  * ------------------------------------------------------------ */
 const SIDO_LIST = [
@@ -278,6 +381,10 @@ const S = {
   formGender: "",
   formContactType: "kakao",
   prefill: null,       // 외모 이상형 찾기에서 sessionStorage 로 넘어온 성별·생년월일·시간
+  sampleMine: null,    // 샘플 궁합을 계산할 내 사주 입력 { dob, time, gender, source: prefill|manual|default }
+  sampleGender: "male",
+  sampleOrigin: "auth", // 샘플 상세를 연 화면: auth | verify | list
+  sampleUid: null,
   profileEditing: false,
   filterElement: "",
   filterRegion: "",
@@ -475,9 +582,9 @@ function syncChrome() {
     }
   }
   const tabbar = document.getElementById("tabbar");
-  const showTabs = !!(S.user && S.user.emailVerified && S.myProfile && ["list", "detail", "requests", "contact", "profile"].includes(S.screen));
+  const showTabs = !!(S.user && S.user.emailVerified && S.myProfile && ["list", "detail", "requests", "contact", "profile", "sampleDetail"].includes(S.screen));
   if (tabbar) tabbar.classList.toggle("hidden", !showTabs);
-  const active = S.screen === "detail" ? "list" : (S.screen === "contact" ? "requests" : S.screen);
+  const active = (S.screen === "detail" || S.screen === "sampleDetail") ? "list" : (S.screen === "contact" ? "requests" : S.screen);
   ["list", "requests", "profile"].forEach(t => {
     const b = document.getElementById("tab-" + t);
     if (b) b.classList.toggle("on", active === t);
@@ -631,12 +738,15 @@ function headerScoreLabel(overall) {
   if (overall >= 65) return "노력하면 깊어지는 인연이에요";
   return "조금 다른 결이지만 배울 점이 있어요";
 }
+function elJosa(el, withBatchim, withoutBatchim) {
+  return (el === "목" || el === "금") ? withBatchim : withoutBatchim;
+}
 function elementLineText(my, other) {
   if (!my || !other) return "";
   const el = other.primaryElement;
   const dS = other.dS;
   const han = ELEMENT_HAN[el] || el;
-  if (el === my.lackingElement) return `일간 ${dS}·${el} — 내게 부족한 ${el}(${han})을 채워 줘요`;
+  if (el === my.lackingElement) return `일간 ${dS}·${el} — 내게 부족한 ${el}(${han})${elJosa(el, "을", "를")} 채워 줘요`;
   const syn = (E_SYNERGY[my.primaryElement] && E_SYNERGY[my.primaryElement][el]) || 50;
   if (syn >= 85) return `일간 ${dS}·${el} — 나에게 힘이 되는 ${el}(${han}) 기운이에요`;
   if (syn <= 50) return `일간 ${dS}·${el} — 조금 다른 결이라 서로 배울 점이 있어요`;
@@ -660,16 +770,16 @@ function buildReport(my, other, otherProfile, detail) {
 
   let balance;
   if (myLackInOther >= 2) {
-    balance = `내게 부족한 <b>${myLack}(${ELEMENT_HAN[myLack]})</b>이 상대에게는 ${myLackInOther}개 있어요. ${elInfo.name} 기운이 불씨를 키워 주듯, 내게 부족한 기운을 든든하게 채워 줄 수 있어요.`;
+    balance = `내게 부족한 <b>${myLack}(${ELEMENT_HAN[myLack]})</b>${elJosa(myLack, "이", "가")} 상대에게는 ${myLackInOther}개 있어요. ${elInfo.name} 기운이 불씨를 키워 주듯, 내게 부족한 기운을 든든하게 채워 줄 수 있어요.`;
   } else if (myLackInOther === 1) {
-    balance = `내게 부족한 <b>${myLack}(${ELEMENT_HAN[myLack]})</b>이 상대에게 1개 있어요. 상대의 ${el} 기운이 내 부족한 부분을 조금씩 채워 주는 관계예요.`;
+    balance = `내게 부족한 <b>${myLack}(${ELEMENT_HAN[myLack]})</b>${elJosa(myLack, "이", "가")} 상대에게 1개 있어요. 상대의 ${el} 기운이 내 부족한 부분을 조금씩 채워 주는 관계예요.`;
   } else {
-    balance = `상대에게도 내게 부족한 <b>${myLack}(${ELEMENT_HAN[myLack]})</b>은 많지 않아요. 대신 서로 다른 기운을 가진 만큼, 상대에게서 새로운 결을 배워 갈 수 있어요.`;
+    balance = `상대에게도 내게 부족한 <b>${myLack}(${ELEMENT_HAN[myLack]})</b>${elJosa(myLack, "은", "는")} 많지 않아요. 대신 서로 다른 기운을 가진 만큼, 상대에게서 새로운 결을 배워 갈 수 있어요.`;
   }
   if (theirLackInMe >= 1) {
-    balance += ` 반대로 상대에게 부족한 <b>${theirLack}(${ELEMENT_HAN[theirLack]})</b>은 내가 ${theirLackInMe}개 가지고 있어서, 서로 부족한 기운을 주고받는 구조예요.`;
+    balance += ` 반대로 상대에게 부족한 <b>${theirLack}(${ELEMENT_HAN[theirLack]})</b>${elJosa(theirLack, "은", "는")} 내가 ${theirLackInMe}개 가지고 있어서, 서로 부족한 기운을 주고받는 구조예요.`;
   } else {
-    balance += ` 상대에게 부족한 ${theirLack}은 내게도 많지 않지만, 함께 다른 기운을 채워 나가면 균형이 잡혀요.`;
+    balance += ` 상대에게 부족한 ${theirLack}${elJosa(theirLack, "은", "는")} 내게도 많지 않지만, 함께 다른 기운을 채워 나가면 균형이 잡혀요.`;
   }
 
   const personaText = `${stem} 기운이 있는 사람이에요. ${elInfo.desc} ${tg.desc}`;
@@ -825,7 +935,7 @@ function renderAuth() {
   screenEl.innerHTML = `
     <h1>실제 가입자와,<br>사주로 이어지는 인연</h1>
     <p class="lead">지금의 사주 풀이·궁합 결과는 그대로 무료예요. 매칭은 <b>이메일 인증을 마친 실제 가입자</b>끼리만 이뤄져요.</p>
-    ${S.prefill ? `<div class="note note-ok mt10"><span>✨</span><span><b>외모 이상형 찾기에서 넘어온 정보가 있어요.</b> 로그인·이메일 인증을 마치면 프로필 등록 화면에 성별·생년월일·태어난 시간이 자동으로 채워져요.</span></div>` : ""}
+    ${S.prefill ? `<div class="note note-ok mt10"><span>✨</span><span><b>외모 이상형 찾기에서 넘어온 정보가 있어요.</b> 로그인·이메일 인증을 마치면 프로필 등록 화면에 성별·생년월일·태어난 시간이 자동으로 채워지고, 아래 샘플 궁합도 내 사주 기준으로 계산돼요.</span></div>` : ""}
 
     <div class="chips mt10">
       <span class="badge badge-soft">사주 풀이 무료</span>
@@ -833,9 +943,12 @@ function renderAuth() {
       <span class="badge badge-soft">매칭 시작 무료</span>
     </div>
 
+    ${samplePreviewHtml()}
+
+    <div class="section-title" id="auth-title">회원가입 · 로그인</div>
     ${notice}
 
-    <div class="card mt14">
+    <div class="card" id="auth-card">
       <div class="seg">
         <button type="button" class="seg-btn ${mode === "login" ? "on" : ""}" data-action="auth-mode" data-mode="login">로그인</button>
         <button type="button" class="seg-btn ${mode === "signup" ? "on" : ""}" data-action="auth-mode" data-mode="signup">회원가입</button>
@@ -866,6 +979,7 @@ function renderAuth() {
 
     <p class="hint center mt14">기존 사주 풀이·오늘의 운세·금융 계산기는 <a href="/">홈</a>에서 로그인 없이 무료로 이용할 수 있어요.<br><a href="/privacy/">개인정보처리방침</a> · <a href="/terms/">이용약관</a> · <a href="/contact/">문의</a></p>
   `;
+  bindSampleDobField();
 }
 
 /* ------------------------------------------------------------
@@ -893,7 +1007,10 @@ function renderVerify() {
     </div>
 
     <p class="hint center mt14">이메일 주소를 잘못 입력했나요? <button type="button" class="link-btn" data-action="logout">로그아웃하고 다시 가입하기</button></p>
+
+    ${samplePreviewHtml()}
   `;
+  bindSampleDobField();
 }
 
 /* ------------------------------------------------------------
@@ -1554,11 +1671,20 @@ function paintList() {
 
     <div class="section-title">추천 인연 <span class="cnt">${filtered.length}명</span></div>
 
-    ${filtered.length ? cardsHtml : `
+    ${filtered.length ? cardsHtml : (all.length ? `
       <div class="empty-box">
         <span class="big">🌱</span>
-        ${all.length ? "선택한 조건에 맞는 인연이 없어요. 필터를 바꿔 보세요." : "아직 공개된 인연이 없어요.<br>새로 등록된 분이 나타나면 여기에 보여요."}
-      </div>`}
+        선택한 조건에 맞는 인연이 없어요. 필터를 바꿔 보세요.
+      </div>` : `
+      <div class="empty-box">
+        <span class="big">🌱</span>
+        <b>아직 공개 등록된 상대가 없어요</b><br>
+        프로필을 공개해 두시면 새 회원이 들어올 때 목록에 노출됩니다.
+      </div>
+      <button type="button" class="btn mt10" data-action="open-sample-best">샘플 리포트 무료로 보기 <span class="sub">· 내 사주 기준</span></button>
+      ${samplePreviewHtml({ member: true })}`)}
+
+    ${all.length ? `<p class="hint center mt10">아직 상대가 적다면 <button type="button" class="link-btn" data-action="open-sample-best">샘플 궁합 리포트</button>를 먼저 볼 수 있어요.</p>` : ""}
 
     <p class="hint center mt14">목록의 점수는 내 사주와 비교한 참고용 궁합이에요.<br>연락처는 서로 요청을 수락하기 전에는 보이지 않아요.</p>
 
@@ -1878,6 +2004,410 @@ async function spendAndOpenDetail(uid) {
     else showToast("열람권을 사용하지 못했어요. 잠시 후 다시 시도해 주세요.");
     await renderDetail(uid);
   }
+}
+
+/* ------------------------------------------------------------
+ * 샘플 체험 (로그인·이메일 인증 전 미리보기)
+ * ------------------------------------------------------------ */
+function initSampleMine() {
+  const p = S.prefill;
+  if (p && /^\d{4}-\d{2}-\d{2}$/.test(p.dob || "")) {
+    S.sampleMine = { dob: p.dob, time: p.time || "", gender: p.gender || "", source: "prefill" };
+  } else {
+    S.sampleMine = { dob: SAMPLE_DEFAULT_ME.dob, time: SAMPLE_DEFAULT_ME.time, gender: (p && p.gender) || "", source: "default" };
+  }
+  S.sampleGender = (S.sampleMine.gender === "female") ? "female" : "male";
+}
+
+function buildSampleProfiles(basisGender) {
+  // 내 성별의 반대쪽 샘플 상대를 보여 준다. 성별을 모르면 여성 샘플을 기본으로 보여 준다.
+  const g = basisGender === "female" ? "male" : "female";
+  if (SAMPLE_CACHE[g]) return SAMPLE_CACHE[g];
+  const src = g === "female" ? SAMPLE_PARTNERS_FEMALE : SAMPLE_PARTNERS_MALE;
+  const list = [];
+  src.forEach(sp => {
+    try {
+      const s = buildSajuSummaryFromInputs(sp.dob, sp.time);
+      if (!s || !s.summary) return;
+      list.push({
+        uid: sp.id, isSample: true, nickname: sp.nickname, gender: sp.gender,
+        zodiac: s.zodiac, ageBand: s.ageBand,
+        region: sp.region, jobField: sp.jobField,
+        introShort: sp.introShort, tags: sp.tags,
+        sajuSummary: s.summary, detail: sp.detail
+      });
+    } catch (e) {
+      console.warn("sample profile build failed:", sp.id, e?.message || e);
+    }
+  });
+  if (list.length) SAMPLE_CACHE[g] = list;
+  return list;
+}
+
+function getSampleBasis() {
+  if (S.user && S.user.emailVerified && S.myProfile?.sajuSummary) {
+    const s = S.myProfile.sajuSummary;
+    return {
+      summary: s,
+      gender: S.myProfile.gender || "",
+      source: "profile",
+      badge: "내 사주 기준",
+      basisText: `내 프로필의 사주(일간 ${s.dS}·${s.primaryElement}, 부족한 ${s.lackingElement}) 기준으로 계산했어요.`
+    };
+  }
+  const mine = S.sampleMine;
+  if (!mine || !/^\d{4}-\d{2}-\d{2}$/.test(mine.dob || "")) return null;
+  let built;
+  try { built = buildSajuSummaryFromInputs(mine.dob, mine.time || "12:00"); } catch (e) { built = null; }
+  if (!built || !built.summary) return null;
+  const s = built.summary;
+  const meDesc = `일간 ${s.dS}·${s.primaryElement}, 부족한 ${s.lackingElement}`;
+  if (mine.source === "default") {
+    return {
+      summary: s,
+      gender: mine.gender || "",
+      source: "default",
+      badge: "기본 예시 사주",
+      basisText: `지금은 기본 예시 사주(${SAMPLE_DEFAULT_ME.dob} ${SAMPLE_DEFAULT_ME.time}생 · ${meDesc}) 기준이에요. 내 생년월일을 넣으면 내 사주로 다시 계산해 드려요.`
+    };
+  }
+  const noTime = mine.time ? "" : " 태어난 시간을 비워 두어 낮 12시 기준이에요.";
+  return {
+    summary: s,
+    gender: mine.gender || "",
+    source: mine.source || "manual",
+    badge: "내 사주 기준",
+    basisText: mine.source === "prefill"
+      ? `외모 이상형 찾기에서 입력한 내 생년월일 기준으로 계산했어요. (${meDesc})${noTime}`
+      : `입력한 내 생년월일 기준으로 계산했어요. (${meDesc})${noTime}`
+  };
+}
+
+function sampleDobFieldHtml(dob) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dob || "");
+  const y = m ? m[1] : "";
+  const mo = m ? String(Number(m[2])) : "";
+  const d = m ? String(Number(m[3])) : "";
+  const maxD = dobDaysInMonth(y, mo);
+  let months = `<option value="">월</option>`;
+  for (let i = 1; i <= 12; i++) months += `<option value="${i}" ${mo === String(i) ? "selected" : ""}>${i}월</option>`;
+  let days = `<option value="">일</option>`;
+  for (let i = 1; i <= maxD; i++) days += `<option value="${i}" ${d === String(i) ? "selected" : ""}>${i}일</option>`;
+  return `
+    <div class="dob-row" role="group" aria-label="내 생년월일">
+      <input class="input dob-year" id="sp-dob-y" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="bday-year" placeholder="YYYY" aria-label="출생 연도 4자리" value="${esc(y)}">
+      <select class="select dob-month" id="sp-dob-m" aria-label="출생 월">${months}</select>
+      <select class="select dob-day" id="sp-dob-d" aria-label="출생 일" data-max="${maxD}">${days}</select>
+    </div>
+    <input type="hidden" id="sp-dob" value="${esc(dob)}">`;
+}
+
+function bindSampleDobField() {
+  const yEl = document.getElementById("sp-dob-y");
+  const mEl = document.getElementById("sp-dob-m");
+  const dEl = document.getElementById("sp-dob-d");
+  const hidden = document.getElementById("sp-dob");
+  if (!yEl || !mEl || !dEl || !hidden || yEl.dataset.dobBound) return;
+  yEl.dataset.dobBound = "1";
+  const sync = () => {
+    const y = yEl.value.replace(/[^0-9]/g, "").slice(0, 4);
+    if (yEl.value !== y) yEl.value = y;
+    const mo = mEl.value;
+    const maxD = dobDaysInMonth(y, mo);
+    if (dEl.dataset.max !== String(maxD)) {
+      const cur = dEl.value;
+      let html = `<option value="">일</option>`;
+      for (let i = 1; i <= maxD; i++) html += `<option value="${i}">${i}일</option>`;
+      dEl.innerHTML = html;
+      dEl.dataset.max = String(maxD);
+      dEl.value = (cur && Number(cur) <= maxD) ? cur : (cur ? String(maxD) : "");
+    }
+    const d = dEl.value;
+    hidden.value = (/^\d{4}$/.test(y) && mo && d)
+      ? `${y}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}`
+      : "";
+  };
+  yEl.addEventListener("input", sync);
+  yEl.addEventListener("change", sync);
+  mEl.addEventListener("change", sync);
+  dEl.addEventListener("change", sync);
+  sync();
+}
+
+async function submitSampleMine(e) {
+  e.preventDefault();
+  const dob = document.getElementById("sp-dob")?.value || "";
+  const timeRaw = document.getElementById("sp-time")?.value || "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) { setFormError("sp-error", "생년월일을 연도·월·일 모두 골라 주세요."); return; }
+  const [y, m, d] = dob.split("-").map(Number);
+  const chk = new Date(Date.UTC(y, m - 1, d));
+  if (chk.getUTCFullYear() !== y || chk.getUTCMonth() !== m - 1 || chk.getUTCDate() !== d) {
+    setFormError("sp-error", "올바른 생년월일을 입력해 주세요."); return;
+  }
+  if (y < 1920 || y > new Date().getFullYear()) { setFormError("sp-error", "생년월일을 다시 확인해 주세요."); return; }
+  if (calcAge(dob) < 19) { setFormError("sp-error", "매칭은 만 19세 이상만 이용할 수 있어요. 생년월일을 확인해 주세요."); return; }
+  let time = "";
+  if (timeRaw) {
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(timeRaw)) { setFormError("sp-error", "태어난 시간을 다시 확인해 주세요."); return; }
+    time = timeRaw;
+  }
+  setFormError("sp-error", "");
+  const gender = S.sampleGender === "female" ? "female" : "male";
+  S.sampleMine = { dob, time, gender, source: "manual" };
+  S.formGender = gender;
+  if (S.user && !S.user.emailVerified) renderVerify(); else renderAuth();
+  showToast(time ? "내 사주 기준으로 다시 계산했어요" : "태어난 시간은 낮 12시 기준으로 계산했어요");
+  setTimeout(() => {
+    const el = document.getElementById("sample-preview");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 30);
+}
+
+function sampleQuickInputHtml(basis) {
+  const mine = S.sampleMine || {};
+  const isDefault = basis.source === "default";
+  const g = S.sampleGender === "female" ? "female" : "male";
+  return `
+    <details class="card plain sample-quick mt10"${isDefault ? " open" : ""}>
+      <summary>내 생년월일로 직접 계산해 보기</summary>
+      <form id="sp-form" class="mt10" novalidate>
+        <p class="hint">생년월일과 태어난 시간을 넣으면 <b>내 사주 기준</b>으로 샘플 궁합을 계산해 드려요. 입력값은 저장·전송되지 않아요.</p>
+        <div class="field">
+          <label for="sp-dob-y">내 생년월일</label>
+          ${sampleDobFieldHtml(isDefault ? "" : (mine.dob || ""))}
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="sp-time">태어난 시간 <span class="opt">(모르면 비워 두세요)</span></label>
+            <input class="input" id="sp-time" type="time" value="${esc(isDefault ? "" : (mine.time || ""))}">
+          </div>
+          <div class="field">
+            <span class="lbl">내 성별 <span class="opt">(샘플 상대)</span></span>
+            <div class="seg">
+              <button type="button" class="seg-btn ${g === "male" ? "on" : ""}" data-action="sample-gender" data-value="male">남성</button>
+              <button type="button" class="seg-btn ${g === "female" ? "on" : ""}" data-action="sample-gender" data-value="female">여성</button>
+            </div>
+          </div>
+        </div>
+        <div id="sp-error" class="form-error hidden"></div>
+        <button type="submit" class="btn btn-soft mt10">내 사주로 다시 계산</button>
+      </form>
+    </details>`;
+}
+
+function samplePreviewHtml(opts = {}) {
+  const member = !!opts.member;
+  const basis = getSampleBasis();
+  if (!basis) return "";
+  const profiles = buildSampleProfiles(basis.gender);
+  const items = profiles
+    .map(p => ({ profile: p, compat: computeCompat(basis.summary, p.sajuSummary) }))
+    .filter(x => x.compat)
+    .sort((a, b) => b.compat.overall - a.compat.overall);
+  if (!items.length) return "";
+
+  const cards = items.map((c, i) => {
+    const p = c.profile;
+    const compat = c.compat;
+    const tags = (p.tags?.interests || []).slice(0, 3);
+    const first = i === 0;
+    let actionBtn;
+    if (first) {
+      actionBtn = `<button type="button" class="btn mt10 sample-cta" data-action="open-sample" data-uid="${esc(p.uid)}">샘플 궁합 리포트 무료로 보기 <span class="sub">· 열람권 없이 전체 공개</span></button>`;
+    } else if (member) {
+      actionBtn = `<button type="button" class="btn btn-ghost mt10 sample-cta" data-action="open-sample" data-uid="${esc(p.uid)}">샘플 리포트 보기 <span class="sub">· 무료</span></button>`;
+    } else {
+      actionBtn = `<button type="button" class="btn btn-ghost mt10 sample-cta" data-action="sample-signup">회원가입·이메일 인증 후 실제 매칭 시작하기</button>`;
+    }
+    return `
+      <article class="card sample-card mt10${first ? " featured" : ""}" data-sample-uid="${esc(p.uid)}">
+        <div class="pcard-top">
+          ${avatarHtml(p.sajuSummary?.primaryElement)}
+          <div class="pcard-id">
+            <div class="pcard-name-row">
+              <span class="pcard-name">${esc(p.nickname)}</span>
+              <span class="badge badge-sample">샘플 체험</span>
+              ${first ? `<span class="badge badge-soft">무료 리포트</span>` : ""}
+            </div>
+            <div class="pcard-meta">${esc(profileMetaLine(p))}</div>
+          </div>
+        </div>
+        ${scoreRowHtml(compat)}
+        ${elementLineHtml(basis.summary, p.sajuSummary)}
+        ${tags.length ? `<div class="chips mt10">${tags.map(t => `<span class="chip">#${esc(t)}</span>`).join("")}</div>` : ""}
+        <p class="hint mt10 sample-card-intro">"${esc(p.introShort)}"</p>
+        <p class="sample-disclaimer">${SAMPLE_NOTICE}</p>
+        ${first ? "" : `<div class="locked-row">
+          <span>🔒</span>
+          <span class="sk"><span class="bar" style="display:block; width:100%;"></span><span class="bar" style="display:block;"></span></span>
+          <span class="lock-label">상세 리포트 · 사주 단자</span>
+        </div>`}
+        ${actionBtn}
+      </article>`;
+  }).join("");
+
+  return `
+    <section id="sample-preview" class="sample-section" aria-label="실제 매칭 미리보기 샘플 체험">
+      <div class="section-title">실제 매칭 미리보기 <span class="cnt">샘플 체험</span></div>
+      <div class="note note-sample">
+        <span>🧪</span>
+        <span><b>샘플 체험</b> — 실제 회원이 아닌 예시 프로필입니다. ${member ? "실제 회원이 등록되기 전에도 목록과 궁합 리포트가 어떻게 보이는지 보여 드리는 예시예요." : "가입 전에 매칭 카드와 궁합 리포트가 어떻게 보이는지 먼저 확인해 보세요."}</span>
+      </div>
+      <div class="sample-basis-row mt10">
+        <span class="badge ${basis.source === "default" ? "badge-warn" : "badge-ok"}">${esc(basis.badge)}</span>
+        <span class="hint">${esc(basis.basisText)}</span>
+      </div>
+      ${cards}
+      ${member ? "" : sampleQuickInputHtml(basis)}
+    </section>`;
+}
+
+function sampleDetailHeaderHtml(target, compat, basis) {
+  return `
+    <div class="card mt10 sample-card featured">
+      <div class="pcard-top">
+        ${avatarHtml(target.sajuSummary?.primaryElement, "avatar-lg")}
+        <div class="pcard-id">
+          <div class="pcard-name-row">
+            <span class="pcard-name" style="font-size:1.15rem;">${esc(target.nickname)}</span>
+            <span class="badge badge-sample">샘플 체험</span>
+          </div>
+          <div class="pcard-meta">${esc(profileMetaLine(target))}</div>
+          <div class="element-line" style="margin-top:4px;"><span class="el-dot" style="background:${ELEMENT_COLOR[target.sajuSummary?.primaryElement] || "var(--earth)"};"></span>일간 ${esc(target.sajuSummary?.dS || "")}·${esc(target.sajuSummary?.primaryElement || "")} · ${esc(target.sajuSummary?.dominantTenGod || "")}이 강한 편</div>
+        </div>
+      </div>
+      ${scoreRowHtml(compat)}
+      ${elementLineHtml(basis.summary, target.sajuSummary)}
+    </div>`;
+}
+
+function renderSampleDetail(uid) {
+  const basis = getSampleBasis();
+  if (!basis) { renderAuth(); return; }
+  const profiles = buildSampleProfiles(basis.gender);
+  const sorted = profiles
+    .map(p => ({ p, c: computeCompat(basis.summary, p.sajuSummary) }))
+    .filter(x => x.c)
+    .sort((a, b) => b.c.overall - a.c.overall);
+  const hit = sorted.find(x => x.p.uid === uid) || sorted[0];
+  if (!hit) { renderAuth(); return; }
+  const target = hit.p;
+  const compat = hit.c;
+  const report = buildReport(basis.summary, target.sajuSummary, target, target.detail);
+  if (!report) { renderAuth(); return; }
+
+  S.screen = "sampleDetail";
+  S.sampleUid = target.uid;
+  syncChrome();
+
+  const member = !!(S.user && S.user.emailVerified && S.myProfile);
+  const detail = target.detail || {};
+  const myNick = member ? (S.myProfile.nickname || "나") : "나";
+  const isDefault = basis.source === "default";
+  const barMe = elementBarsHtml(member ? ("나 · " + myNick) : "나", basis.summary.elementCounts, true);
+  const barOther = elementBarsHtml(target.nickname, target.sajuSummary.elementCounts, false);
+
+  const bottomCta = member ? `
+      <div class="note note-soft mt14"><span>🌱</span><span>아직 공개 등록된 상대가 없어도 <b>프로필을 공개해 두시면 새 회원이 들어올 때 목록에 노출됩니다.</b></span></div>
+      <button type="button" class="btn mt10" data-action="sample-back">목록으로 돌아가기</button>` : `
+      <button type="button" class="btn mt14 sample-cta" data-action="sample-signup">회원가입·이메일 인증 후 실제 매칭 시작하기</button>
+      <p class="hint center mt6">가입(이메일 인증) 시 <b>무료 열람권 1장</b>으로 실제 공개 프로필 1명의 상세 리포트를 볼 수 있어요.</p>
+      <button type="button" class="btn btn-ghost mt10" data-action="sample-back">← 샘플 목록으로</button>`;
+
+  screenEl.innerHTML = `
+    <div class="card-head" style="margin-bottom:0;">
+      <button type="button" class="link-btn" data-action="sample-back">← 샘플 목록</button>
+      <span class="state-flag sample">샘플 체험 · 무료</span>
+    </div>
+
+    <div class="note note-sample mt10">
+      <span>🧪</span>
+      <span><b>샘플 체험</b> — 실제 회원이 아닌 예시 프로필입니다. ${member ? "실제 회원이 등록되었을 때 보이는 궁합 리포트의 예시예요." : "회원가입 전에 매칭 목록과 궁합 리포트가 어떻게 보이는지 미리 보여 드리는 예시예요."}</span>
+    </div>
+
+    <div class="sample-basis-row mt10">
+      <span class="badge ${isDefault ? "badge-warn" : "badge-ok"}">${esc(basis.badge)}</span>
+      <span class="hint">${esc(basis.basisText)}</span>
+    </div>
+    ${isDefault ? `<button type="button" class="btn btn-ghost btn-sm mt10" data-action="sample-recalc">내 생년월일로 다시 계산하기</button>` : ""}
+
+    ${sampleDetailHeaderHtml(target, compat, basis)}
+
+    <div class="section-title">사주 궁합 리포트</div>
+    <div class="card">
+      <div class="pcard-top" style="justify-content:flex-start; gap:12px;">
+        <div class="ring" style="--p:${report.compat.overall};"><span class="ring-in">${report.compat.overall}<small>%</small></span></div>
+        <div style="flex:1; min-width:0;">
+          <h2>${esc(report.headline)}</h2>
+          <p class="hint mt6">${esc(report.sentence)}</p>
+        </div>
+      </div>
+      <div class="stat-grid mt14">
+        <div class="stat-box main"><span>종합 궁합</span><b>${report.compat.overall}%</b></div>
+        <div class="stat-box"><span>성격 궁합</span><b>${report.compat.personality}</b></div>
+        <div class="stat-box"><span>재물 시너지</span><b>${report.compat.wealth}</b></div>
+        <div class="stat-box"><span>속궁합</span><b>${report.compat.sexual}</b></div>
+      </div>
+    </div>
+
+    <div class="section-title">왜 잘 맞을까요 — 오행 밸런스</div>
+    <div class="card">
+      <div class="two-bars">
+        ${barMe}
+        ${barOther}
+      </div>
+      <hr class="card-divider">
+      <p style="font-size:0.8rem; line-height:1.65; color:var(--text-light);">${report.balance}</p>
+    </div>
+
+    <div class="section-title">상대 성향 분석</div>
+    <div class="card">
+      <h3>${esc(report.personaTitle)}</h3>
+      <p class="hint mt6" style="font-size:0.79rem; color:var(--text-light); line-height:1.65;">${esc(report.personaText)}</p>
+      <div class="chips mt10">${report.personaChips.map(k => `<span class="chip">${esc(k)}</span>`).join("")}</div>
+    </div>
+
+    <div class="section-title">관계 조언</div>
+    <div class="card">
+      <ul class="advice-list">
+        ${report.advice.map(a => `<li><b>${esc(a.label)}</b> — ${esc(a.text)}</li>`).join("")}
+      </ul>
+    </div>
+
+    <div class="section-title">대화 주제 · 첫 데이트</div>
+    <div class="card">
+      <div class="topic-list">
+        ${report.topics.map((t, i) => `<div class="topic-item"><span class="num">${i + 1}</span><span>${esc(t)}</span></div>`).join("")}
+      </div>
+      <div class="note note-soft mt10"><span>☕</span><span><b>첫 데이트 제안</b> — ${esc(report.dateTip)}</span></div>
+    </div>
+
+    <div class="section-title">주의할 점</div>
+    <div class="card">
+      <ul class="advice-list">
+        ${report.cautions.map(c => `<li>${esc(c)}</li>`).join("")}
+      </ul>
+    </div>
+
+    <div class="section-title">${esc(target.nickname)} 님의 예시 프로필</div>
+    <div class="card">
+      <h3 style="font-size:0.82rem;">예시 자기소개</h3>
+      <p class="hint mt6 pre-wrap" style="font-size:0.79rem; color:var(--text-light); line-height:1.65;">${esc(detail.introLong || "예시 자기소개입니다.")}</p>
+      ${(detail.values && detail.values.length) ? `<hr class="card-divider"><h3 style="font-size:0.82rem;">가치관</h3><div class="chips mt6">${detail.values.map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>` : ""}
+      ${detail.datingStyle ? `<h3 class="mt14" style="font-size:0.82rem;">데이트 스타일</h3><p class="hint mt6" style="font-size:0.79rem; color:var(--text-light);">${esc(detail.datingStyle)}</p>` : ""}
+      ${(detail.interests && detail.interests.length) ? `<h3 class="mt14" style="font-size:0.82rem;">관심사</h3><div class="chips mt6">${detail.interests.map(t => `<span class="chip">#${esc(t)}</span>`).join("")}</div>` : ""}
+      ${detail.sajuNote ? `<h3 class="mt14" style="font-size:0.82rem;">사주 단자</h3><p class="hint mt6" style="font-size:0.79rem; color:var(--text-light);">"${esc(detail.sajuNote)}"</p>` : ""}
+    </div>
+
+    <div class="note note-lock mt14">
+      <span>🔒</span>
+      <span><b>연락 수단(카카오톡 ID 등)은 서로 매칭 요청을 수락하면 공개돼요.</b><br>샘플에는 연락처가 없으며, 실제 회원도 서로 수락하기 전에는 연락처를 볼 수 없어요.</span>
+    </div>
+
+    ${bottomCta}
+
+    <p class="hint center mt14">이 리포트는 사주·오행 풀이를 바탕으로 한 참고용 콘텐츠이며, 실제 만남과 관계의 결과를 보장하지 않아요.</p>
+  `;
 }
 
 /* ------------------------------------------------------------
@@ -2972,6 +3502,65 @@ document.addEventListener("click", async (e) => {
       return;
     }
     case "open-detail": { await renderDetail(el.dataset.uid); return; }
+    case "open-sample": {
+      const prev = S.screen;
+      S.sampleOrigin = prev === "list" ? "list" : (prev === "verify" ? "verify" : "auth");
+      renderSampleDetail(el.dataset.uid);
+      window.scrollTo(0, 0);
+      return;
+    }
+    case "open-sample-best": {
+      const basis = getSampleBasis();
+      if (!basis) return;
+      const list = buildSampleProfiles(basis.gender)
+        .map(p => ({ p, c: computeCompat(basis.summary, p.sajuSummary) }))
+        .filter(x => x.c)
+        .sort((a, b) => b.c.overall - a.c.overall);
+      if (!list.length) return;
+      const prev = S.screen;
+      S.sampleOrigin = prev === "list" ? "list" : (prev === "verify" ? "verify" : "auth");
+      renderSampleDetail(list[0].p.uid);
+      window.scrollTo(0, 0);
+      return;
+    }
+    case "sample-back": {
+      if (S.user && !S.user.emailVerified) { renderVerify(); window.scrollTo(0, 0); return; }
+      if (S.user && S.user.emailVerified && S.myProfile) { renderList(); window.scrollTo(0, 0); return; }
+      renderAuth();
+      window.scrollTo(0, 0);
+      if (S.sampleOrigin === "auth") {
+        setTimeout(() => { const sp = document.getElementById("sample-preview"); if (sp) sp.scrollIntoView({ block: "start" }); }, 30);
+      }
+      return;
+    }
+    case "sample-signup": {
+      if (S.user && !S.user.emailVerified) { renderVerify(); window.scrollTo(0, 0); return; }
+      if (S.user && S.user.emailVerified && S.myProfile) { renderList(); window.scrollTo(0, 0); return; }
+      S.authMode = "signup";
+      S.authNotice = "";
+      renderAuth();
+      setTimeout(() => {
+        const card = document.getElementById("auth-card");
+        if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 40);
+      return;
+    }
+    case "sample-recalc": {
+      if (S.user && !S.user.emailVerified) renderVerify(); else renderAuth();
+      setTimeout(() => {
+        const d = document.querySelector("details.sample-quick");
+        if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth", block: "center" }); }
+        const y = document.getElementById("sp-dob-y");
+        if (y) y.focus({ preventScroll: true });
+      }, 40);
+      return;
+    }
+    case "sample-gender": {
+      const g = el.dataset.value === "female" ? "female" : "male";
+      S.sampleGender = g;
+      document.querySelectorAll('[data-action="sample-gender"]').forEach(b => b.classList.toggle("on", b.dataset.value === g));
+      return;
+    }
     case "spend-credit": { await spendAndOpenDetail(el.dataset.uid); return; }
     case "request-open": { openRequestModal(el.dataset.uid); return; }
     case "request-accept": {
@@ -3012,6 +3601,7 @@ document.addEventListener("submit", async (e) => {
   if (!form || !form.id) return;
   switch (form.id) {
     case "auth-form": await submitAuth(e); break;
+    case "sp-form": await submitSampleMine(e); break;
     case "register-form": await submitRegister(e); break;
     case "profile-form": await submitProfileEdit(e); break;
     case "request-form": await submitRequest(e); break;
@@ -3044,4 +3634,5 @@ document.addEventListener("keydown", (e) => {
 /* 초기 로딩 화면 */
 S.prefill = readMatchingPrefill();
 if (S.prefill && S.prefill.gender) S.formGender = S.prefill.gender;
+initSampleMine();
 syncChrome();
