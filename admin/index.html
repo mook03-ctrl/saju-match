@@ -87,6 +87,8 @@
         .row .nm .sex { font-weight: 400; color: var(--text-light); font-size: 0.78rem; }
         .row .meta { font-size: 0.78rem; color: var(--text-light); margin-top: 0.2rem; line-height: 1.5; }
         .row .contact { font-size: 0.78rem; color: #475569; margin-top: 0.25rem; line-height: 1.5; word-break: break-all; }
+        .row .stamp { font-size: 0.74rem; color: #64748b; margin-top: 0.3rem; font-variant-numeric: tabular-nums; }
+        .row .stamp .k { color: #94a3b8; margin-right: 0.25rem; }
         .row .actions { display: flex; gap: 0.4rem; flex-shrink: 0; }
         .empty { text-align: center; color: #94a3b8; font-size: 0.85rem; padding: 2rem 0; }
         .modal {
@@ -106,6 +108,19 @@
         .modal .actions button { flex: 1; padding: 0.75rem; font-weight: 600; }
         footer { text-align: center; margin-top: 1.5rem; font-size: 0.75rem; color: #94a3b8; }
         footer a { color: #94a3b8; }
+        /* 좁은 모바일 화면(380px 등)에서 카드·목록이 넘치지 않게 */
+        @media (max-width: 430px) {
+            body { padding: 1rem 0.6rem; }
+            .card { padding: 1.15rem 1rem; border-radius: 14px; }
+            h1 { font-size: 1.15rem; }
+            .tabs button { font-size: 0.85rem; padding: 0.65rem 0.2rem; }
+            .row { padding: 0.75rem 0.7rem; gap: 0.5rem; }
+            .row .nm { font-size: 0.88rem; }
+            .row .meta, .row .contact { font-size: 0.75rem; }
+            .row .actions { flex-direction: column; gap: 0.35rem; }
+            .row .actions button { padding: 0.4rem 0.6rem; }
+            .list { max-height: 64vh; }
+        }
     </style>
     <!-- Google Analytics 4 (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-EBN14CPTZB"></script>
@@ -158,7 +173,7 @@
         </div>
 
         <div class="bar">
-            <span id="admin-count" class="count">총 0명</span>
+            <span id="admin-count" class="count">총 0명 · 입력 최신순</span>
             <button id="btn-refresh" class="btn-ghost">새로고침</button>
         </div>
 
@@ -232,13 +247,54 @@ function esc(v) {
         .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
-function fmtTime(ts) {
+/* 입력날짜 값을 밀리초로 (Firestore Timestamp / {seconds} / Date / 숫자 / 문자열 모두 허용) */
+function toMs(ts) {
     try {
-        if (ts && typeof ts.toDate === "function") {
-            return ts.toDate().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" });
+        if (ts == null) return null;
+        if (typeof ts.toDate === "function") {
+            const d = ts.toDate();
+            const ms = d instanceof Date ? d.getTime() : NaN;
+            return Number.isFinite(ms) ? ms : null;
+        }
+        if (ts instanceof Date) return Number.isFinite(ts.getTime()) ? ts.getTime() : null;
+        if (typeof ts === "object" && typeof ts.seconds === "number") {
+            return ts.seconds * 1000 + (typeof ts.nanoseconds === "number" ? ts.nanoseconds / 1e6 : 0);
+        }
+        if (typeof ts === "number") return Number.isFinite(ts) ? ts : null;
+        if (typeof ts === "string") {
+            const ms = Date.parse(ts);
+            return Number.isFinite(ms) ? ms : null;
         }
     } catch (_) { /* ignore */ }
-    return "";
+    return null;
+}
+
+/* 입력날짜 필드: 앱은 timestamp(serverTimestamp)로 저장. 옛 기록의 다른 이름도 받아 준다. */
+function stampOf(d) {
+    return d.timestamp ?? d.createdAt ?? d.created_at ?? d.date ?? null;
+}
+
+/* 한국시간(Asia/Seoul) 기준 YYYY-MM-DD HH:mm */
+function fmtTime(ts) {
+    const ms = toMs(ts);
+    if (ms == null) return "-";
+    const d = new Date(ms + 9 * 60 * 60 * 1000);
+    const p = (n) => String(n).padStart(2, "0");
+    return d.getUTCFullYear() + "-" + p(d.getUTCMonth() + 1) + "-" + p(d.getUTCDate())
+        + " " + p(d.getUTCHours()) + ":" + p(d.getUTCMinutes());
+}
+
+/* 입력날짜 최신순 정렬. 날짜가 없는 옛 문서는 맨 아래로 보낸다. */
+function sortByDateDesc(docs) {
+    docs.sort((a, b) => {
+        const am = toMs(stampOf(a));
+        const bm = toMs(stampOf(b));
+        if (am == null && bm == null) return String(b.id).localeCompare(String(a.id));
+        if (am == null) return 1;
+        if (bm == null) return -1;
+        return bm - am;
+    });
+    return docs;
 }
 
 function showMsg(node, text) {
@@ -307,9 +363,9 @@ async function loadData() {
         const snapshot = await getDocs(collection(db, COLLECTIONS[currentTab]));
         const docs = [];
         snapshot.forEach((d) => docs.push({ id: d.id, ...d.data() }));
-        docs.reverse(); // 최신 기록이 위로
+        sortByDateDesc(docs); // 입력날짜 최신순 (날짜 없는 옛 기록은 맨 아래)
 
-        count.textContent = "총 " + docs.length + "명";
+        count.textContent = "총 " + docs.length + "명 · 입력 최신순";
 
         if (docs.length === 0) {
             list.innerHTML = '<div class="empty">등록된 데이터가 없습니다.</div>';
@@ -319,7 +375,7 @@ async function loadData() {
         list.innerHTML = docs.map((d) => {
             const sex = d.gender === "male" ? "남" : (d.gender === "female" ? "여" : "-");
             const saju = [d.primaryElement, d.dominantTenGod].filter(Boolean).join(" ");
-            const when = fmtTime(d.timestamp);
+            const when = fmtTime(stampOf(d));
             const contact = currentTab === "partners"
                 ? '<div class="contact">인스타 ' + esc(d.instagram || "없음")
                   + ' · 기타 ' + esc(d.otherContact || "없음")
@@ -329,7 +385,8 @@ async function loadData() {
                 + '<div class="info">'
                 + '<div class="nm">' + esc(d.name || "(이름 없음)") + ' <span class="sex">(' + sex + ")</span></div>"
                 + '<div class="meta">' + esc(d.dob || "-") + " " + esc(d.time || "") + (saju ? " · " + esc(saju) : "")
-                + (when ? " · " + esc(when) : "") + "</div>"
+                + "</div>"
+                + '<div class="stamp"><span class="k">입력</span>' + esc(when) + "</div>"
                 + contact
                 + "</div>"
                 + '<div class="actions">'
@@ -346,7 +403,7 @@ async function loadData() {
         });
     } catch (err) {
         console.error("admin load failed:", err);
-        count.textContent = "총 0명";
+        count.textContent = "총 0명 · 입력 최신순";
         list.innerHTML = '<div class="empty">데이터를 불러오지 못했습니다.</div>';
         showMsg(el("panel-msg"), "조회 권한이 없거나 규칙 적용 전입니다. Firestore 보안 규칙에서 관리자 계정만 읽을 수 있게 설정되어 있는지 확인해 주세요. (" + (err && err.code ? err.code : "unknown") + ")");
     }
