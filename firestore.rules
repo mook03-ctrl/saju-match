@@ -1,0 +1,600 @@
+rules_version = '2';
+
+// =====================================================================
+// 사주매치 — 실제 가입자 매칭 Firestore 보안 규칙 (v1.0, 2026-12-18)
+//
+// tellmescret 프로젝트 공용 규칙:
+//   - saju-match.com : saju_searches / saju_partners (기존) + match_* (신규 매칭)
+//   - todac.me       : secrets (현행 유지)
+//   - 기타           : rumors_tracker (현행 유지)
+//
+// 1부(현행 규칙)는 work/saju-admin/firestore.rules 와 완전히 동일하다.
+// 2부(신규 match_*)는 Spark(무료) 플랜에서 Cloud Functions 없이
+// "클라이언트 + 보안 규칙"만으로 안전하게 동작하도록 설계했다.
+//   * 가입 무료 열람권 1장: match_credits/{uid} 최초 생성 1회만 허용(규칙으로 고정값 검증).
+//   * 열람권 사용: match_credits/{uid} 업데이트(정확히 -1) + match_views/{uid}_{target}
+//     생성 + match_credit_ledger/{uid}_spend1 생성을 "같은 배치 쓰기"로 묶어야만 허용
+//     (getAfter 로 배치 후 상태를 검증).
+//   * 상대 상세 정보(match_details/{uid})는 유효한 match_views 레코드(30일)가 있을 때만 get 허용.
+//   * 연락처(contact_shares)는 매칭 요청이 accepted 인 당사자 2인만 읽기/쓰기
+//     (수락과 같은 배치에서 연락처를 올릴 수 있도록 getAfter 사용).
+//   * 유료 결제(충전)를 여는 단계에서는 열람권 지급·차감을 Cloud Functions(Blaze)로
+//     옮기고 아래 match_credits/match_views/match_credit_ledger 규칙을 서버 전용으로 잠근다.
+// =====================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // -----------------------------------------------------------------
+    // 1부) 현행 규칙 (그대로 — 변경 없음)
+    // -----------------------------------------------------------------
+
+    function isAdmin() {
+      return request.auth != null
+          && request.auth.token.email_verified == true
+          && request.auth.token.email == 'mook03@gmail.com';
+    }
+
+    // 사주매치 — 단순 분석 기록
+    match /saju_searches/{docId} {
+      allow create: if true;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // 사주매치 — 사주 단자 (기존 기능 유지: read는 공개)
+    // TODO(후속): 새 매칭이 자리 잡은 뒤 read를 관리자로 제한하고 기존 단자 정리(별도 작업)
+    match /saju_partners/{docId} {
+      allow create, read: if true;
+      allow update, delete: if isAdmin();
+    }
+
+    // todac.me — 현행 유지
+    match /secrets/{docId} {
+      allow read, write: if true;
+    }
+
+    // 기타 — 현행 유지
+    match /rumors_tracker/{docId} {
+      allow read, write: if true;
+    }
+
+    // -----------------------------------------------------------------
+    // 2부) 신규 매칭 규칙 (match_*)
+    // -----------------------------------------------------------------
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // 이메일 인증을 마친 Firebase Auth 사용자만 매칭 기능을 쓸 수 있다.
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function myProfileIsPublic() {
+      let path = /databases/$(database)/documents/match_profiles/$(request.auth.uid);
+      return isVerified()
+        && exists(path)
+        && get(path).data.visibility == 'public'
+        && get(path).data.status == 'active';
+    }
+
+    function isProfilePublic(uid) {
+      let path = /databases/$(database)/documents/match_profiles/$(uid);
+      return exists(path)
+        && get(path).data.visibility == 'public'
+        && get(path).data.status == 'active';
+    }
+
+    function hasPublicConsent(uid) {
+      let path = /databases/$(database)/documents/match_consents/$(uid);
+      return exists(path)
+        && get(path).data.publicProfile.agreed == true
+        && get(path).data.adultConfirmed == true;
+    }
+
+    // a가 b를 차단했는가
+    function isBlocked(a, b) {
+      return exists(/databases/$(database)/documents/match_blocks/$(a + '_' + b));
+    }
+
+    // 두 사람 사이에 차단이 있는가(양방향)
+    function hasBlockBetween(a, b) {
+      return isBlocked(a, b) || isBlocked(b, a);
+    }
+
+    // 두 사람이 서로 다른 성별인가 (match_profiles 문서가 있다는 전제)
+    function isOppositeGender(a, b) {
+      return get(/databases/$(database)/documents/match_profiles/$(a)).data.gender
+          != get(/databases/$(database)/documents/match_profiles/$(b)).data.gender;
+    }
+
+    function validRegion(region) {
+      return region == null
+        || (region is map
+            && region.keys().hasOnly(['sido', 'district'])
+            && region.sido is string
+            && region.sido.size() <= 12
+            && region.district is string
+            && region.district.size() >= 1
+            && region.district.size() <= 16);
+    }
+
+    function validJob(jobField) {
+      return jobField == null
+        || (jobField is string && jobField.size() <= 24);
+    }
+
+    function validContacts(contacts) {
+      return contacts == null
+        || (contacts is map
+            && contacts.keys().hasOnly(['type', 'value'])
+            && contacts.type in ['kakao', 'instagram', 'phone', 'email']
+            && contacts.value is string
+            && contacts.value.size() >= 1
+            && contacts.value.size() <= 100);
+    }
+
+    function validSajuSummary(s) {
+      return s is map
+        && s.keys().hasOnly([
+             'primaryElement', 'dominantTenGod', 'dS', 'dB',
+             'dayMaster', 'dayElement', 'lackingElement', 'elementCounts'
+           ])
+        && s.primaryElement in ['목', '화', '토', '금', '수']
+        && s.dominantTenGod is string && s.dominantTenGod.size() <= 8
+        && s.dS is string && s.dS.size() <= 2
+        && s.dB is string && s.dB.size() <= 2
+        && s.dayMaster is string && s.dayMaster.size() <= 2
+        && s.dayElement in ['목', '화', '토', '금', '수']
+        && s.lackingElement in ['목', '화', '토', '금', '수']
+        && s.elementCounts is map
+        && s.elementCounts.keys().hasOnly(['목', '화', '토', '금', '수']);
+    }
+
+    // ----------------------------------------------------------------
+    // match_profiles/{uid} — 공개용 프로필 (PII 금지)
+    // ----------------------------------------------------------------
+    match /match_profiles/{uid} {
+
+      // 본인 문서 get
+      allow get: if isVerified() && request.auth.uid == uid;
+
+      // 다른 사람의 공개 프로필 get: 이메일 인증 + 내 프로필 공개 + 이성 + 차단 없음
+      allow get: if isVerified()
+        && request.auth.uid != uid
+        && myProfileIsPublic()
+        && resource.data.visibility == 'public'
+        && resource.data.status == 'active'
+        && resource.data.gender != get(/databases/$(database)/documents/match_profiles/$(request.auth.uid)).data.gender
+        && !hasBlockBetween(request.auth.uid, uid);
+
+      // 목록: 쿼리에 where('visibility','==','public'), where('status','==','active'),
+      // where('gender','==', 이성)을 반드시 포함해야 한다(규칙은 필터가 아니다). 최대 30개.
+      allow list: if isVerified()
+        && myProfileIsPublic()
+        && resource.data.visibility == 'public'
+        && resource.data.status == 'active'
+        && resource.data.gender != get(/databases/$(database)/documents/match_profiles/$(request.auth.uid)).data.gender
+        && request.query.limit <= 30;
+
+      // 관리자(운영) 조회
+      allow read: if isAdmin();
+
+      allow create: if isVerified()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+             'uid', 'nickname', 'gender', 'zodiac', 'ageBand', 'region', 'jobField',
+             'introShort', 'tags', 'sajuSummary', 'contactKinds', 'visibility', 'status',
+             'reportCount', 'publishedAt', 'updatedAt', 'lastActiveAt'
+           ])
+        && request.resource.data.uid == uid
+        && request.resource.data.nickname is string
+        && request.resource.data.nickname.size() >= 2
+        && request.resource.data.nickname.size() <= 12
+        && request.resource.data.gender in ['male', 'female']
+        && request.resource.data.zodiac is string && request.resource.data.zodiac.size() <= 8
+        && request.resource.data.ageBand is string && request.resource.data.ageBand.size() <= 12
+        && validRegion(request.resource.data.region)
+        && validJob(request.resource.data.jobField)
+        && request.resource.data.introShort is string
+        && request.resource.data.introShort.size() <= 60
+        && request.resource.data.tags is map
+        && request.resource.data.tags.keys().hasOnly(['interests'])
+        && request.resource.data.tags.interests is list
+        && request.resource.data.tags.interests.size() <= 3
+        && validSajuSummary(request.resource.data.sajuSummary)
+        && request.resource.data.contactKinds is list
+        && request.resource.data.contactKinds.size() <= 4
+        && request.resource.data.visibility in ['public', 'private']
+        && request.resource.data.status == 'active'
+        && request.resource.data.reportCount == 0
+        && request.resource.data.publishedAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.lastActiveAt == request.time
+        // 공개 문서에는 개인정보 필드를 아예 넣을 수 없다 (허용 목록으로 이미 차단)
+        && !('realName' in request.resource.data)
+        && !('birthDate' in request.resource.data)
+        && !('birthTime' in request.resource.data)
+        && !('email' in request.resource.data)
+        && !('phone' in request.resource.data)
+        && !('contacts' in request.resource.data)
+        // 공개 동의 + 만 19세 확인을 마친 경우에만 'public'
+        && (request.resource.data.visibility != 'public' || hasPublicConsent(uid));
+
+      allow update: if isVerified()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+             'nickname', 'zodiac', 'ageBand', 'region', 'jobField', 'introShort', 'tags',
+             'sajuSummary', 'contactKinds', 'visibility', 'updatedAt', 'lastActiveAt'
+           ])
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.gender == resource.data.gender
+        && request.resource.data.status == resource.data.status
+        && request.resource.data.reportCount == resource.data.reportCount
+        && request.resource.data.nickname is string
+        && request.resource.data.nickname.size() >= 2
+        && request.resource.data.nickname.size() <= 12
+        && request.resource.data.zodiac is string && request.resource.data.zodiac.size() <= 8
+        && request.resource.data.ageBand is string && request.resource.data.ageBand.size() <= 12
+        && validRegion(request.resource.data.region)
+        && validJob(request.resource.data.jobField)
+        && request.resource.data.introShort is string
+        && request.resource.data.introShort.size() <= 60
+        && request.resource.data.tags is map
+        && request.resource.data.tags.keys().hasOnly(['interests'])
+        && request.resource.data.tags.interests is list
+        && request.resource.data.tags.interests.size() <= 3
+        && validSajuSummary(request.resource.data.sajuSummary)
+        && request.resource.data.contactKinds is list
+        && request.resource.data.contactKinds.size() <= 4
+        && request.resource.data.visibility in ['public', 'private']
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.lastActiveAt == request.time
+        && (request.resource.data.visibility != 'public' || hasPublicConsent(uid));
+
+      // 프로필 삭제: 본인 또는 관리자
+      allow delete: if (isVerified() && request.auth.uid == uid) || isAdmin();
+    }
+
+    // ----------------------------------------------------------------
+    // match_details/{uid} — 열람권으로 여는 상세 프로필 (자기소개 전문·가치관 등)
+    //   * 30일 재열람이 유효한 match_views/{viewer}_{uid} 가 있을 때만 get 허용
+    // ----------------------------------------------------------------
+    match /match_details/{uid} {
+      function hasValidView(viewer, target) {
+        let viewPath = /databases/$(database)/documents/match_views/$(viewer + '_' + target);
+        return exists(viewPath)
+          && get(viewPath).data.viewer == viewer
+          && get(viewPath).data.target == target
+          && get(viewPath).data.reViewUntil > request.time;
+      }
+
+      allow get: if isAdmin() || (isVerified() && (
+        request.auth.uid == uid
+        || (myProfileIsPublic()
+            && isProfilePublic(uid)
+            && !hasBlockBetween(request.auth.uid, uid)
+            && hasValidView(request.auth.uid, uid))
+      ));
+
+      allow list: if isAdmin();
+
+      allow create, update: if isVerified()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+             'uid', 'introLong', 'interests', 'values', 'datingStyle', 'sajuNote', 'updatedAt'
+           ])
+        && request.resource.data.uid == uid
+        && request.resource.data.introLong is string
+        && request.resource.data.introLong.size() <= 500
+        && request.resource.data.interests is list
+        && request.resource.data.interests.size() <= 10
+        && request.resource.data.values is list
+        && request.resource.data.values.size() <= 5
+        && request.resource.data.datingStyle is string
+        && request.resource.data.datingStyle.size() <= 40
+        && request.resource.data.sajuNote is string
+        && request.resource.data.sajuNote.size() <= 200
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if (isVerified() && request.auth.uid == uid) || isAdmin();
+    }
+
+    // ----------------------------------------------------------------
+    // match_private/{uid} — 비공개 정보 (본인·관리자만)
+    //   생년월일·출생시각·연락 수단 값. 상대에게는 절대 비노출.
+    // ----------------------------------------------------------------
+    match /match_private/{uid} {
+      allow get: if (isVerified() && request.auth.uid == uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isVerified()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+             'uid', 'birthDate', 'birthTime', 'contacts', 'updatedAt'
+           ])
+        && request.resource.data.uid == uid
+        && request.resource.data.birthDate is string
+        && request.resource.data.birthDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.birthTime is string
+        && request.resource.data.birthTime.matches('^[0-9]{2}:[0-9]{2}$')
+        && validContacts(request.resource.data.contacts)
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if (isVerified() && request.auth.uid == uid) || isAdmin();
+    }
+
+    // ----------------------------------------------------------------
+    // match_consents/{uid} — 동의 기록 (철회는 publicProfile.agreed=false 로 갱신)
+    // ----------------------------------------------------------------
+    match /match_consents/{uid} {
+      allow get: if (isVerified() && request.auth.uid == uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isVerified()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+             'uid', 'termsVersion', 'privacyVersion', 'publicProfile',
+             'contactReveal', 'adultConfirmed', 'marketing', 'updatedAt'
+           ])
+        && request.resource.data.uid == uid
+        && request.resource.data.adultConfirmed is bool
+        && request.resource.data.termsVersion is string
+        && request.resource.data.privacyVersion is string
+        && request.resource.data.publicProfile.agreed is bool
+        && request.resource.data.publicProfile.version is string
+        && request.resource.data.contactReveal.agreed is bool
+        && request.resource.data.contactReveal.version is string
+        && request.resource.data.marketing.agreed is bool
+        && request.resource.data.updatedAt == request.time;
+      // 동의 이력은 함부로 지우지 않는다(삭제 요청은 관리자가 처리)
+      allow delete: if isAdmin();
+    }
+
+    // ----------------------------------------------------------------
+    // match_requests/{requestId} — 매칭 요청
+    // ----------------------------------------------------------------
+    match /match_requests/{requestId} {
+
+      allow get: if isAdmin() || (isVerified() && request.auth.uid in resource.data.members);
+
+      // 내가 보낸/받은 요청 목록: where('members','array-contains', 내 uid) 필수
+      allow list: if isVerified() && request.auth.uid in resource.data.members;
+
+      allow create: if isVerified()
+        && request.resource.data.keys().hasOnly([
+             'fromUid', 'toUid', 'members', 'message', 'status',
+             'createdAt', 'respondedAt', 'expiresAt'
+           ])
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.toUid != request.auth.uid
+        && request.resource.data.members == [request.resource.data.fromUid, request.resource.data.toUid]
+        && request.resource.data.status == 'pending'
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 1
+        && request.resource.data.message.size() <= 200
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.respondedAt == null
+        && request.resource.data.expiresAt is timestamp
+        // 나도 공개 상태, 상대도 공개 상태, 서로 차단 없음, 이성
+        && myProfileIsPublic()
+        && isProfilePublic(request.resource.data.toUid)
+        && !hasBlockBetween(request.auth.uid, request.resource.data.toUid)
+        && isOppositeGender(request.auth.uid, request.resource.data.toUid);
+
+      // 받은 사람: 수락/거절 · 보낸 사람: 철회 (대기 중일 때만)
+      allow update: if isVerified()
+        && resource.data.status == 'pending'
+        && request.resource.data.fromUid == resource.data.fromUid
+        && request.resource.data.toUid == resource.data.toUid
+        && request.resource.data.members == resource.data.members
+        && request.resource.data.respondedAt == request.time
+        && (
+             (request.auth.uid == resource.data.toUid
+               && request.resource.data.status in ['accepted', 'declined']
+               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'respondedAt'])
+               && (request.resource.data.status != 'accepted'
+                   || (!hasBlockBetween(resource.data.fromUid, resource.data.toUid)
+                       && myProfileIsPublic()
+                       && isProfilePublic(resource.data.fromUid))))
+             ||
+             (request.auth.uid == resource.data.fromUid
+               && request.resource.data.status == 'withdrawn'
+               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'respondedAt']))
+           );
+
+      allow delete: if isAdmin();
+
+      // ------------------------------------------------------------
+      // 수락 후 공개하는 연락 수단
+      //   문서 ID = 공개하는 사람의 uid
+      //   상위 요청이 accepted 이고, 그 요청의 당사자일 때만 읽기/쓰기
+      //   (수락과 같은 배치에서 연락처를 올릴 수 있도록 쓰기는 getAfter 사용)
+      // ------------------------------------------------------------
+      match /contact_shares/{ownerUid} {
+        function parentRequest() {
+          return get(/databases/$(database)/documents/match_requests/$(requestId)).data;
+        }
+        function parentRequestAfter() {
+          return getAfter(/databases/$(database)/documents/match_requests/$(requestId)).data;
+        }
+
+        allow get, list: if isVerified()
+          && request.auth.uid in parentRequest().members
+          && parentRequest().status == 'accepted';
+
+        allow create, update: if isVerified()
+          && request.auth.uid == ownerUid
+          && request.auth.uid in parentRequestAfter().members
+          && parentRequestAfter().status == 'accepted'
+          && request.resource.data.keys().hasOnly(['type', 'value', 'updatedAt'])
+          && request.resource.data.type in ['kakao', 'instagram', 'phone', 'email']
+          && request.resource.data.value is string
+          && request.resource.data.value.size() > 0
+          && request.resource.data.value.size() <= 100
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if (isVerified() && request.auth.uid == ownerUid) || isAdmin();
+      }
+    }
+
+    // ----------------------------------------------------------------
+    // match_views — 열람 기록 (문서 ID = {viewerUid}_{targetUid})
+    //   생성은 "열람권 1장 차감"과 같은 배치 쓰기일 때만 허용.
+    // ----------------------------------------------------------------
+    match /match_views/{viewId} {
+      allow get: if isAdmin() || (isVerified() && resource.data.viewer == request.auth.uid);
+      allow list: if isAdmin() || (isVerified() && resource.data.viewer == request.auth.uid);
+
+      allow create: if isVerified()
+        && request.resource.data.keys().hasOnly([
+             'viewer', 'target', 'firstViewedAt', 'reViewUntil', 'creditsSpent'
+           ])
+        && request.resource.data.viewer == request.auth.uid
+        && request.resource.data.target != request.auth.uid
+        && viewId == request.auth.uid + '_' + request.resource.data.target
+        && request.resource.data.creditsSpent == 1
+        && request.resource.data.firstViewedAt == request.time
+        && request.resource.data.reViewUntil is timestamp
+        && request.resource.data.reViewUntil > request.resource.data.firstViewedAt
+        && request.resource.data.reViewUntil <= request.resource.data.firstViewedAt + duration.value(31, 'd')
+        && myProfileIsPublic()
+        && isProfilePublic(request.resource.data.target)
+        && !hasBlockBetween(request.auth.uid, request.resource.data.target)
+        && isOppositeGender(request.auth.uid, request.resource.data.target)
+        && getAfter(/databases/$(database)/documents/match_credits/$(request.auth.uid)).data.balance
+             == get(/databases/$(database)/documents/match_credits/$(request.auth.uid)).data.balance - 1
+        && getAfter(/databases/$(database)/documents/match_credits/$(request.auth.uid)).data.lifetimeUsed
+             == get(/databases/$(database)/documents/match_credits/$(request.auth.uid)).data.lifetimeUsed + 1
+        && getAfter(/databases/$(database)/documents/match_credits/$(request.auth.uid)).data.updatedAt == request.time;
+
+      // 재열람(30일 내)은 기존 기록을 그대로 읽으므로 update 불필요.
+      // 유료 충전 도입 시 서버(Cloud Functions)에서 갱신하도록 바꾼다.
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // ----------------------------------------------------------------
+    // match_credits — 열람권 잔액 (현재는 가입 무료 1장만; 규칙으로 1회성·정확한 차감 강제)
+    //   생성 배치: match_credits/{uid} + match_credit_ledger/{uid}_signup
+    //   사용 배치: match_credits/{uid} 갱신 + match_views/{uid}_{target} + match_credit_ledger/{uid}_spend1
+    // ----------------------------------------------------------------
+    match /match_credits/{uid} {
+      allow get: if isAdmin() || (isVerified() && request.auth.uid == uid);
+      allow list: if isAdmin();
+
+      allow create: if isVerified()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+             'uid', 'balance', 'lifetimeGranted', 'lifetimeUsed', 'freeGrantUsed', 'updatedAt'
+           ])
+        && request.resource.data.uid == uid
+        && request.resource.data.balance == 1
+        && request.resource.data.lifetimeGranted == 1
+        && request.resource.data.lifetimeUsed == 0
+        && request.resource.data.freeGrantUsed == true
+        && request.resource.data.updatedAt == request.time
+        && getAfter(/databases/$(database)/documents/match_credit_ledger/$(uid + '_signup')).data.uid == uid
+        && getAfter(/databases/$(database)/documents/match_credit_ledger/$(uid + '_signup')).data.type == 'signup_grant'
+        && getAfter(/databases/$(database)/documents/match_credit_ledger/$(uid + '_signup')).data.amount == 1
+        && getAfter(/databases/$(database)/documents/match_credit_ledger/$(uid + '_signup')).data.balanceAfter == 1;
+
+      allow update: if isVerified()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+             'uid', 'balance', 'lifetimeGranted', 'lifetimeUsed', 'freeGrantUsed', 'updatedAt'
+           ])
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.freeGrantUsed == resource.data.freeGrantUsed
+        && request.resource.data.lifetimeGranted == resource.data.lifetimeGranted
+        && request.resource.data.balance == resource.data.balance - 1
+        && request.resource.data.balance >= 0
+        && request.resource.data.lifetimeUsed == resource.data.lifetimeUsed + 1
+        && request.resource.data.updatedAt == request.time
+        && getAfter(/databases/$(database)/documents/match_credit_ledger/$(uid + '_spend1')).data.uid == uid
+        && getAfter(/databases/$(database)/documents/match_credit_ledger/$(uid + '_spend1')).data.type == 'view_spend'
+        && getAfter(/databases/$(database)/documents/match_credit_ledger/$(uid + '_spend1')).data.amount == -1
+        && getAfter(/databases/$(database)/documents/match_credit_ledger/$(uid + '_spend1')).data.balanceAfter
+             == request.resource.data.balance;
+
+      allow delete: if isAdmin();
+    }
+
+    // ----------------------------------------------------------------
+    // match_credit_ledger — 지급·사용 장부
+    //   클라이언트는 signup_grant(uid_signup) / view_spend(uid_spend1) 만 만들 수 있다.
+    // ----------------------------------------------------------------
+    match /match_credit_ledger/{entryId} {
+      allow get: if isAdmin() || (isVerified() && resource.data.uid == request.auth.uid);
+      allow list: if isAdmin() || (isVerified() && resource.data.uid == request.auth.uid);
+
+      allow create: if isVerified()
+        && request.resource.data.keys().hasOnly([
+             'uid', 'type', 'amount', 'balanceAfter', 'reason', 'relatedId', 'createdAt'
+           ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() <= 60
+        && (request.resource.data.relatedId == null || request.resource.data.relatedId is string)
+        && (
+             (request.resource.data.type == 'signup_grant'
+               && entryId == request.auth.uid + '_signup'
+               && request.resource.data.amount == 1
+               && request.resource.data.balanceAfter == 1
+               && getAfter(/databases/$(database)/documents/match_credits/$(request.auth.uid)).data.balance == 1
+               && getAfter(/databases/$(database)/documents/match_credits/$(request.auth.uid)).data.freeGrantUsed == true)
+             ||
+             (request.resource.data.type == 'view_spend'
+               && entryId == request.auth.uid + '_spend1'
+               && request.resource.data.amount == -1
+               && getAfter(/databases/$(database)/documents/match_credits/$(request.auth.uid)).data.balance
+                    == get(/databases/$(database)/documents/match_credits/$(request.auth.uid)).data.balance - 1
+               && request.resource.data.balanceAfter
+                    == getAfter(/databases/$(database)/documents/match_credits/$(request.auth.uid)).data.balance)
+           );
+
+      allow update, delete: if isAdmin();
+    }
+
+    // ----------------------------------------------------------------
+    // match_blocks — 차단 (문서 ID = {blockerUid}_{blockedUid})
+    // ----------------------------------------------------------------
+    match /match_blocks/{blockId} {
+      allow get: if isAdmin() || (isVerified() && resource.data.blocker == request.auth.uid);
+      allow list: if isAdmin() || (isVerified() && resource.data.blocker == request.auth.uid);
+
+      allow create: if isVerified()
+        && request.resource.data.keys().hasOnly(['blocker', 'blocked', 'createdAt'])
+        && request.resource.data.blocker == request.auth.uid
+        && request.resource.data.blocked != request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && blockId == request.auth.uid + '_' + request.resource.data.blocked;
+
+      allow delete: if (isVerified() && resource.data.blocker == request.auth.uid) || isAdmin();
+
+      allow update: if false;
+    }
+
+    // ----------------------------------------------------------------
+    // match_reports — 신고 (처리는 관리자)
+    // ----------------------------------------------------------------
+    match /match_reports/{reportId} {
+      allow create: if isVerified()
+        && request.resource.data.keys().hasOnly([
+             'reporter', 'target', 'reason', 'detail', 'requestId', 'status', 'createdAt'
+           ])
+        && request.resource.data.reporter == request.auth.uid
+        && request.resource.data.target != request.auth.uid
+        && request.resource.data.reason in ['fake', 'fraud', 'harassment', 'sexual', 'spam', 'other']
+        && request.resource.data.detail is string
+        && request.resource.data.detail.size() <= 500
+        && (request.resource.data.requestId == null || request.resource.data.requestId is string)
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time;
+
+      allow get: if isAdmin() || (isVerified() && resource.data.reporter == request.auth.uid);
+      allow list: if isAdmin();
+      allow update, delete: if isAdmin();
+    }
+
+  }
+}
