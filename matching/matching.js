@@ -139,6 +139,104 @@ const YUKHAP = { "子": "丑", "丑": "子", "寅": "亥", "亥": "寅", "卯": 
 const CHUNG = { "子": "午", "午": "子", "丑": "未", "未": "丑", "寅": "申", "申": "寅", "卯": "酉", "酉": "卯", "辰": "戌", "戌": "辰", "巳": "亥", "亥": "巳" };
 const SAMHAP = [["亥", "卯", "未"], ["寅", "午", "戌"], ["巳", "酉", "丑"], ["申", "子", "辰"]];
 
+/* ------------------------------------------------------------
+ * 사주 해석용 천간·지지 속성 (성격·재물·속궁합 상세 해석에 사용)
+ * ------------------------------------------------------------ */
+const STEM_ATTR = {
+  "甲": { el: "목", yy: "양" }, "乙": { el: "목", yy: "음" },
+  "丙": { el: "화", yy: "양" }, "丁": { el: "화", yy: "음" },
+  "戊": { el: "토", yy: "양" }, "己": { el: "토", yy: "음" },
+  "庚": { el: "금", yy: "양" }, "辛": { el: "금", yy: "음" },
+  "壬": { el: "수", yy: "양" }, "癸": { el: "수", yy: "음" }
+};
+const BRANCH_ATTR = {
+  "子": { el: "수", yy: "양", dohwa: true }, "丑": { el: "토", yy: "음" },
+  "寅": { el: "목", yy: "양" }, "卯": { el: "목", yy: "음", dohwa: true },
+  "辰": { el: "토", yy: "양" }, "巳": { el: "화", yy: "음" },
+  "午": { el: "화", yy: "양", dohwa: true }, "未": { el: "토", yy: "음" },
+  "申": { el: "금", yy: "양" }, "酉": { el: "금", yy: "음", dohwa: true },
+  "戌": { el: "토", yy: "양" }, "亥": { el: "수", yy: "음" }
+};
+const CHEONGAN_HAP = { "甲": "己", "己": "甲", "乙": "庚", "庚": "乙", "丙": "辛", "辛": "丙", "丁": "壬", "壬": "丁", "戊": "癸", "癸": "戊" };
+const CHEONGAN_HAP_EL = { "甲己": "토", "乙庚": "금", "丙辛": "수", "丁壬": "목", "戊癸": "화" };
+const CHEONGAN_CHUNG = { "甲": "庚", "庚": "甲", "乙": "辛", "辛": "乙", "丙": "壬", "壬": "丙", "丁": "癸", "癸": "丁" };
+const GEN_NEXT = { "목": "화", "화": "토", "토": "금", "금": "수", "수": "목" };
+const CTRL_NEXT = { "목": "토", "토": "수", "수": "화", "화": "금", "금": "목" };
+const YUKHAP_EL = { "子丑": "토", "丑子": "토", "寅亥": "목", "亥寅": "목", "卯戌": "화", "戌卯": "화", "辰酉": "금", "酉辰": "금", "巳申": "수", "申巳": "수", "午未": "토", "未午": "토" };
+const BANGHAP_GROUPS = [
+  { el: "목", branches: ["寅", "卯", "辰"] },
+  { el: "화", branches: ["巳", "午", "未"] },
+  { el: "금", branches: ["申", "酉", "戌"] },
+  { el: "수", branches: ["亥", "子", "丑"] }
+];
+const SAMHAP_GROUPS = [
+  { el: "목", branches: ["亥", "卯", "未"] },
+  { el: "화", branches: ["寅", "午", "戌"] },
+  { el: "금", branches: ["巳", "酉", "丑"] },
+  { el: "수", branches: ["申", "子", "辰"] }
+];
+const TEN_GOD_SHORT = {
+  "비겁": "주관·독립심", "식상": "표현·아이디어", "재성": "현실·추진력", "관성": "책임·원칙", "인성": "수용·사색"
+};
+
+/* ------------------------------------------------------------
+ * 예상 외모 이미지 매핑 (저장소 assets/appearance_types 의 실제 파일만 사용)
+ *  - 기존 app.js 외모 이상형 결과와 같은 규칙
+ *    경로: /assets/appearance_types/{여성|남성}/{일간오행}_{강한십성}_{vibe}/{파일}
+ *    vibe: 식상·재성이 강하면 charm, 그 외에는 noble
+ *    파일: 폴더에 실제로 있는 파일을 face1.png → face1.jpg → face.png → face.jpg 순으로 선택
+ * ------------------------------------------------------------ */
+const APPEARANCE_DIR = "/assets/appearance_types";
+const APPEARANCE_FILES = {
+  female: {
+    "목_비겁_charm": "face1.png", "목_비겁_noble": "face1.png", "목_식상_charm": "face1.png", "목_식상_noble": "face1.png", "목_재성_charm": "face1.png",
+    "목_재성_noble": "face1.png", "목_관성_charm": "face1.png", "목_관성_noble": "face1.png", "목_인성_charm": "face1.png", "목_인성_noble": "face1.png",
+    "화_비겁_charm": "face1.png", "화_비겁_noble": "face1.png", "화_식상_charm": "face1.png", "화_식상_noble": "face1.png", "화_재성_charm": "face1.png",
+    "화_재성_noble": "face1.png", "화_관성_charm": "face1.png", "화_관성_noble": "face1.png", "화_인성_charm": "face1.png", "화_인성_noble": "face1.png",
+    "토_비겁_charm": "face1.png", "토_비겁_noble": "face1.png", "토_식상_charm": "face1.png", "토_식상_noble": "face1.png", "토_재성_charm": "face1.png",
+    "토_재성_noble": "face1.png", "토_관성_charm": "face1.png", "토_관성_noble": "face1.png", "토_인성_charm": "face1.png", "토_인성_noble": "face1.png",
+    "금_비겁_charm": "face1.png", "금_비겁_noble": "face1.png", "금_식상_charm": "face.png", "금_식상_noble": "face.png", "금_재성_charm": "face1.png",
+    "금_재성_noble": "face1.png", "금_관성_charm": "face1.png", "금_관성_noble": "face.jpg", "금_인성_charm": "face1.png", "금_인성_noble": "face1.png",
+    "수_비겁_charm": "face1.png", "수_비겁_noble": "face1.png", "수_식상_charm": "face1.png", "수_식상_noble": "face1.png", "수_재성_charm": "face1.png",
+    "수_재성_noble": "face1.png", "수_관성_charm": "face1.png", "수_관성_noble": "face1.png", "수_인성_charm": "face1.png", "수_인성_noble": "face1.png"
+  },
+  male: {
+    "목_비겁_charm": "face1.png", "목_비겁_noble": "face.jpg", "목_식상_charm": "face.jpg", "목_식상_noble": "face1.png", "목_재성_charm": "face1.png",
+    "목_재성_noble": "face1.png", "목_관성_charm": "face1.png", "목_관성_noble": "face1.png", "목_인성_charm": "face1.png", "목_인성_noble": "face1.png",
+    "화_비겁_charm": "face1.png", "화_비겁_noble": "face1.png", "화_식상_charm": "face.jpg", "화_식상_noble": "face1.png", "화_재성_charm": "face1.png",
+    "화_재성_noble": "face1.png", "화_관성_charm": "face1.png", "화_관성_noble": "face1.png", "화_인성_charm": "face1.png", "화_인성_noble": "face1.png",
+    "토_비겁_charm": "face1.png", "토_비겁_noble": "face1.png", "토_식상_charm": "face1.png", "토_식상_noble": "face1.png", "토_재성_charm": "face1.png",
+    "토_재성_noble": "face1.png", "토_관성_charm": "face1.png", "토_관성_noble": "face1.png", "토_인성_charm": "face1.png", "토_인성_noble": "face1.png",
+    "금_비겁_charm": "face1.png", "금_비겁_noble": "face1.png", "금_식상_charm": "face1.png", "금_식상_noble": "face1.png", "금_재성_charm": "face1.png",
+    "금_재성_noble": "face1.png", "금_관성_charm": "face1.png", "금_관성_noble": "face1.png", "금_인성_charm": "face1.png", "금_인성_noble": "face1.png",
+    "수_비겁_charm": "face1.png", "수_비겁_noble": "face1.png", "수_식상_charm": "face1.png", "수_식상_noble": "face1.png", "수_재성_charm": "face.jpg",
+    "수_재성_noble": "face.jpg", "수_관성_charm": "face1.png", "수_관성_noble": "face1.png", "수_인성_charm": "face1.png", "수_인성_noble": "face1.png"
+  }
+};
+function appearanceSrc(sajuSummary, gender) {
+  const el = sajuSummary && sajuSummary.primaryElement;
+  const tg = sajuSummary && sajuSummary.dominantTenGod;
+  if (!ELEMENTS.includes(el) || !TEN_GODS_MAP.includes(tg)) return "";
+  const gKey = gender === "female" ? "female" : "male";
+  const gKr = gender === "female" ? "여성" : "남성";
+  const vibe = (tg === "식상" || tg === "재성") ? "charm" : "noble";
+  const file = (APPEARANCE_FILES[gKey] || {})[`${el}_${tg}_${vibe}`];
+  if (!file) return "";
+  return `${APPEARANCE_DIR}/${encodeURIComponent(gKr)}/${encodeURIComponent(`${el}_${tg}_${vibe}`)}/${file}`;
+}
+function appearanceFigureHtml(sajuSummary, gender, nickname, opts = {}) {
+  const src = appearanceSrc(sajuSummary, gender);
+  const cls = opts.cls ? ` ${opts.cls}` : "";
+  const loading = opts.eager ? "eager" : "lazy";
+  if (!src) {
+    return `<div class="face-wrap face-fallback${cls}"><span class="face-fallback-mark">${esc(ELEMENT_HAN[sajuSummary && sajuSummary.primaryElement] || "緣")}</span></div>`;
+  }
+  return `<div class="face-wrap${cls}">
+      <img class="face-img" src="${esc(src)}" alt="${esc(nickname || "상대")} 님의 사주 오행 기반 예상 외모 이미지" loading="${loading}" decoding="async" draggable="false">
+      <span class="face-note">사주 기반 예상 외모 · 실제 사진 아님</span>
+    </div>`;
+}
+
 function computeCompat(my, other) {
   if (!my || !other || !my.dS || !other.dS || !my.dB || !other.dB) return null;
   const personality = (E_SYNERGY[my.primaryElement] && E_SYNERGY[my.primaryElement][other.primaryElement]) || 50;
@@ -213,7 +311,7 @@ const SAMPLE_NOTICE = "실제 회원이 아닌 예시 프로필입니다";
 const SAMPLE_DEFAULT_ME = { dob: "1992-04-18", time: "09:30" };
 const SAMPLE_PARTNERS_FEMALE = [
   {
-    id: "sample-f1", gender: "female", dob: "1992-05-01", time: "04:30",
+    id: "sample-f1", gender: "female", dob: "1991-03-08", time: "18:30",
     nickname: "하늘결",
     region: { sido: "서울특별시", district: "마포구" },
     jobField: "디자인·콘텐츠",
@@ -224,11 +322,11 @@ const SAMPLE_PARTNERS_FEMALE = [
       values: ["솔직함", "서로의 시간 존중", "안정"],
       datingStyle: "주말 낮 데이트 · 전시 · 산책",
       introLong: "그래픽 디자이너로 일하고 있어요. 주말마다 새로운 전시를 한 곳씩 보러 다니고, 마음에 드는 카페를 찾으면 오래 다니는 편이에요. 대화할 때는 솔직하게, 서로의 시간을 존중하는 관계를 좋아해요.",
-      sajuNote: "표현은 차분한 편이지만 좋아하는 것에는 솔직하게 말해요."
+      sajuNote: "생각이 깊고 배려심이 많지만, 마음이 편한 사람에게는 솔직하게 표현해요."
     }
   },
   {
-    id: "sample-f2", gender: "female", dob: "1994-03-18", time: "16:45",
+    id: "sample-f2", gender: "female", dob: "1991-05-22", time: "10:30",
     nickname: "다온",
     region: { sido: "경기도", district: "성남시 분당구" },
     jobField: "미디어·마케팅",
@@ -236,14 +334,14 @@ const SAMPLE_PARTNERS_FEMALE = [
     tags: { interests: ["산책", "러닝", "영화"] },
     detail: {
       interests: ["산책", "러닝", "영화", "맛집", "음악"],
-      values: ["표현력", "유머", "꾸준함"],
+      values: ["표현력", "현실감각", "꾸준함"],
       datingStyle: "가벼운 저녁 산책 · 영화 · 동네 맛집",
-      introLong: "브랜드 콘텐츠를 기획하는 일을 하고 있어요. 사람 이야기 듣는 걸 좋아하고, 퇴근하면 한강을 걸으며 하루를 정리해요. 유머가 통하는 편안한 관계를 원해요.",
-      sajuNote: "생각이 많지만 마음먹으면 먼저 다가가는 편이에요."
+      introLong: "브랜드 콘텐츠를 기획하는 일을 하고 있어요. 사람 이야기 듣는 걸 좋아하고, 퇴근하면 한강을 걸으며 하루를 정리해요. 현실 감각이 좋아 챙길 것은 챙기는 편이고, 유머가 통하는 편안한 관계를 원해요.",
+      sajuNote: "현실 감각이 좋고, 챙길 것은 챙기는 편이에요."
     }
   },
   {
-    id: "sample-f3", gender: "female", dob: "1996-10-26", time: "10:25",
+    id: "sample-f3", gender: "female", dob: "1991-03-26", time: "18:30",
     nickname: "소담",
     region: { sido: "부산광역시", district: "해운대구" },
     jobField: "의료·바이오",
@@ -253,14 +351,59 @@ const SAMPLE_PARTNERS_FEMALE = [
       interests: ["서점", "바다 산책", "요가", "베이킹", "사진"],
       values: ["다정함", "경계 존중", "건강"],
       datingStyle: "조용한 카페 · 바닷길 드라이브",
-      introLong: "부산에서 병원 행정 일을 하고 있어요. 주말에는 동네 서점에 들러 책 한 권을 고르고, 바닷길을 천천히 걸어요. 차분하지만 표현은 분명하게 하는 편이에요.",
-      sajuNote: "분위기를 잘 읽고, 좋아하는 사람에게는 다정한 편이에요."
+      introLong: "부산에서 병원 행정 일을 하고 있어요. 주말에는 동네 서점에 들러 책 한 권을 고르고, 바닷길을 천천히 걸어요. 주관이 뚜렷하지만 좋아하는 사람에게는 한없이 다정해지는 편이에요.",
+      sajuNote: "주관이 뚜렷하지만, 좋아하는 사람 앞에서는 한없이 다정해져요."
+    }
+  },
+  {
+    id: "sample-f4", gender: "female", dob: "1996-07-03", time: "10:30",
+    nickname: "서린",
+    region: { sido: "서울특별시", district: "강남구" },
+    jobField: "금융·회계",
+    introShort: "숫자 다루는 일을 해요. 주말엔 미술관과 조용한 식당을 찾아가요.",
+    tags: { interests: ["미술관", "와인", "필라테스"] },
+    detail: {
+      interests: ["미술관", "와인", "필라테스", "재즈", "여행"],
+      values: ["예의", "책임감", "계획"],
+      datingStyle: "분위기 있는 저녁 식사 · 전시",
+      introLong: "회계법인에서 일하고 있어요. 맡은 일은 깔끔하게 마무리하는 편이고, 주말에는 미술관이나 조용한 식당을 찾아다녀요. 겉으로는 차분해 보여도 가까운 사람에게는 장난스러운 면이 있어요. 예의와 책임감을 중요하게 여기는 관계를 원해요.",
+      sajuNote: "기준이 분명하고 약속을 잘 지켜요. 한번 마음을 열면 오래 가요."
+    }
+  },
+  {
+    id: "sample-f5", gender: "female", dob: "1991-08-26", time: "14:30",
+    nickname: "가온",
+    region: { sido: "대전광역시", district: "서구" },
+    jobField: "공공·행정",
+    introShort: "동네 맛집을 정리해 두는 게 취미예요. 천천히 오래 가는 사람이 좋아요.",
+    tags: { interests: ["맛집", "베이킹", "등산"] },
+    detail: {
+      interests: ["맛집", "베이킹", "등산", "정원 가꾸기", "드라마"],
+      values: ["안정", "신뢰", "배려"],
+      datingStyle: "동네 맛집 · 조용한 카페 · 주말 등산",
+      introLong: "공공기관에서 일하고 있어요. 급하게 서두르기보다 꾸준히 쌓아 가는 스타일이에요. 주말에는 동네 맛집을 찾아가거나 집에서 빵을 구워 이웃과 나눠 먹어요. 표현력이 좋아 함께 있으면 편안하고 재미있는 편이에요.",
+      sajuNote: "표현력이 좋고 주변을 챙기는 편이에요. 안정된 관계를 오래 이어 가요."
+    }
+  },
+  {
+    id: "sample-f6", gender: "female", dob: "1996-07-08", time: "06:30",
+    nickname: "별하",
+    region: { sido: "경기도", district: "수원시 영통구" },
+    jobField: "IT·개발",
+    introShort: "앱 만드는 개발자예요. 주말엔 러닝 크루와 전시를 즐겨요.",
+    tags: { interests: ["러닝", "전시", "보드게임"] },
+    detail: {
+      interests: ["러닝", "전시", "보드게임", "캠핑", "사진"],
+      values: ["솔직함", "자유", "성장"],
+      datingStyle: "활기 있는 낮 데이트 · 전시 · 러닝",
+      introLong: "스타트업에서 앱을 만들고 있어요. 생각나는 아이디어는 바로 말로 표현하는 편이고, 주말에는 러닝 크루에서 뛰거나 전시를 보러 가요. 겉은 밝고 활발하지만 속으로는 진지한 이야기도 좋아해요. 솔직하게 표현하는 관계를 원해요.",
+      sajuNote: "밝고 표현력이 좋아요. 기분이 좋으면 티가 확 나는 편이에요."
     }
   }
 ];
 const SAMPLE_PARTNERS_MALE = [
   {
-    id: "sample-m1", gender: "male", dob: "1991-06-11", time: "02:55",
+    id: "sample-m1", gender: "male", dob: "1992-02-08", time: "18:30",
     nickname: "시온",
     region: { sido: "서울특별시", district: "강남구" },
     jobField: "IT·개발",
@@ -270,12 +413,12 @@ const SAMPLE_PARTNERS_MALE = [
       interests: ["러닝", "커피", "가전", "캠핑", "독서"],
       values: ["성실함", "솔직함", "유머"],
       datingStyle: "아침 러닝 · 커피 산책 · 캠핑",
-      introLong: "앱을 만드는 개발자예요. 아침에 30분씩 뛰고, 주말에는 동네 카페 원두를 골라 보는 걸 좋아해요. 약속을 잘 지키고, 솔직하게 이야기하는 관계를 원해요.",
-      sajuNote: "결정을 미루지 않고 생각을 말로 잘 표현해요."
+      introLong: "앱을 만드는 개발자예요. 아침에 30분씩 뛰고, 주말에는 동네 카페 원두를 골라 보는 걸 좋아해요. 주관이 뚜렷하고 결정을 미루지 않는 편이라, 마음에 드는 사람에게는 먼저 다가가는 편이에요.",
+      sajuNote: "주관이 뚜렷하고 친구 같은 편안함이 있어요."
     }
   },
   {
-    id: "sample-m2", gender: "male", dob: "1993-10-02", time: "03:00",
+    id: "sample-m2", gender: "male", dob: "1994-09-08", time: "06:30",
     nickname: "도윤",
     region: { sido: "경기도", district: "수원시 영통구" },
     jobField: "제조·엔지니어링",
@@ -285,12 +428,12 @@ const SAMPLE_PARTNERS_MALE = [
       interests: ["드라이브", "사진", "맛집", "전시", "등산"],
       values: ["책임감", "안정", "배려"],
       datingStyle: "주말 드라이브 · 사진 찍기 · 맛집 탐방",
-      introLong: "수원에서 제조 엔지니어로 일하고 있어요. 주말에는 카메라 들고 드라이브하거나 산에 오르는 걸 좋아해요. 묵묵히 챙겨 주는 편이지만 표현을 아끼지는 않으려고 노력해요.",
-      sajuNote: "한번 마음을 열면 오래 가는 편이에요."
+      introLong: "수원에서 제조 엔지니어로 일하고 있어요. 주말에는 카메라 들고 드라이브하거나 산에 오르는 걸 좋아해요. 현실 감각이 좋아 챙길 것은 챙기는 편이고, 묵묵히 챙겨 주는 편이지만 표현을 아끼지는 않으려고 노력해요.",
+      sajuNote: "현실 감각이 좋고 챙길 것은 챙기는 편이에요."
     }
   },
   {
-    id: "sample-m3", gender: "male", dob: "1989-04-04", time: "02:20",
+    id: "sample-m3", gender: "male", dob: "1990-07-26", time: "06:30",
     nickname: "한결",
     region: { sido: "대구광역시", district: "수성구" },
     jobField: "금융·회계",
@@ -298,10 +441,55 @@ const SAMPLE_PARTNERS_MALE = [
     tags: { interests: ["테니스", "독서", "맛집"] },
     detail: {
       interests: ["테니스", "독서", "맛집", "와인", "여행"],
-      values: ["주관", "솔직함", "예의"],
+      values: ["주관", "예의", "책임감"],
       datingStyle: "저녁 식사 · 와인 한 잔 · 주말 여행",
-      introLong: "대구에서 은행원으로 일하고 있어요. 주말에는 테니스를 치거나 책을 읽고, 괜찮은 식당을 찾아다녀요. 주관이 뚜렷하지만 상대 이야기를 귀 기울여 듣는 편이에요.",
-      sajuNote: "표현이 직설적인 대신 뒤끝은 없어요."
+      introLong: "대구에서 은행원으로 일하고 있어요. 주말에는 테니스를 치거나 책을 읽고, 괜찮은 식당을 찾아다녀요. 책임감과 예의를 중요하게 여기고 표현은 차분한 편이지만, 상대 이야기를 귀 기울여 듣는 편이에요.",
+      sajuNote: "책임감과 예의를 중요하게 여기고, 표현은 차분한 편이에요."
+    }
+  },
+  {
+    id: "sample-m4", gender: "male", dob: "1990-04-26", time: "18:30",
+    nickname: "재현",
+    region: { sido: "서울특별시", district: "송파구" },
+    jobField: "디자인·콘텐츠",
+    introShort: "브랜드 디자인을 해요. 주말엔 서점과 조용한 카페를 찾아가요.",
+    tags: { interests: ["서점", "카페 투어", "필름 카메라"] },
+    detail: {
+      interests: ["서점", "카페 투어", "필름 카메라", "재즈", "산책"],
+      values: ["섬세함", "배려", "솔직함"],
+      datingStyle: "조용한 카페 · 서점 데이트 · 산책",
+      introLong: "브랜드 디자인 스튜디오에서 일하고 있어요. 이야기를 잘 들어 주는 편이고, 마음에 드는 카페를 찾으면 오래 다녀요. 생각이 많아 결정이 늦어질 때가 있지만, 한번 정한 것은 끝까지 챙기는 편이에요.",
+      sajuNote: "포용력이 있고 이야기를 잘 들어 줘요. 표현은 조금 느긋한 편이에요."
+    }
+  },
+  {
+    id: "sample-m5", gender: "male", dob: "1992-07-12", time: "06:30",
+    nickname: "우진",
+    region: { sido: "경기도", district: "고양시 일산동구" },
+    jobField: "교육·연구",
+    introShort: "중학교에서 과학을 가르쳐요. 주말엔 자전거와 등산을 즐겨요.",
+    tags: { interests: ["자전거", "등산", "보드게임"] },
+    detail: {
+      interests: ["자전거", "등산", "보드게임", "독서", "음악"],
+      values: ["신뢰", "꾸준함", "유머"],
+      datingStyle: "주말 등산 · 동네 맛집 · 보드게임",
+      introLong: "중학교에서 과학을 가르치고 있어요. 중심이 단단하고 주변을 챙기는 편이에요. 주말에는 자전거를 타고 한강까지 나가거나 가까운 산에 올라요. 좋아하는 사람에게는 표현이 직설적인 대신 뒤끝이 없어요.",
+      sajuNote: "솔직하고 뒤끝이 없어요. 함께 있으면 든든한 편이에요."
+    }
+  },
+  {
+    id: "sample-m6", gender: "male", dob: "1996-07-08", time: "06:30",
+    nickname: "지후",
+    region: { sido: "서울특별시", district: "용산구" },
+    jobField: "영업·서비스",
+    introShort: "브랜드 세일즈를 해요. 사람 만나는 게 좋아서 주말에도 약속이 많아요.",
+    tags: { interests: ["전시", "맛집", "러닝"] },
+    detail: {
+      interests: ["전시", "맛집", "러닝", "음악 페스티벌", "여행"],
+      values: ["표현력", "유머", "자유"],
+      datingStyle: "활기 있는 저녁 약속 · 전시 · 러닝",
+      introLong: "브랜드 영업을 하고 있어요. 분위기를 밝게 만드는 걸 좋아하고, 좋아하는 것에는 에너지를 아끼지 않아요. 말이 직설적일 때가 있지만 뒤끝은 없어서 금방 풀려요. 함께 웃을 수 있는 관계를 원해요.",
+      sajuNote: "표현력이 좋고 분위기를 즐겁게 만들지만, 화가 나면 티가 확 나요."
     }
   }
 ];
@@ -385,6 +573,8 @@ const S = {
   sampleGender: "male",
   sampleOrigin: "auth", // 샘플 상세를 연 화면: auth | verify | list
   sampleUid: null,
+  listDeckIndex: 0,
+  sampleDeckIndex: 0,
   profileEditing: false,
   filterElement: "",
   filterRegion: "",
@@ -753,6 +943,397 @@ function elementLineText(my, other) {
   if (el === my.primaryElement) return `일간 ${dS}·${el} — 같은 ${el}(${han})끼리 통하는 편이에요`;
   return `일간 ${dS}·${el} — 무난하게 균형을 맞춰 가는 결이에요`;
 }
+/* ------------------------------------------------------------
+ * 성격·재물·속궁합 사주 해석 (상세 리포트 전용)
+ *  - 두 사람의 일간·일지·오행 분포·부족 오행을 실제 계산값으로 사용해 문장을 동적으로 만든다.
+ * ------------------------------------------------------------ */
+function stemLabel(s) {
+  const a = STEM_ATTR[s];
+  return a ? `${s}(${a.yy}${a.el})` : esc(s || "");
+}
+function branchLabel(b) {
+  const a = BRANCH_ATTR[b];
+  return a ? `${b}(${a.el})` : esc(b || "");
+}
+function tenGodElementFor(dmEl, god) {
+  for (const e of ELEMENTS) { if (getTenGod(dmEl, e) === god) return e; }
+  return null;
+}
+function personalityScoreLabel(n) {
+  if (n >= 85) return "쉽게 통하는 성격 궁합이에요";
+  if (n >= 70) return "잘 맞춰 가는 성격 궁합이에요";
+  if (n >= 55) return "노력으로 가까워지는 성격 궁합이에요";
+  return "다른 결을 이해해 가는 성격 궁합이에요";
+}
+function wealthScoreLabel(n) {
+  if (n >= 85) return "재물 시너지가 큰 구조예요";
+  if (n >= 75) return "함께 굴리면 살아나는 재물이에요";
+  if (n >= 65) return "무난하게 맞춰 가는 재물이에요";
+  return "꾸준히 관리하면 좋아지는 재물이에요";
+}
+function sexualScoreLabel(n) {
+  if (n >= 95) return "육합급 최고의 끌림이에요";
+  if (n >= 80) return "에너지 호흡이 잘 맞는 끌림이에요";
+  if (n >= 65) return "천천히 깊어지는 친밀감이에요";
+  return "조율이 필요한 팽팽한 긴장이에요";
+}
+function wealthFlowStyle(s) {
+  const dm = s.primaryElement || "토";
+  const c = s.elementCounts || {};
+  const wEl = tenGodElementFor(dm, "재성"), fEl = tenGodElementFor(dm, "식상");
+  const w = Number(c[wEl] || 0), f = Number(c[fEl] || 0);
+  const tg = s.dominantTenGod || "비겁";
+  if (w + f >= 4) return { key: "spend", label: "벌고 쓰는 활동형" };
+  if (w + f >= 3 || ["식상", "재성"].includes(tg)) return { key: "active", label: "벌어서 굴리는 추진형" };
+  if (["인성", "관성"].includes(tg)) return { key: "save", label: "모으고 지키는 축적형" };
+  return { key: "balance", label: "들어온 만큼 균형 있게 쓰는 안정형" };
+}
+
+function buildPersonalityInsight(my, other, compat) {
+  const s1 = my.dS || "", s2 = other.dS || "";
+  const el1 = my.primaryElement || (STEM_ATTR[s1] && STEM_ATTR[s1].el) || "토";
+  const el2 = other.primaryElement || (STEM_ATTR[s2] && STEM_ATTR[s2].el) || "토";
+  const a1 = STEM_ATTR[s1] || { yy: "양", el: el1 };
+  const a2 = STEM_ATTR[s2] || { yy: "양", el: el2 };
+  const h1 = ELEMENT_HAN[el1], h2 = ELEMENT_HAN[el2];
+  const L1 = stemLabel(s1), L2 = stemLabel(s2);
+  let title = "", basis = "", body = "";
+
+  if (CHEONGAN_HAP[s1] === s2) {
+    const hapEl = CHEONGAN_HAP_EL[`${s1}${s2}`] || CHEONGAN_HAP_EL[`${s2}${s1}`] || "";
+    const hh = ELEMENT_HAN[hapEl] || "";
+    title = "천간합 — 서로에게 없는 결을 끌어당겨 채워 줘요";
+    basis = `일간 ${L1} ↔ ${L2} · 천간합 ${s1}${s2}合${hh}`;
+    const yyPart = a1.yy !== a2.yy
+      ? `<b>${a1.yy}간과 ${a2.yy}간</b>이 짝을 이룬 음양 균형도 좋아요 — 한쪽이 앞서 나가도 다른 쪽이 부드럽게 받쳐 줘요.`
+      : `두 사람 모두 ${a1.yy}간이라 기세는 비슷하지만, 합이 이를 눌러 주어 주도권 다툼이 크게 번지지 않아요.`;
+    body = `일간 ${L1}${elJosa(el1, "과", "와")} ${L2}${elJosa(el2, "은", "는")} 천간합(<b>${s1}${s2}合${hh}</b>)을 이루는 짝이에요. 원래 <b>${el1}(${h1})</b>과 <b>${el2}(${h2})</b>라는 서로 다른 기운인데, 합으로 묶이면서 <b>${hapEl}(${hh}) 기운</b>으로 수렴하는 구조예요. 그래서 상대에게 없는 결을 내가 자연스럽게 채워 주고, 말이 잘 통하며 함께 있을 때 서로의 성격 장점이 살아나요. ${yyPart}`;
+  } else if (el1 === el2) {
+    if (a1.yy !== a2.yy) {
+      title = "비화 — 같은 오행의 음양 배합, 편하게 통하는 성격";
+      basis = `일간 ${L1} ↔ ${L2} · 비화(같은 ${el1}) · ${a1.yy}간·${a2.yy}간`;
+      body = `일간 ${L1}${elJosa(el1, "과", "와")} ${L2}${elJosa(el2, "은", "는")} 같은 <b>${el1}(${h1})</b> 기운을 나눠 쓰는 비화 관계예요. 같은 오행이라 생각의 결과 취향이 닮아 대화의 리듬이 잘 맞아요. <b>${a1.yy}간과 ${a2.yy}간</b>이 서로 다른 음양으로 짝을 이뤄, 한쪽은 밀고 한쪽은 받쳐 주는 균형이 자연스럽게 잡혀요. 서로를 경쟁자보다 동지처럼 느끼기 쉬운 성격 궁합이에요.`;
+    } else {
+      title = "비화 — 같은 오행 같은 음양, 통하지만 주도권은 번갈아";
+      basis = `일간 ${L1} ↔ ${L2} · 비화(같은 ${el1}) · 둘 다 ${a1.yy}간`;
+      body = `일간 ${L1}${elJosa(el1, "과", "와")} ${L2} 모두 <b>${a1.yy}${el1}</b>이라 기세가 서로 비슷해요. 취향과 생각의 속도가 닮아 처음부터 편하게 통하는 편이에요. 다만 둘 다 ${a1.yy}간이라 자기 뜻을 꺾지 않으려는 힘이 비슷해서, 의견이 갈리면 한 번은 내가 양보하고 한 번은 상대에게 맡기는 번갈아 리듬이 중요해요.`;
+    }
+  } else if (GEN_NEXT[el1] === el2) {
+    title = "상생 — 내가 상대를 키워 주는 방향, 내가 먼저 열면 잘 통해요";
+    basis = `일간 ${L1} ↔ ${L2} · 상생 ${el1}生${el2}`;
+    body = `내 일간 ${L1}${elJosa(el1, "이", "가")} 상대 일간 ${L2}${elJosa(el2, "을", "를")} 생(生)하는 <b>${el1}(${h1}) → ${el2}(${h2}) 상생 구조</b>예요. 내 기운이 상대를 키워 주는 방향이라, 대화에서도 내 말과 표현이 상대의 생각을 풀어 주는 역할을 해요. 내가 먼저 분위기를 띄우고 마음을 열면 상대가 편하게 반응해요. 다만 내가 주는 쪽에만 머물지 말고, 상대가 어떤 방식으로 나를 채워 주는지도 살펴 주세요.`;
+  } else if (GEN_NEXT[el2] === el1) {
+    title = "상생 — 상대가 나를 키워 주는 방향, 편하게 기댈 수 있는 결";
+    basis = `일간 ${L1} ↔ ${L2} · 상생 ${el2}生${el1}`;
+    body = `상대 일간 ${L2}${elJosa(el2, "이", "가")} 내 일간 ${L1}${elJosa(el1, "을", "를")} 생(生)하는 <b>${el2}(${h2}) → ${el1}(${h1}) 상생 구조</b>예요. 상대의 기운이 내게 힘을 보태 주는 방향이라, 상대와 이야기하면 생각이 정리되고 마음이 안정되는 편이에요. 상대는 나를 챙기려는 마음이 커서, 그 고마움을 표현해 주면 성격 궁합이 더 깊어져요.`;
+  } else if (CTRL_NEXT[el1] === el2) {
+    title = "상극 조화 — 내가 상대를 다스리는 방향, 기준이 서로를 다듬어요";
+    basis = `일간 ${L1} ↔ ${L2} · 상극 ${el1}剋${el2}`;
+    body = `내 일간 ${L1}${elJosa(el1, "이", "가")} 상대 일간 ${L2}${elJosa(el2, "을", "를")} 극(剋)하는 <b>${el1}(${h1}) → ${el2}(${h2}) 상극 구조</b>예요. 내 기준과 추진력이 상대의 결을 다듬어 주는 방향이에요. 다만 상극은 조율 없이 두면 부담으로 느껴질 수 있어서, 내가 주도하되 상대의 속도를 존중하고 결정은 함께 확인하는 습관이 중요해요. 그렇게만 하면 서로 부족한 점을 단단하게 보완하는 관계가 돼요.`;
+  } else if (CTRL_NEXT[el2] === el1) {
+    title = "상극 조화 — 상대가 나를 다스리는 방향, 자극이되 배울 점이 많아요";
+    basis = `일간 ${L1} ↔ ${L2} · 상극 ${el2}剋${el1}`;
+    body = `상대 일간 ${L2}${elJosa(el2, "이", "가")} 내 일간 ${L1}${elJosa(el1, "을", "를")} 극(剋)하는 <b>${el2}(${h2}) → ${el1}(${h1}) 상극 구조</b>예요. 상대의 단단한 기준과 추진력이 내게는 부담이나 자극으로 먼저 다가올 수 있어요. 다만 이 방향은 내게 없는 결을 배우게 하는 힘이 있어요. 고집이 올라오는 순간에는 한 발 물러서 상대의 방식을 하나 배운다는 마음으로 다가가면, 다른 어떤 관계보다 성장하는 사이가 돼요.`;
+  } else {
+    title = "서로 다른 결 — 알고 보면 배울 점이 많은 성격";
+    basis = `일간 ${L1} ↔ ${L2}`;
+    body = `일간 ${L1}${elJosa(el1, "과", "와")} ${L2}의 오행 관계는 무난한 균형을 이루는 편이에요. 서로 다른 결을 가진 만큼 상대에게서 내게 없는 방식을 배워 갈 수 있어요.`;
+  }
+  if (CHEONGAN_CHUNG[s1] === s2) {
+    body += ` 참고로 두 일간은 천간충(${s1}${s2}沖)이기도 해서, 말의 온도가 달라 오해가 생기면 그 자리에서 확인하는 편이 좋아요.`;
+  }
+  const t1 = my.dominantTenGod || "비겁", t2 = other.dominantTenGod || "비겁";
+  const tgLine = t1 === t2
+    ? `두 사람 모두 <b>${t1}(${TEN_GOD_SHORT[t1] || ""})</b>이 강한 편이라 생각의 방향이 비슷하지만, 같은 방식으로 부딪힐 때는 한 명이 먼저 반응 방식을 바꿔 보는 게 좋아요.`
+    : `상대는 <b>${t2}(${TEN_GOD_SHORT[t2] || ""})</b>이 강하고 나는 <b>${t1}(${TEN_GOD_SHORT[t1] || ""})</b>이 강해요 — 서로에게 없는 역할을 맡아 주는 구조라, 상대의 강점을 인정할수록 소통이 편해져요.`;
+  const scoreLine = `성격 궁합은 <b>${compat.personality}%</b>로, ${personalityScoreLabel(compat.personality)}.`;
+  return { key: "personality", label: "성격 궁합", score: compat.personality, title, basis, body: `${body} ${tgLine} ${scoreLine}` };
+}
+
+function buildWealthInsight(my, other, compat) {
+  const el1 = my.primaryElement || "토", el2 = other.primaryElement || "토";
+  const h1 = ELEMENT_HAN[el1], h2 = ELEMENT_HAN[el2];
+  const c1 = my.elementCounts || {}, c2 = other.elementCounts || {};
+  const wEl1 = tenGodElementFor(el1, "재성"), fEl1 = tenGodElementFor(el1, "식상");
+  const wEl2 = tenGodElementFor(el2, "재성"), fEl2 = tenGodElementFor(el2, "식상");
+  const wN1 = Number(c1[wEl1] || 0), fN1 = Number(c1[fEl1] || 0);
+  const wN2 = Number(c2[wEl2] || 0), fN2 = Number(c2[fEl2] || 0);
+  const lack1 = my.lackingElement || "화", lack2 = other.lackingElement || "목";
+  const lack1In2 = Number(c2[lack1] || 0), lack2In1 = Number(c1[lack2] || 0);
+  const s1 = my.dS || "", s2 = other.dS || "";
+  const L1 = stemLabel(s1), L2 = stemLabel(s2);
+  const hW1 = ELEMENT_HAN[wEl1] || wEl1, hW2 = ELEMENT_HAN[wEl2] || wEl2;
+  const hF1 = ELEMENT_HAN[fEl1] || fEl1, hF2 = ELEMENT_HAN[fEl2] || fEl2;
+  const hL1 = ELEMENT_HAN[lack1] || lack1, hL2 = ELEMENT_HAN[lack2] || lack2;
+
+  let title = "", body = "";
+  if (el1 === el2) {
+    title = `두 일간이 같은 ${el1} — 재성 오행(${wEl1})을 함께 봐요`;
+    body = `두 사람의 일간이 같은 <b>${el1}(${h1})</b>이라 재성 오행이 둘 다 <b>${wEl1}(${hW1})</b>로 겹쳐요. 돈을 버는 방식과 쓰는 기준이 비슷해 서로 설명이 필요 없어요. 다만 좋아하는 지출처도 비슷해 함께 쓰면 새는 돈이 커질 수 있으니, 공동 지출 한도나 저축 비율을 정해 두면 좋아요.`;
+  } else if (CTRL_NEXT[el1] === el2) {
+    title = "상대 일간이 내 재성(財星) — 함께할수록 재물 감각이 살아나요";
+    body = `재성(財星)은 내가 극해서 다스리는, 곧 내 손으로 관리하는 재물의 기운이에요. 상대 일간 ${L2}${elJosa(el2, "이", "가")} 바로 내 <b>${el1}(${h1})</b>${elJosa(el1, "이", "가")} 극하는 <b>${el2}(${h2})</b>라, 내게 재성 기운이 사람으로 들어온 구조예요. 함께 살림을 꾸리거나 돈 이야기를 나누면 내 현실 감각이 살아나고, 수입을 키운다는 동기가 생겨요.`;
+  } else if (CTRL_NEXT[el2] === el1) {
+    title = "내 일간이 상대의 재성(財星) — 내가 상대의 재물 흐름을 밀어 줘요";
+    body = `상대에게 <b>${el1}(${h1})</b>은 재성, 곧 상대가 관리하고 키우는 재물의 기운이에요. 내 일간 ${L1}${elJosa(el1, "이", "가")} 그 자리에 있어서, 상대는 나와 함께할 때 돈을 벌고 굴리는 현실 감각이 살아나요. 내가 아이디어와 추진력을 내고 상대가 살림을 챙기는 식의 역할 분담이 잘 맞아요.`;
+  } else if (GEN_NEXT[el1] === el2) {
+    title = "상대 일간이 내 식상(食傷) — 내 아이디어가 상대를 통해 재물로 이어져요";
+    body = `식상(食傷)은 내가 만들고 표현해 내는 기운이고, 재성은 그 결과가 돈으로 바뀌는 자리예요. 상대 일간 ${L2}${elJosa(el2, "이", "가")} 내 식상에 해당해, 내가 낸 아이디어나 표현이 상대에게 닿으면서 구체적인 수입의 기회로 번지기 쉬워요. 상대는 그것을 현실로 옮기는 역할을 잘해요.`;
+  } else if (GEN_NEXT[el2] === el1) {
+    title = "상대가 꺼낸 재물 아이디어를 내가 현실로 만들어요";
+    body = `상대에게 <b>${el1}(${h1})</b>은 식상(표현·아이디어), 내게는 인성(수용·사색)에 해당하는 자리예요. 상대가 먼저 아이디어를 꺼내면 내가 그것을 검토하고 현실적인 틀로 다듬어요. 배움과 표현이 오가는 구조라, 함께 공부하거나 작은 사업을 도모할 때 재물 흐름이 자연스럽게 이어져요.`;
+  } else {
+    title = "서로 다른 오행이 만드는 재물 흐름 — 역할을 나누면 좋아요";
+    body = `두 사람의 일간 오행이 서로 다른 결을 이루며 재물을 바라보는 관점도 조금씩 달라요. 한쪽은 버는 힘, 다른 쪽은 지키는 힘을 맡으면 재물 흐름이 안정돼요.`;
+  }
+
+  const statLine = `원국을 보면 내 재성은 <b>${wEl1}(${hW1}) ${wN1}개</b>·식상은 <b>${fEl1}(${hF1}) ${fN1}개</b>이고, 상대는 재성 <b>${wEl2}(${hW2}) ${wN2}개</b>·식상 <b>${fEl2}(${hF2}) ${fN2}개</b>예요.`;
+  const power = wN1 + fN1 + wN2 + fN2;
+  let strengthLine;
+  if (power >= 5) strengthLine = `두 사람의 재성·식상이 합쳐 <b>${power}개</b>라, 재물을 만들고 굴리는 기운이 서로 만나 시너지가 커요.`;
+  else if (power >= 3) strengthLine = `재성·식상이 합쳐 <b>${power}개</b>로, 한쪽이 재물을 만들면 다른 쪽이 관리해 주는 흐름이 잘 맞아요.`;
+  else strengthLine = `재성·식상이 합쳐 <b>${power}개</b>로 많지는 않지만, 부족한 부분은 서로의 다른 오행을 채워 주며 보완할 수 있어요.`;
+
+  let compLine = "";
+  if (lack1In2 >= 1) {
+    compLine = `내게 가장 부족한 <b>${lack1}(${hL1})</b>${elJosa(lack1, "이", "가")} 상대 원국에 <b>${lack1In2}개</b> 있어요. `;
+    if (lack1 === wEl1) compLine += `마침 그 ${lack1}${elJosa(lack1, "이", "가")} 내 재성 자리라, 상대가 내 재물의 빈자리를 직접 채워 주는 구조예요.`;
+    else if (lack1 === fEl1) compLine += `그 ${lack1}${elJosa(lack1, "이", "가")} 내 식상 자리라, 상대가 내 표현과 재물 아이디어의 부족한 기운을 보태 줘요.`;
+    else compLine += `상대의 ${lack1} 기운이 내 사주의 빈칸을 채워 오행 균형을 도와줘요.`;
+  } else {
+    compLine = `내게 부족한 ${lack1}(${hL1})${elJosa(lack1, "은", "는")} 상대에게도 많지 않아 오행으로 직접 채워지진 않지만, 서로 다른 강점으로 보완할 수 있어요.`;
+  }
+  if (lack2In1 >= 1) {
+    compLine += ` 반대로 상대에게 부족한 <b>${lack2}(${hL2})</b>${elJosa(lack2, "은", "는")} 내게 <b>${lack2In1}개</b> 있어요`;
+    compLine += (lack2 === wEl2) ? ` — 상대의 재성 자리를 내가 채워 주는 구조라, 내가 상대의 재물운을 밀어 주는 쪽이에요.` : `.`;
+  }
+
+  const st1 = wealthFlowStyle(my), st2 = wealthFlowStyle(other);
+  let styleLine;
+  if (st1.key === st2.key) {
+    if (st1.key === "save") styleLine = `두 사람 모두 ${st1.label}이라 새는 돈 없이 차곡차곡 모아요. 다만 기회가 왔을 때 함께 지나치게 망설이지 않도록 투자·지출 기준을 미리 정해 두면 좋아요.`;
+    else if (st1.key === "balance") styleLine = `두 사람 모두 ${st1.label}이라 쓰고 모으는 균형이 비슷해요. 큰 지출만 함께 확인하면 안정적으로 굴러가요.`;
+    else styleLine = `두 사람 모두 ${st1.label}이라 기회를 잡는 속도는 빠르지만 지출도 함께 커질 수 있어요. 월급날 가장 먼저 고정 저축을 떼어 두는 규칙이 재물을 지켜 줘요.`;
+  } else {
+    const save = st1.key === "save" ? st1 : (st2.key === "save" ? st2 : null);
+    if (save) {
+      const act = st1 === save ? st2 : st1;
+      styleLine = `한쪽은 ${act.label}, 다른 쪽은 ${save.label}이라 서로의 빈틈을 채워요 — 활동적인 쪽이 흐름을 만들고 축적형이 새는 돈을 막아 주는 분업이 잘 맞아요.`;
+    } else {
+      styleLine = `한쪽은 ${st1.label}, 다른 쪽은 ${st2.label}이라 벌어들이는 속도와 쓰는 리듬이 달라요. 큰 지출은 함께 정하는 규칙을 두면 재물이 안정돼요.`;
+    }
+  }
+  const scoreLine = `재물 궁합은 <b>${compat.wealth}%</b>로, ${wealthScoreLabel(compat.wealth)}.`;
+  const basis = `재성 ${wEl1}(${hW1}) ${wN1}개 ↔ ${wEl2}(${hW2}) ${wN2}개 · 식상 ${fEl1} ${fN1}개 ↔ ${fEl2} ${fN2}개 · 부족 ${lack1}/${lack2}`;
+  return { key: "wealth", label: "재물 궁합", score: compat.wealth, title, basis, body: `${body} ${statLine} ${strengthLine} ${compLine} ${styleLine} ${scoreLine}`.replace(/\s+/g, " ") };
+}
+
+function buildSexualInsight(my, other, compat) {
+  const b1 = my.dB || "", b2 = other.dB || "";
+  const bi1 = BRANCH_ATTR[b1] || { el: ELEMENTS_KR[b1] || "토", yy: "양" };
+  const bi2 = BRANCH_ATTR[b2] || { el: ELEMENTS_KR[b2] || "토", yy: "양" };
+  const s1 = my.dS || "", s2 = other.dS || "";
+  const a1 = STEM_ATTR[s1] || { yy: "양" }, a2 = STEM_ATTR[s2] || { yy: "양" };
+  const el1 = bi1.el, el2 = bi2.el;
+  const B1 = branchLabel(b1), B2 = branchLabel(b2);
+
+  let dohwaLine = "";
+  if (bi1.dohwa && bi2.dohwa) dohwaLine = `두 사람의 일지가 모두 <b>도화지(子午卯酉)</b>에 들어, 서로의 매력에 끌리는 힘이 한층 배가되는 배열이에요.`;
+  else if (bi1.dohwa) dohwaLine = `내 일지 ${B1}${elJosa(el1, "이", "가")} <b>도화지(子午卯酉)</b>에 들어, 스쳐도 눈길이 머무는 매력이 관계의 온도를 올려 줘요.`;
+  else if (bi2.dohwa) dohwaLine = `상대 일지 ${B2}${elJosa(el2, "이", "가")} <b>도화지(子午卯酉)</b>에 들어, 은근한 매력과 감정 교류의 기운이 끌림을 살려 줘요.`;
+
+  const yyBits = [];
+  if (a1.yy !== a2.yy) yyBits.push(`일간 ${s1}(${a1.yy}간)과 ${s2}(${a2.yy}간)의 음양이 서로 달라 끌림의 방향이 자연스러워요`);
+  else yyBits.push(`일간이 둘 다 ${a1.yy}간이라 기세가 비슷해 주도권을 번갈아 가져가는 조율이 필요해요`);
+  if (bi1.yy !== bi2.yy) yyBits.push(`일지도 ${bi1.yy}지·${bi2.yy}지로 음양이 맞아 서로의 리듬을 채워 줘요`);
+  else yyBits.push(`일지는 둘 다 ${bi1.yy}지라 표현 방식이 비슷한 편이에요`);
+  const yyLine = yyBits.join(". ") + ".";
+
+  let title = "", body = "", relLabel = "";
+  const yuk = YUKHAP_EL[`${b1}${b2}`];
+  const sam = SAMHAP_GROUPS.find(g => g.branches.includes(b1) && g.branches.includes(b2));
+  const bang = BANGHAP_GROUPS.find(g => g.branches.includes(b1) && g.branches.includes(b2));
+
+  if (yuk) {
+    const hh = ELEMENT_HAN[yuk] || "";
+    relLabel = `일지 ${B1} ↔ ${B2} · 육합 ${b1}${b2}合${hh}`;
+    title = `일지 육합(${b1}${b2}合${hh}) — 말없이도 리듬이 맞는 대표적인 밀착 궁합`;
+    body = `일지(日支)는 배우자궁이자 친밀감·속궁합을 보는 자리예요. 내 일지 ${B1}${elJosa(el1, "과", "와")} 상대 일지 ${B2}${elJosa(el2, "이", "가")} <b>육합(${b1}${b2}合${hh})</b>을 이뤄 두 기운이 서로 단단히 묶이는 구조예요. 여섯 육합 가운데서도 끌림과 정서적 밀착이 가장 자연스럽게 나타나는 배열이라, 함께 있으면 말없이도 리듬이 맞고 스킨십·표현의 온도가 빠르게 올라가요. ${dohwaLine} ${yyLine}`;
+  } else if (sam) {
+    relLabel = `일지 ${B1} ↔ ${B2} · 삼합 ${sam.el}局`;
+    title = `일지 삼합(${sam.el}局) — 같은 계절 기운으로 에너지 호흡이 잘 맞아요`;
+    body = `일지 ${B1}${elJosa(el1, "과", "와")} ${B2}${elJosa(el2, "이", "가")} <b>${sam.branches.join("·")} 삼합의 ${sam.el}局</b>을 함께 이루는 관계예요. 같은 계절의 기운을 나눠 쓰는 배열이라 성향의 방향이 맞고, 친밀감에서도 굳이 설명하지 않아도 통해요. ${sam.el} 기운이 강하게 모이면서 서로의 에너지를 자연스럽게 끌어올리는 편이에요. ${dohwaLine} ${yyLine}`;
+  } else if (bang) {
+    relLabel = `일지 ${B1} ↔ ${B2} · 방합 ${bang.el}局`;
+    title = `일지 방합(${bang.el}局) — 같은 계절 기운, 편안한 동지형 친밀감`;
+    body = `일지 ${B1}${elJosa(el1, "과", "와")} ${B2}${elJosa(el2, "은", "는")} 같은 <b>${bang.branches.join("·")} 방합의 ${bang.el}局</b> 계절 기운을 나눠요. 삼합처럼 강하게 타오르기보다는 편안하고 안정된 동지 같은 친밀감이 쌓이는 배열이에요. 함께 있는 시간이 길수록 익숙함과 믿음이 깊어지고, 일상의 리듬을 맞추기 쉬워요. ${dohwaLine} ${yyLine}`;
+  } else if (CHUNG[b1] === b2) {
+    relLabel = `일지 ${B1} ↔ ${B2} · 충 ${b1}${b2}沖`;
+    title = `일지 충(${b1}${b2}沖) — 강한 끌림과 부딪힘이 함께 있는 관계`;
+    body = `일지 ${B1}${elJosa(el1, "과", "와")} ${B2}${elJosa(el2, "이", "가")} 정면으로 <b>충(${b1}${b2}沖)</b>하는 배열이에요. 서로 다른 기운이 부딪히는 만큼 끌림 자체는 강하지만, 생활 리듬·표현 방식·취향이 정반대여서 크고 작은 마찰이 생기기 쉬워요. 속궁합 점수가 낮게 나오는 것은 '안 맞는다'기보다 '에너지의 방향이 반대라 조율이 필요하다'는 뜻이에요. 화가 올라올 때 결론을 미루고 하루 뒤에 다시 이야기하는 습관이 이 관계의 친밀감을 살려요. ${dohwaLine} ${yyLine}`;
+  } else {
+    let relText = "", relKind = "";
+    if (el1 === el2) { relText = `같은 <b>${el1}</b> 기운끼리라 결이 비슷해 편안하게 끌리는 배열`; relKind = "비화"; }
+    else if (GEN_NEXT[el1] === el2) { relText = `내 ${el1} 기운이 상대의 ${el2} 기운을 살리는 <b>${el1}생${el2}</b> 배열`; relKind = "상생"; }
+    else if (GEN_NEXT[el2] === el1) { relText = `상대의 ${el2} 기운이 내 ${el1} 기운을 채워 주는 <b>${el2}생${el1}</b> 배열`; relKind = "상생"; }
+    else if (CTRL_NEXT[el1] === el2) { relText = `내 ${el1} 기운이 상대의 ${el2} 기운을 다스리는 <b>${el1}극${el2}</b> 배열`; relKind = "상극"; }
+    else { relText = `상대의 ${el2} 기운이 내 ${el1} 기운을 다스리는 <b>${el2}극${el1}</b> 배열`; relKind = "상극"; }
+    const pair = `${el1}|${el2}`;
+    let extra = "";
+    if ((pair === "수|화" || pair === "화|수")) extra = ` 특히 <b>수화(水火)</b>가 서로 끌어당기는 기운이라, 정반대의 매력이 팽팽한 긴장으로 다가와요.`;
+    else if (pair === "목|화" || pair === "화|목") extra = ` 특히 <b>목화(木火)</b>가 만나 활활 타오르는 기운이라, 감정 표현이 자연스럽게 뜨거워져요.`;
+    relLabel = `일지 ${B1} ↔ ${B2} · ${el1}·${el2} ${relKind}`;
+    if (el1 === el2) title = `일지 오행이 같은 ${el1} — 결이 비슷해 편안하게 끌려요`;
+    else if (relKind === "상생") title = `일지 ${el1}·${el2} 상생 — 감정이 자연스럽게 번지는 흐름`;
+    else title = `일지 ${el1}·${el2} 상극 — 긴장이 끌림으로 바뀌는 결`;
+    body = `일지(日支)는 배우자궁이자 친밀감·속궁합을 보는 자리예요. 내 일지 ${B1}${elJosa(el1, "과", "와")} 상대 일지 ${B2}${elJosa(el2, "은", "는")} ${relText}이에요.${extra} ${dohwaLine} ${yyLine} 서로의 감정을 말로 확인해 주는 만큼 친밀감의 온도가 안정적으로 올라가요.`;
+  }
+  const scoreLine = `속궁합은 <b>${compat.sexual}%</b>로, ${sexualScoreLabel(compat.sexual)}.`;
+  return { key: "sexual", label: "속궁합", score: compat.sexual, title, basis: relLabel, body: `${body} ${scoreLine}`.replace(/\s+/g, " ") };
+}
+
+function buildSajuInsights(my, other, compat) {
+  if (!my || !other || !compat) return null;
+  return {
+    personality: buildPersonalityInsight(my, other, compat),
+    wealth: buildWealthInsight(my, other, compat),
+    sexual: buildSexualInsight(my, other, compat)
+  };
+}
+
+function insightCardsHtml(report) {
+  const ins = report && report.insights;
+  if (!ins) return "";
+  const order = ["personality", "wealth", "sexual"];
+  const icons = { personality: "💬", wealth: "💰", sexual: "💞" };
+  return `<div class="insight-list">` + order.map(k => {
+    const it = ins[k];
+    if (!it) return "";
+    return `
+      <article class="card insight-card" data-insight="${k}">
+        <div class="insight-head">
+          <span class="insight-tag">${icons[k]} ${esc(it.label)}</span>
+          <span class="insight-score">${Number(it.score) || 0}<small>%</small></span>
+        </div>
+        <h3 class="insight-title">${esc(it.title)}</h3>
+        <div class="insight-basis"><span class="basis-k">사주 근거</span> ${esc(it.basis)}</div>
+        <p class="insight-body">${it.body}</p>
+      </article>`;
+  }).join("") + `</div>`;
+}
+
+/* ------------------------------------------------------------
+ * 틴더형 카드 덱 — 좌우 스와이프·화살표·페이지 인디케이터
+ * ------------------------------------------------------------ */
+function deckHtml(opts) {
+  const { id, cards, index, hint } = opts;
+  const total = cards.length;
+  const idx = Math.max(0, Math.min(total - 1, index || 0));
+  const dots = cards.map((_, i) => `<button type="button" class="deck-dot${i === idx ? " on" : ""}" data-action="deck-dot" data-deck="${esc(id)}" data-index="${i}" data-deck-dot aria-label="${i + 1}번째 후보 보기"${i === idx ? ' aria-current="true"' : ""}></button>`).join("");
+  return `
+    <div class="deck" data-deck-id="${esc(id)}" data-deck-count="${total}" data-deck-index="${idx}" data-deck-label="${idx + 1} / ${total}">
+      <div class="deck-viewport" data-deck-viewport>
+        <div class="deck-track" data-deck-track style="transform: translate3d(-${idx * 100}%, 0, 0)">
+          ${cards.map(c => `<div class="deck-slide">${c}</div>`).join("")}
+        </div>
+      </div>
+      <div class="deck-nav">
+        <button type="button" class="deck-arrow" data-action="deck-prev" data-deck="${esc(id)}" aria-label="이전 후보"${idx <= 0 ? " disabled" : ""}>‹</button>
+        <div class="deck-meter">
+          <div class="deck-count"><b data-deck-cur>${idx + 1}</b> / <span data-deck-total>${total}</span></div>
+          <div class="deck-dots">${dots}</div>
+        </div>
+        <button type="button" class="deck-arrow" data-action="deck-next" data-deck="${esc(id)}" aria-label="다음 후보"${idx >= total - 1 ? " disabled" : ""}>›</button>
+      </div>
+      <p class="deck-hint">${esc(hint || "좌우로 밀거나 화살표를 눌러 다음 인연을 넘겨 보세요")}</p>
+    </div>`;
+}
+function deckStateKey(deckId) {
+  return deckId === "list" ? "listDeckIndex" : "sampleDeckIndex";
+}
+function deckGo(deckId, target) {
+  const deck = document.querySelector(`.deck[data-deck-id="${deckId}"]`);
+  if (!deck) return;
+  const count = Number(deck.dataset.deckCount || 0);
+  if (!count) return;
+  const idx = Math.max(0, Math.min(count - 1, target));
+  S[deckStateKey(deckId)] = idx;
+  deck.dataset.deckIndex = String(idx);
+  deck.dataset.deckLabel = `${idx + 1} / ${count}`;
+  const track = deck.querySelector("[data-deck-track]");
+  if (track) {
+    track.classList.remove("dragging");
+    track.style.transform = `translate3d(-${idx * 100}%, 0, 0)`;
+  }
+  const cur = deck.querySelector("[data-deck-cur]");
+  if (cur) cur.textContent = String(idx + 1);
+  deck.querySelectorAll("[data-deck-dot]").forEach((d, i) => {
+    d.classList.toggle("on", i === idx);
+    if (i === idx) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current");
+  });
+  const prev = deck.querySelector('[data-action="deck-prev"]');
+  const next = deck.querySelector('[data-action="deck-next"]');
+  if (prev) prev.disabled = idx <= 0;
+  if (next) next.disabled = idx >= count - 1;
+}
+const deckDragState = { cur: null, suppressClickUntil: 0 };
+function bindDeckGestures() {
+  document.addEventListener("pointerdown", (e) => {
+    const vp = e.target.closest("[data-deck-viewport]");
+    if (!vp) return;
+    if (e.target.closest("button, a, input, select, textarea")) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const deck = vp.closest(".deck");
+    if (!deck) return;
+    // 이미지 네이티브 드래그·텍스트 선택을 막아 포인터 이벤트가 취소되지 않게 한다
+    if (e.cancelable) e.preventDefault();
+    deckDragState.cur = {
+      vp, deck, id: deck.dataset.deckId, track: vp.querySelector("[data-deck-track]"),
+      startX: e.clientX, startY: e.clientY, dx: 0, axis: null, pointerId: e.pointerId, moved: false
+    };
+  });
+  document.addEventListener("pointermove", (e) => {
+    const d = deckDragState.cur;
+    if (!d || e.pointerId !== d.pointerId) return;
+    const dx = e.clientX - d.startX, dy = e.clientY - d.startY;
+    if (!d.axis) {
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+      d.axis = Math.abs(dx) >= Math.abs(dy) ? "x" : "y";
+      if (d.axis === "x") {
+        try { d.vp.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+        d.track.classList.add("dragging");
+      }
+    }
+    if (d.axis !== "x") return;
+    d.dx = dx;
+    if (Math.abs(dx) > 8) d.moved = true;
+    const idx = Number(d.deck.dataset.deckIndex || 0);
+    d.track.style.transform = `translate3d(calc(${-idx * 100}% + ${dx}px), 0, 0)`;
+  });
+  const endDrag = (e) => {
+    const d = deckDragState.cur;
+    if (!d || (e && e.pointerId !== d.pointerId)) return;
+    deckDragState.cur = null;
+    if (d.axis !== "x") return;
+    d.track.classList.remove("dragging");
+    const idx = Number(d.deck.dataset.deckIndex || 0);
+    const w = d.vp.getBoundingClientRect().width || 320;
+    const threshold = Math.min(64, Math.max(36, w * 0.16));
+    if (d.dx <= -threshold) deckGo(d.id, idx + 1);
+    else if (d.dx >= threshold) deckGo(d.id, idx - 1);
+    else d.track.style.transform = `translate3d(-${idx * 100}%, 0, 0)`;
+    if (d.moved) deckDragState.suppressClickUntil = Date.now() + 260;
+  };
+  document.addEventListener("pointerup", endDrag);
+  document.addEventListener("pointercancel", endDrag);
+  document.addEventListener("click", (e) => {
+    if (Date.now() < deckDragState.suppressClickUntil) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+}
+
 function buildReport(my, other, otherProfile, detail) {
   const compat = computeCompat(my, other);
   if (!compat) return null;
@@ -825,6 +1406,7 @@ function buildReport(my, other, otherProfile, detail) {
 
   return {
     compat,
+    insights: buildSajuInsights(my, other, compat),
     headline: headerScoreLabel(compat.overall),
     sentence: `성격·재물·속궁합을 내 사주(${my.dS}·${my.primaryElement})와 비교했어요.`,
     personaTitle: `일간 ${other.dS}(${ELEMENT_HAN[el]}) · ${other.dominantTenGod}이 강한 사람`,
@@ -1548,6 +2130,63 @@ async function renderList() {
   }
 }
 
+function listDeckCardHtml(c, idx) {
+  const p = c.profile;
+  const uid = p.uid;
+  const compat = c.compat;
+  const valid = viewIsValid(uid);
+  const req = requestBetween(uid);
+  const balance = S.myCredit?.balance ?? 0;
+  let reqBadges = "";
+  let reqNote = "";
+  let extraBtn = "";
+  if (req) {
+    if (req.status === "pending" && req.fromUid === uid) {
+      reqBadges = `<span class="badge badge-warn">💌 나에게 요청</span>`;
+      reqNote = `<div class="note note-warn mt10" style="padding:8px 10px;"><span>💌</span><span><b>이 분이 나에게 매칭 요청을 보냈어요.</b> 수락 여부는 '요청' 탭에서 정할 수 있어요.</span></div>`;
+    } else if (req.status === "pending" && req.fromUid === S.user.uid) {
+      reqBadges = `<span class="badge badge-soft">요청 보냄</span>`;
+    } else if (req.status === "accepted") {
+      reqBadges = `<span class="badge badge-ok">연락처 교환 가능</span>`;
+      extraBtn = `<button type="button" class="btn btn-soft mt10" data-action="open-contact" data-id="${esc(req.id)}">연락처 교환 보기</button>`;
+    }
+  }
+  const activeBadge = (() => {
+    const ms = toMs(p.lastActiveAt);
+    if (ms && Date.now() - ms < 3 * 86400000) return `<span class="badge badge-soft">${esc(relTime(p.lastActiveAt))} 활동</span>`;
+    return "";
+  })();
+  let costSub;
+  if (valid) costSub = "다시 보기 · 무료";
+  else if (balance > 0) costSub = ((S.myCredit?.lifetimeUsed || 0) === 0) ? "첫 열람권 1장 무료" : "열람권 1장 사용";
+  else costSub = "열람권 필요 · 충전 곧 오픈";
+  return `
+    <article class="card deck-card member-card" data-uid="${esc(uid)}">
+      ${appearanceFigureHtml(p.sajuSummary, p.gender, p.nickname, { eager: idx === 0 })}
+      <div class="deck-card-head">
+        <span class="pcard-name deck-name">${esc(p.nickname || "이름 없음")}</span>
+        <span class="badge badge-ok">✓ 이메일 인증</span>
+        ${activeBadge}${reqBadges}
+      </div>
+      <div class="deck-scores" aria-label="궁합 요약">
+        <div class="ds-cell main"><span>전체</span><b>${compat.overall}<small>%</small></b></div>
+        <div class="ds-cell"><span>성격</span><b>${compat.personality}<small>%</small></b></div>
+        <div class="ds-cell"><span>재물</span><b>${compat.wealth}<small>%</small></b></div>
+        <div class="ds-cell"><span>속궁합</span><b>${compat.sexual}<small>%</small></b></div>
+      </div>
+      ${reqNote}
+      <div class="locked-row deck-locked">
+        <span>🔒</span>
+        <span class="sk"><span class="bar" style="display:block; width:100%;"></span><span class="bar" style="display:block;"></span></span>
+        <span class="lock-label">상세 정보 잠금</span>
+      </div>
+      <p class="hint deck-lock-hint">자기소개 전문·지역·직업군·가치관·관심사·사주 단자·상세 해석은 열람 후에 보여요.</p>
+      ${extraBtn}
+      <button type="button" class="btn mt10 deck-cta" data-action="open-detail" data-uid="${esc(uid)}">상세 정보·궁합 해석 열람하기 <span class="sub">· ${esc(costSub)}</span></button>
+      ${valid ? `<p class="hint center mt6">30일 내 무료 재열람 (~${esc(fmtKst(S.views[uid].reViewUntil, false))})</p>` : `<p class="hint center mt6">이메일 인증 완료 · 열람권 ${balance}장 보유</p>`}
+    </article>`;
+}
+
 function paintList() {
   if (S.screen !== "list") return;
   syncChrome();
@@ -1555,15 +2194,6 @@ function paintList() {
   const balance = S.myCredit?.balance ?? 0;
   const received = pendingReceived().sort((a, b) => (toMs(b.createdAt) || 0) - (toMs(a.createdAt) || 0));
   const sentPendingCount = pendingSent().length;
-
-  const elementsPresent = [...new Set(all.map(c => c.profile.sajuSummary?.primaryElement).filter(Boolean))];
-  const regionsPresent = [...new Set(all.map(c => c.profile.region ? regionText(c.profile.region) : "").filter(Boolean))];
-
-  const filtered = all.filter(c => {
-    if (S.filterElement && c.profile.sajuSummary?.primaryElement !== S.filterElement) return false;
-    if (S.filterRegion && regionText(c.profile.region || {}) !== S.filterRegion) return false;
-    return true;
-  });
 
   let receivedBanner = "";
   if (received.length) {
@@ -1581,122 +2211,57 @@ function paintList() {
       </button>`;
   }
 
-  const cardsHtml = filtered.map(c => {
-    const p = c.profile;
-    const uid = p.uid;
-    const compat = c.compat;
-    const valid = viewIsValid(uid);
-    const req = requestBetween(uid);
-    const isBlocked = S.blocks.has(uid);
-    let reqBadges = "";
-    let reqNote = "";
-    let extraBtn = "";
-    if (req) {
-      if (req.status === "pending" && req.fromUid === uid) {
-        reqBadges = `<span class="badge badge-warn">나에게 요청</span>`;
-        reqNote = `<div class="note note-warn mt10" style="padding:8px 10px;"><span>💌</span><span><b>이 분이 나에게 매칭 요청을 보냈어요.</b> 수락 여부는 '요청' 탭에서 정할 수 있어요.</span></div>`;
-      } else if (req.status === "pending" && req.fromUid === S.user.uid) {
-        reqBadges = `<span class="badge badge-soft">요청 보냄</span>`;
-      } else if (req.status === "accepted") {
-        reqBadges = `<span class="badge badge-ok">연락처 교환 가능</span>`;
-        extraBtn = `<button type="button" class="btn btn-soft mt10" data-action="open-contact" data-id="${esc(req.id)}">연락처 교환 보기</button>`;
-      }
-    }
-    const tags = (p.tags?.interests || []).slice(0, 3);
-    const viewUntilText = valid ? `30일 내 무료 재열람 (~${fmtKst(S.views[uid].reViewUntil, false)})` : "";
-    let btnLabel;
-    if (valid) btnLabel = `다시 보기 <span class="sub">· 무료</span>`;
-    else if (balance > 0) btnLabel = (S.myCredit?.lifetimeUsed || 0) === 0
-      ? `무료로 열람하기 <span class="sub">· 첫 열람권 1장</span>`
-      : `상세 보기 <span class="sub">· 열람권 1장</span>`;
-    else btnLabel = `상세 보기 <span class="sub">· 열람권 필요</span>`;
-    const activeBadge = (() => {
-      const ms = toMs(p.lastActiveAt);
-      if (ms && Date.now() - ms < 3 * 86400000) return `<span class="badge badge-soft">${esc(relTime(p.lastActiveAt))} 활동</span>`;
-      return "";
-    })();
-    return `
-      <article class="card" data-uid="${esc(uid)}">
-        ${pcardTopHtml(p, { badges: activeBadge + reqBadges })}
-        ${scoreRowHtml(compat)}
-        ${elementLineHtml(S.myProfile.sajuSummary, p.sajuSummary)}
-        ${tags.length ? `<div class="chips mt10">${tags.map(t => `<span class="chip">#${esc(t)}</span>`).join("")}</div>` : ""}
-        ${p.introShort ? `<p class="hint mt10" style="color:var(--text-light);">"${esc(p.introShort)}"</p>` : ""}
-        ${reqNote}
-        <div class="locked-row">
-          <span>🔒</span>
-          <span class="sk"><span class="bar" style="display:block; width:100%;"></span><span class="bar" style="display:block;"></span></span>
-          <span class="lock-label">상세 리포트 · 사주 단자</span>
-        </div>
-        ${extraBtn}
-        <button type="button" class="btn ${valid ? "btn-ghost" : ""} mt10" data-action="open-detail" data-uid="${esc(uid)}">${btnLabel}</button>
-        ${valid ? `<p class="hint center mt6">${esc(viewUntilText)}</p>` : ""}
-      </article>`;
-  }).join("");
-
-  screenEl.innerHTML = `
+  const creditBar = `
     <div class="credit-bar">
       <div>
         <div class="k">내 열람권</div>
         <div class="v">${balance}장 <small>${balance > 0 ? ((S.myCredit?.lifetimeUsed || 0) === 0 ? "첫 1명 무료" : "") : "충전 곧 오픈"}</small></div>
       </div>
       <button type="button" class="pill" data-action="go-tab" data-tab="requests">💌 받은 요청 ${received.length}건 · 보낸 요청 ${sentPendingCount}건</button>
-    </div>
+    </div>`;
 
-    <h1 class="mt18">오늘 나와 잘 맞는 인연</h1>
-    <p class="lead">공개에 동의한 <b>이메일 인증 가입자</b>만 보여요. 연락처는 서로 수락할 때만 공개돼요.</p>
-
-    ${receivedBanner}
-
-    <div class="filter-row">
-      <div class="filter-cell">
-        <label class="filter-label" for="f-element">오행</label>
-        <select class="select" id="f-element">
-          <option value="">전체</option>
-          ${elementsPresent.map(el => `<option value="${el}" ${S.filterElement === el ? "selected" : ""}>${el}(${ELEMENT_HAN[el]})</option>`).join("")}
-        </select>
-      </div>
-      <div class="filter-cell">
-        <label class="filter-label" for="f-region">지역</label>
-        <select class="select" id="f-region">
-          <option value="">전체</option>
-          ${regionsPresent.map(r => `<option value="${esc(r)}" ${S.filterRegion === r ? "selected" : ""}>${esc(r)}</option>`).join("")}
-        </select>
-      </div>
-      <div class="filter-cell">
-        <label class="filter-label" for="f-sort">정렬</label>
-        <select class="select" id="f-sort" disabled><option>잘 맞는 순</option></select>
-      </div>
-    </div>
-
-    <div class="section-title">추천 인연 <span class="cnt">${filtered.length}명</span></div>
-
-    ${filtered.length ? cardsHtml : (all.length ? `
-      <div class="empty-box">
-        <span class="big">🌱</span>
-        선택한 조건에 맞는 인연이 없어요. 필터를 바꿔 보세요.
-      </div>` : `
-      <div class="empty-box">
-        <span class="big">🌱</span>
-        <b>아직 공개 등록된 상대가 없어요</b><br>
-        프로필을 공개해 두시면 새 회원이 들어올 때 목록에 노출됩니다.
-      </div>
-      <button type="button" class="btn mt10" data-action="open-sample-best">샘플 리포트 무료로 보기 <span class="sub">· 내 사주 기준</span></button>
-      ${samplePreviewHtml({ member: true })}`)}
-
-    ${all.length ? `<p class="hint center mt10">아직 상대가 적다면 <button type="button" class="link-btn" data-action="open-sample-best">샘플 궁합 리포트</button>를 먼저 볼 수 있어요.</p>` : ""}
-
-    <p class="hint center mt14">목록의 점수는 내 사주와 비교한 참고용 궁합이에요.<br>연락처는 서로 요청을 수락하기 전에는 보이지 않아요.</p>
-
+  const creditGuide = `
     <div class="section-title">열람권 안내</div>
     <div class="card plain">
-      <p class="hint">가입(이메일 인증) 시 <b>무료 1장</b>이 지급돼요. 같은 상대는 <b>30일 동안 다시 봐도 차감되지 않아요.</b> 요청·수락·연락처 교환은 무료예요.</p>
+      <p class="hint">후보 카드에는 <b>예상 외모 이미지와 궁합 요약(전체·성격·재물·속궁합)</b>만 보여요. 상세 정보와 사주 해석은 <b>이메일 인증 후 열람권 1장</b>으로 열려요. 같은 상대는 <b>30일 동안 다시 봐도 차감되지 않아요.</b> 요청·수락·연락처 교환은 무료예요.</p>
       ${pricingCardsHtml()}
       <div class="note note-warn mt10"><span>💳</span><span><b>유료 충전은 곧 오픈해요.</b> 지금은 가입 무료 1장으로 1명 열람할 수 있어요. 결제 연동 후 충전이 열려요.</span></div>
-    </div>
+    </div>`;
 
-    <p class="hint center mt14">본 리포트는 사주·오행 풀이를 바탕으로 한 참고용 콘텐츠이며, 실제 만남과 관계의 결과를 보장하지 않아요.</p>
-  `;
+  if (!all.length) {
+    screenEl.innerHTML = `
+      ${creditBar}
+      <h1 class="mt18">오늘 나와 잘 맞는 인연</h1>
+      <p class="lead">공개에 동의한 <b>이메일 인증 가입자</b>만 보여요. 연락처는 서로 수락할 때만 공개돼요.</p>
+      ${receivedBanner}
+      <div class="empty-box mt14">
+        <span class="big">🌱</span>
+        <b>아직 공개 등록된 상대가 없어요</b><br>
+        프로필을 공개해 두시면 새 회원이 들어올 때 후보 카드로 보여요.
+      </div>
+      <button type="button" class="btn mt10" data-action="open-sample-best">샘플 리포트 무료로 보기 <span class="sub">· 내 사주 기준</span></button>
+      ${samplePreviewHtml({ member: true })}
+      ${creditGuide}
+      <p class="hint center mt14">본 리포트는 사주·오행 풀이를 바탕으로 한 참고용 콘텐츠이며, 실제 만남과 관계의 결과를 보장하지 않아요.</p>`;
+    return;
+  }
+
+  const idx = Math.max(0, Math.min(all.length - 1, S.listDeckIndex || 0));
+  const cards = all.map((c, i) => listDeckCardHtml(c, i));
+  screenEl.innerHTML = `
+    ${creditBar}
+    <h1 class="mt18">오늘 나와 잘 맞는 인연</h1>
+    <p class="lead">공개에 동의한 <b>이메일 인증 가입자</b>만 보여요. 연락처는 서로 수락할 때만 공개돼요.</p>
+    ${receivedBanner}
+    <div class="section-title">추천 인연 <span class="cnt">${all.length}명 · 좌우로 넘겨 보세요</span></div>
+    ${deckHtml({ id: "list", cards, index: idx, hint: "좌우로 밀거나 화살표를 눌러 다음 인연을 넘겨 보세요" })}
+    <div class="note note-lock mt10">
+      <span>🔒</span>
+      <span>후보 카드에는 <b>예상 외모 이미지와 궁합 요약 %</b>만 보여요. 자기소개·지역·직업군·가치관·관심사·사주 단자·상세 해석은 <b>[상세 정보·궁합 해석 열람하기]</b>를 눌러 <b>이메일 인증 + 열람권 1장</b>으로 열람해요.</span>
+    </div>
+    <p class="hint center mt10">아직 상대가 적다면 <button type="button" class="link-btn" data-action="open-sample-best">샘플 궁합 리포트</button>를 먼저 볼 수 있어요.</p>
+    ${creditGuide}
+    <p class="hint center mt14">목록의 점수는 내 사주와 비교한 참고용 궁합이에요.<br>연락처는 서로 요청을 수락하기 전에는 보이지 않아요.</p>`;
 }
 
 /* ------------------------------------------------------------
@@ -1753,6 +2318,7 @@ async function renderDetail(uid, opts = {}) {
 function detailHeaderCardHtml(target, compat) {
   return `
     <div class="card mt10">
+      ${appearanceFigureHtml(target.sajuSummary, target.gender, target.nickname, { cls: "face-detail", eager: true })}
       <div class="pcard-top">
         ${avatarHtml(target.sajuSummary?.primaryElement, "avatar-lg")}
         <div class="pcard-id">
@@ -1810,6 +2376,7 @@ function paintDetailPreView(target, compat) {
     <div class="card mt14">
       <h3>열람권으로 열리는 내용</h3>
       <ul class="advice-list mt10">
+        <li><b>성격·재물·속궁합 사주 해석</b> — 일간 관계·재성/식상 보완·일지 관계를 근거로 각 항목이 왜 잘 맞는지 풀이</li>
         <li><b>사주 궁합 상세 리포트</b> — 오행 밸런스, 상대 성향 분석, 관계 조언, 대화 주제, 주의할 점</li>
         <li><b>상대 상세 프로필</b> — 자기소개 전문, 가치관, 데이트 스타일, 관심사 전체, 사주 단자</li>
       </ul>
@@ -1906,6 +2473,9 @@ function paintDetailFull(target, detail, compat, opts) {
       <hr class="card-divider">
       <p style="font-size:0.8rem; line-height:1.65; color:var(--text-light);">${report.balance}</p>
     </div>
+
+    <div class="section-title">성격·재물·속궁합 사주 해석</div>
+    ${insightCardsHtml(report)}
 
     <div class="section-title">상대 성향 분석</div>
     <div class="card">
@@ -2154,6 +2724,7 @@ async function submitSampleMine(e) {
   setFormError("sp-error", "");
   const gender = S.sampleGender === "female" ? "female" : "male";
   S.sampleMine = { dob, time, gender, source: "manual" };
+  S.sampleDeckIndex = 0;
   S.formGender = gender;
   if (S.user && !S.user.emailVerified) renderVerify(); else renderAuth();
   showToast(time ? "내 사주 기준으로 다시 계산했어요" : "태어난 시간은 낮 12시 기준으로 계산했어요");
@@ -2195,69 +2766,65 @@ function sampleQuickInputHtml(basis) {
     </details>`;
 }
 
+function sampleDeckItems(basis) {
+  if (!basis) return [];
+  return buildSampleProfiles(basis.gender)
+    .map(p => ({ profile: p, compat: computeCompat(basis.summary, p.sajuSummary) }))
+    .filter(x => x.compat)
+    .sort((a, b) => b.compat.overall - a.compat.overall);
+}
+
+function sampleDeckCardHtml(item, basis, idx) {
+  const p = item.profile;
+  const compat = item.compat;
+  return `
+    <article class="card deck-card sample-card" data-sample-uid="${esc(p.uid)}">
+      ${appearanceFigureHtml(p.sajuSummary, p.gender, p.nickname, { eager: idx === 0 })}
+      <div class="deck-card-head">
+        <span class="pcard-name deck-name">${esc(p.nickname)}</span>
+        <span class="badge badge-sample">샘플 체험</span>
+      </div>
+      <div class="deck-scores" aria-label="궁합 요약">
+        <div class="ds-cell main"><span>전체</span><b>${compat.overall}<small>%</small></b></div>
+        <div class="ds-cell"><span>성격</span><b>${compat.personality}<small>%</small></b></div>
+        <div class="ds-cell"><span>재물</span><b>${compat.wealth}<small>%</small></b></div>
+        <div class="ds-cell"><span>속궁합</span><b>${compat.sexual}<small>%</small></b></div>
+      </div>
+      <div class="locked-row deck-locked">
+        <span>🔒</span>
+        <span class="sk"><span class="bar" style="display:block; width:100%;"></span><span class="bar" style="display:block;"></span></span>
+        <span class="lock-label">상세 정보 잠금</span>
+      </div>
+      <p class="hint deck-lock-hint">자기소개 전문·지역·직업군·가치관·관심사·사주 단자·상세 해석은 아래 버튼을 누르면 보여요.</p>
+      <button type="button" class="btn mt10 deck-cta" data-action="open-sample" data-uid="${esc(p.uid)}">상세 정보·궁합 해석 열람하기 <span class="sub">· 샘플 무료 체험</span></button>
+      <p class="sample-disclaimer">${SAMPLE_NOTICE}</p>
+    </article>`;
+}
+
 function samplePreviewHtml(opts = {}) {
   const member = !!opts.member;
   const basis = getSampleBasis();
   if (!basis) return "";
-  const profiles = buildSampleProfiles(basis.gender);
-  const items = profiles
-    .map(p => ({ profile: p, compat: computeCompat(basis.summary, p.sajuSummary) }))
-    .filter(x => x.compat)
-    .sort((a, b) => b.compat.overall - a.compat.overall);
+  const items = sampleDeckItems(basis);
   if (!items.length) return "";
-
-  const cards = items.map((c, i) => {
-    const p = c.profile;
-    const compat = c.compat;
-    const tags = (p.tags?.interests || []).slice(0, 3);
-    const first = i === 0;
-    let actionBtn;
-    if (first) {
-      actionBtn = `<button type="button" class="btn mt10 sample-cta" data-action="open-sample" data-uid="${esc(p.uid)}">샘플 궁합 리포트 무료로 보기 <span class="sub">· 열람권 없이 전체 공개</span></button>`;
-    } else if (member) {
-      actionBtn = `<button type="button" class="btn btn-ghost mt10 sample-cta" data-action="open-sample" data-uid="${esc(p.uid)}">샘플 리포트 보기 <span class="sub">· 무료</span></button>`;
-    } else {
-      actionBtn = `<button type="button" class="btn btn-ghost mt10 sample-cta" data-action="sample-signup">회원가입·이메일 인증 후 실제 매칭 시작하기</button>`;
-    }
-    return `
-      <article class="card sample-card mt10${first ? " featured" : ""}" data-sample-uid="${esc(p.uid)}">
-        <div class="pcard-top">
-          ${avatarHtml(p.sajuSummary?.primaryElement)}
-          <div class="pcard-id">
-            <div class="pcard-name-row">
-              <span class="pcard-name">${esc(p.nickname)}</span>
-              <span class="badge badge-sample">샘플 체험</span>
-              ${first ? `<span class="badge badge-soft">무료 리포트</span>` : ""}
-            </div>
-            <div class="pcard-meta">${esc(profileMetaLine(p))}</div>
-          </div>
-        </div>
-        ${scoreRowHtml(compat)}
-        ${elementLineHtml(basis.summary, p.sajuSummary)}
-        ${tags.length ? `<div class="chips mt10">${tags.map(t => `<span class="chip">#${esc(t)}</span>`).join("")}</div>` : ""}
-        <p class="hint mt10 sample-card-intro">"${esc(p.introShort)}"</p>
-        <p class="sample-disclaimer">${SAMPLE_NOTICE}</p>
-        ${first ? "" : `<div class="locked-row">
-          <span>🔒</span>
-          <span class="sk"><span class="bar" style="display:block; width:100%;"></span><span class="bar" style="display:block;"></span></span>
-          <span class="lock-label">상세 리포트 · 사주 단자</span>
-        </div>`}
-        ${actionBtn}
-      </article>`;
-  }).join("");
-
+  const idx = Math.max(0, Math.min(items.length - 1, S.sampleDeckIndex || 0));
+  const cards = items.map((c, i) => sampleDeckCardHtml(c, basis, i));
   return `
-    <section id="sample-preview" class="sample-section" aria-label="실제 매칭 미리보기 샘플 체험">
-      <div class="section-title">실제 매칭 미리보기 <span class="cnt">샘플 체험</span></div>
+    <section id="sample-preview" class="sample-section" aria-label="매칭 상대 미리보기 샘플 체험">
+      <div class="section-title">매칭 상대 미리보기 <span class="cnt">샘플 체험 · ${items.length}명</span></div>
       <div class="note note-sample">
         <span>🧪</span>
-        <span><b>샘플 체험</b> — 실제 회원이 아닌 예시 프로필입니다. ${member ? "실제 회원이 등록되기 전에도 목록과 궁합 리포트가 어떻게 보이는지 보여 드리는 예시예요." : "가입 전에 매칭 카드와 궁합 리포트가 어떻게 보이는지 먼저 확인해 보세요."}</span>
+        <span><b>샘플 체험</b> — 실제 회원이 아닌 예시 프로필입니다. ${member ? "실제 회원이 등록되기 전에도 후보 카드와 궁합 리포트가 어떻게 보이는지 보여 드리는 예시예요." : "가입 전에 후보 카드를 좌우로 넘기고, 상세 궁합 해석까지 먼저 확인해 보세요."}</span>
       </div>
       <div class="sample-basis-row mt10">
         <span class="badge ${basis.source === "default" ? "badge-warn" : "badge-ok"}">${esc(basis.badge)}</span>
         <span class="hint">${esc(basis.basisText)}</span>
       </div>
-      ${cards}
+      ${deckHtml({ id: "sample", cards, index: idx, hint: "좌우로 밀거나 화살표를 눌러 다른 예시 인연을 넘겨 보세요" })}
+      <div class="note note-lock mt10 sample-real-note">
+        <span>🔒</span>
+        <span><b>실제 후보 상세 열람·매칭</b>은 <b>이메일 인증</b> 후 <b>열람권 1장</b>이 필요해요. 가입 시 무료 1장을 드리고, 추가 충전은 곧 오픈해요. 샘플은 인증 없이 상세 해석까지 체험할 수 있어요.</span>
+      </div>
       ${member ? "" : sampleQuickInputHtml(basis)}
     </section>`;
 }
@@ -2265,6 +2832,7 @@ function samplePreviewHtml(opts = {}) {
 function sampleDetailHeaderHtml(target, compat, basis) {
   return `
     <div class="card mt10 sample-card featured">
+      ${appearanceFigureHtml(target.sajuSummary, target.gender, target.nickname, { cls: "face-detail", eager: true })}
       <div class="pcard-top">
         ${avatarHtml(target.sajuSummary?.primaryElement, "avatar-lg")}
         <div class="pcard-id">
@@ -2359,6 +2927,9 @@ function renderSampleDetail(uid) {
       <hr class="card-divider">
       <p style="font-size:0.8rem; line-height:1.65; color:var(--text-light);">${report.balance}</p>
     </div>
+
+    <div class="section-title">성격·재물·속궁합 사주 해석</div>
+    ${insightCardsHtml(report)}
 
     <div class="section-title">상대 성향 분석</div>
     <div class="card">
@@ -3488,6 +4059,20 @@ document.addEventListener("click", async (e) => {
       return;
     }
     case "go-tab": { goTab(el.dataset.tab); return; }
+    case "deck-prev": {
+      const d = document.querySelector(`.deck[data-deck-id="${el.dataset.deck}"]`);
+      if (d) deckGo(el.dataset.deck, Number(d.dataset.deckIndex || 0) - 1);
+      return;
+    }
+    case "deck-next": {
+      const d = document.querySelector(`.deck[data-deck-id="${el.dataset.deck}"]`);
+      if (d) deckGo(el.dataset.deck, Number(d.dataset.deckIndex || 0) + 1);
+      return;
+    }
+    case "deck-dot": {
+      deckGo(el.dataset.deck, Number(el.dataset.index || 0));
+      return;
+    }
     case "go-profile-contact": {
       closeModal();
       S.profileEditing = true;
@@ -3512,14 +4097,11 @@ document.addEventListener("click", async (e) => {
     case "open-sample-best": {
       const basis = getSampleBasis();
       if (!basis) return;
-      const list = buildSampleProfiles(basis.gender)
-        .map(p => ({ p, c: computeCompat(basis.summary, p.sajuSummary) }))
-        .filter(x => x.c)
-        .sort((a, b) => b.c.overall - a.c.overall);
+      const list = sampleDeckItems(basis);
       if (!list.length) return;
       const prev = S.screen;
       S.sampleOrigin = prev === "list" ? "list" : (prev === "verify" ? "verify" : "auth");
-      renderSampleDetail(list[0].p.uid);
+      renderSampleDetail(list[0].profile.uid);
       window.scrollTo(0, 0);
       return;
     }
@@ -3628,8 +4210,18 @@ document.addEventListener("change", (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && modalRoot.innerHTML) closeModal();
+  if (e.key === "Escape" && modalRoot.innerHTML) { closeModal(); return; }
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  const t = e.target;
+  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return;
+  const deck = document.querySelector("#screen .deck");
+  if (!deck) return;
+  const cur = Number(deck.dataset.deckIndex || 0);
+  e.preventDefault();
+  deckGo(deck.dataset.deckId, cur + (e.key === "ArrowRight" ? 1 : -1));
 });
+
+bindDeckGestures();
 
 /* 초기 로딩 화면 */
 S.prefill = readMatchingPrefill();
