@@ -365,8 +365,8 @@ h3 { font-size: 0.9rem; font-weight: 700; }
 .score-axes span { display: block; font-size: 0.64rem; color: var(--text-soft); }
 .score-axes b { display: block; font-size: 0.84rem; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
 
-.element-line { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 0.76rem; color: var(--text-light); line-height: 1.45; }
-.el-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+.element-line { display: block; margin-top: 10px; font-size: 0.76rem; color: var(--text-light); line-height: 1.5; }
+.el-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; flex: 0 0 auto; }
 
 .card-divider { border: none; border-top: 1px solid #f1f5f9; margin: 11px 0; }
 
@@ -511,8 +511,7 @@ h3 { font-size: 0.9rem; font-weight: 700; }
 
 /* ── 하단 탭 ── */
 .tabbar {
-  position: sticky;
-  bottom: 0;
+  position: static;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   border-top: 1px solid var(--line);
