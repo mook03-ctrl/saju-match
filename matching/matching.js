@@ -2860,21 +2860,21 @@ document.addEventListener("click", async (e) => {
       el.disabled = false;
       return;
     }
-    case "request-decline": { el.disabled = true; await declineRequest(el.dataset.id); return; }
-    case "request-withdraw": { el.disabled = true; await withdrawRequest(el.dataset.id); return; }
+    case "request-decline": { el.disabled = true; await declineRequest(el.dataset.id); el.disabled = false; return; }
+    case "request-withdraw": { el.disabled = true; await withdrawRequest(el.dataset.id); el.disabled = false; return; }
     case "open-contact": { await renderContact(el.dataset.id); return; }
-    case "contact-share": { el.disabled = true; await shareMyContact(el.dataset.id); return; }
+    case "contact-share": { el.disabled = true; await shareMyContact(el.dataset.id); el.disabled = false; return; }
     case "copy-text": { await copyText(el.dataset.copy); return; }
     case "block-user": { confirmBlock(el.dataset.uid, el.dataset.after); return; }
-    case "do-block": { el.disabled = true; await doBlock(el.dataset.uid, el.dataset.after); return; }
-    case "unblock-user": { el.disabled = true; await unblockUser(el.dataset.uid); return; }
+    case "do-block": { el.disabled = true; await doBlock(el.dataset.uid, el.dataset.after); el.disabled = false; return; }
+    case "unblock-user": { el.disabled = true; await unblockUser(el.dataset.uid); el.disabled = false; return; }
     case "report-open": { openReportModal(el.dataset.uid, el.dataset.requestId); return; }
     case "confirm-private": { confirmPrivate(); return; }
-    case "do-private": { el.disabled = true; await doPrivate(); return; }
+    case "do-private": { el.disabled = true; await doPrivate(); el.disabled = false; return; }
     case "confirm-public": { confirmPublic(); return; }
-    case "do-public": { el.disabled = true; await doPublic(); return; }
+    case "do-public": { el.disabled = true; await doPublic(); el.disabled = false; return; }
     case "confirm-delete-profile": { confirmDeleteProfile(); return; }
-    case "do-delete-profile": { el.disabled = true; await doDeleteProfile(); return; }
+    case "do-delete-profile": { el.disabled = true; await doDeleteProfile(); el.disabled = false; return; }
     case "profile-edit-open": {
       S.profileEditing = true;
       S.formGender = S.myProfile?.gender || "";
