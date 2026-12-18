@@ -414,14 +414,18 @@ function setFormError(id, msg) {
 /* ------------------------------------------------------------
  * 상단바·하단 탭 동기화
  * ------------------------------------------------------------ */
+function otherUidOfRequest(r) {
+  const me = S.user?.uid;
+  return r.fromUid === me ? r.toUid : r.fromUid;
+}
 function pendingReceived() {
-  return S.requests.filter(r => r.toUid === S.user?.uid && r.status === "pending");
+  return S.requests.filter(r => r.toUid === S.user?.uid && r.status === "pending" && !S.blocks.has(otherUidOfRequest(r)));
 }
 function pendingSent() {
-  return S.requests.filter(r => r.fromUid === S.user?.uid && r.status === "pending");
+  return S.requests.filter(r => r.fromUid === S.user?.uid && r.status === "pending" && !S.blocks.has(otherUidOfRequest(r)));
 }
 function acceptedRequests() {
-  return S.requests.filter(r => r.status === "accepted");
+  return S.requests.filter(r => r.status === "accepted" && !S.blocks.has(otherUidOfRequest(r)));
 }
 function syncChrome() {
   const right = document.getElementById("topbar-right");
@@ -1790,9 +1794,10 @@ function paintRequests() {
   syncChrome();
   const me = S.user.uid;
   const sortDesc = (a, b) => (toMs(b.createdAt) || 0) - (toMs(a.createdAt) || 0);
-  const received = S.requests.filter(r => r.toUid === me && r.status === "pending").sort(sortDesc);
-  const sent = S.requests.filter(r => r.fromUid === me && r.status === "pending").sort(sortDesc);
-  const accepted = S.requests.filter(r => r.status === "accepted").sort((a, b) => (toMs(b.respondedAt) || 0) - (toMs(a.respondedAt) || 0));
+  const visible = S.requests.filter(r => !S.blocks.has(otherUidOfRequest(r)));
+  const received = visible.filter(r => r.toUid === me && r.status === "pending").sort(sortDesc);
+  const sent = visible.filter(r => r.fromUid === me && r.status === "pending").sort(sortDesc);
+  const accepted = visible.filter(r => r.status === "accepted").sort((a, b) => (toMs(b.respondedAt) || 0) - (toMs(a.respondedAt) || 0));
 
   const receivedHtml = received.map(r => {
     const p = S.profiles[r.fromUid];
