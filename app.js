@@ -1938,11 +1938,11 @@ const FIN_CARD_INFO = {
    🧭 재물·건강·이동운 + 방향 기운 (결과 화면 하단, 재미·참고)
    ========================================================= */
 const WD_ELEMENT_INFO = {
-    "목": { han: "木", direction: "동쪽", organ: "근골격·눈", healthTip: "오래 앉아 있기보다 틈틈이 일어나 가볍게 스트레칭하고, 화면을 보는 시간을 줄여 눈을 쉬게 해 주세요." },
-    "화": { han: "火", direction: "남쪽", organ: "심혈관·혈압", healthTip: "늦은 밤 카페인과 과한 자극을 줄이고, 가벼운 유산소와 충분한 수면을 챙겨 보세요." },
-    "토": { han: "土", direction: "중앙", organ: "소화기·위장", healthTip: "정해진 시간에 천천히 먹고, 밤늦은 야식과 과식을 줄여 보세요." },
-    "금": { han: "金", direction: "서쪽", organ: "치아·호흡기·뼈", healthTip: "정기적인 치과 검진과 깊은 호흡, 햇빛 아래 짧은 산책을 챙겨 보세요." },
-    "수": { han: "水", direction: "북쪽", organ: "신장·관절·방광", healthTip: "물을 자주 마시고, 관절을 차갑게 오래 두지 않도록 몸을 따뜻하게 해 주세요." }
+    "목": { han: "木", topic: "은", direction: "동쪽", organ: "근골격·눈", healthTip: "오래 앉아 있기보다 틈틈이 일어나 가볍게 스트레칭하고, 화면을 보는 시간을 줄여 눈을 쉬게 해 주세요." },
+    "화": { han: "火", topic: "는", direction: "남쪽", organ: "심혈관·혈압", healthTip: "늦은 밤 카페인과 과한 자극을 줄이고, 가벼운 유산소와 충분한 수면을 챙겨 보세요." },
+    "토": { han: "土", topic: "는", direction: "중앙", organ: "소화기·위장", healthTip: "정해진 시간에 천천히 먹고, 밤늦은 야식과 과식을 줄여 보세요." },
+    "금": { han: "金", topic: "은", direction: "서쪽", organ: "치아·호흡기·뼈", healthTip: "정기적인 치과 검진과 깊은 호흡, 햇빛 아래 짧은 산책을 챙겨 보세요." },
+    "수": { han: "水", topic: "는", direction: "북쪽", organ: "신장·관절·방광", healthTip: "물을 자주 마시고, 관절을 차갑게 오래 두지 않도록 몸을 따뜻하게 해 주세요." }
 };
 
 const WD_STEM_WEALTH = {
@@ -1991,10 +1991,10 @@ function renderWealthDirection(targetId, saju) {
     const wealthHtml =
         `<p class="wd-text"><strong>일간 ${dayStem}${dayHan}(${dayEl})</strong> — ${stemLine} ` +
         `원국에서 <strong>${el.han}(${weakest})</strong> 기운이 ${weakestCount}개로 가장 얇아 보충 오행으로 보았고, ` +
-        `전통적으로 ${el.han}은 ${el.direction}에 배속됩니다. ${el.direction} 방향이 어울린다고 봅니다.</p>`;
+        `전통적으로 ${el.han}${el.topic} ${el.direction}에 배속됩니다. ${el.direction} 방향이 어울린다고 봅니다.</p>`;
 
     const healthHtml =
-        `<p class="wd-text">사주에서 가장 얇은 <strong>${el.han}(${weakest})</strong>은 전통적으로 <strong>${el.organ}</strong>의 자리로 봅니다. ${el.healthTip} ` +
+        `<p class="wd-text">사주에서 가장 얇은 <strong>${el.han}(${weakest})</strong>${el.topic} 전통적으로 <strong>${el.organ}</strong>의 자리로 봅니다. ${el.healthTip} ` +
         `이 내용은 재미로 보는 참고이며 진단이나 치료가 아닙니다. 몸이 불편하면 병원 진료를 먼저 받으세요.</p>`;
 
     const signs = getMoveSignsFromPalja(palja);
