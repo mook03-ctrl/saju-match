@@ -1,5 +1,5 @@
 /* ============================================================
- * 사주매치 · 실제 가입자 매칭 (v1.0, 2026-12-18)
+ * 사주매치 · 실제 가입자 매칭 (v1.1, 2026-12-19 — 사주단자 기반 미인증 후보 풀 추가)
  *  - Firebase Auth(이메일/비밀번호 + 이메일 인증) + Cloud Firestore
  *  - 기존 사이트(saju-match.com)의 만세력 계산 로직·궁합 계산 로직 재사용
  *  - 결제(PG) 연동 전 1차 버전:
@@ -585,6 +585,7 @@ const S = {
   sampleGender: "male",
   sampleOrigin: "auth", // 샘플 상세를 연 화면: auth | verify | list
   sampleUid: null,
+  poolUid: null,     // 사주단자 기반 미인증 후보 상세
   listDeckIndex: 0,
   sampleDeckIndex: 0,
   profileEditing: false,
@@ -785,9 +786,9 @@ function syncChrome() {
     }
   }
   const tabbar = document.getElementById("tabbar");
-  const showTabs = !!(S.user && S.user.emailVerified && S.myProfile && ["list", "detail", "requests", "contact", "profile", "sampleDetail"].includes(S.screen));
+  const showTabs = !!(S.user && S.user.emailVerified && S.myProfile && ["list", "detail", "requests", "contact", "profile", "sampleDetail", "poolDetail"].includes(S.screen));
   if (tabbar) tabbar.classList.toggle("hidden", !showTabs);
-  const active = (S.screen === "detail" || S.screen === "sampleDetail") ? "list" : (S.screen === "contact" ? "requests" : S.screen);
+  const active = (S.screen === "detail" || S.screen === "sampleDetail" || S.screen === "poolDetail") ? "list" : (S.screen === "contact" ? "requests" : S.screen);
   ["list", "requests", "profile"].forEach(t => {
     const b = document.getElementById("tab-" + t);
     if (b) b.classList.toggle("on", active === t);
@@ -1238,22 +1239,40 @@ function insightCardsHtml(report) {
 /* ------------------------------------------------------------
  * 틴더형 카드 덱 — 좌우 스와이프·화살표·페이지 인디케이터
  * ------------------------------------------------------------ */
+const DECK_DOT_WINDOW = 9;
+function deckDotHtml(deckId, i, idx) {
+  return `<button type="button" class="deck-dot${i === idx ? " on" : ""}" data-action="deck-dot" data-deck="${esc(deckId)}" data-index="${i}" data-deck-dot aria-label="${i + 1}번째 후보 보기"${i === idx ? ' aria-current="true"' : ""}></button>`;
+}
+/* 후보가 많아도 점이 두 줄로 넘치지 않도록, 최대 9개 점만 현재 위치 주변으로 보여 준다 */
+function deckDotsHtml(deckId, total, idx) {
+  if (total <= DECK_DOT_WINDOW) {
+    let all = "";
+    for (let i = 0; i < total; i++) all += deckDotHtml(deckId, i, idx);
+    return all;
+  }
+  const start = Math.max(0, Math.min(total - DECK_DOT_WINDOW, idx - Math.floor(DECK_DOT_WINDOW / 2)));
+  let html = start > 0 ? `<span class="deck-dot-more" aria-hidden="true">…</span>` : "";
+  for (let i = start; i < start + DECK_DOT_WINDOW; i++) html += deckDotHtml(deckId, i, idx);
+  if (start + DECK_DOT_WINDOW < total) html += `<span class="deck-dot-more" aria-hidden="true">…</span>`;
+  return html;
+}
 function deckHtml(opts) {
-  const { id, cards, index, hint } = opts;
+  const { id, cards, index, hint, segs } = opts;
   const total = cards.length;
   const idx = Math.max(0, Math.min(total - 1, index || 0));
-  const dots = cards.map((_, i) => `<button type="button" class="deck-dot${i === idx ? " on" : ""}" data-action="deck-dot" data-deck="${esc(id)}" data-index="${i}" data-deck-dot aria-label="${i + 1}번째 후보 보기"${i === idx ? ' aria-current="true"' : ""}></button>`).join("");
+  const dots = deckDotsHtml(id, total, idx);
+  const seg = segs && segs[idx] ? segs[idx] : "";
   return `
     <div class="deck" data-deck-id="${esc(id)}" data-deck-count="${total}" data-deck-index="${idx}" data-deck-label="${idx + 1} / ${total}">
       <div class="deck-viewport" data-deck-viewport>
         <div class="deck-track" data-deck-track style="transform: translate3d(-${idx * 100}%, 0, 0)">
-          ${cards.map(c => `<div class="deck-slide">${c}</div>`).join("")}
+          ${cards.map((c, i) => `<div class="deck-slide"${segs && segs[i] ? ` data-seg="${esc(segs[i])}"` : ""}>${c}</div>`).join("")}
         </div>
       </div>
       <div class="deck-nav">
         <button type="button" class="deck-arrow" data-action="deck-prev" data-deck="${esc(id)}" aria-label="이전 후보"${idx <= 0 ? " disabled" : ""}>‹</button>
         <div class="deck-meter">
-          <div class="deck-count"><b data-deck-cur>${idx + 1}</b> / <span data-deck-total>${total}</span></div>
+          <div class="deck-count"><b data-deck-cur>${idx + 1}</b> / <span data-deck-total>${total}</span><span class="deck-seg${seg ? "" : " hidden"}" data-deck-seg>${esc(seg)}</span></div>
           <div class="deck-dots">${dots}</div>
         </div>
         <button type="button" class="deck-arrow" data-action="deck-next" data-deck="${esc(id)}" aria-label="다음 후보"${idx >= total - 1 ? " disabled" : ""}>›</button>
@@ -1280,10 +1299,15 @@ function deckGo(deckId, target) {
   }
   const cur = deck.querySelector("[data-deck-cur]");
   if (cur) cur.textContent = String(idx + 1);
-  deck.querySelectorAll("[data-deck-dot]").forEach((d, i) => {
-    d.classList.toggle("on", i === idx);
-    if (i === idx) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current");
-  });
+  const dotsEl = deck.querySelector(".deck-dots");
+  if (dotsEl) dotsEl.innerHTML = deckDotsHtml(deckId, count, idx);
+  const segEl = deck.querySelector("[data-deck-seg]");
+  if (segEl) {
+    const slide = deck.querySelectorAll(".deck-slide")[idx];
+    const seg = slide && slide.dataset.seg ? slide.dataset.seg : "";
+    segEl.textContent = seg;
+    segEl.classList.toggle("hidden", !seg);
+  }
   const prev = deck.querySelector('[data-action="deck-prev"]');
   const next = deck.querySelector('[data-action="deck-next"]');
   if (prev) prev.disabled = idx <= 0;
@@ -2241,34 +2265,40 @@ function paintList() {
       <div class="note note-warn mt10"><span>💳</span><span><b>유료 충전은 곧 오픈해요.</b> 지금은 가입 무료 1장으로 1명 열람할 수 있어요. 결제 연동 후 충전이 열려요.</span></div>
     </div>`;
 
-  // ── 통합 스와이프 덱: 샘플 카드 → 실제 공개 회원 카드(없으면 대기 안내 카드) ──
+  // ── 통합 스와이프 덱: 샘플 → 실제 공개 회원(없으면 대기 안내) → 사주단자 기반 미인증 후보 ──
   const basis = getSampleBasis();
   const sampleItems = basis ? sampleDeckItems(basis) : [];
   const sampleCards = sampleItems.map((c, i) => sampleDeckCardHtml(c, basis, i));
   const hasReal = all.length > 0;
   const realCards = hasReal ? all.map((c, i) => listDeckCardHtml(c, i)) : [memberWaitingCardHtml()];
-  const cards = [...sampleCards, ...realCards];
+  const pool = basis ? poolDeckCards(basis) : { items: [], cards: [], segs: [] };
+  const cards = [...sampleCards, ...realCards, ...pool.cards];
+  const segs = [
+    ...sampleCards.map(() => "샘플 체험"),
+    ...realCards.map(() => (hasReal ? "이메일 인증 회원" : "실제 회원 대기")),
+    ...pool.segs
+  ];
   const idx = Math.max(0, Math.min(cards.length - 1, S.listDeckIndex || 0));
   const realLabel = hasReal ? `실제 ${all.length}명` : "실제 회원 0명";
+  const poolLabel = pool.items.length ? ` + 사주단자 미인증 ${pool.items.length}명` : "";
   const leadText = hasReal
-    ? `샘플 ${sampleItems.length}명 다음에 공개에 동의한 <b>이메일 인증 가입자</b> ${all.length}명이 이어서 보여요. 연락처는 서로 수락할 때만 공개돼요.`
-    : `공개에 동의한 <b>이메일 인증 가입자</b>가 등록되면 샘플 ${sampleItems.length}명 다음 자리에 바로 이어서 보여요. 연락처는 서로 수락할 때만 공개돼요.`;
-  const deckHint = hasReal
-    ? "샘플을 넘기면 실제 공개 회원이 이어서 보여요"
-    : "샘플을 넘기면 실제 공개 회원 자리 안내가 이어져요";
+    ? `샘플 ${sampleItems.length}명 다음에 공개에 동의한 <b>이메일 인증 가입자</b> ${all.length}명, 그다음에 기존 사주단자 사주를 익명화한 <b>사주단자 · 미인증</b> 참고 후보 ${pool.items.length}명이 이어서 보여요. 연락처는 서로 수락할 때만 공개돼요.`
+    : `공개에 동의한 <b>이메일 인증 가입자</b>가 등록되면 샘플 ${sampleItems.length}명 다음 자리에 바로 이어서 보여요. 그 뒤에는 <b>사주단자 · 미인증</b> 참고 후보 ${pool.items.length}명이 이어져요. 연락처는 서로 수락할 때만 공개돼요.`;
+  const deckHint = "샘플을 넘기면 실제 인증 회원과 사주단자 미인증 후보가 이어서 보여요";
 
   screenEl.innerHTML = `
     ${creditBar}
     <h1 class="mt18">오늘 나와 잘 맞는 인연</h1>
     <p class="lead">${leadText}</p>
     ${receivedBanner}
-    <div class="section-title">추천 인연 <span class="cnt">샘플 ${sampleItems.length}명 + ${realLabel} · 좌우로 넘겨 보세요</span></div>
+    <div class="section-title">추천 인연 <span class="cnt">샘플 ${sampleItems.length}명 + ${realLabel}${poolLabel} · 좌우로 넘겨 보세요</span></div>
     ${sampleItems.length ? `<div class="note note-sample"><span>🧪</span><span>앞의 ${sampleItems.length}장은 <b>샘플 체험</b> — 실제 회원이 아닌 예시 프로필이에요. ${hasReal ? "샘플을 넘기면 실제 공개 회원 카드가 바로 이어져요." : "샘플을 넘기면 실제 공개 회원이 등록되는 자리 안내 카드가 이어져요."}</span></div>` : ""}
-    ${deckHtml({ id: "list", cards, index: idx, hint: deckHint })}
-    ${!hasReal ? `<div class="note note-soft mt10"><span>🌱</span><span><b>아직 공개 등록된 실제 회원이 없어요.</b> 새 회원이 등록되면 이 덱의 마지막 카드 자리에 바로 이어져 표시돼요. 프로필을 공개해 두시면 새 회원도 나를 찾을 수 있어요.</span></div>` : ""}
+    ${pool.items.length ? `<div class="note note-pool mt10"><span>📋</span><span>뒤의 ${pool.items.length}장은 기존 사주단자 데이터를 익명화한 <b>사주단자 · 미인증 후보</b>예요. 열람권 차감 없이 참고용 사주 궁합 해석만 무료로 볼 수 있고, <b>매칭 요청은 보낼 수 없어요.</b></span></div>` : ""}
+    ${deckHtml({ id: "list", cards, index: idx, hint: deckHint, segs })}
+    ${!hasReal ? `<div class="note note-soft mt10"><span>🌱</span><span><b>아직 공개 등록된 실제 회원이 없어요.</b> 새 회원이 등록되면 샘플 다음 카드 자리에 바로 이어서 표시돼요. 프로필을 공개해 두시면 새 회원도 나를 찾을 수 있어요.</span></div>` : ""}
     <div class="note note-lock mt10">
       <span>🔒</span>
-      <span>후보 카드에는 <b>예상 외모 이미지와 궁합 요약 %</b>만 보여요. 자기소개·지역·직업군·가치관·관심사·사주 단자·상세 해석은 <b>[상세 정보·궁합 해석 열람하기]</b>를 눌러 <b>이메일 인증 + 열람권 1장</b>으로 열람해요.</span>
+      <span>후보 카드에는 <b>예상 외모 이미지와 궁합 요약 %</b>만 보여요. 자기소개·지역·직업군·가치관·관심사·사주 단자·상세 해석은 <b>[상세 정보·궁합 해석 열람하기]</b>를 눌러 <b>이메일 인증 + 열람권 1장</b>으로 열람해요. <b>사주단자 · 미인증 후보</b>는 <b>[참고용 사주 궁합 해석 무료 보기]</b>로 열람권 없이 볼 수 있고, 매칭 요청은 보낼 수 없어요.</span>
     </div>
     <p class="hint center mt10">샘플 궁합 리포트가 궁금하면 <button type="button" class="link-btn" data-action="open-sample-best">샘플 궁합 리포트 무료로 보기</button></p>
     ${creditGuide}
@@ -2666,6 +2696,53 @@ function getSampleBasis() {
   };
 }
 
+/* ------------------------------------------------------------
+ * 사주단자 기반 미인증 후보 (partner-saju-pool.json)
+ *  - 기존 saju_partners 42건을 익명화한 정적 풀(가명 닉네임·꾸민 프로필 + 실제 사주 요약)
+ *  - 이메일 인증 전 후보라 매칭 요청 불가 · 열람권 차감 없음(match_* 문서를 건드리지 않음)
+ *  - 후보 카드에서는 예상 외모 이미지·닉네임·배지·궁합 %만, 상세는 무료 참고용 해석
+ * ------------------------------------------------------------ */
+const POOL_VERSION = 1;
+const POOL_URL = new URL(`partner-saju-pool.json?v=${POOL_VERSION}`, import.meta.url).href;
+const POOL = { loaded: false, profiles: [] };
+let poolLoadPromise = null;
+function ensurePoolLoaded() {
+  if (POOL.loaded) return Promise.resolve(POOL.profiles);
+  if (!poolLoadPromise) {
+    poolLoadPromise = fetch(POOL_URL)
+      .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+      .then(json => {
+        const list = Array.isArray(json && json.profiles) ? json.profiles : [];
+        POOL.profiles = list.filter(p => p && p.uid && p.nickname && p.sajuSummary && p.detail);
+        POOL.loaded = true;
+        return POOL.profiles;
+      })
+      .catch(e => {
+        console.warn("partner saju pool load failed:", (e && e.message) || e);
+        poolLoadPromise = null;
+        return [];
+      });
+  }
+  return poolLoadPromise;
+}
+const POOL_BADGE = "📋 사주단자 · 미인증";
+const POOL_NOTICE = "기존 사주단자 데이터를 익명화한 이메일 미인증 후보 · 실제 회원 아님 · 매칭 요청 불가";
+function poolOppositeGender(basisGender) {
+  return normGender(basisGender) === "female" ? "male" : "female";
+}
+function poolDeckItems(basis) {
+  if (!basis || !POOL.loaded) return [];
+  const g = poolOppositeGender(basis.gender);
+  return POOL.profiles
+    .filter(p => p.gender === g)
+    .map(p => ({ profile: p, compat: computeCompat(basis.summary, p.sajuSummary) }))
+    .filter(x => x.compat)
+    .sort((a, b) => (b.compat.overall - a.compat.overall) || String(a.profile.uid).localeCompare(String(b.profile.uid)));
+}
+function findPoolProfile(uid) {
+  return POOL.profiles.find(p => p.uid === uid) || null;
+}
+
 function sampleDobFieldHtml(dob) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dob || "");
   const y = m ? m[1] : "";
@@ -2814,16 +2891,53 @@ function sampleDeckCardHtml(item, basis, idx) {
     </article>`;
 }
 
-/* 샘플 마지막 카드 다음(비로그인·미인증): 실제 가입자 매칭 잠금 안내 카드 */
-function guestSampleGateCardHtml(count) {
+/* 사주단자 기반 미인증 후보 카드 — 예상 외모 이미지·배지·궁합 %만 노출, 상세는 무료 참고용(열람권 차감 없음·매칭 요청 불가) */
+function poolDeckCardHtml(item, basis, idx) {
+  const p = item.profile;
+  const compat = item.compat;
+  return `
+    <article class="card deck-card pool-card" data-pool-uid="${esc(p.uid)}">
+      ${appearanceFigureHtml(p.sajuSummary, p.gender, p.nickname, { eager: idx === 0 })}
+      <div class="deck-card-head">
+        <span class="pcard-name deck-name">${esc(p.nickname)}</span>
+        <span class="badge badge-pool">${esc(POOL_BADGE)}</span>
+      </div>
+      <div class="deck-scores" aria-label="궁합 요약">
+        <div class="ds-cell main"><span>전체</span><b>${compat.overall}<small>%</small></b></div>
+        <div class="ds-cell"><span>성격</span><b>${compat.personality}<small>%</small></b></div>
+        <div class="ds-cell"><span>재물</span><b>${compat.wealth}<small>%</small></b></div>
+        <div class="ds-cell"><span>속궁합</span><b>${compat.sexual}<small>%</small></b></div>
+      </div>
+      <div class="locked-row deck-locked">
+        <span>🔒</span>
+        <span class="sk"><span class="bar" style="display:block; width:100%;"></span><span class="bar" style="display:block;"></span></span>
+        <span class="lock-label">상세 정보 잠금</span>
+      </div>
+      <p class="hint deck-lock-hint">기존 사주단자에 저장된 사주를 익명화한 <b>이메일 미인증 후보</b>예요. 참고용 사주 궁합 해석은 무료로 볼 수 있지만 <b>매칭 요청은 보낼 수 없어요.</b></p>
+      <button type="button" class="btn mt10 deck-cta" data-action="open-pool" data-uid="${esc(p.uid)}">참고용 사주 궁합 해석 무료 보기 <span class="sub">· 매칭 요청 불가</span></button>
+      <p class="pool-disclaimer">${esc(POOL_NOTICE)}</p>
+    </article>`;
+}
+function poolDeckCards(basis) {
+  const items = poolDeckItems(basis);
+  return {
+    items,
+    cards: items.map((c, i) => poolDeckCardHtml(c, basis, i)),
+    segs: items.map(() => "사주단자 후보")
+  };
+}
+
+/* 사주단자 후보 마지막 카드 다음(비로그인·미인증): 실제 가입자 매칭 잠금 안내 카드 */
+function guestSampleGateCardHtml(sampleCount, poolCount) {
   const verifying = !!(S.user && !S.user.emailVerified);
-  const btnLabel = verifying ? "이메일 인증하고 이어서 보기" : "회원가입·이메일 인증하고 이어서 보기";
+  const btnLabel = verifying ? "이메일 인증하고 실제 회원 보기" : "회원가입·이메일 인증하고 매칭 시작하기";
+  const poolLine = poolCount ? `이어서 본 <b>사주단자 · 미인증 후보 ${poolCount}명</b>은 기존 사주단자 데이터를 익명화한 참고용 후보였어요.` : "";
   return `
     <article class="card deck-card sample-gate-card" data-sample-gate="1">
       <div class="gate-ico">🔒</div>
-      <span class="badge badge-sample">샘플 ${count}명 끝</span>
-      <h3>이 다음부터 실제 가입자 매칭 상대예요</h3>
-      <p class="hint"><b>이메일 인증 후 이어서 보기</b> — 샘플을 모두 넘기셨어요. 인증을 마치면 공개에 동의한 실제 가입자의 카드와 궁합 리포트가 이 자리부터 이어서 보여요.</p>
+      <span class="badge badge-sample">샘플 ${sampleCount}명 · 사주단자 후보 끝</span>
+      <h3>이 다음부터 이메일 인증 실제 회원이에요</h3>
+      <p class="hint">${poolLine} <b>이메일 인증 후 이어서 보기</b> — 인증을 마치면 공개에 동의한 실제 가입자의 카드와 매칭 요청 기능이 이 자리부터 열려요.</p>
       <button type="button" class="btn mt10 deck-cta" data-action="sample-signup">${esc(btnLabel)}</button>
       <p class="sample-disclaimer">${SAMPLE_NOTICE}</p>
     </article>`;
@@ -2848,24 +2962,39 @@ function samplePreviewHtml(opts = {}) {
   const items = sampleDeckItems(basis);
   if (!items.length) return "";
   const cards = items.map((c, i) => sampleDeckCardHtml(c, basis, i));
-  // 비로그인·미인증: 샘플 6장 다음에 실제 가입자 이어보기 잠금 안내 카드를 붙인다.
-  if (!member) cards.push(guestSampleGateCardHtml(items.length));
+  const segs = items.map(() => "샘플 체험");
+  const pool = poolDeckCards(basis);
+  cards.push(...pool.cards);
+  segs.push(...pool.segs);
+  if (!member) {
+    // 비로그인·미인증: 샘플 + 사주단자 미인증 후보 다음에 실제 가입자 이어보기 잠금 안내 카드를 붙인다.
+    cards.push(guestSampleGateCardHtml(items.length, pool.items.length));
+    segs.push("실제 회원 안내");
+  }
   const idx = Math.max(0, Math.min(cards.length - 1, S.sampleDeckIndex || 0));
+  const cntText = pool.items.length
+    ? `샘플 ${items.length}명 + 사주단자 미인증 후보 ${pool.items.length}명`
+    : `샘플 체험 · ${items.length}명`;
+  const noteText = member
+    ? "실제 회원이 등록되기 전에도 후보 카드와 궁합 리포트가 어떻게 보이는지 보여 드리는 예시예요."
+    : (pool.items.length
+      ? `앞의 ${items.length}장은 <b>샘플 체험</b>, 이어지는 ${pool.items.length}장은 기존 사주단자 데이터를 익명화한 <b>사주단자 · 미인증 후보</b>예요. 미인증 후보는 참고용 사주 궁합 해석만 무료로 볼 수 있고 <b>매칭 요청은 보낼 수 없어요.</b> 마지막 카드에서 실제 가입자 매칭으로 이어서 가세요.`
+      : "샘플을 좌우로 넘겨 보고, 마지막 카드에서 실제 가입자 매칭으로 이어서 가세요.");
   return `
     <section id="sample-preview" class="sample-section" aria-label="매칭 상대 미리보기 샘플 체험">
-      <div class="section-title">매칭 상대 미리보기 <span class="cnt">샘플 체험 · ${items.length}명</span></div>
+      <div class="section-title">매칭 상대 미리보기 <span class="cnt">${esc(cntText)}</span></div>
       <div class="note note-sample">
         <span>🧪</span>
-        <span><b>샘플 체험</b> — 실제 회원이 아닌 예시 프로필입니다. ${member ? "실제 회원이 등록되기 전에도 후보 카드와 궁합 리포트가 어떻게 보이는지 보여 드리는 예시예요." : "샘플을 좌우로 넘겨 보고, 마지막 카드에서 실제 가입자 매칭으로 이어서 가세요."}</span>
+        <span><b>샘플 체험</b> — 실제 회원이 아닌 예시 프로필입니다. ${noteText}</span>
       </div>
       <div class="sample-basis-row mt10">
         <span class="badge ${basis.source === "default" ? "badge-warn" : "badge-ok"}">${esc(basis.badge)}</span>
         <span class="hint">${esc(basis.basisText)}</span>
       </div>
-      ${deckHtml({ id: "sample", cards, index: idx, hint: "좌우로 밀거나 화살표를 눌러 넘겨 보세요 · 마지막 카드는 실제 매칭 안내예요" })}
+      ${deckHtml({ id: "sample", cards, index: idx, hint: "좌우로 밀거나 화살표를 눌러 넘겨 보세요 · 샘플 뒤에 사주단자 미인증 후보와 실제 매칭 안내가 이어져요", segs })}
       <div class="note note-lock mt10 sample-real-note">
         <span>🔒</span>
-        <span><b>실제 후보 상세 열람·매칭</b>은 <b>이메일 인증</b> 후 <b>열람권 1장</b>이 필요해요. 가입 시 무료 1장을 드리고, 추가 충전은 곧 오픈해요. 샘플은 인증 없이 상세 해석까지 체험할 수 있어요.</span>
+        <span><b>실제 후보 상세 열람·매칭</b>은 <b>이메일 인증</b> 후 <b>열람권 1장</b>이 필요해요. 가입 시 무료 1장을 드리고, 추가 충전은 곧 오픈해요. <b>사주단자 · 미인증 후보</b>는 열람권 차감 없이 참고용 해석만 무료로 볼 수 있고, 매칭 요청은 보낼 수 없어요. 샘플은 인증 없이 상세 해석까지 체험할 수 있어요.</span>
       </div>
       ${member ? "" : sampleQuickInputHtml(basis)}
     </section>`;
@@ -2879,11 +3008,16 @@ function refreshSampleDeckInPlace() {
   if (!basis) return;
   const items = sampleDeckItems(basis);
   if (!items.length) return;
+  const pool = poolDeckCards(basis);
   const cards = items.map((c, i) => sampleDeckCardHtml(c, basis, i));
-  cards.push(guestSampleGateCardHtml(items.length));
+  const segs = items.map(() => "샘플 체험");
+  cards.push(...pool.cards);
+  segs.push(...pool.segs);
+  cards.push(guestSampleGateCardHtml(items.length, pool.items.length));
+  segs.push("실제 회원 안내");
   const idx = Math.max(0, Math.min(cards.length - 1, S.sampleDeckIndex || 0));
   const holder = document.createElement("div");
-  holder.innerHTML = deckHtml({ id: "sample", cards, index: idx, hint: "좌우로 밀거나 화살표를 눌러 넘겨 보세요 · 마지막 카드는 실제 매칭 안내예요" });
+  holder.innerHTML = deckHtml({ id: "sample", cards, index: idx, hint: "좌우로 밀거나 화살표를 눌러 넘겨 보세요 · 샘플 뒤에 사주단자 미인증 후보와 실제 매칭 안내가 이어져요", segs });
   const next = holder.firstElementChild;
   if (next) prev.replaceWith(next);
 }
@@ -3034,6 +3168,171 @@ function renderSampleDetail(uid) {
     </div>
 
     ${bottomCta}
+
+    <p class="hint center mt14">이 리포트는 사주·오행 풀이를 바탕으로 한 참고용 콘텐츠이며, 실제 만남과 관계의 결과를 보장하지 않아요.</p>
+  `;
+}
+
+/* ------------------------------------------------------------
+ * 화면: 사주단자 기반 미인증 후보 상세 (무료 참고용 · 매칭 요청 불가)
+ *  - 열람권 차감 없음: match_credits / match_views 문서를 건드리지 않는다.
+ *  - 연락처 항목은 "미인증 (매칭 요청 불가)" 으로 표시하고 매칭 요청 버튼은 비활성.
+ * ------------------------------------------------------------ */
+function poolDetailHeaderHtml(target, compat, basis) {
+  const s = target.sajuSummary || {};
+  return `
+    <div class="card mt10 pool-card featured">
+      ${appearanceFigureHtml(target.sajuSummary, target.gender, target.nickname, { cls: "face-detail", eager: true })}
+      <div class="pcard-top">
+        ${avatarHtml(s.primaryElement, "avatar-lg")}
+        <div class="pcard-id">
+          <div class="pcard-name-row">
+            <span class="pcard-name" style="font-size:1.15rem;">${esc(target.nickname)}</span>
+            <span class="badge badge-pool">${esc(POOL_BADGE)}</span>
+          </div>
+          <div class="pcard-meta">${esc(profileMetaLine(target))}</div>
+          <div class="element-line" style="margin-top:4px;"><span class="el-dot" style="background:${ELEMENT_COLOR[s.primaryElement] || "var(--earth)"}"></span>일간 ${esc(s.dS || "")}·${esc(s.primaryElement || "")} · ${esc(s.dominantTenGod || "")}이 강한 편</div>
+        </div>
+      </div>
+      ${scoreRowHtml(compat)}
+      ${elementLineHtml(basis.summary, target.sajuSummary)}
+    </div>`;
+}
+
+function renderPoolDetail(uid) {
+  const basis = getSampleBasis();
+  const target = findPoolProfile(uid);
+  if (!basis || !target) {
+    showToast("사주단자 후보 정보를 찾을 수 없어요");
+    if (S.user && S.user.emailVerified && S.myProfile) renderList();
+    else if (S.user && !S.user.emailVerified) renderVerify();
+    else renderAuth();
+    return;
+  }
+  const compat = computeCompat(basis.summary, target.sajuSummary);
+  const report = compat ? buildReport(basis.summary, target.sajuSummary, target, target.detail) : null;
+  if (!report) { renderAuth(); return; }
+
+  S.screen = "poolDetail";
+  S.poolUid = target.uid;
+  syncChrome();
+
+  const member = !!(S.user && S.user.emailVerified && S.myProfile);
+  const detail = target.detail || {};
+  const myNick = member ? (S.myProfile.nickname || "나") : "나";
+  const isDefault = basis.source === "default";
+  const barMe = elementBarsHtml(member ? ("나 · " + myNick) : "나", basis.summary.elementCounts, true);
+  const barOther = elementBarsHtml(target.nickname, target.sajuSummary.elementCounts, false);
+
+  screenEl.innerHTML = `
+    <div class="card-head" style="margin-bottom:0;">
+      <button type="button" class="link-btn" data-action="pool-back">← 목록</button>
+      <span class="state-flag pool">사주단자 · 미인증 · 무료 참고용</span>
+    </div>
+
+    <div class="note note-pool mt10">
+      <span>📋</span>
+      <span><b>사주단자 · 미인증</b> — 기존 사주단자(saju_partners)에 저장된 사주를 익명화한 <b>이메일 미인증 후보</b>예요. 실제 회원이 아니며 <b>매칭 요청을 보낼 수 없어요.</b> 사주 궁합 해석은 <b>열람권 차감 없이 무료</b>로 보여 드려요.</span>
+    </div>
+
+    <div class="sample-basis-row mt10">
+      <span class="badge ${isDefault ? "badge-warn" : "badge-ok"}">${esc(basis.badge)}</span>
+      <span class="hint">${esc(basis.basisText)}</span>
+    </div>
+    ${isDefault ? `<button type="button" class="btn btn-ghost btn-sm mt10" data-action="sample-recalc">내 생년월일로 다시 계산하기</button>` : ""}
+
+    ${poolDetailHeaderHtml(target, report.compat, basis)}
+
+    <div class="section-title">사주 궁합 리포트</div>
+    <div class="card">
+      <div class="pcard-top" style="justify-content:flex-start; gap:12px;">
+        <div class="ring" style="--p:${report.compat.overall};"><span class="ring-in">${report.compat.overall}<small>%</small></span></div>
+        <div style="flex:1; min-width:0;">
+          <h2>${esc(report.headline)}</h2>
+          <p class="hint mt6">${esc(report.sentence)}</p>
+        </div>
+      </div>
+      <div class="stat-grid mt14">
+        <div class="stat-box main"><span>종합 궁합</span><b>${report.compat.overall}%</b></div>
+        <div class="stat-box"><span>성격 궁합</span><b>${report.compat.personality}</b></div>
+        <div class="stat-box"><span>재물 시너지</span><b>${report.compat.wealth}</b></div>
+        <div class="stat-box"><span>속궁합</span><b>${report.compat.sexual}</b></div>
+      </div>
+    </div>
+
+    <div class="section-title">왜 잘 맞을까요 — 오행 밸런스</div>
+    <div class="card">
+      <div class="two-bars">
+        ${barMe}
+        ${barOther}
+      </div>
+      <hr class="card-divider">
+      <p style="font-size:0.8rem; line-height:1.65; color:var(--text-light);">${report.balance}</p>
+    </div>
+
+    <div class="section-title">성격·재물·속궁합 사주 해석</div>
+    ${insightCardsHtml(report)}
+
+    <div class="section-title">상대 성향 분석</div>
+    <div class="card">
+      <h3>${esc(report.personaTitle)}</h3>
+      <p class="hint mt6" style="font-size:0.79rem; color:var(--text-light); line-height:1.65;">${esc(report.personaText)}</p>
+      <div class="chips mt10">${report.personaChips.map(k => `<span class="chip">${esc(k)}</span>`).join("")}</div>
+    </div>
+
+    <div class="section-title">관계 조언</div>
+    <div class="card">
+      <ul class="advice-list">
+        ${report.advice.map(a => `<li><b>${esc(a.label)}</b> — ${esc(a.text)}</li>`).join("")}
+      </ul>
+    </div>
+
+    <div class="section-title">대화 주제 · 첫 데이트</div>
+    <div class="card">
+      <div class="topic-list">
+        ${report.topics.map((t, i) => `<div class="topic-item"><span class="num">${i + 1}</span><span>${esc(t)}</span></div>`).join("")}
+      </div>
+      <div class="note note-soft mt10"><span>☕</span><span><b>첫 데이트 제안</b> — ${esc(report.dateTip)}</span></div>
+    </div>
+
+    <div class="section-title">주의할 점</div>
+    <div class="card">
+      <ul class="advice-list">
+        ${report.cautions.map(c => `<li>${esc(c)}</li>`).join("")}
+      </ul>
+    </div>
+
+    <div class="section-title">${esc(target.nickname)} 님의 프로필 <span class="cnt">가명 · 꾸민 정보</span></div>
+    <div class="card">
+      <p class="hint" style="font-size:0.72rem; line-height:1.55;">닉네임·지역·직업·관심사·소개는 익명화를 위해 꾸민 내용이고, 사주(일간·일지·오행·십성)는 실제 사주단자 데이터로 계산했어요.</p>
+      <hr class="card-divider">
+      <h3 style="font-size:0.82rem;">자기소개</h3>
+      <p class="hint mt6 pre-wrap" style="font-size:0.79rem; color:var(--text-light); line-height:1.65;">${esc(detail.introLong || "소개가 아직 없어요.")}</p>
+      ${(detail.values && detail.values.length) ? `<hr class="card-divider"><h3 style="font-size:0.82rem;">가치관</h3><div class="chips mt6">${detail.values.map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>` : ""}
+      ${detail.datingStyle ? `<h3 class="mt14" style="font-size:0.82rem;">데이트 스타일</h3><p class="hint mt6" style="font-size:0.79rem; color:var(--text-light);">${esc(detail.datingStyle)}</p>` : ""}
+      ${(detail.interests && detail.interests.length) ? `<h3 class="mt14" style="font-size:0.82rem;">관심사</h3><div class="chips mt6">${detail.interests.map(t => `<span class="chip">#${esc(t)}</span>`).join("")}</div>` : ""}
+      ${detail.sajuNote ? `<h3 class="mt14" style="font-size:0.82rem;">사주 단자</h3><p class="hint mt6" style="font-size:0.79rem; color:var(--text-light);">"${esc(detail.sajuNote)}"</p>` : ""}
+    </div>
+
+    <div class="section-title">연락처 · 매칭 요청</div>
+    <div class="card pool-contact">
+      <div class="pool-contact-row">
+        <span class="pool-contact-ico" aria-hidden="true">🔒</span>
+        <div class="pool-contact-body">
+          <span class="pool-contact-label">연락처</span>
+          <span class="pool-contact-state">미인증 (매칭 요청 불가)</span>
+          <span class="hint">이메일 인증을 마치지 않은 사주단자 기반 후보라 공개된 연락처가 없고, 매칭 요청을 보낼 수 없어요.</span>
+        </div>
+      </div>
+      <button type="button" class="btn pool-request-disabled mt10" disabled>매칭 요청 보내기 <span class="sub">· 미인증 · 요청 불가</span></button>
+    </div>
+
+    <div class="note note-lock mt14">
+      <span>🔒</span>
+      <span><b>이 프로필은 기존 사주단자 데이터 기반 미인증 후보라 매칭 요청을 보낼 수 없어요.</b> 열람권도 차감되지 않았어요.</span>
+    </div>
+    <button type="button" class="btn mt10" data-action="pool-back">목록으로 돌아가기</button>
+    ${member ? "" : `<button type="button" class="btn btn-soft mt10" data-action="sample-signup">회원가입·이메일 인증 후 실제 회원과 매칭하기</button>`}
 
     <p class="hint center mt14">이 리포트는 사주·오행 풀이를 바탕으로 한 참고용 콘텐츠이며, 실제 만남과 관계의 결과를 보장하지 않아요.</p>
   `;
@@ -4003,10 +4302,11 @@ async function handleUser(user) {
       S.authNotice = "이메일 인증이 완료됐어요. 로그인해 주세요.";
       history.replaceState(null, "", BASE_PATH);
     }
+    await ensurePoolLoaded();
     renderAuth();
     return;
   }
-  if (!user.emailVerified) { renderVerify(); return; }
+  if (!user.emailVerified) { await ensurePoolLoaded(); renderVerify(); return; }
 
   // 다른 기기·탭에서 인증을 마친 경우 캐시된 ID 토큰의 email_verified 클레임이 아직 false 일 수 있다.
   // Firestore 규칙(isVerified)이 새 토큰을 보도록 클레임을 확인하고 필요하면 강제로 갱신한다.
@@ -4029,7 +4329,7 @@ async function handleUser(user) {
   S.screen = "loading";
   syncChrome();
   try {
-    await loadMyData();
+    await Promise.all([ensurePoolLoaded(), loadMyData()]);
   } catch (e) {
     console.error("load my data failed:", e);
     screenEl.innerHTML = `<h1>정보를 불러오지 못했어요</h1><div class="note note-warn mt14"><span>⚠️</span><span>잠시 후 다시 시도해 주세요.</span></div><button type="button" class="btn mt14" data-action="reload-app">다시 시도</button>`;
@@ -4159,6 +4459,23 @@ document.addEventListener("click", async (e) => {
       S.sampleOrigin = prev === "list" ? "list" : (prev === "verify" ? "verify" : "auth");
       renderSampleDetail(el.dataset.uid);
       window.scrollTo(0, 0);
+      return;
+    }
+    case "open-pool": {
+      renderPoolDetail(el.dataset.uid);
+      window.scrollTo(0, 0);
+      return;
+    }
+    case "pool-back": {
+      if (S.user && S.user.emailVerified && S.myProfile) {
+        await renderList();
+        window.scrollTo(0, 0);
+        setTimeout(() => { const d = document.querySelector('#screen .deck[data-deck-id="list"]'); if (d) d.scrollIntoView({ block: "start" }); }, 40);
+        return;
+      }
+      if (S.user && !S.user.emailVerified) renderVerify(); else renderAuth();
+      window.scrollTo(0, 0);
+      setTimeout(() => { const sp = document.getElementById("sample-preview"); if (sp) sp.scrollIntoView({ block: "start" }); }, 30);
       return;
     }
     case "open-sample-best": {

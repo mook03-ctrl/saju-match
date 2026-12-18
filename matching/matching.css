@@ -810,3 +810,50 @@ html, body { overflow-x: hidden; }
 .insight-body { margin-top: 8px; font-size: 0.79rem; line-height: 1.68; color: var(--text-light); }
 .insight-body b { color: var(--text); font-weight: 600; }
 .deck-viewport, .deck-viewport img { user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
+
+/* ── 사주단자 기반 미인증 후보 (열람권 차감 없음 · 매칭 요청 불가) ── */
+.badge-pool { background: #fef3c7; color: #92400e; }
+.note-pool { background: #fffbeb; color: #78350f; border: 1px solid #fde68a; }
+.state-flag.pool { background: #fef3c7; color: #92400e; }
+.deck-card.pool-card { border-color: #fde68a; }
+.pool-card.featured { border-color: var(--accent); box-shadow: 0 14px 30px -18px rgba(15, 23, 42, 0.42); }
+.pool-disclaimer {
+  margin-top: 8px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 0.68rem;
+  line-height: 1.4;
+}
+.deck-dot-more { font-size: 0.62rem; line-height: 1; color: #94a3b8; padding: 0 1px; }
+.deck-seg {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--text-light);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+.pool-contact-row { display: flex; align-items: flex-start; gap: 10px; }
+.pool-contact-ico { flex: 0 0 auto; font-size: 1.1rem; line-height: 1.3; }
+.pool-contact-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pool-contact-label { font-size: 0.74rem; font-weight: 700; color: var(--text-soft); letter-spacing: 0.02em; }
+.pool-contact-state {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--danger-bg);
+  color: #991b1b;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.pool-request-disabled[disabled] { background: #f3f4f6; color: #6b7280; opacity: 1; border: 1px dashed var(--line-strong); flex-direction: column; gap: 1px; cursor: not-allowed; }
+.pool-request-disabled .sub { display: block; font-size: 0.7rem; font-weight: 500; color: #6b7280; opacity: 1; }
