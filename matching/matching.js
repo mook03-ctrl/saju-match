@@ -2726,6 +2726,17 @@ async function handleUser(user) {
   }
   if (!user.emailVerified) { renderVerify(); return; }
 
+  // 다른 기기·탭에서 인증을 마친 경우 캐시된 ID 토큰의 email_verified 클레임이 아직 false 일 수 있다.
+  // Firestore 규칙(isVerified)이 새 토큰을 보도록 클레임을 확인하고 필요하면 강제로 갱신한다.
+  try {
+    const tokenResult = await user.getIdTokenResult();
+    if (tokenResult?.claims?.email_verified !== true) {
+      await user.getIdToken(true);
+    }
+  } catch (e) {
+    console.warn("id token refresh check failed:", e);
+  }
+
   const hadVerifiedParam = new URLSearchParams(location.search).get("verified") === "1";
   if (hadVerifiedParam) {
     history.replaceState(null, "", BASE_PATH);
