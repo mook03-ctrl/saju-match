@@ -820,16 +820,50 @@ function renderManseGrid(sajuResult) {
     });
 }
 
-// Input formatting
-document.getElementById('user-dob').addEventListener('input', function(e) {
-    let val = e.target.value.replace(/[^0-9]/g, '');
-    if (val.length > 4 && val.length <= 6) {
-        val = val.substring(0, 4) + '-' + val.substring(4);
-    } else if (val.length > 6) {
-        val = val.substring(0, 4) + '-' + val.substring(4, 6) + '-' + val.substring(6, 8);
-    }
-    e.target.value = val;
-});
+// 생년월일 입력: 연도 4자리 직접 입력 + 월·일 선택 → 기존 YYYY-MM-DD 값은 hidden #user-dob 에 동기화
+function dobDaysInMonth(year, month) {
+    const m = Number(month);
+    if (!m) return 31;
+    const y = /^\d{4}$/.test(year || '') ? Number(year) : 2000; // 연도 미입력 시 윤년 기준(2월 29일까지)
+    return new Date(Date.UTC(y, m, 0)).getUTCDate();
+}
+
+function isValidDobStr(str) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(str || '')) return false;
+    const [y, m, d] = str.split('-').map(Number);
+    if (y < 1900 || y > new Date().getFullYear()) return false;
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+(function initHomeDobInput() {
+    const yEl = document.getElementById('user-dob-y');
+    const mEl = document.getElementById('user-dob-m');
+    const dEl = document.getElementById('user-dob-d');
+    const hidden = document.getElementById('user-dob');
+    if (!yEl || !mEl || !dEl || !hidden) return;
+    const sync = () => {
+        const y = yEl.value.replace(/[^0-9]/g, '').slice(0, 4);
+        if (yEl.value !== y) yEl.value = y;
+        const mo = mEl.value;
+        const maxD = dobDaysInMonth(y, mo);
+        if (dEl.dataset.max !== String(maxD)) {
+            const cur = dEl.value;
+            let html = '<option value="">일</option>';
+            for (let i = 1; i <= maxD; i++) html += `<option value="${i}">${i}일</option>`;
+            dEl.innerHTML = html;
+            dEl.dataset.max = String(maxD);
+            dEl.value = (cur && Number(cur) <= maxD) ? cur : (cur ? String(maxD) : '');
+        }
+        const d = dEl.value;
+        hidden.value = (/^\d{4}$/.test(y) && mo && d) ? `${y}-${mo.padStart(2, '0')}-${d.padStart(2, '0')}` : '';
+    };
+    yEl.addEventListener('input', sync);
+    yEl.addEventListener('change', sync);
+    mEl.addEventListener('change', sync);
+    dEl.addEventListener('change', sync);
+    sync();
+})();
 
 document.getElementById('user-time').addEventListener('input', function(e) {
     let val = e.target.value.replace(/[^0-9]/g, '');
@@ -849,6 +883,7 @@ document.getElementById('saju-form').addEventListener('submit', async (e) => {
     const time = document.getElementById('user-time').value;
 
     if(!name || !dob || !time) return;
+    if(!isValidDobStr(dob)) { alert('생년월일을 정확히 입력해주세요.'); return; }
 
     // 파이어베이스에 검색 기록 저장
     try {
@@ -2075,6 +2110,10 @@ document.getElementById('btn-open-consulting').addEventListener('click', async (
     
     if (!name || dob.replace(/[^0-9]/g, '').length < 8 || time.replace(/[^0-9]/g, '').length < 4) {
         alert("이름, 생년월일, 태어난 시간을 정확히 입력해주세요.");
+        return;
+    }
+    if (!isValidDobStr(dob)) {
+        alert("생년월일을 정확히 입력해주세요.");
         return;
     }
 

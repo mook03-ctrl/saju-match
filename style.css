@@ -141,6 +141,46 @@ input:focus {
     border-color: var(--accent);
 }
 
+/* 생년월일: 연도 4자리 직접 입력 + 월·일 선택 (375px에서도 한 줄) */
+.dob-row {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr 1fr;
+    gap: 0.5rem;
+}
+
+.dob-row input,
+.dob-row select {
+    width: 100%;
+    min-width: 0;
+    height: 48px;
+    padding: 0 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 1rem;
+    color: var(--text-main);
+    background: #fdfdfd;
+    transition: border-color 0.3s;
+}
+
+.dob-row input:focus,
+.dob-row select:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+.dob-row .dob-year {
+    text-align: center;
+    letter-spacing: 0.06em;
+}
+
+.dob-row .dob-month,
+.dob-row .dob-day {
+    padding-right: 0.15rem;
+    text-align: center;
+    text-align-last: center;
+}
+
 .gender-toggle {
     display: flex;
     gap: 1rem;

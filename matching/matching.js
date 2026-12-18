@@ -908,6 +908,70 @@ function optionList(items, selected, placeholder) {
   });
   return html;
 }
+
+/* ------------------------------------------------------------
+ * 생년월일 입력: 연도 4자리 직접 입력 + 월·일 선택
+ * - 기존 <input type="date"> 는 모바일에서 연도를 화살표로만 바꿀 수 있어 불편했다.
+ * - 기존 코드 호환을 위해 YYYY-MM-DD 값은 hidden input(#pf-dob)에 그대로 동기화한다.
+ * ------------------------------------------------------------ */
+function dobDaysInMonth(year, month) {
+  const m = Number(month);
+  if (!m) return 31;
+  const y = /^\d{4}$/.test(year || "") ? Number(year) : 2000; // 연도 미입력 시 윤년 기준(2월 29일까지)
+  return new Date(Date.UTC(y, m, 0)).getUTCDate();
+}
+function dobFieldHtml(dob, disabled) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dob || "");
+  const y = m ? m[1] : "";
+  const mo = m ? String(Number(m[2])) : "";
+  const d = m ? String(Number(m[3])) : "";
+  const maxD = dobDaysInMonth(y, mo);
+  let months = `<option value="">월</option>`;
+  for (let i = 1; i <= 12; i++) months += `<option value="${i}" ${mo === String(i) ? "selected" : ""}>${i}월</option>`;
+  let days = `<option value="">일</option>`;
+  for (let i = 1; i <= maxD; i++) days += `<option value="${i}" ${d === String(i) ? "selected" : ""}>${i}일</option>`;
+  const dis = disabled ? "disabled" : "";
+  return `
+    <div class="dob-row" role="group" aria-label="생년월일">
+      <input class="input dob-year" id="pf-dob-y" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="bday-year" placeholder="YYYY" aria-label="출생 연도 4자리" value="${esc(y)}" ${dis}>
+      <select class="select dob-month" id="pf-dob-m" aria-label="출생 월" ${dis}>${months}</select>
+      <select class="select dob-day" id="pf-dob-d" aria-label="출생 일" data-max="${maxD}" ${dis}>${days}</select>
+    </div>
+    <input type="hidden" id="pf-dob" value="${esc(dob)}">`;
+}
+function bindDobField() {
+  const yEl = document.getElementById("pf-dob-y");
+  const mEl = document.getElementById("pf-dob-m");
+  const dEl = document.getElementById("pf-dob-d");
+  const hidden = document.getElementById("pf-dob");
+  if (!yEl || !mEl || !dEl || !hidden || yEl.dataset.dobBound) return;
+  yEl.dataset.dobBound = "1";
+  const sync = () => {
+    const y = yEl.value.replace(/[^0-9]/g, "").slice(0, 4);
+    if (yEl.value !== y) yEl.value = y;
+    const mo = mEl.value;
+    const maxD = dobDaysInMonth(y, mo);
+    if (dEl.dataset.max !== String(maxD)) {
+      const cur = dEl.value;
+      let html = `<option value="">일</option>`;
+      for (let i = 1; i <= maxD; i++) html += `<option value="${i}">${i}일</option>`;
+      dEl.innerHTML = html;
+      dEl.dataset.max = String(maxD);
+      dEl.value = (cur && Number(cur) <= maxD) ? cur : (cur ? String(maxD) : "");
+    }
+    const d = dEl.value;
+    hidden.value = (/^\d{4}$/.test(y) && mo && d)
+      ? `${y}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}`
+      : "";
+    if (typeof updateRegPreview === "function") updateRegPreview();
+  };
+  yEl.addEventListener("input", sync);
+  yEl.addEventListener("change", sync);
+  mEl.addEventListener("change", sync);
+  dEl.addEventListener("change", sync);
+  sync();
+}
+
 function profileFieldsHtml(opts) {
   const { mode, profile, details, priv } = opts;
   const isEdit = mode === "edit";
@@ -949,15 +1013,14 @@ function profileFieldsHtml(opts) {
         ${isEdit ? `<p class="hint mt6">성별은 등록 후 바꿀 수 없어요.</p>` : ""}
       </div>
 
-      <div class="row2 field">
-        <div>
-          <label for="pf-dob">생년월일 <span class="req">*</span></label>
-          <input class="input" id="pf-dob" type="date" value="${esc(dob)}" ${isEdit ? "disabled" : ""}>
-        </div>
-        <div>
-          <label for="pf-time">태어난 시간 <span class="req">*</span></label>
-          <input class="input" id="pf-time" type="time" value="${esc(tob)}" ${isEdit ? "disabled" : ""}>
-        </div>
+      <div class="field">
+        <label for="pf-dob-y">생년월일 <span class="req">*</span></label>
+        ${dobFieldHtml(dob, isEdit)}
+        <p class="hint mt6">연도는 숫자 4자리로 바로 입력하고, 월·일은 목록에서 골라 주세요.</p>
+      </div>
+      <div class="field">
+        <label for="pf-time">태어난 시간 <span class="req">*</span></label>
+        <input class="input" id="pf-time" type="time" value="${esc(tob)}" ${isEdit ? "disabled" : ""}>
       </div>
       <p class="hint mt6">사주 명식 계산에만 쓰여요. <b>상대에게는 띠·연령대만</b> 보여요.${isEdit ? " (생년월일·시간은 등록 후 바꿀 수 없어요)" : ""}</p>
 
@@ -1102,6 +1165,7 @@ function renderRegister() {
     </div>
   `;
   bindPreviewInputs();
+  bindDobField();
 }
 
 function readProfileForm() {
@@ -1129,6 +1193,8 @@ function validateProfileForm(v, mode) {
   if (!["male", "female"].includes(v.gender)) return "성별을 선택해 주세요.";
   if (mode !== "edit") {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v.dob)) return "생년월일을 정확히 입력해 주세요.";
+    const birthYear = Number(v.dob.slice(0, 4));
+    if (birthYear < 1900 || birthYear > new Date().getFullYear()) return "생년월일을 정확히 입력해 주세요.";
     const age = calcAge(v.dob);
     if (age < 0) return "생년월일을 정확히 입력해 주세요.";
     if (age < 19) return "매칭은 만 19세 이상만 이용할 수 있어요.";
@@ -2191,7 +2257,7 @@ function renderProfile() {
 
     <p class="hint center mt14"><a href="/privacy/">개인정보처리방침</a> · <a href="/terms/">이용약관</a> · <a href="/contact/">문의</a></p>
   `;
-  if (S.profileEditing) bindEditPreviewCounters();
+  if (S.profileEditing) { bindEditPreviewCounters(); bindDobField(); }
 }
 
 function bindEditPreviewCounters() {

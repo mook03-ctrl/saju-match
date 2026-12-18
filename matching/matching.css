@@ -221,6 +221,11 @@ h3 { font-size: 0.9rem; font-weight: 700; }
 .textarea { min-height: 82px; resize: vertical; }
 .input[disabled], .select[disabled] { background: #f8fafc; color: var(--text-light); }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* 생년월일: 연도 4자리 직접 입력 + 월·일 선택 (375px에서도 한 줄) */
+.dob-row { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 8px; }
+.dob-row .input, .dob-row .select { height: 44px; padding: 0 8px; min-width: 0; }
+.dob-row .dob-year { text-align: center; letter-spacing: 0.06em; }
+.dob-row .select { padding-right: 4px; }
 .row-email { display: flex; gap: 6px; }
 .row-email .input { flex: 1; min-width: 0; }
 .row-email .btn { width: auto; flex: 0 0 auto; padding: 11px 12px; font-size: 0.8rem; white-space: nowrap; }
