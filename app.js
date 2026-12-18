@@ -940,6 +940,7 @@ document.getElementById('saju-form').addEventListener('submit', async (e) => {
             renderResult(name, sajuResult, analysis, loadedSrcs.main, finalFilters.main, gender);
             renderManseGrid(sajuResult); // Add Manse Grid rendering
             renderPartnerResult(partnerData, loadedSrcs.partner, finalFilters.partner, gender);
+            renderWealthDirection('wd-section', sajuResult);
             document.getElementById('loading-section').classList.remove('active');
             document.getElementById('loading-section').classList.add('hidden');
             document.getElementById('result-section').classList.remove('hidden');
@@ -1933,6 +1934,116 @@ const FIN_CARD_INFO = {
     }
 };
 
+/* =========================================================
+   🧭 재물·건강·이동운 + 방향 기운 (결과 화면 하단, 재미·참고)
+   ========================================================= */
+const WD_ELEMENT_INFO = {
+    "목": { han: "木", direction: "동쪽", organ: "근골격·눈", healthTip: "오래 앉아 있기보다 틈틈이 일어나 가볍게 스트레칭하고, 화면을 보는 시간을 줄여 눈을 쉬게 해 주세요." },
+    "화": { han: "火", direction: "남쪽", organ: "심혈관·혈압", healthTip: "늦은 밤 카페인과 과한 자극을 줄이고, 가벼운 유산소와 충분한 수면을 챙겨 보세요." },
+    "토": { han: "土", direction: "중앙", organ: "소화기·위장", healthTip: "정해진 시간에 천천히 먹고, 밤늦은 야식과 과식을 줄여 보세요." },
+    "금": { han: "金", direction: "서쪽", organ: "치아·호흡기·뼈", healthTip: "정기적인 치과 검진과 깊은 호흡, 햇빛 아래 짧은 산책을 챙겨 보세요." },
+    "수": { han: "水", direction: "북쪽", organ: "신장·관절·방광", healthTip: "물을 자주 마시고, 관절을 차갑게 오래 두지 않도록 몸을 따뜻하게 해 주세요." }
+};
+
+const WD_STEM_WEALTH = {
+    "甲": "곧게 뻗는 큰 나무처럼 한번 세운 목표를 오래 키우는 타입입니다. 재물도 단기 수익보다 꾸준히 쌓이는 적립형이 어울립니다.",
+    "乙": "담쟁이처럼 유연하게 환경을 타고 오르는 타입입니다. 작은 수입원을 여러 곳에 연결할 때 편합니다.",
+    "丙": "해처럼 밝고 크게 쓰는 타입입니다. 들어오는 돈은 크지만 나가는 속도도 빨라, 고정지출부터 잠그는 습관이 도움이 됩니다.",
+    "丁": "촛불처럼 한곳에 오래 집중하는 타입입니다. 관심 있는 분야를 깊게 파고들어 수익으로 잇는 방식이 잘 맞습니다.",
+    "戊": "큰 산처럼 넓고 든든하게 중심을 잡는 타입입니다. 부동산·장기 저축처럼 오래 들고 가는 재산에 어울립니다.",
+    "己": "밭을 일구듯 세심하게 관리하는 타입입니다. 가계부와 자동이체로 차곡차곡 모으는 쪽이 편합니다.",
+    "庚": "단단한 쇠처럼 결단이 빠른 타입입니다. 손익을 선명하게 따지되, 지나친 절약보다 확실한 결실을 남기는 자산이 어울립니다.",
+    "辛": "보석을 다듬듯 정교하게 고르는 타입입니다. 작은 수수료와 조건까지 따져 보는 습관이 실제로 이득을 만듭니다.",
+    "壬": "큰 강처럼 넓게 흐르는 타입입니다. 한 곳에 묶기보다 여러 곳에 나눠 굴리고 흐름을 따라 움직일 때 편합니다.",
+    "癸": "이슬비처럼 잔잔하게 스며드는 타입입니다. 작은 정보와 경험을 차곡차곡 모아 필요할 때 꺼내 쓰는 쪽이 어울립니다."
+};
+
+function getMoveSignsFromPalja(palja) {
+    const branches = [palja.yB, palja.mB, palja.dB, palja.hB].filter(Boolean);
+    const YEOKMA_SET = {
+        "申": "寅", "子": "寅", "辰": "寅", "寅": "申", "午": "申", "戌": "申",
+        "亥": "巳", "卯": "巳", "未": "巳", "巳": "亥", "酉": "亥", "丑": "亥"
+    };
+    const yeokma = branches.includes(YEOKMA_SET[palja.yB]) || branches.includes(YEOKMA_SET[palja.dB]);
+    const CHUNG_PAIRS = [["子", "午"], ["丑", "未"], ["寅", "申"], ["卯", "酉"], ["辰", "戌"], ["巳", "亥"]];
+    const chung = CHUNG_PAIRS.some(pair => branches.includes(pair[0]) && branches.includes(pair[1]));
+    return { yeokma, chung };
+}
+
+function renderWealthDirection(targetId, saju) {
+    const root = document.getElementById(targetId);
+    if (!root) return;
+    if (!saju || !saju.palja || !saju.counts) { root.innerHTML = ""; return; }
+    const palja = saju.palja;
+    const counts = saju.counts;
+    const dayStem = palja.dS;
+    const dayEl = ELEMENTS_KR[dayStem];
+    if (!dayStem || !dayEl) { root.innerHTML = ""; return; }
+
+    const EL_ORDER = ["목", "화", "토", "금", "수"];
+    let weakest = EL_ORDER[0];
+    EL_ORDER.forEach(el => { if (counts[el] < counts[weakest]) weakest = el; });
+    const weakestCount = counts[weakest];
+    const el = WD_ELEMENT_INFO[weakest];
+    const dayHan = WD_ELEMENT_INFO[dayEl].han;
+    const stemLine = WD_STEM_WEALTH[dayStem] || "";
+
+    const wealthHtml =
+        `<p class="wd-text"><strong>일간 ${dayStem}${dayHan}(${dayEl})</strong> — ${stemLine} ` +
+        `원국에서 <strong>${el.han}(${weakest})</strong> 기운이 ${weakestCount}개로 가장 얇아 보충 오행으로 보았고, ` +
+        `전통적으로 ${el.han}은 ${el.direction}에 배속됩니다. ${el.direction} 방향이 어울린다고 봅니다.</p>`;
+
+    const healthHtml =
+        `<p class="wd-text">사주에서 가장 얇은 <strong>${el.han}(${weakest})</strong>은 전통적으로 <strong>${el.organ}</strong>의 자리로 봅니다. ${el.healthTip} ` +
+        `이 내용은 재미로 보는 참고이며 진단이나 치료가 아닙니다. 몸이 불편하면 병원 진료를 먼저 받으세요.</p>`;
+
+    const signs = getMoveSignsFromPalja(palja);
+    let moveText;
+    if (signs.yeokma && signs.chung) {
+        moveText = `사주에 <strong>역마(驛馬)와 충(沖)</strong>의 움직임이 함께 보여 이동과 변화가 잦은 구조로 봅니다. 보충 오행인 ${el.han}의 ${el.direction} 방향을 재미로 참고해 보세요.`;
+    } else if (signs.yeokma) {
+        moveText = `사주에 <strong>역마(驛馬)</strong>의 움직임이 보여 자리를 옮기거나 다니는 일이 많은 구조로 봅니다. 이사·출장·여행이 잦다면 보충 오행인 ${el.han}의 ${el.direction} 방향이 어울린다고 봅니다.`;
+    } else if (signs.chung) {
+        moveText = `사주에 <strong>충(沖)</strong>의 움직임이 보여 변화와 이동이 함께 오는 구조로 봅니다. 이사를 생각한다면 보충 오행인 ${el.han}의 ${el.direction} 방향을 재미로 참고해 보세요.`;
+    } else {
+        moveText = `원국에 역마·충의 움직임이 크게 보이지 않아 한곳에 자리 잡는 편이 편한 구조로 봅니다. 이사·이동은 서두르기보다 계획을 세워 정하고, 보충 오행인 ${el.han}의 ${el.direction} 방향은 재미로만 참고해 보세요.`;
+    }
+
+    root.innerHTML = `
+        <div class="wd-head">
+            <span class="wd-badge">재미로 보는 오행 나침반</span>
+            <h3>재물·건강·이동운과 방향 기운</h3>
+            <p>사주 원국의 오행과 일간을 바탕으로 가볍게 읽은 참고 내용입니다.</p>
+        </div>
+        <div class="finance-card wd-card">
+            <span class="wd-kicker wealth">💰 재물운</span>
+            <h4>재물 성향과 보충 방향</h4>
+            ${wealthHtml}
+            <div class="wd-actions">
+                <a class="wd-btn" href="/finance/loan-calculator/">대출 이자·상환 계산해 보기</a>
+                <a class="wd-btn wd-btn-sub" href="/finance/region-guide/">지역·방향 가이드 보기</a>
+            </div>
+        </div>
+        <div class="finance-card wd-card">
+            <span class="wd-kicker health">🩺 건강운</span>
+            <h4>몸의 자리 참고</h4>
+            ${healthHtml}
+            <div class="wd-actions">
+                <a class="wd-btn wd-btn-sub" href="/saju/oheng/">오행과 몸의 자리 참고 안내 보기</a>
+            </div>
+        </div>
+        <div class="finance-card wd-card">
+            <span class="wd-kicker move">🧭 이사·이동운</span>
+            <h4>이동의 기운과 어울리는 방향</h4>
+            <p class="wd-text">${moveText}</p>
+            <div class="wd-actions">
+                <a class="wd-btn wd-btn-sub" href="/finance/region-guide/">지역·방향 가이드 보기</a>
+            </div>
+        </div>
+        <p class="wd-disclaimer">이 내용은 사주 오행을 전통적인 배속에 따라 재미로 읽은 참고 콘텐츠이며, 투자 판단이나 의료적 진단, 이사·매매의 근거가 될 수 없습니다. 금융·주거 결정은 공식 자료와 본인의 상황을 기준으로 정하고, 몸이 불편하면 병원 진료를 먼저 받으세요.</p>
+    `;
+}
+
 function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod) {
     const section = document.getElementById('finance-section');
     if (!section) return;
@@ -2116,6 +2227,8 @@ function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod) {
             ].map(t => `<li>${t}</li>`).join("");
             if (cardEls.caution) cardEls.caution.innerHTML = `<strong>오늘의 카드 주의</strong> — ${cardInfo.caution}`;
         }
+
+        renderWealthDirection('wd-section-consulting', { palja, counts });
 
         section.classList.remove('hidden');
     } catch (err) {
