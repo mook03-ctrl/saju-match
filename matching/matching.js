@@ -227,12 +227,11 @@ function appearanceSrc(sajuSummary, gender) {
 function appearanceFigureHtml(sajuSummary, gender, nickname, opts = {}) {
   const src = opts.src || appearanceSrc(sajuSummary, gender);
   const cls = opts.cls ? ` ${opts.cls}` : "";
-  const loading = opts.eager ? "eager" : "lazy";
   if (!src) {
     return `<div class="face-wrap face-fallback${cls}"><span class="face-fallback-mark">${esc(ELEMENT_HAN[sajuSummary && sajuSummary.primaryElement] || "緣")}</span></div>`;
   }
   return `<div class="face-wrap${cls}">
-      <img class="face-img" src="${esc(src)}" alt="${esc(nickname || "상대")} 님의 사주 오행 기반 예상 외모 이미지" loading="${loading}" decoding="async" draggable="false">
+      <img class="face-img" src="${esc(src)}" alt="${esc(nickname || "상대")} 님의 사주 오행 기반 예상 외모 이미지" loading="eager" decoding="async" draggable="false">
       <span class="face-note">사주 기반 예상 외모 · 실제 사진 아님</span>
     </div>`;
 }
@@ -2614,7 +2613,7 @@ function buildSampleProfiles(basisGender) {
       if (!s || !s.summary) return;
       list.push({
         uid: sp.id, isSample: true, nickname: sp.nickname, gender: sp.gender,
-        imageSrc: sp.image || "",
+        imageSrc: sp.image ? encodeURI(sp.image) : "",
         zodiac: s.zodiac, ageBand: s.ageBand,
         region: sp.region, jobField: sp.jobField,
         introShort: sp.introShort, tags: sp.tags,
