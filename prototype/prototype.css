@@ -548,8 +548,8 @@ h3 { font-size: 0.9rem; font-weight: 700; }
   color: inherit;
 }
 .screen-list .n { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 0.75rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
-.screen-list .t { font-weight: 700; font-size: 0.9rem; }
-.screen-list .d { font-size: 0.76rem; color: var(--text-soft); margin-top: 2px; line-height: 1.5; }
+.screen-list .t { display: block; font-weight: 700; font-size: 0.9rem; }
+.screen-list .d { display: block; font-size: 0.76rem; color: var(--text-soft); margin-top: 2px; line-height: 1.5; }
 .flow-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 0.72rem; color: var(--text-light); margin-top: 12px; }
 .flow-line span.step { background: var(--accent-soft); border-radius: 6px; padding: 3px 6px; }
 .flow-line span.arr { color: #94a3b8; }
