@@ -14,7 +14,6 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const sajuSearches = collection(db, "saju_searches");
-const sajuPartners = collection(db, "saju_partners");
 
 window.currentUserSession = null;
 
@@ -1359,10 +1358,7 @@ document.getElementById('consulting-share-btn').addEventListener('click', () => 
 });
 
 
-// --- Partner DB Matching Logic ---
-let currentMatches = [];
-let currentMatchIndex = 0;
-
+// --- 실제 가입자 매칭(/matching/) 연결 ---
 function triggerAdSense(containerId) {
     const container = document.getElementById(containerId);
     if (!container) return;
@@ -1421,187 +1417,22 @@ function showProgressScreen(text, durationMs) {
     });
 }
 
-document.getElementById('btn-open-partner-registration').addEventListener('click', async () => {
-    if (!window.currentUserSession) return;
-    const sess = window.currentUserSession;
-    
-    await showProgressScreen("오늘의 일진과 내 명식을 함께 준비하고 있습니다...", 900);
-    
-    document.getElementById('partner-registration-section').classList.add('active');
-    document.getElementById('partner-registration-section').classList.remove('hidden');
-    
-    document.getElementById('reg-name').value = sess.name;
-    document.getElementById('reg-birth').value = `${sess.dob} ${sess.time}`;
-});
-
-document.getElementById('btn-cancel-partner').addEventListener('click', () => {
-    document.getElementById('partner-registration-section').classList.remove('active');
-    document.getElementById('partner-registration-section').classList.add('hidden');
-    document.getElementById('result-section').classList.remove('hidden');
-    document.getElementById('result-section').classList.add('active');
-});
-
-document.getElementById('partner-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!window.currentUserSession) return;
-    
-    const sess = window.currentUserSession;
-    const instagram = document.getElementById('reg-instagram').value;
-    const otherContact = document.getElementById('reg-other-contact').value;
-    const email = document.getElementById('reg-email').value;
-    
-    const btnSubmit = document.getElementById('btn-submit-partner');
-    const originalText = btnSubmit.textContent;
-    btnSubmit.textContent = "저장 중...";
-    btnSubmit.disabled = true;
-
+// 외모 이상형 찾기 결과 → 새 실제 가입자 매칭(/matching/)으로 이동.
+// 이미 입력한 성별·생년월일·태어난 시간은 sessionStorage 로 전달해 등록 화면에서 미리 채운다.
+// (민감한 입력값을 URL 에 남기지 않기 위해 sessionStorage 만 사용한다.)
+document.getElementById('btn-open-partner-registration').addEventListener('click', () => {
+    const sess = window.currentUserSession || {};
     try {
-        const customName = document.getElementById('reg-name').value;
-        await addDoc(sajuPartners, {
-            name: customName,
-            gender: sess.gender,
-            dob: sess.dob,
-            time: sess.time,
-            primaryElement: sess.sajuResult.primaryElement,
-            dS: sess.sajuResult.palja.dS,
-            dB: sess.sajuResult.palja.dB,
-            dominantTenGod: sess.sajuResult.dominantTenGod,
-            instagram: instagram,
-            otherContact: otherContact,
-            email: email,
-            timestamp: serverTimestamp()
-        });
-        
-        const targetGender = sess.gender === 'male' ? 'female' : 'male';
-        const q = query(sajuPartners, where("gender", "==", targetGender));
-        const snapshot = await getDocs(q);
-        
-        currentMatches = [];
-        snapshot.forEach(doc => {
-            const data = doc.data();
-            const compat = calculateFourCompatibilities(sess, data);
-            currentMatches.push({ ...data, compat });
-        });
-        
-        currentMatches.sort((a, b) => b.compat.overall - a.compat.overall);
-        currentMatchIndex = 0;
-        
-        await showProgressScreen("사주 단자를 전송하고 매칭 상대를 찾는 중입니다...", 1200);
-        
-        showPartnerResult();
-        
+        sessionStorage.setItem('sajuMatchPrefill', JSON.stringify({
+            gender: (sess.gender === 'male' || sess.gender === 'female') ? sess.gender : '',
+            dob: /^\d{4}-\d{2}-\d{2}$/.test(sess.dob || '') ? sess.dob : '',
+            time: /^\d{2}:\d{2}$/.test(sess.time || '') ? sess.time : '',
+            ts: Date.now()
+        }));
     } catch (err) {
-        console.error("Partner save/match failed:", err);
-        alert("오류가 발생했습니다. 다시 시도해주세요.");
-    } finally {
-        btnSubmit.textContent = originalText;
-        btnSubmit.disabled = false;
+        console.warn('matching prefill save failed:', err);
     }
-});
-
-function calculateFourCompatibilities(mySess, partnerData) {
-    const mySaju = mySess.sajuResult;
-    
-    // 1. 성격 궁합
-    const E_SYNERGY = {
-        "목": {"수": 90, "화": 85, "목": 70, "토": 50, "금": 40},
-        "화": {"목": 90, "토": 85, "화": 70, "금": 50, "수": 40},
-        "토": {"화": 90, "금": 85, "토": 70, "수": 50, "목": 40},
-        "금": {"토": 90, "수": 85, "금": 70, "목": 50, "화": 40},
-        "수": {"금": 90, "목": 85, "수": 70, "화": 50, "토": 40}
-    };
-    let personality = E_SYNERGY[mySaju.primaryElement][partnerData.primaryElement] || 50;
-
-    // 2. 재물 시너지
-    const p1 = mySaju.palja.dS.charCodeAt(0);
-    const p2 = partnerData.dS.charCodeAt(0);
-    let wealth = 60 + ((p1 * p2) % 36); 
-
-    // 3. 속궁합
-    let sexual = 50;
-    const myDb = mySaju.palja.dB;
-    const pDb = partnerData.dB;
-    const YUKHAP = { "子":"丑", "丑":"子", "寅":"亥", "亥":"寅", "卯":"戌", "戌":"卯", "辰":"酉", "酉":"辰", "巳":"申", "申":"巳", "午":"未", "未":"午" };
-    const CHUNG = { "子":"午", "午":"子", "丑":"未", "未":"丑", "寅":"申", "申":"寅", "卯":"酉", "酉":"卯", "辰":"戌", "戌":"辰", "巳":"亥", "亥":"巳" };
-    const SAMHAP = [["亥","卯","未"], ["寅","午","戌"], ["巳","酉","丑"], ["申","子","辰"]];
-    
-    if (YUKHAP[myDb] === pDb) sexual = 98;
-    else if (CHUNG[myDb] === pDb) sexual = 40;
-    else {
-        let isSamhap = false;
-        SAMHAP.forEach(group => {
-            if (group.includes(myDb) && group.includes(pDb)) isSamhap = true;
-        });
-        if (isSamhap) sexual = 85;
-        else sexual = 65 + ((myDb.charCodeAt(0) + pDb.charCodeAt(0)) % 25);
-    }
-
-    let overall = Math.round((personality + wealth + sexual) / 3);
-    return { overall, personality, wealth, sexual };
-}
-
-function showPartnerResult() {
-    document.getElementById('partner-registration-section').classList.remove('active');
-    document.getElementById('partner-registration-section').classList.add('hidden');
-    document.getElementById('partner-matching-results-section').classList.add('active');
-    document.getElementById('partner-matching-results-section').classList.remove('hidden');
-    
-    if (currentMatches.length === 0) {
-        document.getElementById('no-partner-msg').classList.remove('hidden');
-        document.getElementById('partner-match-card-container').classList.remove('hidden');
-        
-        document.getElementById('match-name').textContent = "??? (매칭 대기중)"; 
-        
-        document.getElementById('match-overall').textContent = '0%';
-        document.getElementById('match-personality').textContent = '0%';
-        document.getElementById('match-wealth').textContent = '0%';
-        document.getElementById('match-sexual').textContent = '0%';
-        
-        document.getElementById('modal-instagram').textContent = "아직 등록되지 않았습니다";
-        document.getElementById('modal-other-contact').textContent = "아직 등록되지 않았습니다";
-        document.getElementById('modal-email').textContent = "아직 등록되지 않았습니다";
-        return;
-    }
-    
-    document.getElementById('no-partner-msg').classList.add('hidden');
-    document.getElementById('partner-match-card-container').classList.remove('hidden');
-    
-    const match = currentMatches[currentMatchIndex];
-    document.getElementById('match-name').textContent = match.name.substring(0, 1) + 'ㅇㅇ'; 
-    
-    document.getElementById('match-overall').textContent = match.compat.overall + '%';
-    document.getElementById('match-personality').textContent = match.compat.personality + '%';
-    document.getElementById('match-wealth').textContent = match.compat.wealth + '%';
-    document.getElementById('match-sexual').textContent = match.compat.sexual + '%';
-    
-    document.getElementById('modal-instagram').textContent = match.instagram || '없음';
-    document.getElementById('modal-other-contact').textContent = match.otherContact || '없음';
-    document.getElementById('modal-email').textContent = match.email || '없음';
-}
-
-document.getElementById('btn-find-next-partner').addEventListener('click', () => {
-    if (currentMatches.length <= 1) {
-        alert("현재 매칭 가능한 다른 상대가 없습니다.");
-        return;
-    }
-    currentMatchIndex++;
-    if (currentMatchIndex >= currentMatches.length) currentMatchIndex = 0;
-    showPartnerResult();
-});
-
-document.getElementById('btn-open-saju-pot').addEventListener('click', () => {
-    document.getElementById('saju-pot-modal').classList.remove('hidden');
-});
-
-document.getElementById('btn-close-modal').addEventListener('click', () => {
-    document.getElementById('saju-pot-modal').classList.add('hidden');
-});
-
-document.getElementById('btn-back-to-main').addEventListener('click', () => {
-    document.getElementById('partner-matching-results-section').classList.remove('active');
-    document.getElementById('partner-matching-results-section').classList.add('hidden');
-    document.getElementById('result-section').classList.remove('hidden');
-    document.getElementById('result-section').classList.add('active');
+    window.location.href = '/matching/';
 });
 
 // --- Consulting (Saju x Astrology) Engine ---

@@ -38,6 +38,8 @@ const db = getFirestore(app);
 try { auth.languageCode = "ko"; } catch (_) { /* ignore */ }
 
 const CONSENT_VERSION = "2026-12-18";
+const PREFILL_KEY = "sajuMatchPrefill";
+const PREFILL_TTL_MS = 12 * 60 * 60 * 1000;
 const LIST_LIMIT = 24;
 const DAILY_REQUEST_LIMIT = 5;
 const PENDING_REQUEST_LIMIT = 10;
@@ -275,6 +277,7 @@ const S = {
   authNotice: "",
   formGender: "",
   formContactType: "kakao",
+  prefill: null,       // 외모 이상형 찾기에서 sessionStorage 로 넘어온 성별·생년월일·시간
   profileEditing: false,
   filterElement: "",
   filterRegion: "",
@@ -377,6 +380,40 @@ function profileMetaLine(p) {
   if (p.region && p.region.district) parts.push(regionText(p.region));
   if (p.jobField) parts.push(p.jobField);
   return parts.join(" · ");
+}
+/* 외모 이상형 찾기 결과에서 넘어온 입력값(sessionStorage) — URL 에 민감정보를 남기지 않는다 */
+function readMatchingPrefill() {
+  try {
+    const raw = sessionStorage.getItem(PREFILL_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== "object") return null;
+    if (data.ts && Date.now() - Number(data.ts) > PREFILL_TTL_MS) {
+      sessionStorage.removeItem(PREFILL_KEY);
+      return null;
+    }
+    const out = {};
+    if (data.gender === "male" || data.gender === "female") out.gender = data.gender;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(data.dob || "")) {
+      if (calcAge(data.dob) < 19) {
+        sessionStorage.removeItem(PREFILL_KEY);
+        return null;
+      }
+      out.dob = data.dob;
+    }
+    if (/^([01]\d|2[0-3]):[0-5]\d$/.test(data.time || "")) out.time = data.time;
+    if (!out.gender && !out.dob && !out.time) {
+      sessionStorage.removeItem(PREFILL_KEY);
+      return null;
+    }
+    return out;
+  } catch (e) {
+    return null;
+  }
+}
+function clearMatchingPrefill() {
+  S.prefill = null;
+  try { sessionStorage.removeItem(PREFILL_KEY); } catch (e) { /* ignore */ }
 }
 function parseTagInput(str, max) {
   const seen = new Set();
@@ -788,6 +825,7 @@ function renderAuth() {
   screenEl.innerHTML = `
     <h1>실제 가입자와,<br>사주로 이어지는 인연</h1>
     <p class="lead">지금의 사주 풀이·궁합 결과는 그대로 무료예요. 매칭은 <b>이메일 인증을 마친 실제 가입자</b>끼리만 이뤄져요.</p>
+    ${S.prefill ? `<div class="note note-ok mt10"><span>✨</span><span><b>외모 이상형 찾기에서 넘어온 정보가 있어요.</b> 로그인·이메일 인증을 마치면 프로필 등록 화면에 성별·생년월일·태어난 시간이 자동으로 채워져요.</span></div>` : ""}
 
     <div class="chips mt10">
       <span class="badge badge-soft">사주 풀이 무료</span>
@@ -873,10 +911,11 @@ function optionList(items, selected, placeholder) {
 function profileFieldsHtml(opts) {
   const { mode, profile, details, priv } = opts;
   const isEdit = mode === "edit";
+  const prefill = (!isEdit && S.prefill) ? S.prefill : null;
   const nick = profile?.nickname || "";
-  const gender = isEdit ? (profile?.gender || "") : (S.formGender || "");
-  const dob = priv?.birthDate || "";
-  const tob = priv?.birthTime || "";
+  const gender = isEdit ? (profile?.gender || "") : (S.formGender || prefill?.gender || "");
+  const dob = priv?.birthDate || (prefill?.dob || "");
+  const tob = priv?.birthTime || (prefill?.time || "");
   const sido = profile?.region?.sido || "";
   const district = profile?.region?.district || "";
   const job = profile?.jobField || "";
@@ -996,9 +1035,13 @@ function profileFieldsHtml(opts) {
 function renderRegister() {
   S.screen = "register";
   S.profileEditing = false;
+  if (S.prefill && !S.formGender) S.formGender = S.prefill.gender || "";
   if (!S.formGender) S.formGender = "";
   if (!S.formContactType) S.formContactType = "kakao";
   syncChrome();
+  const prefillNote = S.prefill
+    ? `<div class="note note-ok mt10"><span>✨</span><span><b>외모 이상형 찾기에서 입력한 정보를 자동으로 채웠어요.</b> 성별·생년월일·태어난 시간을 확인하고, <b>닉네임</b>(상대에게 보여 줄 이름)만 새로 정해 주세요. 실명 대신 닉네임을 권해요.</span></div>`
+    : "";
 
   const consentHtml = CONSENTS.map(c => `
     <label class="check-item">
@@ -1013,6 +1056,7 @@ function renderRegister() {
   screenEl.innerHTML = `
     <h1>어떤 정보를 공개할까요?</h1>
     <p class="lead"><b>공개에 동의한 분만</b> 매칭 목록에 보여요. 내 프로필이 있어야 다른 분도 나를 찾을 수 있어요.</p>
+    ${prefillNote}
 
     <div class="section-title">상대에게 이렇게 보여요</div>
     <div class="card plain preview-card">
@@ -1195,6 +1239,7 @@ async function submitRegister(e) {
     await batch.commit();
     await loadMyData();
     showToast("매칭 프로필이 공개됐어요 · 가입 무료 열람권 1장이 지급됐어요", 3200);
+    clearMatchingPrefill();
     S.formGender = "";
     await renderList();
   } catch (e3) {
@@ -2765,8 +2810,12 @@ async function handleUser(user) {
     screenEl.innerHTML = `<h1>정보를 불러오지 못했어요</h1><div class="note note-warn mt14"><span>⚠️</span><span>잠시 후 다시 시도해 주세요.</span></div><button type="button" class="btn mt14" data-action="reload-app">다시 시도</button>`;
     return;
   }
-  if (!S.myProfile) { renderRegister(); }
-  else { await renderList(); }
+  if (S.myProfile) {
+    if (S.prefill) clearMatchingPrefill();
+    await renderList();
+  } else {
+    renderRegister();
+  }
 }
 
 let lastAuthKey = null;
@@ -2927,4 +2976,6 @@ document.addEventListener("keydown", (e) => {
 });
 
 /* 초기 로딩 화면 */
+S.prefill = readMatchingPrefill();
+if (S.prefill && S.prefill.gender) S.formGender = S.prefill.gender;
 syncChrome();

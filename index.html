@@ -424,9 +424,9 @@
                     </div>
                 </div>
                 
-                <div class="card-footer" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; padding: 1.5rem 1rem;">
-                    <button class="btn-primary" id="btn-open-partner-registration" style="width: 100%; max-width: 250px; padding: 0.8rem; font-size: 0.95rem; border-radius: 30px;">운명의 파트너 찾으러가기</button>
-                    <span style="font-size: 0.75rem; color: #888;">나와 가장 잘 맞는 상대를 찾아보세요</span>
+                <div class="card-footer" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.55rem; padding: 1.5rem 1rem;">
+                    <button type="button" class="btn-primary" id="btn-open-partner-registration" style="width: 100%; max-width: 290px; padding: 0.85rem 0.9rem; font-size: 0.95rem; border-radius: 30px; line-height: 1.35;">내 사주단자 저장하고 실제 인연 매칭하기</button>
+                    <span style="font-size: 0.75rem; color: #888; text-align: center; line-height: 1.55;">이메일 인증 후 <b>가입 무료 열람권 1장</b> · 공개에 동의한 실제 가입자끼리<br>연락처는 서로 수락했을 때만 공개돼요</span>
                 </div>
             </div>
             
@@ -608,121 +608,7 @@
             <section id="wd-section-consulting" class="wd-section wd-section-consulting" aria-label="재물·건강·이동운과 방향 기운"></section>
         </section>
 
-        <!-- Partner Registration Section -->
-        <section id="partner-registration-section" class="screen hidden">
-            <div class="header">
-                <h2 style="font-size: 1.3rem; margin-bottom: 0.5rem; color: var(--primary-color);">당신의 사주 단자를 구성해주세요</h2>
-                <p style="font-size: 0.9rem;">매칭을 위한 연락처 정보를 입력해주세요</p>
-            </div>
-            <form id="partner-form" class="form-container">
-                <div class="form-group">
-                    <label>이름</label>
-                    <input type="text" id="reg-name" required>
-                </div>
-                <div class="form-group">
-                    <label>생년월일시</label>
-                    <input type="text" id="reg-birth" disabled>
-                </div>
-                <div class="form-group">
-                    <label>인스타그램 ID</label>
-                    <input type="text" id="reg-instagram" placeholder="@instagram_id">
-                </div>
-                <div class="form-group">
-                    <label>기타 연락처</label>
-                    <input type="text" id="reg-other-contact" placeholder="카카오톡 ID 등 기타 연락처">
-                </div>
-                <div class="form-group">
-                    <label>이메일 주소</label>
-                    <input type="email" id="reg-email" placeholder="example@email.com" required>
-                </div>
-                <button type="submit" id="btn-submit-partner" class="btn-primary" style="margin-top: 1.5rem; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; padding: 1.5rem 1rem;">
-                    <svg width="50" height="50" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3)); margin-bottom: 0.5rem;">
-                        <rect x="10" y="30" width="80" height="60" fill="#8b5a2b" rx="5" />
-                        <rect x="5" y="20" width="90" height="15" fill="#5c3a21" rx="2" />
-                        <rect x="45" y="20" width="10" height="70" fill="#ff4d4d" />
-                        <circle cx="50" cy="50" r="9" fill="#ffd700" />
-                        <circle cx="50" cy="50" r="5" fill="#ff4d4d" />
-                    </svg>
-                    <div style="color: white; font-weight: 700; font-size: 1.2rem; letter-spacing: 1px;">사주 단자 전송하기</div>
-                    <div style="color: rgba(255,255,255,0.85); font-size: 0.85rem; font-weight: 400; font-family: 'Inter', sans-serif;">운명의 상대 열어보기</div>
-                </button>
-                <p style="font-size: 0.75rem; color: #888; text-align: center; margin-top: 0.8rem; line-height: 1.4;">※ 상대방에게는 이름, 생년월일은 제외하고<br>궁합 적합도와 인스타그램 ID, 이메일만 노출됩니다.</p>
-                <button type="button" class="btn-secondary" id="btn-cancel-partner" style="margin-top: 0.5rem;">취소</button>
-            </form>
-        </section>
-
-        <!-- Partner Matching Results Section -->
-        <section id="partner-matching-results-section" class="screen hidden">
-            <div class="header">
-                <h2 style="font-size: 1.3rem; margin-bottom: 0.5rem; white-space: nowrap;">💞 최적의 궁합 파트너</h2>
-                <p>당신과 가장 잘 맞는 상대입니다</p>
-            </div>
-            
-            <div id="no-partner-msg" class="hidden" style="text-align: center; padding: 1rem; margin-bottom: 1rem; color: #fff; background: rgba(255, 100, 100, 0.2); border-radius: 12px; border: 1px solid rgba(255, 100, 100, 0.5);">
-                <p style="font-size: 1rem; margin-bottom: 0;">아직 운명의 상대가 없습니다.<br><small>상대방이 나타나면 아래와 같이 궁합이 분석됩니다!</small></p>
-            </div>
-
-            <div id="partner-match-card-container">
-                <div class="lookbook-card" style="margin-top: 1rem;">
-                    <div class="card-content">
-                        <div class="card-text" style="text-align: center;">
-                            <h3 id="match-name" style="font-size: 1.5rem; color: var(--primary-color); margin-bottom: 1.5rem;">매칭 상대 이름</h3>
-                            
-                            <div class="compatibility-stats" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; text-align: center;">
-                                <div class="stat-box" style="background: rgba(var(--primary-color-rgb), 0.1); padding: 1rem; border-radius: 12px;">
-                                    <div style="font-size: 0.8rem; color: #888;">전체 평균</div>
-                                    <div id="match-overall" style="font-size: 1.5rem; font-weight: 700; color: var(--primary-color);">0%</div>
-                                </div>
-                                <div class="stat-box" style="background: rgba(0,0,0,0.03); padding: 1rem; border-radius: 12px;">
-                                    <div style="font-size: 0.8rem; color: #888;">성격 궁합</div>
-                                    <div id="match-personality" style="font-size: 1.5rem; font-weight: 700; color: #444;">0%</div>
-                                </div>
-                                <div class="stat-box" style="background: rgba(0,0,0,0.03); padding: 1rem; border-radius: 12px;">
-                                    <div style="font-size: 0.8rem; color: #888;">재물 시너지</div>
-                                    <div id="match-wealth" style="font-size: 1.5rem; font-weight: 700; color: #444;">0%</div>
-                                </div>
-                                <div class="stat-box" style="background: rgba(0,0,0,0.03); padding: 1rem; border-radius: 12px;">
-                                    <div style="font-size: 0.8rem; color: #888;">속궁합</div>
-                                    <div id="match-sexual" style="font-size: 1.5rem; font-weight: 700; color: #444;">0%</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="card-footer" style="display: flex; flex-direction: column; gap: 0.8rem; padding: 1.5rem;">
-                        <button class="btn-primary" id="btn-open-saju-pot" style="width: 100%; border-radius: 30px; background: linear-gradient(135deg, #2c221a, #1a1410); color: #ffd700; font-weight: 600; text-shadow: 0 0 5px rgba(255, 215, 0, 0.3); border: 1px solid rgba(255, 215, 0, 0.4);">운명의 상대 사주단자 열어보기</button>
-                        <button class="btn-secondary" id="btn-find-next-partner" style="width: 100%; border-radius: 30px;">다른 상대 찾기</button>
-                    </div>
-                </div>
-            </div>
-            <button class="btn-secondary" id="btn-back-to-main" style="margin-top: 2rem;">돌아가기</button>
-        </section>
-
-        <!-- Saju Pot Modal -->
-        <div id="saju-pot-modal" class="modal hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center;">
-            <div class="modal-content" style="background: #fff; padding: 2rem; border-radius: 16px; width: 90%; max-width: 400px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
-                <h2 style="color: var(--primary-color); margin-bottom: 0.5rem;">💌 운명의 사주단자</h2>
-                <p style="color: #666; font-size: 0.9rem; margin-bottom: 2rem;">상대방이 남긴 연락처 정보입니다<br><small style="color: #999;">(※ 향후 유료 결제로 제공될 기능입니다)</small></p>
-                
-                <div style="text-align: left; background: #f9f9f9; padding: 1.5rem; border-radius: 12px; margin-bottom: 2rem;">
-                    <div style="margin-bottom: 1rem;">
-                        <label style="font-size: 0.8rem; color: #888;">인스타그램 ID</label>
-                        <div id="modal-instagram" style="font-size: 1.1rem; font-weight: bold; color: #333;">@instagram</div>
-                    </div>
-                    <div style="margin-bottom: 1rem;">
-                        <label style="font-size: 0.8rem; color: #888;">기타 연락처</label>
-                        <div id="modal-other-contact" style="font-size: 1.1rem; font-weight: bold; color: #333;">없음</div>
-                    </div>
-                    <div>
-                        <label style="font-size: 0.8rem; color: #888;">이메일 주소</label>
-                        <div id="modal-email" style="font-size: 1.1rem; font-weight: bold; color: #333;">email@example.com</div>
-                    </div>
-                </div>
-                
-                <button class="btn-primary" id="btn-close-modal" style="width: 100%; border-radius: 30px;">닫기</button>
-            </div>
-        </div>
-
     </div>
-    <script type="module" src="app.js?v=41"></script>
+    <script type="module" src="app.js?v=42"></script>
 </body>
 </html>
