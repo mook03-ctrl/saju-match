@@ -734,6 +734,15 @@ details.sample-quick > summary { cursor: pointer; font-size: 0.8rem; font-weight
 details.sample-quick .row2 .field { margin-top: 12px; }
 details.sample-quick .row2 .seg-btn { padding: 10px 4px; font-size: 0.78rem; }
 
+/* ── 샘플 다음 안내 카드 (비로그인 잠금 / 실제 회원 대기) ── */
+.sample-gate-card, .waiting-card { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px 16px 20px; }
+.sample-gate-card { border-color: #ddd6fe; background: #faf5ff; }
+.waiting-card { border-color: #bbf7d0; background: #f0fdf4; }
+.sample-gate-card .gate-ico, .waiting-card .waiting-ico { font-size: 2.1rem; line-height: 1; margin-bottom: 8px; }
+.sample-gate-card h3, .waiting-card h3 { margin-top: 8px; font-size: 1rem; line-height: 1.45; color: var(--text); }
+.sample-gate-card .hint, .waiting-card .hint { margin-top: 8px; font-size: 0.78rem; line-height: 1.65; }
+.sample-gate-card .btn, .waiting-card .btn { width: 100%; }
+
 /* ── 좁은 화면 보정 ── */
 @media (max-width: 359px) {
   .screen-body { padding: 14px 12px 24px; }

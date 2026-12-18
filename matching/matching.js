@@ -225,7 +225,7 @@ function appearanceSrc(sajuSummary, gender) {
   return `${APPEARANCE_DIR}/${encodeURIComponent(gKr)}/${encodeURIComponent(`${el}_${tg}_${vibe}`)}/${file}`;
 }
 function appearanceFigureHtml(sajuSummary, gender, nickname, opts = {}) {
-  const src = appearanceSrc(sajuSummary, gender);
+  const src = opts.src || appearanceSrc(sajuSummary, gender);
   const cls = opts.cls ? ` ${opts.cls}` : "";
   const loading = opts.eager ? "eager" : "lazy";
   if (!src) {
@@ -235,6 +235,16 @@ function appearanceFigureHtml(sajuSummary, gender, nickname, opts = {}) {
       <img class="face-img" src="${esc(src)}" alt="${esc(nickname || "상대")} 님의 사주 오행 기반 예상 외모 이미지" loading="${loading}" decoding="async" draggable="false">
       <span class="face-note">사주 기반 예상 외모 · 실제 사진 아님</span>
     </div>`;
+}
+/* 샘플 프로필은 명시적 image 가 있으면 그 이미지를 우선 사용한다 (기존 에셋 파일 경로만 사용) */
+function sampleFigureHtml(p, opts = {}) {
+  return appearanceFigureHtml(p.sajuSummary, p.gender, p.nickname, { ...opts, src: p.imageSrc || "" });
+}
+function normGender(v) {
+  const s = String(v || "").trim().toLowerCase();
+  if (s === "male" || s === "m" || s === "남성" || s === "남") return "male";
+  if (s === "female" || s === "f" || s === "여성" || s === "여") return "female";
+  return "";
 }
 
 function computeCompat(my, other) {
@@ -311,6 +321,21 @@ const SAMPLE_NOTICE = "실제 회원이 아닌 예시 프로필입니다";
 const SAMPLE_DEFAULT_ME = { dob: "1992-04-18", time: "09:30" };
 const SAMPLE_PARTNERS_FEMALE = [
   {
+    id: "sample-f6", gender: "female", dob: "1996-07-08", time: "06:30",
+    nickname: "별하",
+    region: { sido: "경기도", district: "수원시 영통구" },
+    jobField: "IT·개발",
+    introShort: "앱 만드는 개발자예요. 주말엔 러닝 크루와 전시를 즐겨요.",
+    tags: { interests: ["러닝", "전시", "보드게임"] },
+    detail: {
+      interests: ["러닝", "전시", "보드게임", "캠핑", "사진"],
+      values: ["솔직함", "자유", "성장"],
+      datingStyle: "활기 있는 낮 데이트 · 전시 · 러닝",
+      introLong: "스타트업에서 앱을 만들고 있어요. 생각나는 아이디어는 바로 말로 표현하는 편이고, 주말에는 러닝 크루에서 뛰거나 전시를 보러 가요. 겉은 밝고 활발하지만 속으로는 진지한 이야기도 좋아해요. 솔직하게 표현하는 관계를 원해요.",
+      sajuNote: "밝고 표현력이 좋아요. 기분이 좋으면 티가 확 나는 편이에요."
+    }
+  },
+  {
     id: "sample-f1", gender: "female", dob: "1991-03-08", time: "18:30",
     nickname: "하늘결",
     region: { sido: "서울특별시", district: "마포구" },
@@ -327,6 +352,7 @@ const SAMPLE_PARTNERS_FEMALE = [
   },
   {
     id: "sample-f2", gender: "female", dob: "1991-05-22", time: "10:30",
+    image: "/assets/appearance_types/여성/화_인성_charm/face1.png",
     nickname: "다온",
     region: { sido: "경기도", district: "성남시 분당구" },
     jobField: "미디어·마케팅",
@@ -372,6 +398,7 @@ const SAMPLE_PARTNERS_FEMALE = [
   },
   {
     id: "sample-f5", gender: "female", dob: "1991-08-26", time: "14:30",
+    image: "/assets/appearance_types/여성/금_식상_charm/face.png",
     nickname: "가온",
     region: { sido: "대전광역시", district: "서구" },
     jobField: "공공·행정",
@@ -384,23 +411,9 @@ const SAMPLE_PARTNERS_FEMALE = [
       introLong: "공공기관에서 일하고 있어요. 급하게 서두르기보다 꾸준히 쌓아 가는 스타일이에요. 주말에는 동네 맛집을 찾아가거나 집에서 빵을 구워 이웃과 나눠 먹어요. 표현력이 좋아 함께 있으면 편안하고 재미있는 편이에요.",
       sajuNote: "표현력이 좋고 주변을 챙기는 편이에요. 안정된 관계를 오래 이어 가요."
     }
-  },
-  {
-    id: "sample-f6", gender: "female", dob: "1996-07-08", time: "06:30",
-    nickname: "별하",
-    region: { sido: "경기도", district: "수원시 영통구" },
-    jobField: "IT·개발",
-    introShort: "앱 만드는 개발자예요. 주말엔 러닝 크루와 전시를 즐겨요.",
-    tags: { interests: ["러닝", "전시", "보드게임"] },
-    detail: {
-      interests: ["러닝", "전시", "보드게임", "캠핑", "사진"],
-      values: ["솔직함", "자유", "성장"],
-      datingStyle: "활기 있는 낮 데이트 · 전시 · 러닝",
-      introLong: "스타트업에서 앱을 만들고 있어요. 생각나는 아이디어는 바로 말로 표현하는 편이고, 주말에는 러닝 크루에서 뛰거나 전시를 보러 가요. 겉은 밝고 활발하지만 속으로는 진지한 이야기도 좋아해요. 솔직하게 표현하는 관계를 원해요.",
-      sajuNote: "밝고 표현력이 좋아요. 기분이 좋으면 티가 확 나는 편이에요."
-    }
   }
 ];
+
 const SAMPLE_PARTNERS_MALE = [
   {
     id: "sample-m1", gender: "male", dob: "1992-02-08", time: "18:30",
@@ -690,7 +703,8 @@ function readMatchingPrefill() {
       return null;
     }
     const out = {};
-    if (data.gender === "male" || data.gender === "female") out.gender = data.gender;
+    const pg = normGender(data.gender);
+    if (pg) out.gender = pg;
     if (/^\d{4}-\d{2}-\d{2}$/.test(data.dob || "")) {
       if (calcAge(data.dob) < 19) {
         sessionStorage.removeItem(PREFILL_KEY);
@@ -2228,38 +2242,36 @@ function paintList() {
       <div class="note note-warn mt10"><span>💳</span><span><b>유료 충전은 곧 오픈해요.</b> 지금은 가입 무료 1장으로 1명 열람할 수 있어요. 결제 연동 후 충전이 열려요.</span></div>
     </div>`;
 
-  if (!all.length) {
-    screenEl.innerHTML = `
-      ${creditBar}
-      <h1 class="mt18">오늘 나와 잘 맞는 인연</h1>
-      <p class="lead">공개에 동의한 <b>이메일 인증 가입자</b>만 보여요. 연락처는 서로 수락할 때만 공개돼요.</p>
-      ${receivedBanner}
-      <div class="empty-box mt14">
-        <span class="big">🌱</span>
-        <b>아직 공개 등록된 상대가 없어요</b><br>
-        프로필을 공개해 두시면 새 회원이 들어올 때 후보 카드로 보여요.
-      </div>
-      <button type="button" class="btn mt10" data-action="open-sample-best">샘플 리포트 무료로 보기 <span class="sub">· 내 사주 기준</span></button>
-      ${samplePreviewHtml({ member: true })}
-      ${creditGuide}
-      <p class="hint center mt14">본 리포트는 사주·오행 풀이를 바탕으로 한 참고용 콘텐츠이며, 실제 만남과 관계의 결과를 보장하지 않아요.</p>`;
-    return;
-  }
+  // ── 통합 스와이프 덱: 샘플 카드 → 실제 공개 회원 카드(없으면 대기 안내 카드) ──
+  const basis = getSampleBasis();
+  const sampleItems = basis ? sampleDeckItems(basis) : [];
+  const sampleCards = sampleItems.map((c, i) => sampleDeckCardHtml(c, basis, i));
+  const hasReal = all.length > 0;
+  const realCards = hasReal ? all.map((c, i) => listDeckCardHtml(c, i)) : [memberWaitingCardHtml()];
+  const cards = [...sampleCards, ...realCards];
+  const idx = Math.max(0, Math.min(cards.length - 1, S.listDeckIndex || 0));
+  const realLabel = hasReal ? `실제 ${all.length}명` : "실제 회원 0명";
+  const leadText = hasReal
+    ? `샘플 ${sampleItems.length}명 다음에 공개에 동의한 <b>이메일 인증 가입자</b> ${all.length}명이 이어서 보여요. 연락처는 서로 수락할 때만 공개돼요.`
+    : `공개에 동의한 <b>이메일 인증 가입자</b>가 등록되면 샘플 ${sampleItems.length}명 다음 자리에 바로 이어서 보여요. 연락처는 서로 수락할 때만 공개돼요.`;
+  const deckHint = hasReal
+    ? "샘플을 넘기면 실제 공개 회원이 이어서 보여요"
+    : "샘플을 넘기면 실제 공개 회원 자리 안내가 이어져요";
 
-  const idx = Math.max(0, Math.min(all.length - 1, S.listDeckIndex || 0));
-  const cards = all.map((c, i) => listDeckCardHtml(c, i));
   screenEl.innerHTML = `
     ${creditBar}
     <h1 class="mt18">오늘 나와 잘 맞는 인연</h1>
-    <p class="lead">공개에 동의한 <b>이메일 인증 가입자</b>만 보여요. 연락처는 서로 수락할 때만 공개돼요.</p>
+    <p class="lead">${leadText}</p>
     ${receivedBanner}
-    <div class="section-title">추천 인연 <span class="cnt">${all.length}명 · 좌우로 넘겨 보세요</span></div>
-    ${deckHtml({ id: "list", cards, index: idx, hint: "좌우로 밀거나 화살표를 눌러 다음 인연을 넘겨 보세요" })}
+    <div class="section-title">추천 인연 <span class="cnt">샘플 ${sampleItems.length}명 + ${realLabel} · 좌우로 넘겨 보세요</span></div>
+    ${sampleItems.length ? `<div class="note note-sample"><span>🧪</span><span>앞의 ${sampleItems.length}장은 <b>샘플 체험</b> — 실제 회원이 아닌 예시 프로필이에요. ${hasReal ? "샘플을 넘기면 실제 공개 회원 카드가 바로 이어져요." : "샘플을 넘기면 실제 공개 회원이 등록되는 자리 안내 카드가 이어져요."}</span></div>` : ""}
+    ${deckHtml({ id: "list", cards, index: idx, hint: deckHint })}
+    ${!hasReal ? `<div class="note note-soft mt10"><span>🌱</span><span><b>아직 공개 등록된 실제 회원이 없어요.</b> 새 회원이 등록되면 이 덱의 마지막 카드 자리에 바로 이어져 표시돼요. 프로필을 공개해 두시면 새 회원도 나를 찾을 수 있어요.</span></div>` : ""}
     <div class="note note-lock mt10">
       <span>🔒</span>
       <span>후보 카드에는 <b>예상 외모 이미지와 궁합 요약 %</b>만 보여요. 자기소개·지역·직업군·가치관·관심사·사주 단자·상세 해석은 <b>[상세 정보·궁합 해석 열람하기]</b>를 눌러 <b>이메일 인증 + 열람권 1장</b>으로 열람해요.</span>
     </div>
-    <p class="hint center mt10">아직 상대가 적다면 <button type="button" class="link-btn" data-action="open-sample-best">샘플 궁합 리포트</button>를 먼저 볼 수 있어요.</p>
+    <p class="hint center mt10">샘플 궁합 리포트가 궁금하면 <button type="button" class="link-btn" data-action="open-sample-best">샘플 궁합 리포트 무료로 보기</button></p>
     ${creditGuide}
     <p class="hint center mt14">목록의 점수는 내 사주와 비교한 참고용 궁합이에요.<br>연락처는 서로 요청을 수락하기 전에는 보이지 않아요.</p>`;
 }
@@ -2581,17 +2593,18 @@ async function spendAndOpenDetail(uid) {
  * ------------------------------------------------------------ */
 function initSampleMine() {
   const p = S.prefill;
+  const pg = normGender(p && p.gender);
   if (p && /^\d{4}-\d{2}-\d{2}$/.test(p.dob || "")) {
-    S.sampleMine = { dob: p.dob, time: p.time || "", gender: p.gender || "", source: "prefill" };
+    S.sampleMine = { dob: p.dob, time: p.time || "", gender: pg, source: "prefill" };
   } else {
-    S.sampleMine = { dob: SAMPLE_DEFAULT_ME.dob, time: SAMPLE_DEFAULT_ME.time, gender: (p && p.gender) || "", source: "default" };
+    S.sampleMine = { dob: SAMPLE_DEFAULT_ME.dob, time: SAMPLE_DEFAULT_ME.time, gender: pg, source: "default" };
   }
-  S.sampleGender = (S.sampleMine.gender === "female") ? "female" : "male";
+  S.sampleGender = pg === "female" ? "female" : "male";
 }
 
 function buildSampleProfiles(basisGender) {
-  // 내 성별의 반대쪽 샘플 상대를 보여 준다. 성별을 모르면 여성 샘플을 기본으로 보여 준다.
-  const g = basisGender === "female" ? "male" : "female";
+  // 내 성별의 반대쪽 샘플 상대를 보여 준다. 성별을 모르면 남성으로 간주해 여성 샘플을 기본으로 보여 준다.
+  const g = normGender(basisGender) === "female" ? "male" : "female";
   if (SAMPLE_CACHE[g]) return SAMPLE_CACHE[g];
   const src = g === "female" ? SAMPLE_PARTNERS_FEMALE : SAMPLE_PARTNERS_MALE;
   const list = [];
@@ -2601,6 +2614,7 @@ function buildSampleProfiles(basisGender) {
       if (!s || !s.summary) return;
       list.push({
         uid: sp.id, isSample: true, nickname: sp.nickname, gender: sp.gender,
+        imageSrc: sp.image || "",
         zodiac: s.zodiac, ageBand: s.ageBand,
         region: sp.region, jobField: sp.jobField,
         introShort: sp.introShort, tags: sp.tags,
@@ -2619,7 +2633,7 @@ function getSampleBasis() {
     const s = S.myProfile.sajuSummary;
     return {
       summary: s,
-      gender: S.myProfile.gender || "",
+      gender: normGender(S.myProfile.gender),
       source: "profile",
       badge: "내 사주 기준",
       basisText: `내 프로필의 사주(일간 ${s.dS}·${s.primaryElement}, 부족한 ${s.lackingElement}) 기준으로 계산했어요.`
@@ -2635,7 +2649,7 @@ function getSampleBasis() {
   if (mine.source === "default") {
     return {
       summary: s,
-      gender: mine.gender || "",
+      gender: normGender(mine.gender),
       source: "default",
       badge: "기본 예시 사주",
       basisText: `지금은 기본 예시 사주(${SAMPLE_DEFAULT_ME.dob} ${SAMPLE_DEFAULT_ME.time}생 · ${meDesc}) 기준이에요. 내 생년월일을 넣으면 내 사주로 다시 계산해 드려요.`
@@ -2644,7 +2658,7 @@ function getSampleBasis() {
   const noTime = mine.time ? "" : " 태어난 시간을 비워 두어 낮 12시 기준이에요.";
   return {
     summary: s,
-    gender: mine.gender || "",
+    gender: normGender(mine.gender),
     source: mine.source || "manual",
     badge: "내 사주 기준",
     basisText: mine.source === "prefill"
@@ -2722,7 +2736,7 @@ async function submitSampleMine(e) {
     time = timeRaw;
   }
   setFormError("sp-error", "");
-  const gender = S.sampleGender === "female" ? "female" : "male";
+  const gender = normGender(S.sampleGender) === "female" ? "female" : "male";
   S.sampleMine = { dob, time, gender, source: "manual" };
   S.sampleDeckIndex = 0;
   S.formGender = gender;
@@ -2768,10 +2782,10 @@ function sampleQuickInputHtml(basis) {
 
 function sampleDeckItems(basis) {
   if (!basis) return [];
+  // 정해진 순서 그대로 보여 준다(여성 샘플은 별하가 첫 번째). 점수순으로 다시 정렬하지 않는다.
   return buildSampleProfiles(basis.gender)
     .map(p => ({ profile: p, compat: computeCompat(basis.summary, p.sajuSummary) }))
-    .filter(x => x.compat)
-    .sort((a, b) => b.compat.overall - a.compat.overall);
+    .filter(x => x.compat);
 }
 
 function sampleDeckCardHtml(item, basis, idx) {
@@ -2779,7 +2793,7 @@ function sampleDeckCardHtml(item, basis, idx) {
   const compat = item.compat;
   return `
     <article class="card deck-card sample-card" data-sample-uid="${esc(p.uid)}">
-      ${appearanceFigureHtml(p.sajuSummary, p.gender, p.nickname, { eager: idx === 0 })}
+      ${sampleFigureHtml(p, { eager: idx === 0 })}
       <div class="deck-card-head">
         <span class="pcard-name deck-name">${esc(p.nickname)}</span>
         <span class="badge badge-sample">샘플 체험</span>
@@ -2801,26 +2815,55 @@ function sampleDeckCardHtml(item, basis, idx) {
     </article>`;
 }
 
+/* 샘플 마지막 카드 다음(비로그인·미인증): 실제 가입자 매칭 잠금 안내 카드 */
+function guestSampleGateCardHtml(count) {
+  const verifying = !!(S.user && !S.user.emailVerified);
+  const btnLabel = verifying ? "이메일 인증하고 이어서 보기" : "회원가입·이메일 인증하고 이어서 보기";
+  return `
+    <article class="card deck-card sample-gate-card" data-sample-gate="1">
+      <div class="gate-ico">🔒</div>
+      <span class="badge badge-sample">샘플 ${count}명 끝</span>
+      <h3>이 다음부터 실제 가입자 매칭 상대예요</h3>
+      <p class="hint"><b>이메일 인증 후 이어서 보기</b> — 샘플을 모두 넘기셨어요. 인증을 마치면 공개에 동의한 실제 가입자의 카드와 궁합 리포트가 이 자리부터 이어서 보여요.</p>
+      <button type="button" class="btn mt10 deck-cta" data-action="sample-signup">${esc(btnLabel)}</button>
+      <p class="sample-disclaimer">${SAMPLE_NOTICE}</p>
+    </article>`;
+}
+
+/* 샘플 마지막 카드 다음(로그인 회원, 실제 공개 회원 0명): 대기 안내 카드 */
+function memberWaitingCardHtml() {
+  return `
+    <article class="card deck-card waiting-card" data-member-waiting="1">
+      <div class="waiting-ico">🌱</div>
+      <span class="badge badge-soft">실제 공개 회원 대기</span>
+      <h3>아직 공개 등록된 실제 회원이 없어요</h3>
+      <p class="hint">새 회원이 이메일 인증과 공개 동의를 마치면 <b>이 자리에 바로 이어서</b> 카드가 표시돼요. 프로필을 공개해 두시면 새 회원도 나를 찾을 수 있어요.</p>
+      <button type="button" class="btn btn-soft mt10" data-action="reload-app">새 회원 확인</button>
+    </article>`;
+}
+
 function samplePreviewHtml(opts = {}) {
   const member = !!opts.member;
   const basis = getSampleBasis();
   if (!basis) return "";
   const items = sampleDeckItems(basis);
   if (!items.length) return "";
-  const idx = Math.max(0, Math.min(items.length - 1, S.sampleDeckIndex || 0));
   const cards = items.map((c, i) => sampleDeckCardHtml(c, basis, i));
+  // 비로그인·미인증: 샘플 6장 다음에 실제 가입자 이어보기 잠금 안내 카드를 붙인다.
+  if (!member) cards.push(guestSampleGateCardHtml(items.length));
+  const idx = Math.max(0, Math.min(cards.length - 1, S.sampleDeckIndex || 0));
   return `
     <section id="sample-preview" class="sample-section" aria-label="매칭 상대 미리보기 샘플 체험">
       <div class="section-title">매칭 상대 미리보기 <span class="cnt">샘플 체험 · ${items.length}명</span></div>
       <div class="note note-sample">
         <span>🧪</span>
-        <span><b>샘플 체험</b> — 실제 회원이 아닌 예시 프로필입니다. ${member ? "실제 회원이 등록되기 전에도 후보 카드와 궁합 리포트가 어떻게 보이는지 보여 드리는 예시예요." : "가입 전에 후보 카드를 좌우로 넘기고, 상세 궁합 해석까지 먼저 확인해 보세요."}</span>
+        <span><b>샘플 체험</b> — 실제 회원이 아닌 예시 프로필입니다. ${member ? "실제 회원이 등록되기 전에도 후보 카드와 궁합 리포트가 어떻게 보이는지 보여 드리는 예시예요." : "샘플을 좌우로 넘겨 보고, 마지막 카드에서 실제 가입자 매칭으로 이어서 가세요."}</span>
       </div>
       <div class="sample-basis-row mt10">
         <span class="badge ${basis.source === "default" ? "badge-warn" : "badge-ok"}">${esc(basis.badge)}</span>
         <span class="hint">${esc(basis.basisText)}</span>
       </div>
-      ${deckHtml({ id: "sample", cards, index: idx, hint: "좌우로 밀거나 화살표를 눌러 다른 예시 인연을 넘겨 보세요" })}
+      ${deckHtml({ id: "sample", cards, index: idx, hint: "좌우로 밀거나 화살표를 눌러 넘겨 보세요 · 마지막 카드는 실제 매칭 안내예요" })}
       <div class="note note-lock mt10 sample-real-note">
         <span>🔒</span>
         <span><b>실제 후보 상세 열람·매칭</b>은 <b>이메일 인증</b> 후 <b>열람권 1장</b>이 필요해요. 가입 시 무료 1장을 드리고, 추가 충전은 곧 오픈해요. 샘플은 인증 없이 상세 해석까지 체험할 수 있어요.</span>
@@ -2829,10 +2872,27 @@ function samplePreviewHtml(opts = {}) {
     </section>`;
 }
 
+/* 성별 토글 등으로 샘플 기준이 바뀌면 화면 전체를 다시 그리지 않고 덱만 즉시 다시 그린다 */
+function refreshSampleDeckInPlace() {
+  const prev = document.querySelector('#sample-preview .deck[data-deck-id="sample"]');
+  if (!prev) return;
+  const basis = getSampleBasis();
+  if (!basis) return;
+  const items = sampleDeckItems(basis);
+  if (!items.length) return;
+  const cards = items.map((c, i) => sampleDeckCardHtml(c, basis, i));
+  cards.push(guestSampleGateCardHtml(items.length));
+  const idx = Math.max(0, Math.min(cards.length - 1, S.sampleDeckIndex || 0));
+  const holder = document.createElement("div");
+  holder.innerHTML = deckHtml({ id: "sample", cards, index: idx, hint: "좌우로 밀거나 화살표를 눌러 넘겨 보세요 · 마지막 카드는 실제 매칭 안내예요" });
+  const next = holder.firstElementChild;
+  if (next) prev.replaceWith(next);
+}
+
 function sampleDetailHeaderHtml(target, compat, basis) {
   return `
     <div class="card mt10 sample-card featured">
-      ${appearanceFigureHtml(target.sajuSummary, target.gender, target.nickname, { cls: "face-detail", eager: true })}
+      ${sampleFigureHtml(target, { cls: "face-detail", eager: true })}
       <div class="pcard-top">
         ${avatarHtml(target.sajuSummary?.primaryElement, "avatar-lg")}
         <div class="pcard-id">
@@ -2855,8 +2915,7 @@ function renderSampleDetail(uid) {
   const profiles = buildSampleProfiles(basis.gender);
   const sorted = profiles
     .map(p => ({ p, c: computeCompat(basis.summary, p.sajuSummary) }))
-    .filter(x => x.c)
-    .sort((a, b) => b.c.overall - a.c.overall);
+    .filter(x => x.c);
   const hit = sorted.find(x => x.p.uid === uid) || sorted[0];
   if (!hit) { renderAuth(); return; }
   const target = hit.p;
@@ -4045,8 +4104,17 @@ document.addEventListener("click", async (e) => {
     case "resend-verification": { await resendVerification(); return; }
     case "check-verification": { await checkVerification(); return; }
     case "gender-select": {
-      S.formGender = el.dataset.value;
+      const g = normGender(el.dataset.value) === "female" ? "female" : "male";
+      S.formGender = g;
       document.querySelectorAll('[data-action="gender-select"]').forEach(b => b.classList.toggle("on", b.dataset.value === S.formGender));
+      // 프로필이 아직 없는 상태(로그인 전·인증 대기·등록 전)에는 폼에서 고른 성별을 샘플 기준에도 즉시 반영한다.
+      if (!(S.user && S.user.emailVerified && S.myProfile)) {
+        if (!S.sampleMine) S.sampleMine = { dob: SAMPLE_DEFAULT_ME.dob, time: SAMPLE_DEFAULT_ME.time, gender: g, source: "default" };
+        S.sampleMine.gender = g;
+        S.sampleGender = g;
+        S.sampleDeckIndex = 0;
+        refreshSampleDeckInPlace();
+      }
       if (S.screen === "register") updateRegPreview();
       return;
     }
@@ -4138,9 +4206,14 @@ document.addEventListener("click", async (e) => {
       return;
     }
     case "sample-gender": {
-      const g = el.dataset.value === "female" ? "female" : "male";
+      const g = normGender(el.dataset.value) === "female" ? "female" : "male";
       S.sampleGender = g;
+      S.formGender = g;
+      if (!S.sampleMine) S.sampleMine = { dob: SAMPLE_DEFAULT_ME.dob, time: SAMPLE_DEFAULT_ME.time, gender: g, source: "default" };
+      S.sampleMine.gender = g;
+      S.sampleDeckIndex = 0;
       document.querySelectorAll('[data-action="sample-gender"]').forEach(b => b.classList.toggle("on", b.dataset.value === g));
+      refreshSampleDeckInPlace();
       return;
     }
     case "spend-credit": { await spendAndOpenDetail(el.dataset.uid); return; }
