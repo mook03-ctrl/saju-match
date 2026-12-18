@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>04 프로필 상세·열람권 — 사주매치 매칭 목업</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="prototype.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <a class="back" href="03-list.html">← 목록</a>
+    <span class="step">4 / 6 · 프로필 상세</span>
+  </header>
+
+  <main class="screen-body">
+
+    <!-- ① 열람 전 확인 시트 -->
+    <span class="state-flag">① 열람 전 · 확인 시트</span>
+
+    <div class="card mt10" style="border-color:var(--accent); box-shadow:0 18px 40px -18px rgba(15,23,42,.45);">
+      <h2 class="center">열람권 1장을 사용할까요?</h2>
+      <p class="hint center mt6">'느티나무' 님의 <b>상세 프로필</b>과 <b>사주 궁합 리포트</b>를 열어요.</p>
+
+      <div class="credit-bar mt14" style="background:var(--accent-soft); color:var(--text);">
+        <div>
+          <div class="k" style="opacity:.6;">사용 전</div>
+          <div class="v">열람권 1장</div>
+        </div>
+        <div style="color:var(--text-soft);">→</div>
+        <div style="text-align:right;">
+          <div class="k" style="opacity:.6;">사용 후</div>
+          <div class="v">0장</div>
+        </div>
+      </div>
+
+      <ul class="advice-list mt14">
+        <li>이미 본 상대는 <b>30일 동안 다시 봐도 차감되지 않아요.</b></li>
+        <li>요청·수락·거절은 <b>열람권을 쓰지 않아요.</b></li>
+        <li>연락처는 상대가 매칭 요청을 <b>수락한 뒤에만</b> 열려요.</li>
+      </ul>
+
+      <div class="btn-row mt14">
+        <button type="button" class="btn btn-ghost">취소</button>
+        <button type="button" class="btn" style="flex:2;">열람하기 · 1장</button>
+      </div>
+    </div>
+
+    <!-- ② 열람 후 -->
+    <div class="center mt24">
+      <span class="state-flag after">② 확인을 누르면 이 화면이 열려요</span>
+      <div style="font-size:1.1rem; color:#94a3b8; line-height:1; margin-top:6px;">↓</div>
+    </div>
+
+    <div class="toast mt10">
+      <span>✓</span>
+      <span>열람권 1장을 사용했어요 · 남은 열람권 0장</span>
+    </div>
+
+    <!-- 프로필 헤더 -->
+    <div class="card mt10">
+      <div class="pcard-top">
+        <div class="avatar avatar-lg el-wood">木</div>
+        <div class="pcard-id">
+          <div class="pcard-name-row">
+            <span class="pcard-name" style="font-size:1.15rem;">느티나무</span>
+            <span class="badge badge-ok">✓ 이메일 인증</span>
+          </div>
+          <div class="pcard-meta">뱀띠 · 30대 후반 · 서울 마포구 · IT·개발</div>
+          <div class="element-line" style="margin-top:4px;"><span class="el-dot" style="background:var(--wood)"></span>일간 甲·목 · 비겁이 강한 편</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 궁합 점수 -->
+    <div class="section-title">사주 궁합 리포트</div>
+    <div class="card">
+      <div class="pcard-top" style="justify-content:flex-start; gap:12px;">
+        <div class="ring" style="--p:86;"><span class="ring-in">86<small>%</small></span></div>
+        <div style="flex:1; min-width:0;">
+          <h2>잘 맞는 인연이에요</h2>
+          <p class="hint mt6">성격·재물·속궁합을 내 사주(癸·수)와 비교했어요.</p>
+        </div>
+      </div>
+      <div class="stat-grid mt14">
+        <div class="stat-box main"><span>종합 궁합</span><b>86%</b></div>
+        <div class="stat-box"><span>성격 궁합</span><b>85</b></div>
+        <div class="stat-box"><span>재물 시너지</span><b>82</b></div>
+        <div class="stat-box"><span>속궁합</span><b>90</b></div>
+      </div>
+    </div>
+
+    <!-- 오행 밸런스 -->
+    <div class="section-title">왜 잘 맞을까요 — 오행 밸런스</div>
+    <div class="card">
+      <div class="two-bars">
+        <div class="ebar-me">
+          <div class="bar-head"><span class="el-dot" style="background:var(--water)"></span>나 · 겨울나무</div>
+          <div class="ebar-row"><span class="ebar-label" style="color:var(--wood)">목</span><span class="ebar-bg"><span class="ebar-fill" style="width:25%; background:var(--wood);"></span></span><span class="ebar-num">1</span></div>
+          <div class="ebar-row"><span class="ebar-label" style="color:var(--fire)">화</span><span class="ebar-bg"><span class="ebar-fill" style="width:0%; background:var(--fire);"></span></span><span class="ebar-num">0</span></div>
+          <div class="ebar-row"><span class="ebar-label" style="color:var(--earth)">토</span><span class="ebar-bg"><span class="ebar-fill" style="width:50%; background:var(--earth);"></span></span><span class="ebar-num">2</span></div>
+          <div class="ebar-row"><span class="ebar-label" style="color:var(--metal)">금</span><span class="ebar-bg"><span class="ebar-fill" style="width:50%; background:var(--metal);"></span></span><span class="ebar-num">2</span></div>
+          <div class="ebar-row"><span class="ebar-label" style="color:var(--water)">수</span><span class="ebar-bg"><span class="ebar-fill" style="width:75%; background:var(--water);"></span></span><span class="ebar-num">3</span></div>
+        </div>
+        <div>
+          <div class="bar-head"><span class="el-dot" style="background:var(--wood)"></span>느티나무</div>
+          <div class="ebar-row"><span class="ebar-label" style="color:var(--wood)">목</span><span class="ebar-bg"><span class="ebar-fill" style="width:75%; background:var(--wood);"></span></span><span class="ebar-num">3</span></div>
+          <div class="ebar-row"><span class="ebar-label" style="color:var(--fire)">화</span><span class="ebar-bg"><span class="ebar-fill" style="width:50%; background:var(--fire);"></span></span><span class="ebar-num">2</span></div>
+          <div class="ebar-row"><span class="ebar-label" style="color:var(--earth)">토</span><span class="ebar-bg"><span class="ebar-fill" style="width:50%; background:var(--earth);"></span></span><span class="ebar-num">2</span></div>
+          <div class="ebar-row"><span class="ebar-label" style="color:var(--metal)">금</span><span class="ebar-bg"><span class="ebar-fill" style="width:25%; background:var(--metal);"></span></span><span class="ebar-num">1</span></div>
+          <div class="ebar-row"><span class="ebar-label" style="color:var(--water)">수</span><span class="ebar-bg"><span class="ebar-fill" style="width:0%; background:var(--water);"></span></span><span class="ebar-num">0</span></div>
+        </div>
+      </div>
+      <hr class="card-divider">
+      <p style="font-size:0.8rem; line-height:1.65; color:var(--text-light);">
+        내게 거의 없는 <b style="color:var(--text);">화(火)</b>가 상대에게는 2개 있어요. 상대의 <b style="color:var(--text);">목(木)</b> 기운이 불씨를 키워 주듯, 내가 미뤄 둔 일에 추진력을 불어넣어 줄 수 있어요. 반대로 상대에게 부족한 <b style="color:var(--text);">수(水)</b>는 내가 채워 줄 수 있어요.
+      </p>
+    </div>
+
+    <!-- 상대 성향 -->
+    <div class="section-title">상대 성향 분석</div>
+    <div class="card">
+      <h3>일간 甲(목) · 비겁이 강한 사람</h3>
+      <p class="hint mt6" style="font-size:0.79rem; color:var(--text-light); line-height:1.65;">
+        추진력 있고 주도적인 편이에요. 생각을 말로 바로 표현하고, 결정을 미루지 않아요. 감정 표현은 직설적이지만 뒤끝은 없는 편이에요. 좋아하는 사람에게는 시간과 돈을 아끼지 않는 스타일이에요.
+      </p>
+      <div class="chips mt10">
+        <span class="chip">주도적</span><span class="chip">솔직함</span><span class="chip">표현이 빠름</span><span class="chip">활동적</span>
+      </div>
+    </div>
+
+    <!-- 관계 조언 -->
+    <div class="section-title">관계 조언</div>
+    <div class="card">
+      <ul class="advice-list">
+        <li><b>처음 만날 때</b> — 상대가 주도권을 잡는 걸 편해해요. 내가 좋아하는 것을 솔직하게 말해 주면 빨리 가까워져요.</li>
+        <li><b>오래 갈 때</b> — 아끼는 마음을 '말'로 확인해 주세요. 표현이 적으면 서운함이 쌓일 수 있어요.</li>
+        <li><b>부딪힐 때</b> — 감정이 올라오면 결론을 미루고, 하루 뒤에 다시 이야기하는 게 좋아요.</li>
+      </ul>
+    </div>
+
+    <!-- 대화 주제 -->
+    <div class="section-title">대화 주제 · 첫 데이트</div>
+    <div class="card">
+      <div class="topic-list">
+        <div class="topic-item"><span class="num">1</span><span><b>가보지 않은 서울 근교</b> — 산책·여행 좋아하는 두 사람이 주말에 다녀올 만한 곳 이야기</span></div>
+        <div class="topic-item"><span class="num">2</span><span><b>조용한 카페 · 작업하기 좋은 공간</b> — 서로의 '아끼는 카페' 한 곳씩 말해 보기</span></div>
+        <div class="topic-item"><span class="num">3</span><span><b>다음에 도전하고 싶은 것</b> — 올해 해 보고 싶은 일 한 가지씩</span></div>
+      </div>
+      <div class="note note-soft mt10">
+        <span>☕</span>
+        <span><b>첫 데이트 제안</b> — 주말 낮, 조용한 전시·산책 코스 + 카페. 저녁 약속보다 부담이 적어요.</span>
+      </div>
+    </div>
+
+    <!-- 주의점 -->
+    <div class="section-title">주의할 점</div>
+    <div class="card">
+      <ul class="advice-list">
+        <li>상대는 싫은 말을 돌려 말하지 않아요. 기분이 상했으면 그 자리에서 솔직하게 말하는 편이 오해가 적어요.</li>
+        <li>분기 말처럼 바쁜 시기에는 연락이 뜸해질 수 있어요. 연락 빈도로 마음을 재지 말아 주세요.</li>
+      </ul>
+    </div>
+
+    <!-- 상대가 공개한 정보 -->
+    <div class="section-title">느티나무 님이 공개한 정보</div>
+    <div class="card">
+      <h3 style="font-size:0.82rem;">자기소개</h3>
+      <p class="hint mt6" style="font-size:0.79rem; color:var(--text-light); line-height:1.65;">
+        주말엔 주로 집 근처 카페에서 책을 읽거나 동네 산책을 해요. 여행은 계획 세우는 것부터 좋아하고, 최근엔 교토를 다녀왔어요. 편한 사람과 편하게 오래 이야기하는 관계를 좋아합니다.
+      </p>
+
+      <hr class="card-divider">
+
+      <h3 style="font-size:0.82rem;">가치관</h3>
+      <div class="chips mt6"><span class="chip">안정</span><span class="chip">솔직함</span><span class="chip">서로의 시간 존중</span></div>
+
+      <h3 class="mt14" style="font-size:0.82rem;">데이트 스타일</h3>
+      <p class="hint mt6" style="font-size:0.79rem; color:var(--text-light);">주말 낮 데이트 · 전시 · 산책 · 조용한 식당</p>
+
+      <h3 class="mt14" style="font-size:0.82rem;">관심사</h3>
+      <div class="chips mt6"><span class="chip">#커피</span><span class="chip">#산책</span><span class="chip">#여행</span><span class="chip">#독서</span><span class="chip">#전시</span></div>
+
+      <h3 class="mt14" style="font-size:0.82rem;">사주 단자</h3>
+      <p class="hint mt6" style="font-size:0.79rem; color:var(--text-light);">"표현이 직설적인 편이지만 뒤끝은 없어요."</p>
+    </div>
+
+    <!-- 연락처 잠금 -->
+    <div class="note note-lock mt14">
+      <span>🔒</span>
+      <span><b>연락 수단(카카오톡 ID 등)은 상대가 매칭 요청을 수락하면 공개돼요.</b><br>열람권으로 연락처를 살 수는 없어요. 서로 수락해야 열려요.</span>
+    </div>
+
+    <a class="btn mt10" href="05-request.html">매칭 요청 보내기 <span class="sub">· 무료</span></a>
+    <a class="btn btn-ghost mt10" href="03-list.html">목록으로 돌아가기</a>
+
+    <p class="hint center mt14">이 리포트는 사주·오행 풀이를 바탕으로 한 참고용 콘텐츠이며, 실제 만남과 관계의 결과를 보장하지 않아요.</p>
+
+  </main>
+
+  <nav class="tabbar" aria-label="매칭 메뉴">
+    <a href="03-list.html"><span class="ic">💞</span>목록</a>
+    <a href="05-request.html"><span class="ic">💌</span>요청</a>
+    <a href="02-register-consent.html"><span class="ic">👤</span>내 프로필</a>
+  </nav>
+</div>
+</body>
+</html>

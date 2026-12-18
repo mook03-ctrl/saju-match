@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>02 매칭 프로필 등록·공개 동의 — 사주매치 매칭 목업</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="prototype.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <a class="brand" href="index.html">사주 매치<small>매칭 목업</small></a>
+    <span class="step">2 / 6 · 공개 동의</span>
+  </header>
+
+  <main class="screen-body">
+
+    <h1>어떤 정보를 공개할까요?</h1>
+    <p class="lead"><b>공개에 동의한 분만</b> 매칭 목록에 보여요. 내 프로필이 있어야 다른 분도 나를 찾을 수 있어요.</p>
+
+    <!-- 상대에게 보이는 미리보기 -->
+    <div class="section-title">상대에게 이렇게 보여요</div>
+    <div class="card plain" style="background:#f8fafc;">
+      <div class="pcard-top">
+        <div class="avatar el-water">水</div>
+        <div class="pcard-id">
+          <div class="pcard-name-row">
+            <span class="pcard-name">겨울나무</span>
+            <span class="badge badge-ok">✓ 이메일 인증</span>
+          </div>
+          <div class="pcard-meta">원숭이띠 · 30대 중반 · 서울 서초구 · 디자인·콘텐츠</div>
+        </div>
+      </div>
+      <div class="element-line"><span class="el-dot" style="background:var(--water)"></span>일간 癸·수(水) · 수가 많고 화가 적어요</div>
+      <div class="chips mt10">
+        <span class="chip">#커피</span><span class="chip">#산책</span><span class="chip">#전시</span>
+      </div>
+      <p class="hint mt10" style="color:var(--text-light);">"주말엔 조용한 카페에서 책 읽는 걸 좋아해요."</p>
+    </div>
+
+    <div class="section-title">프로필 입력</div>
+
+    <div class="card">
+      <div class="field" style="margin-top:0;">
+        <label for="intro">한 줄 소개 <span class="opt">(목록에 보여요)</span></label>
+        <input class="input" id="intro" type="text" value="주말엔 조용한 카페에서 책 읽는 걸 좋아해요.">
+        <div class="char-count">24 / 60</div>
+      </div>
+
+      <div class="field">
+        <span class="lbl">관심사·가치관 태그 <span class="opt">(선택)</span></span>
+        <div class="chips">
+          <span class="chip">#커피</span><span class="chip">#산책</span><span class="chip">#전시</span>
+          <span class="chip">#독서</span><span class="chip">#요리</span><span class="chip add">+ 추가</span>
+        </div>
+        <p class="hint mt6">목록 카드에는 앞의 3개만, 상세에서는 전부 보여요.</p>
+      </div>
+
+      <div class="field">
+        <label for="job">직업군 <span class="opt">(대분류만)</span></label>
+        <select class="select" id="job"><option>디자인·콘텐츠</option></select>
+        <p class="hint mt6">회사 이름은 받지 않아요.</p>
+      </div>
+    </div>
+
+    <div class="section-title">공개 범위 설정</div>
+    <div class="card">
+      <div class="check-item" style="padding-top:0;">
+        <span class="checkbox on">✓</span>
+        <span class="txt"><b>닉네임 · 성별 · 띠 · 연령대</b><small>매칭에 꼭 필요한 항목이라 항상 공개돼요.</small></span>
+        <span class="badge badge-soft">필수</span>
+      </div>
+      <div class="check-item">
+        <span class="checkbox on">✓</span>
+        <span class="txt"><b>거주 지역 (구 단위)</b><small>서울 서초구 · 동·상세주소는 받지 않아요.</small></span>
+      </div>
+      <div class="check-item">
+        <span class="checkbox on">✓</span>
+        <span class="txt"><b>직업군</b><small>디자인·콘텐츠</small></span>
+      </div>
+      <div class="check-item">
+        <span class="checkbox on">✓</span>
+        <span class="txt"><b>관심사·가치관 태그</b><small>목록에는 3개, 상세에는 전체</small></span>
+      </div>
+      <div class="check-item">
+        <span class="checkbox on">✓</span>
+        <span class="txt"><b>한 줄 소개</b><small>공개하지 않으면 상대 카드에 소개가 비어요.</small></span>
+      </div>
+
+      <div class="note note-lock mt10">
+        <span>🔒</span>
+        <span><b>누구에게도 공개되지 않아요</b><br>실명 · 정확한 생년월일 · 태어난 시간 · 이메일 · 전화번호</span>
+      </div>
+    </div>
+
+    <div class="section-title">수락 시 공개할 연락 수단</div>
+    <div class="card">
+      <div class="seg-3">
+        <button type="button" class="seg-btn on">카카오톡 ID</button>
+        <button type="button" class="seg-btn">인스타그램</button>
+        <button type="button" class="seg-btn">전화번호</button>
+      </div>
+      <div class="field">
+        <label for="kakao">카카오톡 ID</label>
+        <input class="input" id="kakao" type="text" value="winterwood_k">
+      </div>
+      <div class="note note-soft mt10">
+        <span>🔒</span>
+        <span><b>매칭 요청을 서로 수락했을 때만</b> 상대에게 보여요. 수락 전에는 누구에게도 보이지 않아요.</span>
+      </div>
+    </div>
+
+    <div class="section-title">동의 (필수 4 · 선택 1)</div>
+    <div class="card">
+      <div class="check-item" style="padding-top:0;">
+        <span class="checkbox on">✓</span>
+        <span class="txt"><b>(필수) 개인정보 수집·이용 동의</b><small>이메일·사주 입력값·프로필·활동 기록을 매칭 서비스 제공에 이용</small></span>
+        <span class="see">보기</span>
+      </div>
+      <div class="check-item">
+        <span class="checkbox on">✓</span>
+        <span class="txt"><b>(필수) 매칭 프로필 공개(다른 가입자에게 제공) 동의</b><small>이메일 인증을 마친 다른 가입자의 목록에 내 프로필이 보이고, 궁합 점수가 계산돼요.</small></span>
+        <span class="see">보기</span>
+      </div>
+      <div class="check-item">
+        <span class="checkbox on">✓</span>
+        <span class="txt"><b>(필수) 수락 시 연락처 공개 동의</b><small>매칭 요청을 수락하면 내가 지정한 연락 수단이 그 상대에게만 공개돼요.</small></span>
+        <span class="see">보기</span>
+      </div>
+      <div class="check-item">
+        <span class="checkbox on">✓</span>
+        <span class="txt"><b>(필수) 만 19세 이상이며 타인 정보를 도용하지 않았습니다</b><small>욕설·금전 요구·반복 연락 등 운영 원칙을 지킵니다.</small></span>
+      </div>
+      <div class="check-item">
+        <span class="checkbox">✓</span>
+        <span class="txt"><b>(선택) 이메일 알림 받기</b><small>새 매칭 요청 도착, 인연 추천. 거부해도 이용에 불리한 점이 없어요.</small></span>
+      </div>
+    </div>
+
+    <div class="btn-row mt14">
+      <button type="button" class="btn btn-ghost">이전</button>
+      <button type="button" class="btn" style="flex:2;">동의하고 매칭 시작하기</button>
+    </div>
+    <p class="hint center mt6">공개 설정은 <b>내 프로필</b>에서 언제든 바꾸거나 비공개로 전환할 수 있어요.</p>
+
+  </main>
+</div>
+</body>
+</html>

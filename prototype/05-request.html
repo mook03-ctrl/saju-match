@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>05 매칭 요청·수락 — 사주매치 매칭 목업</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="prototype.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <a class="back" href="03-list.html">← 목록</a>
+    <span class="step">5 / 6 · 요청·수락</span>
+  </header>
+
+  <main class="screen-body">
+
+    <h1>매칭 요청 · 수락</h1>
+    <p class="lead">요청 보내기·수락·거절은 <b>열람권을 쓰지 않아요.</b> 서로 수락하면 연락처가 열려요.</p>
+
+    <!-- 받은 요청 -->
+    <div class="section-title">받은 요청 <span class="cnt">1건</span></div>
+    <article class="card">
+      <div class="pcard-top">
+        <div class="avatar el-water">水</div>
+        <div class="pcard-id">
+          <div class="pcard-name-row">
+            <span class="pcard-name">푸른고래</span>
+            <span class="badge badge-ok">✓ 이메일 인증</span>
+            <span class="badge badge-soft">오늘</span>
+          </div>
+          <div class="pcard-meta">토끼띠 · 30대 후반 · 경기 성남시 분당구 · 금융·회계</div>
+        </div>
+      </div>
+
+      <div class="element-line">
+        <span class="el-dot" style="background:var(--water)"></span>궁합 <b>84%</b> · 성격 88 · 재물 79 · 속궁합 85
+      </div>
+
+      <div class="bubble">
+        "안녕하세요, 프로필 보다가 사주 얘기가 잘 맞을 것 같아 용기 내었어요 :) 주말에 시간 괜찮으실 때 편하게 이야기 나눠요."
+      </div>
+
+      <div class="note note-soft mt10">
+        <span>🔒</span>
+        <span><b>수락하면</b> 서로가 지정한 연락 수단이 양쪽에 공개돼요. 수락 전에는 연락처가 보이지 않아요.</span>
+      </div>
+
+      <div class="btn-row mt10">
+        <button type="button" class="btn btn-ghost">거절</button>
+        <a class="btn" style="flex:2;" href="06-contact.html">수락하고 연락처 교환</a>
+      </div>
+      <p class="hint center mt6"><u>차단</u> · <u>신고</u> · 프로필 상세 보기(열람권 1장)</p>
+    </article>
+
+    <!-- 보낸 요청 -->
+    <div class="section-title">보낸 요청 <span class="cnt">1건</span></div>
+    <article class="card plain">
+      <div class="pcard-top">
+        <div class="avatar avatar-sm el-wood">木</div>
+        <div class="pcard-id">
+          <div class="pcard-name-row">
+            <span class="pcard-name" style="font-size:0.92rem;">느티나무</span>
+            <span class="badge badge-warn">수락 대기 중</span>
+          </div>
+          <div class="pcard-meta">궁합 86% · 2시간 전 보냄</div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-xs">요청 취소</button>
+      </div>
+      <p class="hint mt10">상대가 수락하면 <b>이메일로 알려 드려요.</b> 거절하면 30일 동안 다시 요청할 수 없어요.</p>
+    </article>
+
+    <!-- 새 요청 보내기 -->
+    <div class="section-title">새 요청 보내기</div>
+    <article class="card">
+      <div class="pcard-top">
+        <div class="avatar avatar-sm el-metal">金</div>
+        <div class="pcard-id">
+          <div class="pcard-name-row">
+            <span class="pcard-name" style="font-size:0.92rem;">겨울숲</span>
+            <span class="badge badge-soft">궁합 81%</span>
+          </div>
+          <div class="pcard-meta">말띠 · 30대 중반 · 서울 송파구</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="msg">한 줄 인사 <span class="opt">(200자 이내)</span></label>
+        <textarea class="textarea" id="msg" placeholder="예) 안녕하세요, 프로필 잘 봤어요. 사주 얘기 재미있게 나눌 수 있을 것 같아요.">안녕하세요, 프로필 잘 봤어요. 주말 등산 좋아하신다고 해서요 — 저도 요즘 산에 자주 올라요.</textarea>
+        <div class="char-count">68 / 200</div>
+      </div>
+
+      <div class="note note-warn mt10">
+        <span>⚠️</span>
+        <span><b>전화번호·SNS ID 등 연락처를 적으면 요청이 보내지지 않아요.</b> 연락처는 수락 후에 서로 교환해요.</span>
+      </div>
+
+      <div class="credit-bar mt10" style="background:var(--accent-soft); color:var(--text);">
+        <div>
+          <div class="k" style="opacity:.6;">오늘 남은 요청</div>
+          <div class="v">4 / 5명</div>
+        </div>
+        <span class="badge badge-soft">요청은 무료 · 차감 없음</span>
+      </div>
+
+      <button type="button" class="btn mt10">요청 보내기 <span class="sub">· 무료</span></button>
+      <p class="hint center mt6">받은 사람이 수락하거나 거절할 때까지 요청은 '대기' 상태예요.</p>
+    </article>
+
+  </main>
+
+  <nav class="tabbar" aria-label="매칭 메뉴">
+    <a href="03-list.html"><span class="ic">💞</span>목록</a>
+    <a class="on" href="05-request.html"><span class="ic">💌</span>요청</a>
+    <a href="02-register-consent.html"><span class="ic">👤</span>내 프로필</a>
+  </nav>
+</div>
+</body>
+</html>

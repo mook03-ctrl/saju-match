@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>매칭 목업 375px 레이아웃 점검 (임시)</title>
+<link rel="stylesheet" href="prototype.css">
+</head>
+<body style="display:block; background:#e2e8f0;">
+<main class="check-page">
+  <h1>매칭 목업 375px 레이아웃 점검</h1>
+  <p class="hint mt6">아래 iframe은 각 목업 화면을 <b>375px 폭</b>으로 띄운 것입니다. 로드 후 가로 스크롤 폭과 375px를 넘는 요소를 자동으로 측정합니다.</p>
+  <div class="check-summary" id="summary">측정 중…</div>
+  <div class="check-panel" id="frames"></div>
+</main>
+
+<script>
+(function () {
+  var W = 375;
+  var screens = [
+    { file: '01-input.html', name: '01 입력·이메일 인증' },
+    { file: '02-register-consent.html', name: '02 매칭 프로필 등록·공개 동의' },
+    { file: '03-list.html', name: '03 매칭 목록' },
+    { file: '04-detail.html', name: '04 프로필 상세·열람권 차감' },
+    { file: '05-request.html', name: '05 매칭 요청·수락' },
+    { file: '06-contact.html', name: '06 수락 후 연락처 교환' }
+  ];
+  var host = document.getElementById('frames');
+  var summary = document.getElementById('summary');
+  var results = [];
+  window.__checkResults = results;
+
+  function renderSummary() {
+    var lines = results.slice().sort(function (a, b) { return a.i - b.i; }).map(function (r) {
+      return (r.ok ? '✓ ' : '✗ ') + r.name + ' — 문서 폭 ' + r.w + 'px, 넘침 요소 ' + r.bad.length + '개' +
+        (r.bad.length ? ' → ' + r.bad.slice(0, 4).join(', ') : '');
+    });
+    summary.textContent = lines.join('\n') || '측정 중…';
+  }
+
+  screens.forEach(function (s, i) {
+    var col = document.createElement('div');
+    col.className = 'check-col';
+
+    var lbl = document.createElement('div');
+    lbl.className = 'lbl';
+    lbl.textContent = (i + 1) + '. ' + s.name;
+
+    var res = document.createElement('span');
+    res.id = 'res-' + i;
+    res.className = 'check-result';
+    res.textContent = '측정 중…';
+
+    var f = document.createElement('iframe');
+    f.id = 'frame-' + i;
+    f.src = s.file;
+    f.width = String(W);
+    f.height = '900';
+    f.setAttribute('loading', 'eager');
+    f.title = s.name;
+
+    col.appendChild(lbl);
+    col.appendChild(res);
+    col.appendChild(f);
+    host.appendChild(col);
+
+    f.addEventListener('load', function () {
+      setTimeout(function () {
+        try {
+          var d = f.contentDocument;
+          var w = d.documentElement.scrollWidth;
+          var bad = [];
+          var all = d.querySelectorAll('body *');
+          for (var k = 0; k < all.length; k++) {
+            var el = all[k];
+            var r = el.getBoundingClientRect();
+            if (r.width > 0 && r.height > 0 && (r.right > W + 1 || r.left < -1)) {
+              var cls = (typeof el.className === 'string' && el.className) ? ('.' + el.className.trim().split(/\s+/).join('.')) : '';
+              bad.push(el.tagName.toLowerCase() + cls + ' (right ' + Math.round(r.right) + ')');
+            }
+          }
+          // 화면 전체가 보이도록 iframe 높이를 내용에 맞춤
+          f.style.height = Math.max(d.documentElement.scrollHeight, 600) + 'px';
+          var ok = (w <= W + 1) && bad.length === 0;
+          res.className = 'check-result ' + (ok ? 'check-ok' : 'check-ng');
+          res.textContent = ok
+            ? '✓ 폭 ' + w + 'px · 375px 넘침 없음'
+            : '✗ 폭 ' + w + 'px · 넘침 ' + bad.length + '개';
+          results.push({ i: i, name: s.name, file: s.file, ok: ok, w: w, bad: bad });
+        } catch (e) {
+          res.className = 'check-result check-ng';
+          res.textContent = '오류: ' + e.message;
+          results.push({ i: i, name: s.name, file: s.file, ok: false, w: 0, bad: ['ERR ' + e.message] });
+        }
+        renderSummary();
+      }, 1500);
+    });
+  });
+})();
+</script>
+</body>
+</html>

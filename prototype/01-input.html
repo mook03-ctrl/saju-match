@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>01 입력·이메일 인증 — 사주매치 매칭 목업</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="prototype.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <a class="brand" href="index.html">사주 매치<small>매칭 목업</small></a>
+    <span class="step">1 / 6 · 입력·인증</span>
+  </header>
+
+  <main class="screen-body">
+
+    <h1>실제 가입자와,<br>사주로 이어지는 인연</h1>
+    <p class="lead">지금의 사주 풀이·궁합 결과는 그대로 무료예요. 매칭은 <b>이메일 인증을 마친 실제 가입자</b>끼리만 이뤄져요.</p>
+
+    <div class="chips mt10">
+      <span class="badge badge-soft">사주 풀이 무료</span>
+      <span class="badge badge-soft">오늘의 운세 무료</span>
+      <span class="badge badge-soft">매칭 시작 무료</span>
+    </div>
+
+    <form class="mt14" onsubmit="return false;">
+      <div class="card">
+
+        <div class="field" style="margin-top:0;">
+          <label for="nick">닉네임 <span class="req">*</span> <span class="opt">상대에게 보여 줄 이름</span></label>
+          <input class="input" id="nick" type="text" value="겨울나무" maxlength="12">
+          <p class="hint mt6">실명 대신 닉네임으로 표시돼요. 2~12자.</p>
+        </div>
+
+        <div class="field">
+          <span class="lbl">성별 <span class="req">*</span></span>
+          <div class="seg">
+            <button type="button" class="seg-btn">남성</button>
+            <button type="button" class="seg-btn on">여성</button>
+          </div>
+        </div>
+
+        <div class="row2 field">
+          <div>
+            <label for="dob">생년월일 <span class="req">*</span></label>
+            <input class="input" id="dob" type="text" value="1992-03-14" inputmode="numeric">
+          </div>
+          <div>
+            <label for="tob">태어난 시간 <span class="req">*</span></label>
+            <input class="input" id="tob" type="text" value="08:30" inputmode="numeric">
+          </div>
+        </div>
+        <p class="hint mt6">사주 명식 계산에만 쓰여요. <b>상대에게는 띠·연령대만</b> 보여요.</p>
+
+        <div class="field">
+          <label for="region">거주 지역 <span class="opt">(선택 · 구 단위)</span></label>
+          <div class="row2">
+            <select class="select" aria-label="시·도"><option>서울특별시</option></select>
+            <select class="select" aria-label="구"><option>서초구</option></select>
+          </div>
+        </div>
+
+        <!-- 이메일 인증 -->
+        <div class="field">
+          <span class="lbl">이메일 인증 <span class="req">*</span></span>
+
+          <div class="row-email">
+            <input class="input" type="email" value="winterwood@example.com" aria-label="이메일" disabled>
+            <button type="button" class="btn btn-soft">변경</button>
+          </div>
+
+          <div class="row-email mt6">
+            <input class="input" type="text" value="482913" inputmode="numeric" aria-label="인증번호 6자리">
+            <button type="button" class="btn btn-soft">재발송</button>
+          </div>
+          <p class="hint mt6">인증번호 6자리를 넣고 <b>인증 확인</b>을 눌러 주세요. 10분 안에 입력하면 돼요.</p>
+
+          <div class="note note-ok mt10">
+            <span>✓</span>
+            <span><b>이메일 인증 완료</b><br>winterwood@example.com · 2026-12-18 21:32</span>
+          </div>
+        </div>
+
+        <div class="check-item mt10" style="border-top:1px solid #f1f5f9; padding-top:10px;">
+          <span class="checkbox on">✓</span>
+          <span class="txt">만 19세 이상이며, 입력한 정보가 본인의 정보입니다.</span>
+        </div>
+      </div>
+
+      <button type="button" class="btn mt14">
+        <span>매칭 프로필 만들기 →</span>
+      </button>
+      <p class="hint center mt6">다음 단계에서 <b>공개 동의</b>와 공개 범위를 정해요. 아직 아무에게도 공개되지 않습니다.</p>
+
+      <div class="note note-soft mt14">
+        <span>🎁</span>
+        <span>이메일 인증을 마치면 <b>첫 열람권 1장</b>을 무료로 드려요. 첫 1명의 상세 궁합 리포트를 무료로 볼 수 있어요.</span>
+      </div>
+
+      <p class="hint center mt14">이미 계정이 있나요? <u>이메일로 로그인</u></p>
+    </form>
+
+  </main>
+</div>
+</body>
+</html>

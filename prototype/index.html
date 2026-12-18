@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>사주매치 실제 가입자 매칭 — 화면 목업 6장 (v0.1)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="prototype.css">
+</head>
+<body>
+<main class="gallery">
+  <div class="doc">
+    <p class="tiny" style="letter-spacing:.08em; text-transform:uppercase;">SAJU-MATCH · MATCHING MOCKUP · 2026-12-18</p>
+    <h1 style="margin-top:6px;">사주매치 실제 가입자 매칭 — 화면 목업</h1>
+    <p class="lead">정적 목업입니다. <b>데이터 연결 없음</b>, 이름·점수·연락처는 <b>전부 가상 데이터</b>예요. 375px 모바일 기준으로 만들었습니다.</p>
+
+    <div class="flow-line" aria-label="화면 흐름">
+      <span class="step">① 입력·이메일 인증</span><span class="arr">→</span>
+      <span class="step">② 공개 등록·동의</span><span class="arr">→</span>
+      <span class="step">③ 매칭 목록</span><span class="arr">→</span>
+      <span class="step">④ 상세(열람권 1장)</span><span class="arr">→</span>
+      <span class="step">⑤ 요청·수락</span><span class="arr">→</span>
+      <span class="step">⑥ 연락처 교환</span>
+    </div>
+
+    <ul class="screen-list">
+      <li><a href="01-input.html"><span class="n">1</span><span><span class="t">입력 · 이메일 인증</span><span class="d">닉네임·성별·생년월일·태어난 시간 입력 → 이메일 인증번호 6자리 → 인증 완료. 만 19세 확인. "매칭 시작 무료 · 첫 열람권 1장"</span></span></a></li>
+      <li><a href="02-register-consent.html"><span class="n">2</span><span><span class="t">매칭 프로필 등록 · 공개 동의</span><span class="d">상대에게 보이는 미리보기, 공개 항목 토글, 수락 시 공개할 연락 수단(카카오톡 ID), 동의 체크 4필수 + 1선택</span></span></a></li>
+      <li><a href="03-list.html"><span class="n">3</span><span><span class="t">매칭 목록</span><span class="d">잔여 열람권 1장(첫 열람 무료), 받은 요청 배너, 후보 카드 3장(점수·3축·띠·연령대·구·직업군·오행·태그), 잠금 영역 + "무료로 열람하기" / "상세 보기 · 1장"</span></span></a></li>
+      <li><a href="04-detail.html"><span class="n">4</span><span><span class="t">프로필 상세 · 열람권 차감</span><span class="d">(위) 열람권 1장 사용 확인 시트 → (아래) 열람 후: 종합·3축 점수, 오행 밸런스, 상대 성향, 관계 조언, 대화 주제, 주의점, 공개 정보, 연락처 잠금, 요청 보내기</span></span></a></li>
+      <li><a href="05-request.html"><span class="n">5</span><span><span class="t">매칭 요청 · 수락</span><span class="d">받은 요청(수락/거절), 보낸 요청(대기·취소), 새 요청 메시지(200자·연락처 금지 안내), 하루 남은 요청 4/5 — "요청·수락은 차감 없음"</span></span></a></li>
+      <li><a href="06-contact.html"><span class="n">6</span><span><span class="t">수락 후 연락처 교환</span><span class="d">"느티나무 님이 수락했어요", 상대가 공개한 카카오톡 ID(복사), 내가 공개한 연락 수단, 첫 메시지 팁, 신고·차단, 안전 안내</span></span></a></li>
+    </ul>
+
+    <div class="note note-soft mt18">
+      <span>📐</span>
+      <span><a href="preview-375.html" style="color:var(--accent); font-weight:700;">375px 점검 페이지 열기</a> — 6장을 375px iframe으로 띄워 가로 넘침을 자동으로 확인합니다.</span>
+    </div>
+
+    <p class="hint mt14">※ 설계 문서: <code>work/saju-match-matching-design.md</code> · 데이터 모델: <code>work/saju-match-matching/data-model.md</code> · 규칙 초안(미배포): <code>work/saju-match-matching/firestore.rules.draft</code> · 동의 문구 초안: <code>work/saju-match-matching/consent-draft.md</code></p>
+    <p class="hint mt6">※ 이 페이지들은 검색엔진에 노출되지 않도록 <code>noindex</code>로 되어 있으며, 사이트의 기존 메뉴·기능에는 연결하지 않았습니다.</p>
+  </div>
+</main>
+</body>
+</html>
