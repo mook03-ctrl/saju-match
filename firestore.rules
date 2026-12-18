@@ -419,7 +419,8 @@ service cloud.firestore {
 
         allow get, list: if isVerified()
           && request.auth.uid in parentRequest().members
-          && parentRequest().status == 'accepted';
+          && parentRequest().status == 'accepted'
+          && !hasBlockBetween(request.auth.uid, ownerUid);
 
         allow create, update: if isVerified()
           && request.auth.uid == ownerUid

@@ -2196,6 +2196,13 @@ async function submitProfileEdit(e) {
       contacts,
       updatedAt: serverTimestamp()
     });
+    // 이미 수락된 인연의 연락처 교환 화면에도 바뀐 내 연락 수단을 바로 반영
+    const acceptedMine = S.requests.filter(r => r.status === "accepted" && (r.fromUid === uid || r.toUid === uid));
+    for (const r of acceptedMine) {
+      const shareRef = doc(db, "match_requests", r.id, "contact_shares", uid);
+      if (contacts) batch.set(shareRef, { type: contacts.type, value: contacts.value, updatedAt: serverTimestamp() });
+      else batch.delete(shareRef);
+    }
     await batch.commit();
     await loadMyData();
     S.profileEditing = false;
