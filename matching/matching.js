@@ -537,7 +537,7 @@ const CONSENTS = [
   {
     key: "public", required: true, title: "(필수) 매칭 프로필 공개(다른 가입자에게 제공) 동의",
     sub: "이메일 인증을 마친 다른 가입자의 목록에 내 프로필이 보이고 궁합 점수가 계산돼요.",
-    body: "나는 아래 정보를 이메일 인증을 마치고 매칭 프로필 공개에 동의한 다른 이용자에게 공개하는 것에 동의합니다. (철회: 내 프로필 > 비공개 전환 한 번으로 즉시 철회되며, 그때부터 목록에 보이지 않습니다.)\n\n• 공개 항목(기본): 닉네임, 성별, 띠, 연령대(5세 단위), 거주 지역(시·구 단위), 직업군, 한 줄 소개, 관심사 태그(최대 3개), 일간·오행 요약, 나의 사주와 상대 사주로 계산한 궁합 점수\n• 선택 공개: 거주 지역·직업군은 비워 두면 공개되지 않습니다.\n• 기본 비공개(누구에게도 보이지 않음): 실명, 정확한 생년월일, 출생 시각, 이메일 주소, 전화번호, 연락 수단의 값\n• 공개 목적: 매칭 목록·상대 추천·궁합 점수 계산. 상세 프로필(자기소개 전문·가치관·상세 궁합 리포트)은 열람권을 사용한 이용자에게 공개됩니다.\n• 거부·철회 권리: 동의하지 않거나 철회할 수 있으며, 이 경우 매칭 목록에 노출되지 않고 새로운 매칭 요청을 받거나 보낼 수 없습니다."
+    body: "나는 아래 정보를 이메일 인증을 마치고 매칭 프로필 공개에 동의한 다른 이용자에게 공개하는 것에 동의합니다. (철회: 내 프로필 > 비공개 전환 한 번으로 즉시 철회되며, 그때부터 목록에 보이지 않습니다.)\n\n• 공개 항목(기본): 닉네임, 성별, 띠, 연령대(5세 단위), 거주 지역(시·구 단위), 직업군, 한 줄 소개, 관심사 태그(최대 3개), 일간·오행 요약, 나의 사주와 상대 사주로 계산한 궁합 점수\n• 선택 공개: 거주 지역·직업군은 비워 두면 공개되지 않습니다.\n• 기본 비공개(누구에게도 보이지 않음): 실명, 정확한 생년월일, 출생 시각, 이메일 주소, 전화번호, 연락 수단의 값\n• 공개 목적: 매칭 목록·상대 추천·궁합 점수 계산. 상세 프로필(자기소개 전문·가치관·상세 궁합 리포트)은 이메일 인증을 마친 이용자에게 공개됩니다.\n• 거부·철회 권리: 동의하지 않거나 철회할 수 있으며, 이 경우 매칭 목록에 노출되지 않고 새로운 매칭 요청을 받거나 보낼 수 없습니다."
   },
   {
     key: "contact", required: true, title: "(필수) 수락 시 연락처 공개 동의",
@@ -552,7 +552,7 @@ const CONSENTS = [
   {
     key: "marketing", required: false, title: "(선택) 이메일 알림 받기",
     sub: "새 매칭 요청 도착, 인연 추천. 거부해도 이용에 불리한 점이 없어요.",
-    body: "새 매칭 요청 도착, 내 열람권 만료 안내, 새로 등록된 인연 추천을 이메일로 받겠습니다.\n\n• 이 동의는 선택이며, 거부하거나 언제든지 해지할 수 있습니다. 거부해도 매칭 서비스 이용에는 불리한 점이 없습니다.\n• 광고성 정보는 이 동의와 별도로 받는 것에 동의해야 하며, 지금은 광고성 문자·메일을 보내지 않습니다."
+    body: "새 매칭 요청 도착, 새로 등록된 인연 추천을 이메일로 받겠습니다.\n\n• 이 동의는 선택이며, 거부하거나 언제든지 해지할 수 있습니다. 거부해도 매칭 서비스 이용에는 불리한 점이 없습니다.\n• 광고성 정보는 이 동의와 별도로 받는 것에 동의해야 하며, 지금은 광고성 문자·메일을 보내지 않습니다."
   }
 ];
 
@@ -1547,20 +1547,14 @@ function renderAuth() {
       </label>
       <details class="consent-details">
         <summary>매칭 이용 원칙 및 개인정보 안내 보기</summary>
-        <div class="consent-body">${esc(CONSENTS[0].body.split("\n\n")[0])}\n\n매칭 기능은 만 19세 이상만 이용할 수 있어요. 이메일 인증을 마치면 무료 열람권 1장이 지급됩니다. 공개에 동의한 분만 목록에 보이며, 연락처는 서로 수락했을 때만 공개돼요. 자세한 내용은 개인정보처리방침·이용약관을 확인해 주세요.</div>
+        <div class="consent-body">${esc(CONSENTS[0].body.split("\n\n")[0])}</div>
       </details>` : `
       <p class="hint mt10" style="text-align:right;"><button type="button" class="link-btn" data-action="forgot-password">비밀번호를 잊으셨나요?</button></p>`;
 
   screenEl.innerHTML = `
-    <h1>실제 가입자와,<br>사주로 이어지는 인연</h1>
-    <p class="lead">지금의 사주 풀이·궁합 결과는 그대로 무료예요. 매칭은 <b>이메일 인증을 마친 실제 가입자</b>끼리만 이뤄져요.</p>
-    ${S.prefill ? `<div class="note note-ok mt10"><span>✨</span><span><b>외모 이상형 찾기에서 넘어온 정보가 있어요.</b> 로그인·이메일 인증을 마치면 프로필 등록 화면에 성별·생년월일·태어난 시간이 자동으로 채워지고, 아래 샘플 궁합도 내 사주 기준으로 계산돼요.</span></div>` : ""}
-
-    <div class="chips mt10">
-      <span class="badge badge-soft">사주 풀이 무료</span>
-      <span class="badge badge-soft">오늘의 운세 무료</span>
-      <span class="badge badge-soft">매칭 시작 무료</span>
-    </div>
+    <h1>내 사주에 딱 맞는<br>인연을 만나 보세요</h1>
+    <p class="lead">내 사주에 맞는 인연을 카드로 미리 만나 보세요. 이메일 인증 한 번이면 시작돼요.</p>
+    ${S.prefill ? `<div class="note note-ok mt10"><span>✨</span><span><b>외모 이상형 찾기에서 넘어왔어요.</b> 로그인하면 성별·생년월일·태어난 시간이 자동으로 채워져요.</span></div>` : ""}
 
     ${samplePreviewHtml()}
 
@@ -1589,14 +1583,10 @@ function renderAuth() {
 
     <div class="note note-soft mt14">
       <span>🎁</span>
-      <span>이메일 인증을 마치면 <b>첫 열람권 1장</b>을 무료로 드려요. 첫 1명의 상세 궁합 리포트를 무료로 볼 수 있어요.</span>
-    </div>
-    <div class="note note-lock mt10">
-      <span>🔒</span>
-      <span>공개에 동의한 분만 목록에 보이며, <b>연락처는 서로 매칭 요청을 수락했을 때만</b> 공개돼요.</span>
+      <span>이메일 인증을 마치면 마음에 드는 인연의 사주 궁합 리포트를 바로 열어 볼 수 있어요.</span>
     </div>
 
-    <p class="hint center mt14">기존 사주 풀이·오늘의 운세·금융 계산기는 <a href="/">홈</a>에서 로그인 없이 무료로 이용할 수 있어요.<br><a href="/privacy/">개인정보처리방침</a> · <a href="/terms/">이용약관</a> · <a href="/contact/">문의</a></p>
+    <p class="hint center mt14">사주 풀이·오늘의 운세는 <a href="/">홈</a>에서 무료로 볼 수 있어요.<br><a href="/privacy/">개인정보처리방침</a> · <a href="/terms/">이용약관</a> · <a href="/contact/">문의</a></p>
   `;
   bindSampleDobField();
 }
@@ -1613,11 +1603,7 @@ function renderVerify() {
     <p class="lead"><b>${esc(email)}</b> 주소로 인증 메일을 보냈어요. 메일 안의 <b>인증 링크</b>를 누른 뒤 아래 <b>인증 확인</b>을 눌러 주세요.</p>
 
     <div class="card mt14">
-      <ul class="advice-list">
-        <li>메일이 보이지 않으면 <b>스팸함</b>도 확인해 주세요.</li>
-        <li>인증을 마치면 <b>가입 무료 열람권 1장</b>이 지급돼요.</li>
-        <li>인증 전에는 매칭 프로필 등록·목록 열람을 할 수 없어요.</li>
-      </ul>
+      <p class="hint">메일이 보이지 않으면 스팸함도 확인해 주세요.</p>
       <div class="btn-row mt14">
         <button type="button" class="btn btn-ghost" data-action="resend-verification" id="btn-resend">인증 메일 다시 보내기</button>
         <button type="button" class="btn" data-action="check-verification" id="btn-check-verify">인증 확인</button>
@@ -1823,7 +1809,7 @@ function profileFieldsHtml(opts) {
       </div>
       <div class="note note-soft mt10">
         <span>🔒</span>
-        <span><b>매칭 요청을 서로 수락했을 때만</b> 상대에게 보여요. 수락 전에는 누구에게도 보이지 않아요. 지금 비워 두고 나중에 '내 프로필'에서 등록해도 돼요.</span>
+        <span>연락처는 <b>서로 수락했을 때만</b> 공개돼요. 나중에 등록해도 돼요.</span>
       </div>
     </div>`;
 }
@@ -1839,7 +1825,7 @@ function renderRegister() {
   if (!S.formContactType) S.formContactType = "kakao";
   syncChrome();
   const prefillNote = S.prefill
-    ? `<div class="note note-ok mt10"><span>✨</span><span><b>외모 이상형 찾기에서 입력한 정보를 자동으로 채웠어요.</b> 성별·생년월일·태어난 시간을 확인하고, <b>닉네임</b>(상대에게 보여 줄 이름)만 새로 정해 주세요. 실명 대신 닉네임을 권해요.</span></div>`
+    ? `<div class="note note-ok mt10"><span>✨</span><span><b>외모 이상형 찾기 정보를 채워 뒀어요.</b> 확인하고 <b>닉네임</b>만 정해 주세요.</span></div>`
     : "";
 
   const consentHtml = CONSENTS.map(c => `
@@ -1854,7 +1840,7 @@ function renderRegister() {
 
   screenEl.innerHTML = `
     <h1>어떤 정보를 공개할까요?</h1>
-    <p class="lead"><b>공개에 동의한 분만</b> 매칭 목록에 보여요. 내 프로필이 있어야 다른 분도 나를 찾을 수 있어요.</p>
+    <p class="lead">프로필을 등록하면 내 사주에 맞는 인연이 목록에 보여요.</p>
     ${prefillNote}
 
     <div class="section-title">상대에게 이렇게 보여요</div>
@@ -1880,24 +1866,23 @@ function renderRegister() {
 
       <div class="note note-lock mt14">
         <span>🔒</span>
-        <span><b>누구에게도 공개되지 않아요</b><br>실명(받지 않음) · 정확한 생년월일 · 태어난 시간 · 이메일 · 전화번호 · 연락 수단의 값</span>
+        <span>실명·정확한 생년월일·연락처는 공개되지 않아요.</span>
       </div>
 
       <div class="section-title">동의 (필수 4 · 선택 1)</div>
       <div class="card">
         ${consentHtml}
-        <p class="hint mt10">동의를 거부해도 기존 사주 풀이·오늘의 운세는 지금처럼 무료로 이용할 수 있어요. 공개 동의는 '내 프로필 > 비공개 전환' 한 번으로 언제든 철회할 수 있어요.</p>
+        <p class="hint mt10">공개 동의는 '내 프로필'에서 언제든 철회할 수 있어요.</p>
       </div>
 
       <div id="register-error" class="form-error hidden"></div>
 
       <button type="submit" class="btn mt14" id="register-submit">동의하고 매칭 시작하기</button>
-      <p class="hint center mt6">공개 설정은 <b>내 프로필</b>에서 언제든 바꾸거나 비공개로 전환할 수 있어요.</p>
     </form>
 
     <div class="note note-soft mt14">
       <span>🎁</span>
-      <span>등록을 마치면 <b>가입 무료 열람권 1장</b>이 지급돼요. 첫 1명의 상세 프로필과 사주 궁합 리포트를 무료로 열람할 수 있어요.</span>
+      <span>등록을 마치면 실제 멤버들과의 사주 궁합을 볼 수 있어요.</span>
     </div>
   `;
   bindPreviewInputs();
@@ -2040,7 +2025,7 @@ async function submitRegister(e) {
     if (!S.myCredit) addSignupCreditToBatch(batch, uid);
     await batch.commit();
     await loadMyData();
-    showToast("매칭 프로필이 공개됐어요 · 가입 무료 열람권 1장이 지급됐어요", 3200);
+    showToast("매칭 프로필이 공개됐어요 · 이제 인연을 만나 보세요", 3200);
     clearMatchingPrefill();
     S.formGender = "";
     await renderList();
@@ -2180,7 +2165,7 @@ function listDeckCardHtml(c, idx) {
   if (req) {
     if (req.status === "pending" && req.fromUid === uid) {
       reqBadges = `<span class="badge badge-warn">💌 나에게 요청</span>`;
-      reqNote = `<div class="note note-warn mt10" style="padding:8px 10px;"><span>💌</span><span><b>이 분이 나에게 매칭 요청을 보냈어요.</b> 수락 여부는 '요청' 탭에서 정할 수 있어요.</span></div>`;
+      reqNote = `<div class="note note-warn mt10" style="padding:8px 10px;"><span>💌</span><span><b>이 분이 나에게 매칭 요청을 보냈어요.</b></span></div>`;
     } else if (req.status === "pending" && req.fromUid === S.user.uid) {
       reqBadges = `<span class="badge badge-soft">요청 보냄</span>`;
     } else if (req.status === "accepted") {
@@ -2194,7 +2179,8 @@ function listDeckCardHtml(c, idx) {
     return "";
   })();
   let costSub;
-  if (valid) costSub = "다시 보기 · 무료";
+  if (!SHOW_PAID_UI) costSub = valid ? "다시 보기 · 무료" : "무료로 보기";
+  else if (valid) costSub = "다시 보기 · 무료";
   else if (balance > 0) costSub = ((S.myCredit?.lifetimeUsed || 0) === 0) ? "첫 열람권 1장 무료" : "열람권 1장 사용";
   else costSub = "열람권 필요 · 충전 곧 오픈";
   return `
@@ -2220,7 +2206,7 @@ function listDeckCardHtml(c, idx) {
       <p class="hint deck-lock-hint">자기소개 전문·지역·직업군·가치관·관심사·사주 단자·상세 해석은 열람 후에 보여요.</p>
       ${extraBtn}
       <button type="button" class="btn mt10 deck-cta" data-action="open-detail" data-uid="${esc(uid)}">상세 정보·궁합 해석 열람하기 <span class="sub">· ${esc(costSub)}</span></button>
-      ${valid ? `<p class="hint center mt6">30일 내 무료 재열람 (~${esc(fmtKst(S.views[uid].reViewUntil, false))})</p>` : `<p class="hint center mt6">이메일 인증 완료 · 열람권 ${balance}장 보유</p>`}
+      ${valid ? `<p class="hint center mt6">30일 내 무료 재열람 (~${esc(fmtKst(S.views[uid].reViewUntil, false))})</p>` : (SHOW_PAID_UI ? `<p class="hint center mt6">이메일 인증 완료 · 열람권 ${balance}장 보유</p>` : `<p class="hint center mt6">이메일 인증 완료</p>`)}
     </article>`;
 }
 
@@ -2248,22 +2234,20 @@ function paintList() {
       </button>`;
   }
 
-  const creditBar = `
+  const creditBar = SHOW_PAID_UI ? `
     <div class="credit-bar">
       <div>
         <div class="k">내 열람권</div>
         <div class="v">${balance}장 <small>${balance > 0 ? ((S.myCredit?.lifetimeUsed || 0) === 0 ? "첫 1명 무료" : "") : "충전 곧 오픈"}</small></div>
       </div>
       <button type="button" class="pill" data-action="go-tab" data-tab="requests">💌 받은 요청 ${received.length}건 · 보낸 요청 ${sentPendingCount}건</button>
-    </div>`;
+    </div>` : `<div style="display:flex; justify-content:flex-end;"><button type="button" class="pill" data-action="go-tab" data-tab="requests">💌 받은 요청 ${received.length}건 · 보낸 요청 ${sentPendingCount}건</button></div>`;
 
-  const creditGuide = `
-    <div class="section-title">열람권 안내</div>
+  const creditGuide = SHOW_PAID_UI ? `
+    <div class="section-title">열람권</div>
     <div class="card plain">
-      <p class="hint">후보 카드에는 <b>예상 외모 이미지와 궁합 요약(전체·성격·재물·속궁합)</b>만 보여요. 상세 정보와 사주 해석은 <b>이메일 인증 후 열람권 1장</b>으로 열려요. 같은 상대는 <b>30일 동안 다시 봐도 차감되지 않아요.</b> 요청·수락·연락처 교환은 무료예요.</p>
-      ${pricingCardsHtml()}
-      <div class="note note-warn mt10"><span>💳</span><span><b>유료 충전은 곧 오픈해요.</b> 지금은 가입 무료 1장으로 1명 열람할 수 있어요. 결제 연동 후 충전이 열려요.</span></div>
-    </div>`;
+      <p class="hint">가입하면 <b>1장 무료</b> · 상세 궁합 리포트 1명 열람에 1장 · 같은 상대는 30일 무료 재열람</p>
+    </div>` : "";
 
   // ── 통합 스와이프 덱: 샘플 → 실제 공개 회원(있을 때만) → 미인증 후보 ──
   const basis = getSampleBasis();
@@ -2281,14 +2265,14 @@ function paintList() {
   const idx = Math.max(0, Math.min(cards.length - 1, S.listDeckIndex || 0));
   const cntParts = [`샘플 ${sampleItems.length}명`];
   if (hasReal) cntParts.push(`실제 ${all.length}명`);
-  if (pool.items.length) cntParts.push(`미인증 후보 ${pool.items.length}명`);
+  if (pool.items.length) cntParts.push(`실제 멤버 ${pool.items.length}명`);
   const leadParts = [`샘플 ${sampleItems.length}명`];
   if (hasReal) leadParts.push(`공개에 동의한 <b>이메일 인증 가입자</b> ${all.length}명`);
-  if (pool.items.length) leadParts.push(`<b>미인증 후보</b> ${pool.items.length}명`);
-  const leadText = `${leadParts.join(", ")}이 이어서 보여요. 연락처는 서로 수락할 때만 공개돼요.`;
+  if (pool.items.length) leadParts.push(`<b>실제 멤버</b> ${pool.items.length}명`);
+  const leadText = `${leadParts.join(", ")}이 이어서 보여요. 마음에 드는 인연을 찾아 보세요.`;
   const deckHint = hasReal
-    ? "샘플을 넘기면 이메일 인증 회원과 미인증 후보가 이어서 보여요"
-    : "샘플을 넘기면 미인증 후보가 이어서 보여요";
+    ? "샘플을 넘기면 이메일 인증 회원과 실제 멤버가 이어서 보여요"
+    : "샘플을 넘기면 실제 멤버가 이어서 보여요";
 
   screenEl.innerHTML = `
     ${creditBar}
@@ -2296,15 +2280,15 @@ function paintList() {
     <p class="lead">${leadText}</p>
     ${receivedBanner}
     <div class="section-title">추천 인연 <span class="cnt">${cntParts.join(" + ")} · 좌우로 넘겨 보세요</span></div>
-    ${sampleItems.length ? `<div class="note note-sample"><span>🧪</span><span>앞의 ${sampleItems.length}장은 <b>샘플 체험</b> — 실제 회원이 아닌 예시 프로필이에요. ${hasReal ? "샘플을 넘기면 실제 공개 회원 카드가 바로 이어져요." : "샘플을 넘기면 미인증 후보가 이어져요."}</span></div>` : ""}
+    ${sampleItems.length ? `<div class="note note-sample"><span>🧪</span><span>앞의 ${sampleItems.length}장은 <b>샘플 체험</b> — 예시 프로필이에요. ${hasReal ? "샘플을 넘기면 실제 회원 카드가 이어져요." : "샘플을 넘기면 실제 멤버가 이어져요."}</span></div>` : ""}
     ${deckHtml({ id: "list", cards, index: idx, hint: deckHint, segs })}
     <div class="note note-lock mt10">
       <span>🔒</span>
-      <span>후보 카드에는 <b>예상 외모 이미지와 궁합 요약 %</b>만 보여요. 자기소개·지역·직업군·가치관·관심사·사주 단자·상세 해석은 <b>[상세 정보·궁합 해석 보기]</b>를 눌러 확인해요. <b>이메일 인증 회원</b>의 상세는 <b>열람권 1장</b>으로 열람하고, <b>미인증 후보</b>는 열람권 없이 무료로 볼 수 있어요.</span>
+      <span>카드를 누르면 상세 프로필과 사주 궁합 해석을 볼 수 있어요.</span>
     </div>
     <p class="hint center mt10">샘플 궁합 리포트가 궁금하면 <button type="button" class="link-btn" data-action="open-sample-best">샘플 궁합 리포트 무료로 보기</button></p>
     ${creditGuide}
-    <p class="hint center mt14">목록의 점수는 내 사주와 비교한 참고용 궁합이에요.<br>연락처는 서로 요청을 수락하기 전에는 보이지 않아요.</p>`;
+    <p class="hint center mt14">목록의 점수는 내 사주와 비교한 참고용 궁합이에요.</p>`;
 }
 
 /* ------------------------------------------------------------
@@ -2381,7 +2365,7 @@ function detailHeaderCardHtml(target, compat) {
 function paintDetailPreView(target, compat) {
   const balance = S.myCredit?.balance ?? 0;
   const canAfford = balance > 0;
-  const confirmCard = canAfford ? `
+  const paidConfirm = canAfford ? `
       <div class="card mt14" style="border-color:var(--accent); box-shadow:0 18px 40px -18px rgba(15,23,42,.45);">
         <h2 class="center">열람권 1장을 사용할까요?</h2>
         <p class="hint center mt6">'${esc(target.nickname)}' 님의 <b>상세 프로필</b>과 <b>사주 궁합 리포트</b>를 열어요.</p>
@@ -2390,24 +2374,32 @@ function paintDetailPreView(target, compat) {
           <div style="color:var(--text-soft);">→</div>
           <div style="text-align:right;"><div class="k">사용 후</div><div class="v">${balance - 1}장</div></div>
         </div>
-        <ul class="advice-list mt14">
-          <li>이미 본 상대는 <b>30일 동안 다시 봐도 차감되지 않아요.</b></li>
-          <li>요청·수락·거절은 <b>열람권을 쓰지 않아요.</b></li>
-          <li>연락처는 상대가 매칭 요청을 <b>수락한 뒤에만</b> 열려요.</li>
-        </ul>
+        <p class="hint center mt10">같은 상대는 30일 동안 무료로 다시 볼 수 있어요.</p>
         <div class="btn-row mt14">
           <button type="button" class="btn btn-ghost" data-action="go-tab" data-tab="list">취소</button>
           <button type="button" class="btn" style="flex:2;" data-action="spend-credit" data-uid="${esc(target.uid)}">열람하기 · 1장</button>
         </div>
       </div>` : `
       <div class="card mt14">
-        <h2>열람권이 부족해요</h2>
-        <p class="hint mt6">가입 무료 1장을 이미 사용했어요. 같은 상대는 <b>30일 동안 다시 봐도 차감되지 않아요.</b></p>
-        ${pricingCardsHtml()}
-        <div class="note note-warn mt10"><span>💳</span><span><b>유료 충전은 곧 오픈해요.</b> 지금은 가입 무료 1장으로 1명 열람할 수 있어요. 결제 연동 후 충전이 열려요.</span></div>
+        <h2>열람권을 다 썼어요</h2>
+        <p class="hint mt6">추가 열람권 충전은 곧 열려요. 같은 상대는 30일 동안 무료로 다시 볼 수 있어요.</p>
         <button type="button" class="btn mt14" disabled>충전 곧 오픈</button>
         <button type="button" class="btn btn-ghost mt10" data-action="go-tab" data-tab="list">목록으로 돌아가기</button>
       </div>`;
+  const confirmCard = SHOW_PAID_UI ? paidConfirm : (canAfford ? `
+      <div class="card mt14" style="border-color:var(--accent); box-shadow:0 18px 40px -18px rgba(15,23,42,.45);">
+        <h2 class="center">사주 궁합 리포트를 열어 볼까요?</h2>
+        <p class="hint center mt6">'${esc(target.nickname)}' 님의 <b>상세 프로필</b>과 <b>사주 궁합 리포트</b>를 확인해요.</p>
+        <div class="btn-row mt14">
+          <button type="button" class="btn btn-ghost" data-action="go-tab" data-tab="list">취소</button>
+          <button type="button" class="btn" style="flex:2;" data-action="spend-credit" data-uid="${esc(target.uid)}">무료로 보기</button>
+        </div>
+      </div>` : `
+      <div class="card mt14">
+        <h2>지금은 여기까지예요</h2>
+        <p class="hint mt6">새 인연이 등록되면 다시 확인해 보세요. 같은 상대의 리포트는 30일 동안 무료로 다시 볼 수 있어요.</p>
+        <button type="button" class="btn btn-ghost mt10" data-action="go-tab" data-tab="list">목록으로 돌아가기</button>
+      </div>`);
 
   screenEl.innerHTML = `
     <div class="card-head" style="margin-bottom:0;">
@@ -2417,7 +2409,7 @@ function paintDetailPreView(target, compat) {
     ${detailHeaderCardHtml(target, compat)}
 
     <div class="card mt14">
-      <h3>열람권으로 열리는 내용</h3>
+      <h3>궁합 리포트에서 볼 수 있는 내용</h3>
       <ul class="advice-list mt10">
         <li><b>성격·재물·속궁합 사주 해석</b> — 일간 관계·재성/식상 보완·일지 관계를 근거로 각 항목이 왜 잘 맞는지 풀이</li>
         <li><b>사주 궁합 상세 리포트</b> — 오행 밸런스, 상대 성향 분석, 관계 조언, 대화 주제, 주의할 점</li>
@@ -2469,7 +2461,7 @@ function paintDetailFull(target, detail, compat, opts) {
       </div>`;
   } else if (req && req.status === "pending" && req.fromUid === target.uid) {
     actionHtml = `
-      <div class="note note-warn mt10"><span>💌</span><span><b>${esc(target.nickname)} 님이 나에게 매칭 요청을 보냈어요.</b> 수락하면 서로의 연락처가 열려요. (수락·거절은 무료)</span></div>
+      <div class="note note-warn mt10"><span>💌</span><span><b>${esc(target.nickname)} 님이 나에게 매칭 요청을 보냈어요.</b> 수락하면 연락처가 열려요.</span></div>
       <div class="btn-row mt10">
         <button type="button" class="btn btn-ghost" data-action="request-decline" data-id="${esc(req.id)}">거절</button>
         <button type="button" class="btn" style="flex:2;" data-action="request-accept" data-id="${esc(req.id)}">수락하고 연락처 교환</button>
@@ -2486,7 +2478,7 @@ function paintDetailFull(target, detail, compat, opts) {
       <span class="state-flag after">${justSpent ? "열람 완료" : "30일 내 재열람 무료"}</span>
     </div>
 
-    ${justSpent ? `<div class="toast mt10"><span>✓</span><span>열람권 1장을 사용했어요 · 남은 열람권 ${balance}장</span></div>` : `<div class="note note-soft mt10"><span>♻️</span><span>이미 본 상대라 <b>다시 보기는 무료</b>예요. (~${esc(fmtKst(S.views[target.uid]?.reViewUntil, false))}까지)</span></div>`}
+    ${justSpent ? (SHOW_PAID_UI ? `<div class="toast mt10"><span>✓</span><span>열람권 1장을 사용했어요 · 남은 열람권 ${balance}장</span></div>` : `<div class="toast mt10"><span>✓</span><span>사주 궁합 리포트를 열었어요</span></div>`) : `<div class="note note-soft mt10"><span>♻️</span><span>이미 본 상대라 <b>다시 보기는 무료</b>예요. (~${esc(fmtKst(S.views[target.uid]?.reViewUntil, false))}까지)</span></div>`}
 
     ${detailHeaderCardHtml(target, report.compat)}
 
@@ -2561,7 +2553,7 @@ function paintDetailFull(target, detail, compat, opts) {
 
     <div class="note note-lock mt14">
       <span>🔒</span>
-      <span><b>연락 수단(카카오톡 ID 등)은 상대가 매칭 요청을 수락하면 공개돼요.</b><br>열람권으로 연락처를 살 수는 없어요. 서로 수락해야 열려요.</span>
+      <span>연락처는 서로 매칭 요청을 수락하면 열려요.</span>
     </div>
 
     ${actionHtml}
@@ -2578,7 +2570,7 @@ function paintDetailFull(target, detail, compat, opts) {
 
 async function spendAndOpenDetail(uid) {
   const balance = S.myCredit?.balance ?? 0;
-  if (balance < 1) { showToast("열람권이 부족해요"); await renderDetail(uid); return; }
+  if (balance < 1) { showToast(SHOW_PAID_UI ? "열람권이 부족해요" : "지금은 이 리포트를 열 수 없어요"); await renderDetail(uid); return; }
   const btn = document.querySelector('[data-action="spend-credit"]');
   if (btn) { btn.disabled = true; btn.textContent = "열람하는 중..."; }
   try {
@@ -2609,12 +2601,12 @@ async function spendAndOpenDetail(uid) {
     });
     await batch.commit();
     await loadMyData();
-    showToast(`열람권 1장을 사용했어요 · 남은 열람권 ${S.myCredit?.balance ?? 0}장`);
+    showToast(SHOW_PAID_UI ? `열람권 1장을 사용했어요 · 남은 열람권 ${S.myCredit?.balance ?? 0}장` : "사주 궁합 리포트를 열었어요");
     await renderDetail(uid, { justSpent: true });
   } catch (e) {
     console.error("spend credit failed:", e);
-    if (e?.code === "permission-denied") showToast("열람권을 사용할 수 없어요 (권한 또는 잔액을 확인해 주세요)");
-    else showToast("열람권을 사용하지 못했어요. 잠시 후 다시 시도해 주세요.");
+    if (e?.code === "permission-denied") showToast(SHOW_PAID_UI ? "열람권을 사용할 수 없어요 (권한 또는 잔액을 확인해 주세요)" : "리포트를 열지 못했어요. 잠시 후 다시 시도해 주세요.");
+    else showToast(SHOW_PAID_UI ? "열람권을 사용하지 못했어요. 잠시 후 다시 시도해 주세요." : "리포트를 열지 못했어요. 잠시 후 다시 시도해 주세요.");
     await renderDetail(uid);
   }
 }
@@ -2704,6 +2696,9 @@ function getSampleBasis() {
  *  - 이메일 인증 전 후보라 매칭 요청 불가 · 열람권 차감 없음(match_* 문서를 건드리지 않음)
  *  - 후보 카드에서는 예상 외모 이미지·닉네임·배지·궁합 %만, 상세는 무료 참고용 해석
  * ------------------------------------------------------------ */
+/* 유료 매칭(열람권·충전) UI 스위치 — 회원이 많아지면 true 로 켜면 됩니다. (로직은 그대로 유지) */
+const SHOW_PAID_UI = false;
+
 const POOL_VERSION = 2;
 const POOL_URL = new URL(`partner-saju-pool.json?v=${POOL_VERSION}`, import.meta.url).href;
 const POOL = { loaded: false, profiles: [] };
@@ -2727,7 +2722,7 @@ function ensurePoolLoaded() {
   }
   return poolLoadPromise;
 }
-const POOL_BADGE = "미인증";
+const POOL_BADGE = "실제 멤버";
 function poolOppositeGender(basisGender) {
   return normGender(basisGender) === "female" ? "male" : "female";
 }
@@ -2923,7 +2918,7 @@ function poolDeckCards(basis) {
   return {
     items,
     cards: items.map((c, i) => poolDeckCardHtml(c, basis, i)),
-    segs: items.map(() => "미인증")
+    segs: items.map(() => "실제 멤버")
   };
 }
 
@@ -2931,13 +2926,13 @@ function poolDeckCards(basis) {
 function guestSampleGateCardHtml(sampleCount, poolCount) {
   const verifying = !!(S.user && !S.user.emailVerified);
   const btnLabel = verifying ? "이메일 인증하고 실제 회원 보기" : "회원가입·이메일 인증하고 매칭 시작하기";
-  const countLine = poolCount ? `샘플 ${sampleCount}명 + 미인증 후보 ${poolCount}명` : `샘플 ${sampleCount}명`;
+  const countLine = poolCount ? `샘플 ${sampleCount}명 + 실제 멤버 ${poolCount}명` : `샘플 ${sampleCount}명`;
   return `
     <article class="card deck-card sample-gate-card" data-sample-gate="1">
       <div class="gate-ico">🔒</div>
       <span class="badge badge-sample">${esc(countLine)}</span>
-      <h3>이메일 인증하고 실제 회원과 매칭하기</h3>
-      <p class="hint"><b>이메일 인증 후 이어서 보기</b> — 인증을 마치면 공개에 동의한 실제 가입자의 카드와 매칭 요청 기능이 열려요.</p>
+      <h3>이메일 인증하고 매칭 시작하기</h3>
+      <p class="hint">마음에 드는 인연에게 바로 인사를 보내 보세요.</p>
       <button type="button" class="btn mt10 deck-cta" data-action="sample-signup">${esc(btnLabel)}</button>
     </article>`;
 }
@@ -2960,13 +2955,13 @@ function samplePreviewHtml(opts = {}) {
   }
   const idx = Math.max(0, Math.min(cards.length - 1, S.sampleDeckIndex || 0));
   const cntText = pool.items.length
-    ? `샘플 ${items.length}명 + 미인증 후보 ${pool.items.length}명`
+    ? `샘플 ${items.length}명 + 실제 멤버 ${pool.items.length}명`
     : `샘플 체험 · ${items.length}명`;
   const noteText = member
     ? "후보 카드와 궁합 리포트가 어떻게 보이는지 보여 드리는 예시예요."
     : (pool.items.length
-      ? `앞의 ${items.length}장은 <b>샘플 체험</b>, 이어지는 ${pool.items.length}장은 <b>미인증 후보</b>예요. 미인증 후보는 무료로 참고용 사주 궁합 해석을 볼 수 있어요. 마지막 카드에서 실제 가입자 매칭으로 이어서 가세요.`
-      : "샘플을 좌우로 넘겨 보고, 마지막 카드에서 실제 가입자 매칭으로 이어서 가세요.");
+      ? `앞의 ${items.length}장은 <b>샘플</b>, 이어지는 ${pool.items.length}장은 <b>실제 멤버</b>예요. 마음에 드는 인연을 찾아 보세요.`
+      : "샘플을 좌우로 넘겨 보고, 마음에 드는 인연을 찾아 보세요.");
   return `
     <section id="sample-preview" class="sample-section" aria-label="매칭 상대 미리보기 샘플 체험">
       <div class="section-title">매칭 상대 미리보기 <span class="cnt">${esc(cntText)}</span></div>
@@ -2978,10 +2973,10 @@ function samplePreviewHtml(opts = {}) {
         <span class="badge ${basis.source === "default" ? "badge-warn" : "badge-ok"}">${esc(basis.badge)}</span>
         <span class="hint">${esc(basis.basisText)}</span>
       </div>
-      ${deckHtml({ id: "sample", cards, index: idx, hint: "좌우로 밀거나 화살표를 눌러 넘겨 보세요 · 샘플 뒤에 미인증 후보와 실제 매칭 안내가 이어져요", segs })}
+      ${deckHtml({ id: "sample", cards, index: idx, hint: "좌우로 밀거나 화살표를 눌러 넘겨 보세요 · 샘플 뒤에 실제 멤버가 이어져요", segs })}
       <div class="note note-lock mt10 sample-real-note">
         <span>🔒</span>
-        <span><b>이메일 인증 회원</b>의 상세 열람·매칭은 <b>이메일 인증</b> 후 <b>열람권 1장</b>이 필요해요. 가입 시 무료 1장을 드리고, 추가 충전은 곧 오픈해요. <b>미인증 후보</b>는 열람권 없이 무료로 볼 수 있어요. 샘플은 인증 없이 상세 해석까지 체험할 수 있어요.</span>
+        <span><b>실제 멤버</b>의 사주 궁합 해석은 무료로 볼 수 있어요. 이메일 인증을 마치면 상세 리포트와 매칭 요청이 열려요. 샘플은 인증 없이 체험할 수 있어요.</span>
       </div>
       ${member ? "" : sampleQuickInputHtml(basis)}
     </section>`;
@@ -3004,7 +2999,7 @@ function refreshSampleDeckInPlace() {
   segs.push("실제 회원 안내");
   const idx = Math.max(0, Math.min(cards.length - 1, S.sampleDeckIndex || 0));
   const holder = document.createElement("div");
-  holder.innerHTML = deckHtml({ id: "sample", cards, index: idx, hint: "좌우로 밀거나 화살표를 눌러 넘겨 보세요 · 샘플 뒤에 미인증 후보와 실제 매칭 안내가 이어져요", segs });
+  holder.innerHTML = deckHtml({ id: "sample", cards, index: idx, hint: "좌우로 밀거나 화살표를 눌러 넘겨 보세요 · 샘플 뒤에 실제 멤버가 이어져요", segs });
   const next = holder.firstElementChild;
   if (next) prev.replaceWith(next);
 }
@@ -3057,7 +3052,7 @@ function renderSampleDetail(uid) {
   const bottomCta = member ? `
       <button type="button" class="btn mt10" data-action="sample-back">목록으로 돌아가기</button>` : `
       <button type="button" class="btn mt14 sample-cta" data-action="sample-signup">회원가입·이메일 인증 후 실제 매칭 시작하기</button>
-      <p class="hint center mt6">가입(이메일 인증) 시 <b>무료 열람권 1장</b>으로 실제 공개 프로필 1명의 상세 리포트를 볼 수 있어요.</p>
+      <p class="hint center mt6">가입하면 실제 멤버와의 사주 궁합 리포트를 무료로 볼 수 있어요.</p>
       <button type="button" class="btn btn-ghost mt10" data-action="sample-back">← 샘플 목록으로</button>`;
 
   screenEl.innerHTML = `
@@ -3068,7 +3063,7 @@ function renderSampleDetail(uid) {
 
     <div class="note note-sample mt10">
       <span>🧪</span>
-      <span><b>샘플 체험</b> — 실제 회원이 아닌 예시 프로필입니다. ${member ? "실제 회원과의 궁합 리포트 예시예요." : "회원가입 전에 매칭 목록과 궁합 리포트가 어떻게 보이는지 미리 보여 드리는 예시예요."}</span>
+      <span><b>샘플 체험</b> — 실제 회원이 아닌 예시 프로필입니다.</span>
     </div>
 
     <div class="sample-basis-row mt10">
@@ -3150,7 +3145,7 @@ function renderSampleDetail(uid) {
 
     <div class="note note-lock mt14">
       <span>🔒</span>
-      <span><b>연락 수단(카카오톡 ID 등)은 서로 매칭 요청을 수락하면 공개돼요.</b><br>샘플에는 연락처가 없으며, 실제 회원도 서로 수락하기 전에는 연락처를 볼 수 없어요.</span>
+      <span>연락처는 서로 매칭 요청을 수락하면 열려요.</span>
     </div>
 
     ${bottomCta}
@@ -3213,7 +3208,7 @@ function renderPoolDetail(uid) {
   screenEl.innerHTML = `
     <div class="card-head" style="margin-bottom:0;">
       <button type="button" class="link-btn" data-action="pool-back">← 목록</button>
-      <span class="state-flag pool">미인증 · 무료 참고용</span>
+      <span class="state-flag pool">실제 멤버 · 무료 궁합</span>
     </div>
 
     <div class="sample-basis-row mt10">
@@ -3300,15 +3295,15 @@ function renderPoolDetail(uid) {
         <div class="pool-contact-body">
           <span class="pool-contact-label">연락처</span>
           <span class="pool-contact-state">미인증 (매칭 요청 불가)</span>
-          <span class="hint">이메일 인증을 마치지 않은 후보라 공개된 연락처가 없고, 매칭 요청을 보낼 수 없어요.</span>
+          <span class="hint">이메일 인증 전 멤버라 연락처는 아직 없어요.</span>
         </div>
       </div>
-      <button type="button" class="btn pool-request-disabled mt10" disabled>매칭 요청 보내기 <span class="sub">· 미인증 · 요청 불가</span></button>
+      <button type="button" class="btn pool-request-disabled mt10" disabled>매칭 요청 보내기 <span class="sub">· 요청 불가</span></button>
     </div>
 
     <div class="note note-lock mt14">
       <span>🔒</span>
-      <span><b>이 프로필은 이메일 미인증 후보라 매칭 요청을 보낼 수 없어요.</b> 열람권도 차감되지 않았어요.</span>
+      <span>지금은 매칭 요청을 보낼 수 없어요. 사주 궁합 해석은 무료로 볼 수 있어요.</span>
     </div>
     <button type="button" class="btn mt10" data-action="pool-back">목록으로 돌아가기</button>
     ${member ? "" : `<button type="button" class="btn btn-soft mt10" data-action="sample-signup">회원가입·이메일 인증 후 실제 회원과 매칭하기</button>`}
@@ -3362,7 +3357,6 @@ function paintRequests() {
         ${pcardTopHtml(p, { badges: `<span class="badge badge-soft">${esc(relTime(r.createdAt))}</span>` })}
         ${comp ? elementLineHtml(S.myProfile.sajuSummary, p.sajuSummary, `궁합 ${comp.overall}% · 성격 ${comp.personality} · 재물 ${comp.wealth} · 속궁합 ${comp.sexual}`) : ""}
         <div class="bubble">${esc(r.message || "")}</div>
-        <div class="note note-soft mt10"><span>🔒</span><span><b>수락하면</b> 서로가 지정한 연락 수단이 양쪽에 공개돼요. 수락 전에는 연락처가 보이지 않아요.</span></div>
         <div class="btn-row mt10">
           <button type="button" class="btn btn-ghost" data-action="request-decline" data-id="${esc(r.id)}">거절</button>
           <button type="button" class="btn" style="flex:2;" data-action="request-accept" data-id="${esc(r.id)}">수락하고 연락처 교환</button>
@@ -3392,7 +3386,7 @@ function paintRequests() {
           <button type="button" class="btn btn-ghost btn-xs" data-action="request-withdraw" data-id="${esc(r.id)}">요청 취소</button>
         </div>
         ${r.message ? `<div class="request-msg">"${esc(r.message)}"</div>` : ""}
-        <p class="hint mt10">상대가 수락하면 <b>이 화면에서 연락처가 열려요.</b> 거절하면 30일 동안 다시 요청할 수 없어요.</p>
+        <p class="hint mt10">상대가 수락하면 <b>연락처가 열려요.</b></p>
       </article>`;
   }).join("");
 
@@ -3413,7 +3407,7 @@ function paintRequests() {
             <div class="pcard-meta">${esc(p ? profileMetaLine(p) : "")}${p && comp ? ` · 궁합 ${comp.overall}%` : ""}</div>
           </div>
         </div>
-        ${isSender ? `<div class="note note-ok mt10"><span>🎉</span><span><b>${esc(p?.nickname || "상대")} 님이 요청을 수락했어요.</b> 연락처 교환 화면에서 상대의 연락 수단을 확인하고, 내 연락처도 공개해 주세요.</span></div>` : `<div class="note note-soft mt10"><span>🔓</span><span>수락한 인연이에요. 연락처가 열렸어요.</span></div>`}
+        ${isSender ? `<div class="note note-ok mt10"><span>🎉</span><span><b>${esc(p?.nickname || "상대")} 님이 요청을 수락했어요.</b> 이제 연락처를 주고받을 수 있어요.</span></div>` : `<div class="note note-soft mt10"><span>🔓</span><span>수락한 인연이에요. 연락처가 열렸어요.</span></div>`}
         <button type="button" class="btn mt10" data-action="open-contact" data-id="${esc(r.id)}">연락처 교환 보기</button>
         <p class="hint center mt6">
           <button type="button" class="link-btn" data-action="block-user" data-uid="${esc(otherUid)}" data-after="requests">차단</button> ·
@@ -3426,7 +3420,7 @@ function paintRequests() {
 
   screenEl.innerHTML = `
     <h1>매칭 요청 · 수락</h1>
-    <p class="lead">요청 보내기·수락·거절은 <b>열람권을 쓰지 않아요.</b> 서로 수락하면 연락처가 열려요.</p>
+    <p class="lead">서로 수락하면 연락처가 열려요. 요청은 무료예요.</p>
 
     ${emptyAll ? `<div class="empty-box mt14"><span class="big">💌</span>아직 주고받은 매칭 요청이 없어요.<br>목록에서 마음에 드는 인연에게 가볍게 인사를 보내 보세요.</div>` : ""}
 
@@ -3434,7 +3428,7 @@ function paintRequests() {
     ${sent.length ? `<div class="section-title">보낸 요청 <span class="cnt">${sent.length}건</span></div>${sentHtml}` : ""}
     ${accepted.length ? `<div class="section-title">연락처가 열린 인연 <span class="cnt">${accepted.length}건</span></div>${acceptedHtml}` : ""}
 
-    <p class="hint center mt14">요청은 하루 ${DAILY_REQUEST_LIMIT}명까지 보낼 수 있어요. 거절한 상대에게는 30일 동안 다시 요청할 수 없어요.</p>
+    <p class="hint center mt14">요청은 하루 ${DAILY_REQUEST_LIMIT}명까지 보낼 수 있어요.</p>
     <button type="button" class="btn btn-ghost mt10" data-action="go-tab" data-tab="list">다른 인연 보러 가기</button>
   `;
 }
@@ -3490,10 +3484,10 @@ async function renderContact(reqId) {
         </div>
         <button type="button" class="btn btn-sm" data-action="copy-text" data-copy="${esc(otherShare.value)}">복사</button>
       </div>
-      <p class="hint mt6">상대가 공개하기로 한 연락 수단만 보여요. 다른 연락처는 요청하지 말아 주세요.</p>`;
+`;
   } else {
     otherShareHtml = `
-      <div class="note note-warn mt10"><span>⏳</span><span><b>${esc(otherName)} 님이 아직 연락처를 공개하지 않았어요.</b> 상대가 연락처를 공개하면 여기에 보여요.${isSender ? " 상대가 수락했으니 아래에서 내 연락처를 먼저 공개할 수 있어요." : ""}</span></div>`;
+      <div class="note note-warn mt10"><span>⏳</span><span><b>${esc(otherName)} 님이 아직 연락처를 공개하지 않았어요.</b>${isSender ? " 내 연락처를 먼저 공개해 보세요." : ""}</span></div>`;
   }
 
   let myShareHtml;
@@ -3506,11 +3500,11 @@ async function renderContact(reqId) {
         </div>
         <span class="badge badge-ok">공개됨</span>
       </div>
-      <p class="hint mt6">이 요청을 수락한 상대에게만 보여요. '내 프로필'에서 언제든 바꾸거나 비공개로 전환할 수 있어요.</p>
+      <p class="hint mt6">내 프로필에서 언제든 바꿀 수 있어요.</p>
       <button type="button" class="btn btn-ghost btn-sm mt10" data-action="go-tab" data-tab="profile">내 프로필에서 변경</button>`;
   } else {
     myShareHtml = `
-      <div class="note note-warn mt10"><span>🔒</span><span>내 연락처가 아직 상대에게 공개되지 않았어요.${myContact ? "" : " '내 프로필'에서 수락 시 공개할 연락 수단을 먼저 등록해 주세요."}</span></div>
+      <div class="note note-warn mt10"><span>🔒</span><span>내 연락처를 아직 공개하지 않았어요.${myContact ? "" : " '내 프로필'에서 연락 수단을 먼저 등록해 주세요."}</span></div>
       ${myContact ? `<div class="muted-box mt10"><b>${esc(CONTACT_KIND_LABEL[myContact.type] || myContact.type)}</b> · ${esc(myContact.value)}</div>
       <button type="button" class="btn mt10" data-action="contact-share" data-id="${esc(reqId)}">내 연락처 공개하기</button>` : ``}
       <button type="button" class="btn btn-ghost btn-sm mt10" data-action="go-tab" data-tab="profile">내 프로필에서 연락 수단 등록</button>`;
@@ -3549,20 +3543,13 @@ async function renderContact(reqId) {
     <div class="section-title">안전하게 만나려면</div>
     <div class="card">
       <ul class="advice-list">
-        <li><b>금전 요구는 사기일 수 있어요.</b> 투자 권유·대출·계좌 이체·선물 요구는 거절하고 바로 신고해 주세요.</li>
-        <li>첫 만남은 <b>낮·공개된 장소</b>에서, 가고 오는 길은 아는 사람에게 알려 주세요.</li>
-        <li>상대의 연락처를 외부에 공유하거나 영리 목적으로 쓰지 말아 주세요.</li>
+        <li>금전 요구는 거절하고 바로 신고해 주세요.</li>
+        <li>첫 만남은 낮·공개된 장소에서 만나세요.</li>
       </ul>
       <div class="btn-row mt14">
         <button type="button" class="btn btn-outline-danger" data-action="report-open" data-uid="${esc(otherUid)}" data-request-id="${esc(reqId)}">신고하기</button>
         <button type="button" class="btn btn-outline-danger" data-action="block-user" data-uid="${esc(otherUid)}" data-after="requests">차단하기</button>
       </div>
-      <p class="hint center mt6">차단하면 서로 목록·요청·연락처 화면이 보이지 않아요.</p>
-    </div>
-
-    <div class="note note-soft mt14">
-      <span>📌</span>
-      <span>이 화면은 <b>요청 &gt; 연락처가 열린 인연</b>에서 다시 볼 수 있어요. 연락처는 양쪽 모두에게만 공개돼요.</span>
     </div>
 
     <button type="button" class="btn btn-ghost mt14" data-action="go-tab" data-tab="list">다른 인연 보러 가기</button>
@@ -3614,9 +3601,31 @@ function renderProfile() {
       </form>` : `
       <button type="button" class="btn btn-ghost mt14" data-action="profile-edit-open">프로필 수정</button>`;
 
+  const paidSectionHtml = SHOW_PAID_UI ? `
+    <div class="section-title">내 열람권</div>
+    <div class="credit-bar">
+      <div>
+        <div class="k">잔여 열람권</div>
+        <div class="v">${balance}장 <small>지급 ${granted} · 사용 ${used}</small></div>
+      </div>
+      <span class="pill">유료 충전 곧 오픈</span>
+    </div>
+    <div class="card plain mt10">
+      <p class="hint">가입(이메일 인증) 시 <b>무료 1장</b>이 지급돼요. 상세 프로필 + 사주 궁합 리포트 1명 열람에 1장, 같은 상대는 30일 재열람 무료예요.</p>
+      ${pricingCardsHtml()}
+      <div class="note note-warn mt10"><span>💳</span><span><b>유료 충전은 곧 오픈해요.</b> 지금은 가입 무료 1장으로 1명 열람할 수 있어요. 결제 연동 후 충전이 열려요.</span></div>
+      <button type="button" class="btn mt10" disabled>충전 곧 오픈</button>
+    </div>
+
+    <div class="section-title">열람권 사용 내역</div>
+    <div class="card">
+      ${ledgerHtml}
+    </div>
+  ` : "";
+
   screenEl.innerHTML = `
     <h1>내 프로필</h1>
-    <p class="lead">${isPublic ? "공개 중이에요. 이메일 인증을 마친 다른 가입자의 목록에 보여요." : "비공개 상태예요. 목록에 보이지 않고 다른 분의 프로필도 볼 수 없어요."}</p>
+    <p class="lead">${isPublic ? "내 프로필이 인연들에게 보이고 있어요." : "지금은 프로필이 비공개예요."}</p>
 
     <div class="card plain preview-card mt14">
       <div class="pcard-top">
@@ -3637,29 +3646,11 @@ function renderProfile() {
 
     ${isPublic
       ? `<button type="button" class="btn btn-outline-danger mt10" data-action="confirm-private">비공개로 전환</button>
-         <p class="hint center mt6">비공개로 전환하면 목록에서 바로 사라지고 공개 동의가 철회돼요.</p>`
-      : `<div class="note note-warn mt10"><span>🔒</span><span>비공개 상태예요. 다시 공개하면 목록에 나타나고 요청을 주고받을 수 있어요.</span></div>
+         <p class="hint center mt6">목록에서 바로 숨겨져요.</p>`
+      : `<div class="note note-warn mt10"><span>🔒</span><span>다시 공개하면 목록에 보여요.</span></div>
          <button type="button" class="btn mt10" data-action="confirm-public">다시 공개하기</button>`}
 
-    <div class="section-title">내 열람권</div>
-    <div class="credit-bar">
-      <div>
-        <div class="k">잔여 열람권</div>
-        <div class="v">${balance}장 <small>지급 ${granted} · 사용 ${used}</small></div>
-      </div>
-      <span class="pill">유료 충전 곧 오픈</span>
-    </div>
-    <div class="card plain mt10">
-      <p class="hint">가입(이메일 인증) 시 <b>무료 1장</b>이 지급돼요. 상세 프로필 + 사주 궁합 리포트 1명 열람에 1장, 같은 상대는 30일 재열람 무료예요.</p>
-      ${pricingCardsHtml()}
-      <div class="note note-warn mt10"><span>💳</span><span><b>유료 충전은 곧 오픈해요.</b> 지금은 가입 무료 1장으로 1명 열람할 수 있어요. 결제 연동 후 충전이 열려요.</span></div>
-      <button type="button" class="btn mt10" disabled>충전 곧 오픈</button>
-    </div>
-
-    <div class="section-title">열람권 사용 내역</div>
-    <div class="card">
-      ${ledgerHtml}
-    </div>
+    ${paidSectionHtml}
 
     <div class="section-title">공개 동의 · 계정 정보</div>
     <div class="card">
@@ -3689,7 +3680,7 @@ function renderProfile() {
         <button type="button" class="btn btn-ghost" data-action="logout">로그아웃</button>
         <button type="button" class="btn btn-outline-danger" data-action="confirm-delete-profile">프로필 삭제</button>
       </div>
-      <p class="hint mt10">프로필 삭제 시 목록·상세·비공개 정보가 삭제되고 동의 기록·열람권·계정은 남아요. 계정 탈퇴는 <a href="/contact/">문의</a>로 요청해 주세요.</p>
+      <p class="hint mt10">프로필을 삭제하면 목록에서 사라져요. 계정 탈퇴는 <a href="/contact/">문의</a>로 요청해 주세요.</p>
     </div>
 
     <p class="hint center mt14"><a href="/privacy/">개인정보처리방침</a> · <a href="/terms/">이용약관</a> · <a href="/contact/">문의</a></p>
@@ -3786,17 +3777,17 @@ function openRequestModal(uid) {
   }
   openModal(`
     <div class="modal-head"><h2>매칭 요청 보내기</h2><button type="button" class="modal-close" data-action="modal-close">✕</button></div>
-    <p class="hint"><b>${esc(p.nickname)}</b> 님에게 한 줄 인사를 보내요. 요청·수락은 <b>무료</b>예요.</p>
+    <p class="hint"><b>${esc(p.nickname)}</b> 님에게 한 줄 인사를 보내요.</p>
     <form id="request-form" data-uid="${esc(uid)}" novalidate>
       <div class="field" style="margin-top:8px;">
         <label for="req-msg">한 줄 인사 <span class="opt">(200자 이내)</span></label>
         <textarea class="textarea" id="req-msg" maxlength="200" placeholder="예) 안녕하세요, 프로필 잘 봤어요. 사주 얘기 재미있게 나눌 수 있을 것 같아요."></textarea>
         <div class="char-count"><span id="req-count">0</span> / 200</div>
       </div>
-      <div class="note note-warn mt10"><span>⚠️</span><span><b>전화번호·SNS ID 등 연락처를 적으면 요청이 보내지지 않아요.</b> 연락처는 수락 후에 서로 교환해요.</span></div>
+      <div class="note note-warn mt10"><span>⚠️</span><span>전화번호·SNS ID 등 연락처를 적으면 요청이 보내지지 않아요.</span></div>
       <div class="credit-bar light mt10">
         <div><div class="k">오늘 남은 요청</div><div class="v">${remaining} / ${DAILY_REQUEST_LIMIT}명</div></div>
-        <span class="badge badge-soft">요청은 무료 · 차감 없음</span>
+        <span class="badge badge-soft">무료</span>
       </div>
       <div id="req-error" class="form-error hidden"></div>
       <div class="modal-actions">
@@ -3836,7 +3827,7 @@ async function submitRequest(e) {
     });
     closeModal();
     await loadMyData();
-    showToast("요청을 보냈어요 · 수락·거절은 무료예요");
+    showToast("요청을 보냈어요");
     if (S.screen === "detail" && S.targetUid === uid) await renderDetail(uid);
     else if (S.screen === "requests") paintRequests();
     else if (S.screen === "list") paintList();
@@ -3859,7 +3850,7 @@ async function acceptRequest(reqId) {
   const contact = S.myPrivate?.contacts;
   if (!contact || !contact.type || !contact.value) {
     openModal(`<div class="modal-head"><h2>연락 수단을 먼저 등록해 주세요</h2><button type="button" class="modal-close" data-action="modal-close">✕</button></div>
-      <div class="note note-warn mt10"><span>🔒</span><span><b>수락하면</b> 내가 지정한 연락 수단이 상대에게 공개돼요. 수락 전에 '내 프로필'에서 공개할 연락 수단(카카오톡 ID 등)을 먼저 등록해 주세요.</span></div>
+      <div class="note note-warn mt10"><span>🔒</span><span><b>수락하면</b> 내 연락 수단이 상대에게 공개돼요. '내 프로필'에서 먼저 등록해 주세요.</span></div>
       <div class="modal-actions"><button type="button" class="btn btn-ghost" data-action="modal-close">닫기</button><button type="button" class="btn" style="flex:2;" data-action="go-profile-contact">연락 수단 등록하러 가기</button></div>`);
     return;
   }
@@ -4096,7 +4087,7 @@ async function doPublic() {
 function confirmDeleteProfile() {
   openModal(`
     <div class="modal-head"><h2>프로필을 삭제할까요?</h2><button type="button" class="modal-close" data-action="modal-close">✕</button></div>
-    <div class="note note-warn mt10"><span>🗑</span><span>목록·상세 프로필과 비공개 정보(생년월일·연락 수단)가 삭제돼요. 계정과 동의 기록·열람권은 남아요. 다시 등록할 수 있어요.</span></div>
+    <div class="note note-warn mt10"><span>🗑</span><span>목록·상세 프로필과 비공개 정보(생년월일·연락 수단)가 삭제돼요. 다시 등록할 수 있어요.</span></div>
     <div class="modal-actions">
       <button type="button" class="btn btn-ghost" data-action="modal-close">취소</button>
       <button type="button" class="btn btn-outline-danger" style="flex:2; background:var(--danger); color:#fff;" data-action="do-delete-profile">프로필 삭제</button>
