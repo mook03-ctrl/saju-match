@@ -872,3 +872,31 @@ html, body { overflow-x: hidden; }
 }
 .pool-request-disabled[disabled] { background: #f3f4f6; color: #6b7280; opacity: 1; border: 1px dashed var(--line-strong); flex-direction: column; gap: 1px; cursor: not-allowed; }
 .pool-request-disabled .sub { display: block; font-size: 0.7rem; font-weight: 500; color: #6b7280; opacity: 1; }
+
+/* ── 추천 인연 더보기 카드 · 스폰서 안내 모달 ── */
+.badge-more { background: #fef3c7; color: #92400e; }
+.more-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 26px 16px 22px;
+  border-color: #fde68a;
+  background: linear-gradient(180deg, #fffbeb 0%, #ffffff 72%);
+}
+.more-card .more-ico { font-size: 2.1rem; line-height: 1; margin-bottom: 8px; }
+.more-card h3 { margin-top: 8px; font-size: 1.04rem; line-height: 1.45; color: var(--text); }
+.more-card .hint { margin-top: 8px; font-size: 0.78rem; line-height: 1.65; }
+.more-card .btn { width: 100%; }
+.more-card .more-note { margin-top: 8px; font-size: 0.68rem; color: var(--text-soft); }
+.more-ad-box { text-align: center; padding: 6px 4px 2px; }
+.more-ad-box h3 { margin-top: 10px; font-size: 1.02rem; line-height: 1.45; }
+.more-ad-box .hint { margin-top: 8px; line-height: 1.6; }
+.more-ad-spinner {
+  width: 34px; height: 34px; margin: 4px auto 10px; border-radius: 50%;
+  border: 3px solid #fde68a; border-top-color: #d97706; animation: spin 0.9s linear infinite;
+}
+.more-ad-progress { height: 6px; border-radius: 999px; background: #f1f5f9; overflow: hidden; margin-top: 14px; }
+.more-ad-progress > span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #f59e0b, #d97706); border-radius: 999px; transition: width 1s linear; }

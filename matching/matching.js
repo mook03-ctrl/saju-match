@@ -54,6 +54,27 @@ const BASE_PATH = (() => {
 const VERIFY_CONTINUE_URL = `${location.origin}${BASE_PATH}?verified=1`;
 
 /* ------------------------------------------------------------
+ * '추천 인연 더보기' — 광고 시청 후 다음 후보 잠금 해제
+ *  · 추천 덱은 궁합 점수(overall) 높은 순으로 initialCount명만 먼저 보여 주고,
+ *    덱 끝의 '더보기' 카드를 누르면 광고(AdSense Ad Placement API 보상형 adBreak)를
+ *    재생한 뒤 batchSize명을 이어서 연다.
+ *  · AdSense 승인 전이거나 광고가 응답하지 않으면 같은 버튼이 fallbackCountdownSec초
+ *    스폰서 안내 모달을 보여 주고 이어서 열어 준다(사용자가 바로 흐름을 체험).
+ *  · 전체 후보 수는 화면에 노출하지 않는다(인디케이터는 현재 열린 배치 기준).
+ * ------------------------------------------------------------ */
+const AD_MORE_CONFIG = {
+  enabled: true,                       // false 면 광고 없이 바로 다음 후보를 연다(테스트용)
+  provider: "adsense_adbreak",         // 'adsense_adbreak' | 'none'
+  adsenseClient: "ca-pub-7863183620197765",
+  adBreakType: "reward",               // AdSense Ad Placement API — 보상형(reward)
+  adBreakName: "matching-more-candidates",
+  initialCount: 10,                    // 처음 노출하는 상위 인연 수(궁합 점수 내림차순)
+  batchSize: 5,                        // '더보기' 1회로 열리는 다음 후보 수
+  fallbackCountdownSec: 3,             // 광고 미준비 시 스폰서 안내 카운트다운(초)
+  adResponseTimeoutMs: 8000            // adBreak 응답 대기 상한(ms) — 넘기면 안내 모달로 전환
+};
+
+/* ------------------------------------------------------------
  * 사주 데이터 상수 (기존 app.js 와 동일 규칙)
  * ------------------------------------------------------------ */
 const ELEMENTS = ["목", "화", "토", "금", "수"];
@@ -588,6 +609,9 @@ const S = {
   poolUid: null,     // 사주단자 기반 미인증 후보 상세
   listDeckIndex: 0,
   sampleDeckIndex: 0,
+  moreVisible: { sample: AD_MORE_CONFIG.initialCount, list: AD_MORE_CONFIG.initialCount }, // 덱별 현재 열린 후보 수
+  moreAdInFlight: false,
+  moreAdCancel: null, // 스폰서 안내 모달을 닫을 때 실행할 취소 핸들러
   profileEditing: false,
   filterElement: "",
   filterRegion: "",
@@ -1239,11 +1263,11 @@ function insightCardsHtml(report) {
 /* ------------------------------------------------------------
  * 틴더형 카드 덱 — 좌우 스와이프·화살표·페이지 인디케이터
  * ------------------------------------------------------------ */
-const DECK_DOT_WINDOW = 9;
+const DECK_DOT_WINDOW = 10;
 function deckDotHtml(deckId, i, idx) {
   return `<button type="button" class="deck-dot${i === idx ? " on" : ""}" data-action="deck-dot" data-deck="${esc(deckId)}" data-index="${i}" data-deck-dot aria-label="${i + 1}번째 후보 보기"${i === idx ? ' aria-current="true"' : ""}></button>`;
 }
-/* 후보가 많아도 점이 두 줄로 넘치지 않도록, 최대 9개 점만 현재 위치 주변으로 보여 준다 */
+/* 후보가 많아도 점이 두 줄로 넘치지 않도록, 최대 10개 점만 현재 위치 주변으로 보여 준다 */
 function deckDotsHtml(deckId, total, idx) {
   if (total <= DECK_DOT_WINDOW) {
     let all = "";
@@ -1256,23 +1280,30 @@ function deckDotsHtml(deckId, total, idx) {
   if (start + DECK_DOT_WINDOW < total) html += `<span class="deck-dot-more" aria-hidden="true">…</span>`;
   return html;
 }
+/* cards = 후보 카드(인디케이터 'n / 총'에 세는 카드), extras = 덱 끝의 '더보기'·안내 카드(세지 않음) */
 function deckHtml(opts) {
   const { id, cards, index, hint, segs } = opts;
-  const total = cards.length;
+  const extras = opts.extras || [];
+  const allCards = [...cards, ...extras];
+  const allSegs = [...(segs || []), ...(opts.extraSegs || [])];
+  const counted = cards.length;
+  const total = allCards.length;
+  if (!total) return "";
   const idx = Math.max(0, Math.min(total - 1, index || 0));
-  const dots = deckDotsHtml(id, total, idx);
-  const seg = segs && segs[idx] ? segs[idx] : "";
+  const curShown = Math.min(idx + 1, counted);
+  const dots = deckDotsHtml(id, counted, idx);
+  const seg = allSegs[idx] || "";
   return `
-    <div class="deck" data-deck-id="${esc(id)}" data-deck-count="${total}" data-deck-index="${idx}" data-deck-label="${idx + 1} / ${total}">
+    <div class="deck" data-deck-id="${esc(id)}" data-deck-count="${total}" data-deck-counted="${counted}" data-deck-index="${idx}" data-deck-label="${curShown} / ${counted}">
       <div class="deck-viewport" data-deck-viewport>
         <div class="deck-track" data-deck-track style="transform: translate3d(-${idx * 100}%, 0, 0)">
-          ${cards.map((c, i) => `<div class="deck-slide"${segs && segs[i] ? ` data-seg="${esc(segs[i])}"` : ""}>${c}</div>`).join("")}
+          ${allCards.map((c, i) => `<div class="deck-slide"${allSegs[i] ? ` data-seg="${esc(allSegs[i])}"` : ""}>${c}</div>`).join("")}
         </div>
       </div>
       <div class="deck-nav">
         <button type="button" class="deck-arrow" data-action="deck-prev" data-deck="${esc(id)}" aria-label="이전 후보"${idx <= 0 ? " disabled" : ""}>‹</button>
         <div class="deck-meter">
-          <div class="deck-count"><b data-deck-cur>${idx + 1}</b> / <span data-deck-total>${total}</span><span class="deck-seg${seg ? "" : " hidden"}" data-deck-seg>${esc(seg)}</span></div>
+          <div class="deck-count"><b data-deck-cur>${curShown}</b> / <span data-deck-total>${counted}</span><span class="deck-seg${seg ? "" : " hidden"}" data-deck-seg>${esc(seg)}</span></div>
           <div class="deck-dots">${dots}</div>
         </div>
         <button type="button" class="deck-arrow" data-action="deck-next" data-deck="${esc(id)}" aria-label="다음 후보"${idx >= total - 1 ? " disabled" : ""}>›</button>
@@ -1287,20 +1318,22 @@ function deckGo(deckId, target) {
   const deck = document.querySelector(`.deck[data-deck-id="${deckId}"]`);
   if (!deck) return;
   const count = Number(deck.dataset.deckCount || 0);
+  const counted = Number(deck.dataset.deckCounted || count);
   if (!count) return;
   const idx = Math.max(0, Math.min(count - 1, target));
   S[deckStateKey(deckId)] = idx;
   deck.dataset.deckIndex = String(idx);
-  deck.dataset.deckLabel = `${idx + 1} / ${count}`;
+  const curShown = Math.min(idx + 1, counted);
+  deck.dataset.deckLabel = `${curShown} / ${counted}`;
   const track = deck.querySelector("[data-deck-track]");
   if (track) {
     track.classList.remove("dragging");
     track.style.transform = `translate3d(-${idx * 100}%, 0, 0)`;
   }
   const cur = deck.querySelector("[data-deck-cur]");
-  if (cur) cur.textContent = String(idx + 1);
+  if (cur) cur.textContent = String(curShown);
   const dotsEl = deck.querySelector(".deck-dots");
-  if (dotsEl) dotsEl.innerHTML = deckDotsHtml(deckId, count, idx);
+  if (dotsEl) dotsEl.innerHTML = deckDotsHtml(deckId, counted, idx);
   const segEl = deck.querySelector("[data-deck-seg]");
   if (segEl) {
     const slide = deck.querySelectorAll(".deck-slide")[idx];
@@ -2138,6 +2171,9 @@ async function renderList() {
       if (b.compat.overall !== a.compat.overall) return b.compat.overall - a.compat.overall;
       return (toMs(b.profile.lastActiveAt) || 0) - (toMs(a.profile.lastActiveAt) || 0);
     });
+    // 목록을 새로 불러오면 추천 덱을 상위 10명부터 다시 보여 준다(광고 해금 상태 초기화).
+    S.listDeckIndex = 0;
+    S.moreVisible.list = AD_MORE_CONFIG.initialCount;
     // 받은 요청 배너용 요청자 프로필 (실패해도 무시)
     await Promise.all(pendingReceived().map(r => ensureProfile(r.fromUid)));
     paintList();
@@ -2249,38 +2285,18 @@ function paintList() {
       <p class="hint">가입하면 <b>1장 무료</b> · 상세 궁합 리포트 1명 열람에 1장 · 같은 상대는 30일 무료 재열람</p>
     </div>` : "";
 
-  // ── 통합 스와이프 덱: 샘플 → 실제 공개 회원(있을 때만) → 미인증 후보 ──
+  // ── 통합 스와이프 덱: 샘플 + 실제 공개 회원(있을 때만) + 미인증 후보를 궁합 점수(overall) 내림차순으로 합쳐 상위 10명만 먼저 보여 준다 ──
   const basis = getSampleBasis();
-  const sampleItems = basis ? sampleDeckItems(basis) : [];
-  const sampleCards = sampleItems.map((c, i) => sampleDeckCardHtml(c, basis, i));
-  const hasReal = all.length > 0;
-  const realCards = hasReal ? all.map((c, i) => listDeckCardHtml(c, i)) : [];
-  const pool = basis ? poolDeckCards(basis) : { items: [], cards: [], segs: [] };
-  const cards = [...sampleCards, ...realCards, ...pool.cards];
-  const segs = [
-    ...sampleCards.map(() => "샘플 체험"),
-    ...realCards.map(() => "이메일 인증 회원"),
-    ...pool.segs
-  ];
-  const idx = Math.max(0, Math.min(cards.length - 1, S.listDeckIndex || 0));
-  const cntParts = [`샘플 ${sampleItems.length}명`];
-  if (hasReal) cntParts.push(`실제 ${all.length}명`);
-  if (pool.items.length) cntParts.push(`실제 멤버 ${pool.items.length}명`);
-  const leadParts = [`샘플 ${sampleItems.length}명`];
-  if (hasReal) leadParts.push(`공개에 동의한 <b>이메일 인증 가입자</b> ${all.length}명`);
-  if (pool.items.length) leadParts.push(`<b>실제 멤버</b> ${pool.items.length}명`);
-  const leadText = `${leadParts.join(", ")}이 이어서 보여요. 마음에 드는 인연을 찾아 보세요.`;
-  const deckHint = hasReal
-    ? "샘플을 넘기면 이메일 인증 회원과 실제 멤버가 이어서 보여요"
-    : "샘플을 넘기면 실제 멤버가 이어서 보여요";
+  const deck = buildListDeckHtml(basis);
+  const countNote = deck ? "궁합 높은 순 TOP 10 · 좌우로 넘겨 보세요" : "";
 
   screenEl.innerHTML = `
     ${creditBar}
     <h1 class="mt18">오늘 나와 잘 맞는 인연</h1>
-    <p class="lead">${leadText}</p>
+    <p class="lead">궁합 점수가 높은 인연부터 차례대로 보여 드려요. 마음에 드는 인연을 찾아 보세요.</p>
     ${receivedBanner}
-    <div class="section-title">추천 인연 <span class="cnt">${cntParts.join(" + ")} · 좌우로 넘겨 보세요</span></div>
-    ${deckHtml({ id: "list", cards, index: idx, hint: deckHint, segs })}
+    <div class="section-title">오늘의 추천 인연 <span class="cnt">${countNote}</span></div>
+    ${deck || `<div class="empty-box"><span class="big">💞</span>지금 보여 드릴 인연을 준비하고 있어요. 잠시 후 다시 확인해 주세요.</div>`}
     <div class="note note-lock mt10">
       <span>🔒</span>
       <span>카드를 누르면 상세 프로필과 사주 궁합 해석을 볼 수 있어요.</span>
@@ -2725,14 +2741,75 @@ const POOL_BADGE = "실제 멤버";
 function poolOppositeGender(basisGender) {
   return normGender(basisGender) === "female" ? "male" : "female";
 }
-function poolDeckItems(basis) {
-  if (!basis || !POOL.loaded) return [];
+
+/* ------------------------------------------------------------
+ * 추천 후보 모델 — 샘플·실제 멤버·사주단자 후보를 한 덱으로 합쳐 궁합 점수 내림차순 정렬
+ *  · kind: 'member'(이메일 인증 공개 회원) | 'pool'(사주단자 기반 실제 멤버) | 'sample'(샘플 체험)
+ *  · 동점이면 실제 멤버(member → pool → sample) 우선, 그다음은 원래 순서(안정 정렬)
+ *  · 전체 후보 수는 화면에 노출하지 않는다.
+ * ------------------------------------------------------------ */
+const CANDIDATE_TIE_PRIORITY = { member: 0, pool: 1, sample: 2 };
+function sortCompatCandidates(list) {
+  return list
+    .map((it, i) => ({ it, i }))
+    .sort((a, b) => {
+      const d = (b.it.compat?.overall ?? 0) - (a.it.compat?.overall ?? 0);
+      if (d) return d;
+      const p = (CANDIDATE_TIE_PRIORITY[a.it.kind] ?? 9) - (CANDIDATE_TIE_PRIORITY[b.it.kind] ?? 9);
+      if (p) return p;
+      return a.i - b.i;
+    })
+    .map(x => x.it);
+}
+
+/* 샘플 + 사주단자 후보(미인증·비로그인 화면과 회원 목록에 공통으로 섞는 후보)를 궁합 높은 순으로 */
+function sampleDeckModel(basis) {
+  if (!basis) return { items: [], samples: [], pools: [] };
+  const samples = buildSampleProfiles(basis.gender)
+    .map(p => ({ kind: "sample", profile: p, compat: computeCompat(basis.summary, p.sajuSummary) }))
+    .filter(x => x.compat);
   const g = poolOppositeGender(basis.gender);
-  return POOL.profiles
+  const pools = (POOL.loaded ? POOL.profiles : [])
     .filter(p => p.gender === g)
-    .map(p => ({ profile: p, compat: computeCompat(basis.summary, p.sajuSummary) }))
-    .filter(x => x.compat)
-    .sort((a, b) => (b.compat.overall - a.compat.overall) || String(a.profile.uid).localeCompare(String(b.profile.uid)));
+    .map(p => ({ kind: "pool", profile: p, compat: computeCompat(basis.summary, p.sajuSummary) }))
+    .filter(x => x.compat);
+  return { items: sortCompatCandidates([...samples, ...pools]), samples, pools };
+}
+
+/* 회원 목록 덱: 이메일 인증 회원 + 샘플·사주단자 후보를 합쳐 궁합 높은 순 */
+function listDeckModel(basis) {
+  const real = (S.candidates || []).map(c => ({ kind: "member", profile: c.profile, compat: c.compat }));
+  const samplePool = basis ? sampleDeckModel(basis).items : [];
+  return sortCompatCandidates([...real, ...samplePool]);
+}
+
+function moreVisibleCount(deckId) {
+  const initial = Math.max(1, Number(AD_MORE_CONFIG.initialCount) || 10);
+  const v = Number(S.moreVisible && S.moreVisible[deckId]);
+  return Number.isFinite(v) && v > 0 ? Math.max(initial, v) : initial;
+}
+function deckCandidateTotal(deckId) {
+  const basis = getSampleBasis();
+  if (deckId === "list") return listDeckModel(basis).length;
+  if (!basis) return 0;
+  return sampleDeckModel(basis).items.length;
+}
+function clampDeckIndex(idx, totalSlides) {
+  return Math.max(0, Math.min(Math.max(0, totalSlides - 1), Number(idx) || 0));
+}
+function resetSampleDeckProgress() {
+  S.sampleDeckIndex = 0;
+  if (S.moreVisible) S.moreVisible.sample = AD_MORE_CONFIG.initialCount;
+}
+function replaceDeckInPlace(deckId, html) {
+  const prev = document.querySelector(`#screen .deck[data-deck-id="${deckId}"]`);
+  if (!prev || !html) return false;
+  const holder = document.createElement("div");
+  holder.innerHTML = html;
+  const next = holder.firstElementChild;
+  if (!next) return false;
+  prev.replaceWith(next);
+  return true;
 }
 function findPoolProfile(uid) {
   return POOL.profiles.find(p => p.uid === uid) || null;
@@ -2809,7 +2886,7 @@ async function submitSampleMine(e) {
   setFormError("sp-error", "");
   const gender = normGender(S.sampleGender) === "female" ? "female" : "male";
   S.sampleMine = { dob, time, gender, source: "manual" };
-  S.sampleDeckIndex = 0;
+  resetSampleDeckProgress();
   S.formGender = gender;
   if (S.user && !S.user.emailVerified) renderVerify(); else renderAuth();
   showToast(time ? "내 사주 기준으로 다시 계산했어요" : "태어난 시간은 낮 12시 기준으로 계산했어요");
@@ -2851,9 +2928,9 @@ function sampleQuickInputHtml(basis) {
     </details>`;
 }
 
+/* 샘플 후보(정의된 순서) — 무료 샘플 궁합 리포트 바로 가기 등에 사용. 추천 덱 정렬은 sampleDeckModel 이 담당한다. */
 function sampleDeckItems(basis) {
   if (!basis) return [];
-  // 정해진 순서 그대로 보여 준다(여성 샘플은 붉은 태양이 첫 번째). 점수순으로 다시 정렬하지 않는다.
   return buildSampleProfiles(basis.gender)
     .map(p => ({ profile: p, compat: computeCompat(basis.summary, p.sajuSummary) }))
     .filter(x => x.compat);
@@ -2913,58 +2990,93 @@ function poolDeckCardHtml(item, basis, idx) {
       <button type="button" class="btn mt10 deck-cta" data-action="open-pool" data-uid="${esc(p.uid)}">상세 정보·궁합 해석 보기 <span class="sub">· 무료</span></button>
     </article>`;
 }
-function poolDeckCards(basis) {
-  const items = poolDeckItems(basis);
-  return {
-    items,
-    cards: items.map((c, i) => poolDeckCardHtml(c, basis, i)),
-    segs: items.map(() => "실제 멤버")
-  };
+/* 덱 끝 '더보기' 카드 — 누르면 광고(또는 스폰서 안내) 뒤에 다음 후보가 열린다. 남은(전체) 인원 수는 표시하지 않는다. */
+function moreCandidatesCardHtml(deckId) {
+  return `
+    <article class="card deck-card more-card" data-more-card="${esc(deckId)}">
+      <div class="more-ico" aria-hidden="true">✨</div>
+      <span class="badge badge-more">궁합 좋은 인연 더보기</span>
+      <h3>더 많은 인연이 기다리고 있어요</h3>
+      <p class="hint">궁합 점수가 높은 다음 인연을 이어서 보여 드려요.<br>짧은 광고를 보고 더 만나 보세요.</p>
+      <button type="button" class="btn mt10 deck-cta" data-action="more-unlock" data-deck="${esc(deckId)}">
+        <span>추천 인연 더보기</span>
+        <span class="sub">광고 보기 · 다음 인연 열기</span>
+      </button>
+      <p class="hint more-note">광고가 준비 중이면 잠시 안내 화면 뒤에 열려요.</p>
+    </article>`;
 }
 
-/* 미인증 후보 마지막 카드 다음(비로그인·미인증): 실제 가입자 매칭 안내 카드 */
-function guestSampleGateCardHtml(sampleCount, poolCount) {
+/* 비로그인·미인증: 덱 마지막 안내 카드 (실제 인원 수는 표시하지 않는다) */
+function guestSampleGateCardHtml() {
   const verifying = !!(S.user && !S.user.emailVerified);
-  const btnLabel = verifying ? "이메일 인증하고 실제 회원 보기" : "회원가입·이메일 인증하고 매칭 시작하기";
-  const countLine = poolCount ? `샘플 ${sampleCount}명 + 실제 멤버 ${poolCount}명` : `샘플 ${sampleCount}명`;
+  const btnLabel = verifying ? "이메일 인증하고 더 알아보기" : "회원가입·이메일 인증하고 매칭 시작하기";
   return `
     <article class="card deck-card sample-gate-card" data-sample-gate="1">
       <div class="gate-ico">🔒</div>
-      <span class="badge badge-sample">${esc(countLine)}</span>
+      <span class="badge badge-sample">이메일 인증 · 무료 가입</span>
       <h3>이메일 인증하고 매칭 시작하기</h3>
       <p class="hint">마음에 드는 인연에게 바로 인사를 보내 보세요.</p>
       <button type="button" class="btn mt10 deck-cta" data-action="sample-signup">${esc(btnLabel)}</button>
     </article>`;
 }
 
+/* ── 추천 덱 구성: 궁합 높은 순 상위 N명 + [더보기] + [안내] ── */
+function sampleDeckPayload(basis, opts = {}) {
+  const member = !!opts.member;
+  const model = sampleDeckModel(basis);
+  const total = model.items.length;
+  const visible = Math.min(total, moreVisibleCount("sample"));
+  const shown = model.items.slice(0, visible);
+  const cards = shown.map((it, i) => it.kind === "sample" ? sampleDeckCardHtml(it, basis, i) : poolDeckCardHtml(it, basis, i));
+  const segs = shown.map(it => it.kind === "sample" ? "샘플 체험" : POOL_BADGE);
+  const extras = [], extraSegs = [];
+  if (total > visible) { extras.push(moreCandidatesCardHtml("sample")); extraSegs.push("더보기"); }
+  if (!member) { extras.push(guestSampleGateCardHtml()); extraSegs.push("회원가입 안내"); }
+  return { cards, segs, extras, extraSegs, visible, total };
+}
+function listDeckPayload(basis) {
+  const items = listDeckModel(basis);
+  const total = items.length;
+  const visible = Math.min(total, moreVisibleCount("list"));
+  const shown = items.slice(0, visible);
+  const cards = shown.map((it, i) => it.kind === "member"
+    ? listDeckCardHtml(it, i)
+    : (it.kind === "sample" ? sampleDeckCardHtml(it, basis, i) : poolDeckCardHtml(it, basis, i)));
+  const segs = shown.map(it => it.kind === "member" ? "이메일 인증 회원" : (it.kind === "sample" ? "샘플 체험" : POOL_BADGE));
+  const extras = [], extraSegs = [];
+  if (total > visible) { extras.push(moreCandidatesCardHtml("list")); extraSegs.push("더보기"); }
+  return { cards, segs, extras, extraSegs, visible, total };
+}
+function buildSampleDeckHtml(member, basis) {
+  if (!basis) return "";
+  const payload = sampleDeckPayload(basis, { member });
+  const slides = payload.cards.length + payload.extras.length;
+  if (!slides) return "";
+  const idx = clampDeckIndex(S.sampleDeckIndex, slides);
+  return deckHtml({ id: "sample", cards: payload.cards, segs: payload.segs, extras: payload.extras, extraSegs: payload.extraSegs, index: idx, hint: "좌우로 밀거나 화살표를 눌러 넘겨 보세요" });
+}
+function buildListDeckHtml(basis) {
+  const payload = listDeckPayload(basis);
+  const slides = payload.cards.length + payload.extras.length;
+  if (!slides) return "";
+  const idx = clampDeckIndex(S.listDeckIndex, slides);
+  return deckHtml({ id: "list", cards: payload.cards, segs: payload.segs, extras: payload.extras, extraSegs: payload.extraSegs, index: idx, hint: "좌우로 밀거나 화살표를 눌러 넘겨 보세요" });
+}
+
 function samplePreviewHtml(opts = {}) {
   const member = !!opts.member;
   const basis = getSampleBasis();
   if (!basis) return "";
-  const items = sampleDeckItems(basis);
-  if (!items.length) return "";
-  const cards = items.map((c, i) => sampleDeckCardHtml(c, basis, i));
-  const segs = items.map(() => "샘플 체험");
-  const pool = poolDeckCards(basis);
-  cards.push(...pool.cards);
-  segs.push(...pool.segs);
-  if (!member) {
-    // 비로그인·미인증: 샘플 + 미인증 후보 다음에 실제 가입자 이어보기 안내 카드를 붙인다.
-    cards.push(guestSampleGateCardHtml(items.length, pool.items.length));
-    segs.push("실제 회원 안내");
-  }
-  const idx = Math.max(0, Math.min(cards.length - 1, S.sampleDeckIndex || 0));
-  const cntText = pool.items.length
-    ? `샘플 ${items.length}명 + 실제 멤버 ${pool.items.length}명`
-    : `샘플 체험 · ${items.length}명`;
+  const deck = buildSampleDeckHtml(member, basis);
+  if (!deck) return "";
   return `
-    <section id="sample-preview" class="sample-section" aria-label="매칭 상대 미리보기 샘플 체험">
-      <div class="section-title">매칭 상대 미리보기 <span class="cnt">${esc(cntText)}</span></div>
+    <section id="sample-preview" class="sample-section" aria-label="오늘의 추천 인연 사주 궁합">
+      <div class="section-title">오늘의 추천 인연 <span class="cnt">궁합 높은 순 TOP 10</span></div>
       <div class="sample-basis-row mt10">
         <span class="badge ${basis.source === "default" ? "badge-warn" : "badge-ok"}">${esc(basis.badge)}</span>
         <span class="hint">${esc(basis.basisText)}</span>
       </div>
-      ${deckHtml({ id: "sample", cards, index: idx, hint: "좌우로 밀거나 화살표를 눌러 넘겨 보세요 · 샘플 뒤에 실제 멤버가 이어져요", segs })}
+      ${deck}
       <div class="note note-lock mt10 sample-real-note">
         <span>🔒</span>
         <span><b>실제 멤버</b>의 사주 궁합 해석은 무료로 볼 수 있어요. 이메일 인증을 마치면 상세 리포트와 매칭 요청이 열려요. 샘플은 인증 없이 체험할 수 있어요.</span>
@@ -2973,26 +3085,165 @@ function samplePreviewHtml(opts = {}) {
     </section>`;
 }
 
-/* 성별 토글 등으로 샘플 기준이 바뀌면 화면 전체를 다시 그리지 않고 덱만 즉시 다시 그린다 */
+/* 성별 토글·더보기 해금 등으로 기준/배치가 바뀌면 화면 전체를 다시 그리지 않고 덱만 즉시 다시 그린다 */
 function refreshSampleDeckInPlace() {
-  const prev = document.querySelector('#sample-preview .deck[data-deck-id="sample"]');
-  if (!prev) return;
   const basis = getSampleBasis();
-  if (!basis) return;
-  const items = sampleDeckItems(basis);
-  if (!items.length) return;
-  const pool = poolDeckCards(basis);
-  const cards = items.map((c, i) => sampleDeckCardHtml(c, basis, i));
-  const segs = items.map(() => "샘플 체험");
-  cards.push(...pool.cards);
-  segs.push(...pool.segs);
-  cards.push(guestSampleGateCardHtml(items.length, pool.items.length));
-  segs.push("실제 회원 안내");
-  const idx = Math.max(0, Math.min(cards.length - 1, S.sampleDeckIndex || 0));
-  const holder = document.createElement("div");
-  holder.innerHTML = deckHtml({ id: "sample", cards, index: idx, hint: "좌우로 밀거나 화살표를 눌러 넘겨 보세요 · 샘플 뒤에 실제 멤버가 이어져요", segs });
-  const next = holder.firstElementChild;
-  if (next) prev.replaceWith(next);
+  if (!basis) return false;
+  const html = buildSampleDeckHtml(false, basis);
+  return replaceDeckInPlace("sample", html);
+}
+function refreshDeckInPlace(deckId) {
+  if (deckId === "list") {
+    const html = buildListDeckHtml(getSampleBasis());
+    return replaceDeckInPlace("list", html);
+  }
+  return refreshSampleDeckInPlace();
+}
+
+/* ------------------------------------------------------------
+ * '더보기' 광고 해금 — requestMoreCandidatesAdUnlock
+ *  1) AdSense Ad Placement API(보상형 adBreak)가 준비돼 있으면 광고를 재생하고
+ *     adViewed 일 때만 다음 후보(batchSize명)를 연다.
+ *  2) adBreak 가 없거나(미승인·스크립트 차단) not-ready/unfilled 등으로 광고가
+ *     뜨지 않으면 스폰서 안내 모달(fallbackCountdownSec초) 뒤에 연다.
+ *  3) 사용자가 광고·안내를 닫으면 해금하지 않는다.
+ * ------------------------------------------------------------ */
+function grantMoreCandidates(deckId) {
+  const total = deckCandidateTotal(deckId);
+  const cur = moreVisibleCount(deckId);
+  const step = Math.max(1, Number(AD_MORE_CONFIG.batchSize) || 5);
+  const next = Math.min(total, cur + step);
+  if (next <= cur) return false;
+  S.moreVisible[deckId] = next;
+  return true;
+}
+
+function playMoreCandidatesAd(deckId) {
+  return new Promise((resolve) => {
+    let settled = false;
+    let timer = null;
+    const finish = (viewed) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(viewed);
+    };
+    const fallback = () => {
+      if (settled) return;
+      openMoreSponsorFallback(deckId).then(v => finish(v));
+    };
+    const canAdBreak = AD_MORE_CONFIG.enabled
+      && AD_MORE_CONFIG.provider === "adsense_adbreak"
+      && typeof window.adBreak === "function";
+    if (!canAdBreak) { fallback(); return; }
+    const armTimeout = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { if (!settled) fallback(); }, Math.max(1000, Number(AD_MORE_CONFIG.adResponseTimeoutMs) || 8000));
+    };
+    try {
+      window.adBreak({
+        type: AD_MORE_CONFIG.adBreakType, // 'reward' — 보상형
+        name: AD_MORE_CONFIG.adBreakName,
+        beforeAd: () => { clearTimeout(timer); },
+        afterAd: () => {},
+        // 보상형: 광고를 보여 줄 준비가 되면 showAdFn 을 호출해 재생한다.
+        beforeReward: (showAdFn) => {
+          clearTimeout(timer);
+          try { showAdFn(); } catch (_) { fallback(); }
+        },
+        adViewed: () => finish(true),
+        adDismissed: () => finish(false),
+        adBreakDone: (info) => {
+          if (settled) return;
+          const status = String((info && info.breakStatus) || "");
+          if (status === "viewed") return finish(true);
+          if (status === "dismissed") return finish(false);
+          // not-ready · unavailable · unfilled · network-error · timeout · frequency-capped 등
+          console.info("[ad-more] adBreak not shown:", status || "unknown");
+          fallback();
+        }
+      });
+      armTimeout();
+    } catch (err) {
+      console.warn("[ad-more] adBreak failed:", err);
+      fallback();
+    }
+  });
+}
+
+function openMoreSponsorFallback(deckId) {
+  return new Promise((resolve) => {
+    const sec = Math.max(1, Number(AD_MORE_CONFIG.fallbackCountdownSec) || 3);
+    let remain = sec;
+    let timer = null;
+    const finish = (ok) => {
+      if (S.moreAdCancel !== finish) return;
+      S.moreAdCancel = null;
+      clearInterval(timer);
+      closeModal();
+      resolve(!!ok);
+    };
+    S.moreAdCancel = finish;
+    const paint = () => {
+      const s = document.getElementById("more-ad-sec");
+      if (s) s.textContent = String(Math.max(0, remain));
+      const b = document.getElementById("more-ad-bar");
+      if (b) b.style.width = `${Math.round(((sec - Math.max(0, remain)) / sec) * 100)}%`;
+    };
+    openModal(`
+      <div class="modal-head">
+        <h3>잠시만요</h3>
+        <button type="button" class="modal-close" data-action="more-ad-cancel" aria-label="닫기">✕</button>
+      </div>
+      <div class="more-ad-box">
+        <div class="more-ad-spinner" aria-hidden="true"></div>
+        <span class="badge badge-more">스폰서 안내</span>
+        <h3>다음 인연을 준비하고 있어요</h3>
+        <p class="hint">잠시만 기다리면 궁합이 높은 다음 인연이 이어서 열려요.</p>
+        <div class="more-ad-progress"><span id="more-ad-bar"></span></div>
+        <p class="hint"><b id="more-ad-sec">${sec}</b>초 후 열려요</p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-action="more-ad-cancel">나중에 보기</button>
+      </div>`);
+    paint();
+    timer = setInterval(() => {
+      remain -= 1;
+      paint();
+      if (remain <= 0) finish(true);
+    }, 1000);
+  });
+}
+
+/* '더보기' 버튼 → 광고(또는 스폰서 안내) → 다음 후보 batchSize명 해금 */
+async function requestMoreCandidatesAdUnlock(deckId) {
+  if (deckId !== "sample" && deckId !== "list") return { unlocked: false, reason: "unknown-deck" };
+  if (S.moreAdInFlight) return { unlocked: false, reason: "busy" };
+  if (moreVisibleCount(deckId) >= deckCandidateTotal(deckId)) {
+    showToast("궁합이 높은 인연을 모두 봤어요");
+    return { unlocked: false, reason: "exhausted" };
+  }
+  S.moreAdInFlight = true;
+  try {
+    if (!AD_MORE_CONFIG.enabled) {
+      // 테스트용 우회: 광고 없이 바로 다음 후보를 연다.
+      const ok = grantMoreCandidates(deckId);
+      if (ok) { refreshDeckInPlace(deckId); showToast("다음 인연이 열렸어요"); }
+      return { unlocked: ok, reason: ok ? "bypass" : "exhausted" };
+    }
+    const viewed = await playMoreCandidatesAd(deckId);
+    if (!viewed) return { unlocked: false, reason: "ad-dismissed" };
+    const ok = grantMoreCandidates(deckId);
+    if (ok) {
+      refreshDeckInPlace(deckId);
+      showToast("궁합이 높은 다음 인연이 열렸어요");
+    } else {
+      showToast("궁합이 높은 인연을 모두 봤어요");
+    }
+    return { unlocked: ok, reason: ok ? "ad-viewed" : "exhausted" };
+  } finally {
+    S.moreAdInFlight = false;
+  }
 }
 
 function sampleDetailHeaderHtml(target, compat, basis) {
@@ -4374,10 +4625,17 @@ document.addEventListener("click", async (e) => {
   const action = el.dataset.action;
 
   if (action === "modal-backdrop") {
-    if (e.target === el) closeModal();
+    if (e.target === el) {
+      if (typeof S.moreAdCancel === "function") { S.moreAdCancel(false); return; }
+      closeModal();
+    }
     return;
   }
-  if (action === "modal-close") { closeModal(); return; }
+  if (action === "modal-close") {
+    if (typeof S.moreAdCancel === "function") { S.moreAdCancel(false); return; }
+    closeModal();
+    return;
+  }
 
   switch (action) {
     case "logout": {
@@ -4407,7 +4665,7 @@ document.addEventListener("click", async (e) => {
         if (!S.sampleMine) S.sampleMine = { dob: SAMPLE_DEFAULT_ME.dob, time: SAMPLE_DEFAULT_ME.time, gender: g, source: "default" };
         S.sampleMine.gender = g;
         S.sampleGender = g;
-        S.sampleDeckIndex = 0;
+        resetSampleDeckProgress();
         refreshSampleDeckInPlace();
       }
       if (S.screen === "register") updateRegPreview();
@@ -4434,6 +4692,15 @@ document.addEventListener("click", async (e) => {
     }
     case "deck-dot": {
       deckGo(el.dataset.deck, Number(el.dataset.index || 0));
+      return;
+    }
+    case "more-unlock": {
+      await requestMoreCandidatesAdUnlock(el.dataset.deck || "sample");
+      return;
+    }
+    case "more-ad-cancel": {
+      if (typeof S.moreAdCancel === "function") S.moreAdCancel(false);
+      else closeModal();
       return;
     }
     case "go-profile-contact": {
@@ -4477,7 +4744,9 @@ document.addEventListener("click", async (e) => {
     case "open-sample-best": {
       const basis = getSampleBasis();
       if (!basis) return;
-      const list = sampleDeckItems(basis);
+      const list = sampleDeckItems(basis)
+        .slice()
+        .sort((a, b) => (b.compat.overall - a.compat.overall) || String(a.profile.uid).localeCompare(String(b.profile.uid)));
       if (!list.length) return;
       const prev = S.screen;
       S.sampleOrigin = prev === "list" ? "list" : (prev === "verify" ? "verify" : "auth");
@@ -4523,7 +4792,7 @@ document.addEventListener("click", async (e) => {
       S.formGender = g;
       if (!S.sampleMine) S.sampleMine = { dob: SAMPLE_DEFAULT_ME.dob, time: SAMPLE_DEFAULT_ME.time, gender: g, source: "default" };
       S.sampleMine.gender = g;
-      S.sampleDeckIndex = 0;
+      resetSampleDeckProgress();
       document.querySelectorAll('[data-action="sample-gender"]').forEach(b => b.classList.toggle("on", b.dataset.value === g));
       refreshSampleDeckInPlace();
       return;
@@ -4595,7 +4864,11 @@ document.addEventListener("change", (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && modalRoot.innerHTML) { closeModal(); return; }
+  if (e.key === "Escape" && modalRoot.innerHTML) {
+    if (typeof S.moreAdCancel === "function") S.moreAdCancel(false);
+    else closeModal();
+    return;
+  }
   if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
   const t = e.target;
   if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return;
