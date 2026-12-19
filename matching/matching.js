@@ -321,7 +321,7 @@ const SAMPLE_DEFAULT_ME = { dob: "1992-04-18", time: "09:30" };
 const SAMPLE_PARTNERS_FEMALE = [
   {
     id: "sample-f6", gender: "female", dob: "1996-07-08", time: "06:30",
-    nickname: "별하",
+    nickname: "붉은 태양",
     region: { sido: "경기도", district: "수원시 영통구" },
     jobField: "IT·개발",
     introShort: "앱 만드는 개발자예요. 주말엔 러닝 크루와 전시를 즐겨요.",
@@ -336,7 +336,7 @@ const SAMPLE_PARTNERS_FEMALE = [
   },
   {
     id: "sample-f1", gender: "female", dob: "1991-03-08", time: "18:30",
-    nickname: "하늘결",
+    nickname: "은은한 촛불",
     region: { sido: "서울특별시", district: "마포구" },
     jobField: "디자인·콘텐츠",
     introShort: "주말엔 전시 보고 조용한 카페에서 책 읽는 걸 좋아해요.",
@@ -352,7 +352,7 @@ const SAMPLE_PARTNERS_FEMALE = [
   {
     id: "sample-f2", gender: "female", dob: "1991-05-22", time: "10:30",
     image: "/assets/appearance_types/여성/화_인성_charm/face_card.jpg",
-    nickname: "다온",
+    nickname: "깊은 바다",
     region: { sido: "경기도", district: "성남시 분당구" },
     jobField: "미디어·마케팅",
     introShort: "콘텐츠 만드는 일을 하고, 퇴근 후엔 한강 산책을 즐겨요.",
@@ -367,7 +367,7 @@ const SAMPLE_PARTNERS_FEMALE = [
   },
   {
     id: "sample-f3", gender: "female", dob: "1991-03-26", time: "18:30",
-    nickname: "소담",
+    nickname: "싱그러운 덩굴",
     region: { sido: "부산광역시", district: "해운대구" },
     jobField: "의료·바이오",
     introShort: "바다 가까이 살아요. 주말엔 서점과 바닷길 산책을 좋아해요.",
@@ -382,7 +382,7 @@ const SAMPLE_PARTNERS_FEMALE = [
   },
   {
     id: "sample-f4", gender: "female", dob: "1996-07-03", time: "10:30",
-    nickname: "서린",
+    nickname: "투명한 수정",
     region: { sido: "서울특별시", district: "강남구" },
     jobField: "금융·회계",
     introShort: "숫자 다루는 일을 해요. 주말엔 미술관과 조용한 식당을 찾아가요.",
@@ -398,7 +398,7 @@ const SAMPLE_PARTNERS_FEMALE = [
   {
     id: "sample-f5", gender: "female", dob: "1991-08-26", time: "14:30",
     image: "/assets/appearance_types/여성/금_식상_charm/face_card.jpg",
-    nickname: "가온",
+    nickname: "단단한 바위",
     region: { sido: "대전광역시", district: "서구" },
     jobField: "공공·행정",
     introShort: "동네 맛집을 정리해 두는 게 취미예요. 천천히 오래 가는 사람이 좋아요.",
@@ -416,7 +416,7 @@ const SAMPLE_PARTNERS_FEMALE = [
 const SAMPLE_PARTNERS_MALE = [
   {
     id: "sample-m1", gender: "male", dob: "1992-02-08", time: "18:30",
-    nickname: "시온",
+    nickname: "푸른 나무",
     region: { sido: "서울특별시", district: "강남구" },
     jobField: "IT·개발",
     introShort: "개발자로 일해요. 주말엔 러닝과 커피 원두 탐방을 즐겨요.",
@@ -431,7 +431,7 @@ const SAMPLE_PARTNERS_MALE = [
   },
   {
     id: "sample-m2", gender: "male", dob: "1994-09-08", time: "06:30",
-    nickname: "도윤",
+    nickname: "붉은 여우",
     region: { sido: "경기도", district: "수원시 영통구" },
     jobField: "제조·엔지니어링",
     introShort: "제조 엔지니어로 일하고, 주말엔 드라이브와 사진을 즐겨요.",
@@ -446,7 +446,7 @@ const SAMPLE_PARTNERS_MALE = [
   },
   {
     id: "sample-m3", gender: "male", dob: "1990-07-26", time: "06:30",
-    nickname: "한결",
+    nickname: "흐르는 강물",
     region: { sido: "대구광역시", district: "수성구" },
     jobField: "금융·회계",
     introShort: "은행에서 일해요. 주말엔 테니스, 독서, 맛집 다니기를 좋아하죠.",
@@ -461,7 +461,7 @@ const SAMPLE_PARTNERS_MALE = [
   },
   {
     id: "sample-m4", gender: "male", dob: "1990-04-26", time: "18:30",
-    nickname: "재현",
+    nickname: "하얀 서리",
     region: { sido: "서울특별시", district: "송파구" },
     jobField: "디자인·콘텐츠",
     introShort: "브랜드 디자인을 해요. 주말엔 서점과 조용한 카페를 찾아가요.",
@@ -476,7 +476,7 @@ const SAMPLE_PARTNERS_MALE = [
   },
   {
     id: "sample-m5", gender: "male", dob: "1992-07-12", time: "06:30",
-    nickname: "우진",
+    nickname: "포근한 언덕",
     region: { sido: "경기도", district: "고양시 일산동구" },
     jobField: "교육·연구",
     introShort: "중학교에서 과학을 가르쳐요. 주말엔 자전거와 등산을 즐겨요.",
@@ -491,7 +491,7 @@ const SAMPLE_PARTNERS_MALE = [
   },
   {
     id: "sample-m6", gender: "male", dob: "1996-07-08", time: "06:30",
-    nickname: "지후",
+    nickname: "타오르는 노을",
     region: { sido: "서울특별시", district: "용산구" },
     jobField: "영업·서비스",
     introShort: "브랜드 세일즈를 해요. 사람 만나는 게 좋아서 주말에도 약속이 많아요.",
@@ -2853,7 +2853,7 @@ function sampleQuickInputHtml(basis) {
 
 function sampleDeckItems(basis) {
   if (!basis) return [];
-  // 정해진 순서 그대로 보여 준다(여성 샘플은 별하가 첫 번째). 점수순으로 다시 정렬하지 않는다.
+  // 정해진 순서 그대로 보여 준다(여성 샘플은 붉은 태양이 첫 번째). 점수순으로 다시 정렬하지 않는다.
   return buildSampleProfiles(basis.gender)
     .map(p => ({ profile: p, compat: computeCompat(basis.summary, p.sajuSummary) }))
     .filter(x => x.compat);
