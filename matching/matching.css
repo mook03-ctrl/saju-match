@@ -900,3 +900,37 @@ html, body { overflow-x: hidden; }
 }
 .more-ad-progress { height: 6px; border-radius: 999px; background: #f1f5f9; overflow: hidden; margin-top: 14px; }
 .more-ad-progress > span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #f59e0b, #d97706); border-radius: 999px; transition: width 1s linear; }
+
+/* ── 간편 로그인(Google 원클릭) · 접이식 이메일 폼 ── */
+.social-lead { font-size: 0.86rem; color: var(--text-light); line-height: 1.55; margin: 0 0 10px; }
+.social-lead b { color: var(--text); font-weight: 700; }
+.btn.btn-google {
+  background: #fff;
+  color: #1f2937;
+  border: 1px solid #cbd5e1;
+  font-weight: 700;
+  font-size: 0.95rem;
+  padding: 13px 14px;
+  gap: 10px;
+  box-shadow: 0 3px 8px -4px rgba(15, 23, 42, 0.22);
+}
+.btn.btn-google:hover { background: #f8fafc; }
+.btn.btn-google:active { background: #f1f5f9; }
+.btn.btn-google[disabled] { opacity: 0.6; cursor: wait; }
+.btn.btn-google .g-ico { width: 20px; height: 20px; flex: 0 0 auto; display: block; }
+.social-sub { margin-top: 8px; font-size: 0.74rem; line-height: 1.55; }
+details.auth-email-details {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid #f1f5f9;
+}
+details.auth-email-details > summary {
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-light);
+  list-style-position: inside;
+  padding: 2px 0;
+}
+details.auth-email-details > summary::marker { color: var(--text-soft); }
+details.auth-email-details[open] > summary { color: var(--text); }

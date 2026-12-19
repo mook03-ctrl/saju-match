@@ -1,9 +1,9 @@
 /* ============================================================
- * 사주매치 · 실제 가입자 매칭 (v1.1, 2026-12-19 — 사주단자 기반 미인증 후보 풀 추가)
- *  - Firebase Auth(이메일/비밀번호 + 이메일 인증) + Cloud Firestore
+ * 사주매치 · 실제 가입자 매칭 (v1.2, 2026-12-19 — Google 간편 로그인 우선)
+ *  - Firebase Auth(Google 원클릭 간편 로그인 우선 + 기존 이메일/비밀번호 로그인·가입) + Cloud Firestore
  *  - 기존 사이트(saju-match.com)의 만세력 계산 로직·궁합 계산 로직 재사용
  *  - 결제(PG) 연동 전 1차 버전:
- *      · 가입(이메일 인증) 무료 열람권 1장 (규칙으로 1회 제한)
+ *      · 가입(간편 로그인·이메일 인증) 무료 열람권 1장 (규칙으로 1회 제한)
  *      · 목록·요청·수락·연락처 교환 무료
  *      · 상대 상세 프로필 + 궁합 상세 리포트만 열람권 1장 (30일 재열람 무료)
  *      · 유료 충전(첫 결제 5장 1,500원 / 정가 5장 2,900원)은 "곧 오픈" 안내만 표시
@@ -13,7 +13,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebas
 import {
   getAuth, onAuthStateChanged, setPersistence, browserLocalPersistence,
   createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
-  sendEmailVerification, sendPasswordResetEmail, reload
+  sendEmailVerification, sendPasswordResetEmail, reload,
+  GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult
 } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js";
 import {
   getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc,
@@ -599,6 +600,8 @@ const S = {
   authMode: "login",
   authEmail: "",
   authNotice: "",
+  authEmailOpen: false,      // 하단 접이식 이메일 로그인·가입 폼 펼침 상태
+  googleAuthError: "",       // Google 간편 로그인 오류 문구
   formGender: "",
   formContactType: "kakao",
   prefill: null,       // 외모 이상형 찾기에서 sessionStorage 로 넘어온 성별·생년월일·시간
@@ -877,7 +880,7 @@ function addSignupCreditToBatch(batch, uid) {
     uid, balance: 1, lifetimeGranted: 1, lifetimeUsed: 0, freeGrantUsed: true, updatedAt: serverTimestamp()
   });
   batch.set(doc(db, "match_credit_ledger", `${uid}_signup`), {
-    uid, type: "signup_grant", amount: 1, balanceAfter: 1, reason: "이메일 인증 가입 무료 1장", relatedId: null, createdAt: serverTimestamp()
+    uid, type: "signup_grant", amount: 1, balanceAfter: 1, reason: "가입 무료 1장", relatedId: null, createdAt: serverTimestamp()
   });
 }
 
@@ -1509,7 +1512,7 @@ function pcardTopHtml(p, opts = {}) {
       <div class="pcard-id">
         <div class="pcard-name-row">
           <span class="pcard-name"${nameStyle}>${esc(p.nickname || "이름 없음")}</span>
-          <span class="badge badge-ok">✓ 이메일 인증</span>
+          <span class="badge badge-ok">✓ 인증 완료</span>
           ${badges}
         </div>
         <div class="pcard-meta">${esc(profileMetaLine(p))}</div>
@@ -1563,6 +1566,10 @@ function ledgerTypeLabel(type) {
 /* ------------------------------------------------------------
  * 화면: 인증(로그인/회원가입)
  * ------------------------------------------------------------ */
+function googleLogoHtml() {
+  return `<svg class="g-ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>`;
+}
+
 function renderAuth() {
   S.screen = "auth";
   syncChrome();
@@ -1583,44 +1590,60 @@ function renderAuth() {
         <div class="consent-body">${esc(CONSENTS[0].body.split("\n\n")[0])}</div>
       </details>` : `
       <p class="hint mt10" style="text-align:right;"><button type="button" class="link-btn" data-action="forgot-password">비밀번호를 잊으셨나요?</button></p>`;
+  const googleError = S.googleAuthError
+    ? `<div class="form-error" id="google-auth-error" role="alert">${esc(S.googleAuthError)}</div>`
+    : `<div class="form-error hidden" id="google-auth-error" role="alert"></div>`;
 
   screenEl.innerHTML = `
     <h1>내 사주에 딱 맞는<br>인연을 만나 보세요</h1>
-    <p class="lead">내 사주에 맞는 인연을 카드로 미리 만나 보세요. 이메일 인증 한 번이면 시작돼요.</p>
+    <p class="lead">내 사주에 맞는 인연을 카드로 미리 만나 보세요. Google 간편 로그인 한 번이면 바로 시작돼요.</p>
     ${S.prefill ? `<div class="note note-ok mt10"><span>✨</span><span><b>외모 이상형 찾기에서 넘어왔어요.</b> 로그인하면 성별·생년월일·태어난 시간이 자동으로 채워져요.</span></div>` : ""}
 
     ${samplePreviewHtml()}
 
-    <div class="section-title" id="auth-title">회원가입 · 로그인</div>
+    <div class="section-title" id="auth-title">간편 로그인 · 회원가입</div>
     ${notice}
 
     <div class="card" id="auth-card">
-      <div class="seg">
-        <button type="button" class="seg-btn ${mode === "login" ? "on" : ""}" data-action="auth-mode" data-mode="login">로그인</button>
-        <button type="button" class="seg-btn ${mode === "signup" ? "on" : ""}" data-action="auth-mode" data-mode="signup">회원가입</button>
-      </div>
-      <form id="auth-form" class="mt6" novalidate>
-        <div class="field" style="margin-top:10px;">
-          <label for="auth-email">이메일</label>
-          <input class="input" id="auth-email" type="email" autocomplete="email" required placeholder="example@email.com" value="${esc(S.authEmail || "")}">
+      <p class="social-lead"><b>비밀번호 없이</b> Google 계정으로 한 번에 가입·로그인돼요.</p>
+      <button type="button" class="btn btn-google" data-action="google-signin" id="btn-google-signin">
+        ${googleLogoHtml()}
+        <span class="g-login-label">Google로 계속하기</span>
+      </button>
+      ${googleError}
+      <p class="hint center social-sub">처음이면 회원가입이 자동으로 돼요. 다음 화면에서 닉네임과 사주 정보만 넣으면 끝!</p>
+
+      <details class="auth-email-details" id="auth-email-details"${S.authEmailOpen ? " open" : ""}>
+        <summary>이메일로 로그인 · 가입하기</summary>
+        <div class="seg mt10">
+          <button type="button" class="seg-btn ${mode === "login" ? "on" : ""}" data-action="auth-mode" data-mode="login">로그인</button>
+          <button type="button" class="seg-btn ${mode === "signup" ? "on" : ""}" data-action="auth-mode" data-mode="signup">회원가입</button>
         </div>
-        <div class="field">
-          <label for="auth-pw">비밀번호 ${mode === "signup" ? '<span class="opt">8자 이상</span>' : ""}</label>
-          <input class="input" id="auth-pw" type="password" autocomplete="${mode === "signup" ? "new-password" : "current-password"}" required minlength="8" placeholder="8자 이상 입력해 주세요">
-        </div>
-        ${signupBlock}
-        <div id="auth-error" class="form-error hidden"></div>
-        <button type="submit" class="btn mt14" id="auth-submit">${mode === "signup" ? "가입하고 인증 메일 받기" : "로그인"}</button>
-      </form>
+        <form id="auth-form" class="mt6" novalidate>
+          <div class="field" style="margin-top:10px;">
+            <label for="auth-email">이메일</label>
+            <input class="input" id="auth-email" type="email" autocomplete="email" required placeholder="example@email.com" value="${esc(S.authEmail || "")}">
+          </div>
+          <div class="field">
+            <label for="auth-pw">비밀번호 ${mode === "signup" ? '<span class="opt">8자 이상</span>' : ""}</label>
+            <input class="input" id="auth-pw" type="password" autocomplete="${mode === "signup" ? "new-password" : "current-password"}" required minlength="8" placeholder="8자 이상 입력해 주세요">
+          </div>
+          ${signupBlock}
+          <div id="auth-error" class="form-error hidden"></div>
+          <button type="submit" class="btn btn-ghost mt14" id="auth-submit">${mode === "signup" ? "가입하고 인증 메일 받기" : "로그인"}</button>
+        </form>
+      </details>
     </div>
 
     <div class="note note-soft mt14">
       <span>🎁</span>
-      <span>이메일 인증을 마치면 마음에 드는 인연의 사주 궁합 리포트를 바로 열어 볼 수 있어요.</span>
+      <span>간편 로그인을 마치면 마음에 드는 인연의 사주 궁합 리포트를 바로 열어 볼 수 있어요.</span>
     </div>
 
     <p class="hint center mt14">사주 풀이·오늘의 운세는 <a href="/">홈</a>에서 무료로 볼 수 있어요.<br><a href="/privacy/">개인정보처리방침</a> · <a href="/terms/">이용약관</a> · <a href="/contact/">문의</a></p>
   `;
+  const emailDetails = document.getElementById("auth-email-details");
+  if (emailDetails) emailDetails.addEventListener("toggle", () => { S.authEmailOpen = emailDetails.open; });
   bindSampleDobField();
 }
 
@@ -1883,7 +1906,7 @@ function renderRegister() {
         <div class="pcard-id">
           <div class="pcard-name-row">
             <span class="pcard-name" id="pv-nick">닉네임</span>
-            <span class="badge badge-ok">✓ 이메일 인증</span>
+            <span class="badge badge-ok">✓ 인증 완료</span>
           </div>
           <div class="pcard-meta" id="pv-meta">성별 · 띠 · 연령대</div>
         </div>
@@ -2180,7 +2203,7 @@ async function renderList() {
   } catch (e) {
     console.error("list load failed:", e);
     let msg = "목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
-    if (e?.code === "permission-denied") msg = "목록을 불러올 권한이 없어요. 이메일 인증·프로필 공개 상태를 확인해 주세요.";
+    if (e?.code === "permission-denied") msg = "목록을 불러올 권한이 없어요. 로그인 인증·프로필 공개 상태를 확인해 주세요.";
     screenEl.innerHTML = `
       <h1>목록을 불러오지 못했어요</h1>
       <div class="note note-warn mt14"><span>⚠️</span><span>${esc(msg)}</span></div>
@@ -2224,7 +2247,7 @@ function listDeckCardHtml(c, idx) {
       ${appearanceFigureHtml(p.sajuSummary, p.gender, p.nickname, { eager: idx === 0 })}
       <div class="deck-card-head">
         <span class="pcard-name deck-name">${esc(p.nickname || "이름 없음")}</span>
-        <span class="badge badge-ok">✓ 이메일 인증</span>
+        <span class="badge badge-ok">✓ 인증 완료</span>
         ${activeBadge}${reqBadges}
       </div>
       <div class="deck-scores" aria-label="궁합 요약">
@@ -2242,7 +2265,7 @@ function listDeckCardHtml(c, idx) {
       <p class="hint deck-lock-hint">자기소개 전문·지역·직업군·가치관·관심사·사주 단자·상세 해석은 열람 후에 보여요.</p>
       ${extraBtn}
       <button type="button" class="btn mt10 deck-cta" data-action="open-detail" data-uid="${esc(uid)}">상세 정보·궁합 해석 열람하기 <span class="sub">· ${esc(costSub)}</span></button>
-      ${valid ? `<p class="hint center mt6">30일 내 무료 재열람 (~${esc(fmtKst(S.views[uid].reViewUntil, false))})</p>` : (SHOW_PAID_UI ? `<p class="hint center mt6">이메일 인증 완료 · 열람권 ${balance}장 보유</p>` : `<p class="hint center mt6">이메일 인증 완료</p>`)}
+      ${valid ? `<p class="hint center mt6">30일 내 무료 재열람 (~${esc(fmtKst(S.views[uid].reViewUntil, false))})</p>` : (SHOW_PAID_UI ? `<p class="hint center mt6">인증 완료 · 열람권 ${balance}장 보유</p>` : `<p class="hint center mt6">인증 완료</p>`)}
     </article>`;
 }
 
@@ -2366,7 +2389,7 @@ function detailHeaderCardHtml(target, compat) {
         <div class="pcard-id">
           <div class="pcard-name-row">
             <span class="pcard-name" style="font-size:1.15rem;">${esc(target.nickname)}</span>
-            <span class="badge badge-ok">✓ 이메일 인증</span>
+            <span class="badge badge-ok">✓ 인증 완료</span>
           </div>
           <div class="pcard-meta">${esc(profileMetaLine(target))}</div>
           <div class="element-line" style="margin-top:4px;"><span class="el-dot" style="background:${ELEMENT_COLOR[target.sajuSummary?.primaryElement] || "var(--earth)"}"></span>일간 ${esc(target.sajuSummary?.dS || "")}·${esc(target.sajuSummary?.primaryElement || "")} · ${esc(target.sajuSummary?.dominantTenGod || "")}이 강한 편</div>
@@ -3009,13 +3032,13 @@ function moreCandidatesCardHtml(deckId) {
 /* 비로그인·미인증: 덱 마지막 안내 카드 (실제 인원 수는 표시하지 않는다) */
 function guestSampleGateCardHtml() {
   const verifying = !!(S.user && !S.user.emailVerified);
-  const btnLabel = verifying ? "이메일 인증하고 더 알아보기" : "회원가입·이메일 인증하고 매칭 시작하기";
+  const btnLabel = verifying ? "인증 마저 하고 더 알아보기" : "간편 로그인하고 매칭 시작하기";
   return `
     <article class="card deck-card sample-gate-card" data-sample-gate="1">
       <div class="gate-ico">🔒</div>
-      <span class="badge badge-sample">이메일 인증 · 무료 가입</span>
-      <h3>이메일 인증하고 매칭 시작하기</h3>
-      <p class="hint">마음에 드는 인연에게 바로 인사를 보내 보세요.</p>
+      <span class="badge badge-sample">간편 로그인 · 무료 가입</span>
+      <h3>간편 로그인하고 매칭 시작하기</h3>
+      <p class="hint">Google 계정으로 한 번만 누르면 비밀번호 없이 바로 시작돼요.</p>
       <button type="button" class="btn mt10 deck-cta" data-action="sample-signup">${esc(btnLabel)}</button>
     </article>`;
 }
@@ -3042,7 +3065,7 @@ function listDeckPayload(basis) {
   const cards = shown.map((it, i) => it.kind === "member"
     ? listDeckCardHtml(it, i)
     : (it.kind === "sample" ? sampleDeckCardHtml(it, basis, i) : poolDeckCardHtml(it, basis, i)));
-  const segs = shown.map(it => it.kind === "member" ? "이메일 인증 회원" : (it.kind === "sample" ? "샘플 체험" : POOL_BADGE));
+  const segs = shown.map(it => it.kind === "member" ? "인증 회원" : (it.kind === "sample" ? "샘플 체험" : POOL_BADGE));
   const extras = [], extraSegs = [];
   if (total > visible) { extras.push(moreCandidatesCardHtml("list")); extraSegs.push("더보기"); }
   return { cards, segs, extras, extraSegs, visible, total };
@@ -3079,7 +3102,7 @@ function samplePreviewHtml(opts = {}) {
       ${deck}
       <div class="note note-lock mt10 sample-real-note">
         <span>🔒</span>
-        <span><b>실제 멤버</b>의 사주 궁합 해석은 무료로 볼 수 있어요. 이메일 인증을 마치면 상세 리포트와 매칭 요청이 열려요. 샘플은 인증 없이 체험할 수 있어요.</span>
+        <span><b>실제 멤버</b>의 사주 궁합 해석은 무료로 볼 수 있어요. 간편 로그인을 마치면 상세 리포트와 매칭 요청이 열려요. 샘플은 인증 없이 체험할 수 있어요.</span>
       </div>
       ${member ? "" : sampleQuickInputHtml(basis)}
     </section>`;
@@ -3294,7 +3317,7 @@ function renderSampleDetail(uid) {
 
   const bottomCta = member ? `
       <button type="button" class="btn mt10" data-action="sample-back">목록으로 돌아가기</button>` : `
-      <button type="button" class="btn mt14 sample-cta" data-action="sample-signup">회원가입·이메일 인증 후 실제 매칭 시작하기</button>
+      <button type="button" class="btn mt14 sample-cta" data-action="sample-signup">간편 로그인 후 실제 매칭 시작하기</button>
       <p class="hint center mt6">가입하면 실제 멤버와의 사주 궁합 리포트를 무료로 볼 수 있어요.</p>
       <button type="button" class="btn btn-ghost mt10" data-action="sample-back">← 샘플 목록으로</button>`;
 
@@ -3534,7 +3557,7 @@ function renderPoolDetail(uid) {
         <div class="pool-contact-body">
           <span class="pool-contact-label">연락처</span>
           <span class="pool-contact-state">미인증 (매칭 요청 불가)</span>
-          <span class="hint">이메일 인증 전 멤버라 연락처는 아직 없어요.</span>
+          <span class="hint">아직 인증 전인 멤버라 연락처는 없어요.</span>
         </div>
       </div>
       <button type="button" class="btn pool-request-disabled mt10" disabled>매칭 요청 보내기 <span class="sub">· 요청 불가</span></button>
@@ -3545,7 +3568,7 @@ function renderPoolDetail(uid) {
       <span>지금은 매칭 요청을 보낼 수 없어요. 사주 궁합 해석은 무료로 볼 수 있어요.</span>
     </div>
     <button type="button" class="btn mt10" data-action="pool-back">목록으로 돌아가기</button>
-    ${member ? "" : `<button type="button" class="btn btn-soft mt10" data-action="sample-signup">회원가입·이메일 인증 후 실제 회원과 매칭하기</button>`}
+    ${member ? "" : `<button type="button" class="btn btn-soft mt10" data-action="sample-signup">간편 로그인 후 실제 회원과 매칭하기</button>`}
 
     <p class="hint center mt14">이 리포트는 사주·오행 풀이를 바탕으로 한 참고용 콘텐츠이며, 실제 만남과 관계의 결과를 보장하지 않아요.</p>
   `;
@@ -3850,7 +3873,7 @@ function renderProfile() {
       <span class="pill">유료 충전 곧 오픈</span>
     </div>
     <div class="card plain mt10">
-      <p class="hint">가입(이메일 인증) 시 <b>무료 1장</b>이 지급돼요. 상세 프로필 + 사주 궁합 리포트 1명 열람에 1장, 같은 상대는 30일 재열람 무료예요.</p>
+      <p class="hint">가입(간편 로그인) 시 <b>무료 1장</b>이 지급돼요. 상세 프로필 + 사주 궁합 리포트 1명 열람에 1장, 같은 상대는 30일 재열람 무료예요.</p>
       ${pricingCardsHtml()}
       <div class="note note-warn mt10"><span>💳</span><span><b>유료 충전은 곧 오픈해요.</b> 지금은 가입 무료 1장으로 1명 열람할 수 있어요. 결제 연동 후 충전이 열려요.</span></div>
       <button type="button" class="btn mt10" disabled>충전 곧 오픈</button>
@@ -3872,7 +3895,7 @@ function renderProfile() {
         <div class="pcard-id">
           <div class="pcard-name-row">
             <span class="pcard-name">${esc(p.nickname)}</span>
-            <span class="badge badge-ok">✓ 이메일 인증</span>
+            <span class="badge badge-ok">✓ 인증 완료</span>
             <span class="badge ${isPublic ? "badge-ok" : "badge-warn"}">${isPublic ? "공개 중" : "비공개"}</span>
           </div>
           <div class="pcard-meta">${esc(profileMetaLine(p))}</div>
@@ -4289,7 +4312,7 @@ async function doPrivate() {
 function confirmPublic() {
   openModal(`
     <div class="modal-head"><h2>다시 공개할까요?</h2><button type="button" class="modal-close" data-action="modal-close">✕</button></div>
-    <p class="hint">다시 공개하면 내 프로필이 매칭 목록에 보이고, 이메일 인증을 마친 다른 가입자가 궁합 점수를 볼 수 있어요.</p>
+    <p class="hint">다시 공개하면 내 프로필이 매칭 목록에 보이고, 인증을 마친 다른 가입자가 궁합 점수를 볼 수 있어요.</p>
     <label class="check-item mt10" style="border-top:1px solid #f1f5f9; padding-top:10px;">
       <input type="checkbox" class="cb" id="republic-consent">
       <span class="txt"><b>(필수) 매칭 프로필 공개에 다시 동의합니다</b><small>공개 항목: 닉네임·성별·띠·연령대·지역(구)·직업군·한 줄 소개·관심사(3개)·일간/오행 요약·궁합 점수. 실명·생년월일·시간·이메일·연락처는 비공개로 유지돼요.</small></span>
@@ -4392,6 +4415,120 @@ function authErrorMessage(code) {
     default: return "요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.";
   }
 }
+
+/* ------------------------------------------------------------
+ * Google 원클릭 간편 로그인
+ *  - 팝업(signInWithPopup) 우선, 팝업이 막히는 환경(모바일 인앱 브라우저 등)은
+ *    전체 페이지 이동(signInWithRedirect)으로 자동 전환한다.
+ *  - Google 계정은 이메일 인증이 완료된 것으로 Firebase가 처리하므로(email_verified=true)
+ *    가입 즉시 매칭 프로필 등록 화면으로 이어지고, match_users/{uid}에도 기록된다.
+ * ------------------------------------------------------------ */
+let googleSignInBusy = false;
+
+function setGoogleAuthError(message) {
+  S.googleAuthError = message || "";
+  const el = document.getElementById("google-auth-error");
+  if (el) {
+    el.textContent = S.googleAuthError;
+    el.classList.toggle("hidden", !S.googleAuthError);
+  }
+}
+
+function googleAuthErrorMessage(code) {
+  switch (code) {
+    case "auth/popup-closed-by-user":
+    case "auth/cancelled-popup-request":
+      return "";
+    case "auth/account-exists-with-different-credential":
+      return "이미 이메일로 가입된 주소예요. 아래 '이메일로 로그인 · 가입하기'에서 같은 이메일로 로그인해 주세요.";
+    case "auth/unauthorized-domain":
+      return "이 도메인은 Firebase 승인 도메인에 없어요. (관리자 설정 필요)";
+    case "auth/network-request-failed":
+      return "네트워크 연결을 확인해 주세요.";
+    case "auth/operation-not-allowed":
+      return "Google 로그인이 아직 설정되지 않았어요. (Firebase Console 설정 필요)";
+    case "auth/too-many-requests":
+      return "시도가 너무 많아요. 잠시 후 다시 시도해 주세요.";
+    case "auth/popup-blocked":
+      return "팝업이 차단돼 있어요. 브라우저 설정에서 팝업을 허용하거나, 아래 '이메일로 로그인 · 가입하기'를 이용해 주세요.";
+    case "auth/operation-not-supported-in-this-environment":
+      return "이 브라우저에서는 Google 팝업 로그인을 쓸 수 없어요. Chrome·Safari 같은 브라우저에서 열어 주세요.";
+    default:
+      return "Google 로그인을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.";
+  }
+}
+
+function newGoogleProvider() {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  return provider;
+}
+
+function handleGoogleAuthFailure(e) {
+  const code = e?.code || "";
+  console.warn("google sign-in failed:", code, e);
+  if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return; // 사용자가 닫음
+  S.googleAuthError = googleAuthErrorMessage(code);
+  if (code === "auth/account-exists-with-different-credential") {
+    // 같은 이메일의 기존 이메일 계정 사용자: 이메일 로그인 폼을 펼치고 주소를 채워 준다.
+    S.authEmail = e?.customData?.email || S.authEmail || "";
+    S.authMode = "login";
+    S.authEmailOpen = true;
+    S.authNotice = "";
+  }
+  if (S.screen === "auth") {
+    renderAuth();
+    if (S.authEmailOpen) setTimeout(() => { const pw = document.getElementById("auth-pw"); if (pw) pw.focus({ preventScroll: true }); }, 40);
+  }
+}
+
+async function signInWithGoogle() {
+  if (googleSignInBusy) return;
+  googleSignInBusy = true;
+  setGoogleAuthError("");
+  S.authNotice = "";
+  const btn = document.getElementById("btn-google-signin");
+  const label = btn?.querySelector(".g-login-label");
+  if (btn) { btn.disabled = true; btn.setAttribute("aria-busy", "true"); }
+  if (label) label.textContent = "Google 계정 확인 중…";
+  try {
+    await setPersistence(auth, browserLocalPersistence);
+    const cred = await signInWithPopup(auth, newGoogleProvider());
+    const user = cred?.user;
+    if (user) {
+      try { await user.getIdToken(true); } catch (_) { /* onAuthStateChanged에서 처리 */ }
+    }
+  } catch (e) {
+    const code = e?.code || "";
+    if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+      // 팝업이 막히는 환경: 리다이렉트 방식으로 계속
+      try {
+        await signInWithRedirect(auth, newGoogleProvider());
+        return;
+      } catch (e2) {
+        handleGoogleAuthFailure(e2);
+      }
+    } else {
+      handleGoogleAuthFailure(e);
+    }
+  } finally {
+    googleSignInBusy = false;
+    if (btn) { btn.disabled = false; btn.removeAttribute("aria-busy"); }
+    if (label) label.textContent = "Google로 계속하기";
+  }
+}
+
+/* 리다이렉트 로그인에서 돌아왔을 때의 결과 처리 (오류 안내용) */
+(async () => {
+  try {
+    const res = await getRedirectResult(auth);
+    if (res && res.user) {
+      try { await res.user.getIdToken(true); } catch (_) { /* ignore */ }
+    }
+  } catch (e) {
+    handleGoogleAuthFailure(e);
+  }
+})();
 
 async function submitAuth(e) {
   e.preventDefault();
@@ -4647,9 +4784,11 @@ document.addEventListener("click", async (e) => {
       try { await loadMyData(); if (!S.myProfile) renderRegister(); else await renderList(); } catch (_) { location.reload(); }
       return;
     }
+    case "google-signin": { await signInWithGoogle(); return; }
     case "auth-mode": {
       S.authMode = el.dataset.mode === "signup" ? "signup" : "login";
       S.authNotice = "";
+      S.authEmailOpen = true;
       renderAuth();
       return;
     }
@@ -4769,6 +4908,7 @@ document.addEventListener("click", async (e) => {
       if (S.user && S.user.emailVerified && S.myProfile) { renderList(); window.scrollTo(0, 0); return; }
       S.authMode = "signup";
       S.authNotice = "";
+      S.googleAuthError = "";
       renderAuth();
       setTimeout(() => {
         const card = document.getElementById("auth-card");
