@@ -2698,7 +2698,7 @@ function getSampleBasis() {
 /* 유료 매칭(열람권·충전) UI 스위치 — 회원이 많아지면 true 로 켜면 됩니다. (로직은 그대로 유지) */
 const SHOW_PAID_UI = false;
 
-const POOL_VERSION = 2;
+const POOL_VERSION = 3;
 const POOL_URL = new URL(`partner-saju-pool.json?v=${POOL_VERSION}`, import.meta.url).href;
 const POOL = { loaded: false, profiles: [] };
 let poolLoadPromise = null;
