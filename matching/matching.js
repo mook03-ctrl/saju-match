@@ -4164,6 +4164,7 @@ async function submitAuth(e) {
       const cred = await createUserWithEmailAndPassword(auth, email, pw);
       const user = cred.user;
       S.verificationSentAt = Date.now();
+      await syncSignupRecord(user); // 회원가입 기록(이메일·인증 여부·가입일시) — 관리자 페이지용
       try {
         await sendEmailVerification(user, { url: VERIFY_CONTINUE_URL, handleCodeInApp: false });
       } catch (e2) {
@@ -4250,6 +4251,41 @@ async function forgotPassword() {
 /* ------------------------------------------------------------
  * 인증 상태 처리
  * ------------------------------------------------------------ */
+/* 회원가입 기록 match_users/{uid}
+ *  - 관리자 페이지(/admin/)의 '매칭 회원가입' 목록에서 이메일·인증 여부·가입일시를 보여 주기 위한 최소 기록.
+ *  - 이메일은 공개 프로필(match_profiles)에 넣지 않고, 본인·관리자만 읽는 이 문서에만 둔다.
+ *  - 규칙이 이메일·인증 여부를 Auth 토큰 값과 일치하도록 강제한다. */
+async function syncSignupRecord(user) {
+  if (!user || !user.uid || !user.email) return;
+  try {
+    let verified = !!user.emailVerified;
+    try {
+      const tr = await user.getIdTokenResult();
+      verified = tr?.claims?.email_verified === true;
+    } catch (_) { /* 토큰 확인 실패 시 user.emailVerified 사용 */ }
+    const ref = doc(db, "match_users", user.uid);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, {
+        uid: user.uid,
+        email: user.email,
+        emailVerified: verified,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+    } else {
+      const prev = snap.data() || {};
+      if (prev.email !== user.email || prev.emailVerified !== verified) {
+        await setDoc(ref, {
+          uid: user.uid, email: user.email, emailVerified: verified, updatedAt: serverTimestamp()
+        }, { merge: true });
+      }
+    }
+  } catch (e) {
+    console.warn("signup record sync skipped:", e?.code || e);
+  }
+}
+
 async function handleUser(user) {
   S.user = user || null;
   if (!user) {
@@ -4264,7 +4300,7 @@ async function handleUser(user) {
     renderAuth();
     return;
   }
-  if (!user.emailVerified) { await ensurePoolLoaded(); renderVerify(); return; }
+  if (!user.emailVerified) { await syncSignupRecord(user); await ensurePoolLoaded(); renderVerify(); return; }
 
   // 다른 기기·탭에서 인증을 마친 경우 캐시된 ID 토큰의 email_verified 클레임이 아직 false 일 수 있다.
   // Firestore 규칙(isVerified)이 새 토큰을 보도록 클레임을 확인하고 필요하면 강제로 갱신한다.
@@ -4276,6 +4312,8 @@ async function handleUser(user) {
   } catch (e) {
     console.warn("id token refresh check failed:", e);
   }
+
+  await syncSignupRecord(user); // 인증 완료 반영
 
   const hadVerifiedParam = new URLSearchParams(location.search).get("verified") === "1";
   if (hadVerifiedParam) {

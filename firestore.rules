@@ -153,6 +153,41 @@ service cloud.firestore {
     }
 
     // ----------------------------------------------------------------
+    // match_users/{uid} — 회원가입 정보 (이메일·인증 여부·가입일시)
+    //   * 공개 프로필(match_profiles)에는 PII를 넣지 않으므로, 가입 시점의
+    //     이메일·인증 여부·가입일시를 본인만 쓰고 본인·관리자만 읽는다.
+    //   * 이메일·인증 여부는 Auth 토큰 값과 일치해야만 쓰기 허용(위조 방지).
+    // ----------------------------------------------------------------
+    match /match_users/{uid} {
+      function validSignupFields(d) {
+        return d.keys().hasOnly(['uid', 'email', 'emailVerified', 'createdAt', 'updatedAt'])
+          && d.uid == uid
+          && d.email is string
+          && d.email.size() >= 3
+          && d.email.size() <= 254
+          && d.email == request.auth.token.email
+          && d.emailVerified is bool
+          && d.emailVerified == request.auth.token.email_verified
+          && d.updatedAt == request.time;
+      }
+
+      allow get: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn()
+        && request.auth.uid == uid
+        && validSignupFields(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isSignedIn()
+        && request.auth.uid == uid
+        && validSignupFields(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+
+      allow delete: if isAdmin();
+    }
+
+    // ----------------------------------------------------------------
     // match_profiles/{uid} — 공개용 프로필 (PII 금지)
     // ----------------------------------------------------------------
     match /match_profiles/{uid} {
