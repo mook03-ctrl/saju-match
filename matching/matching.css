@@ -964,3 +964,31 @@ details.auth-email-details > summary {
 }
 details.auth-email-details > summary::marker { color: var(--text-soft); }
 details.auth-email-details[open] > summary { color: var(--text); }
+
+/* ── 사주 외모·인기 수준 (도화살·홍염살·금 기운) ── */
+.charm-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.charm-chip { display: inline-flex; align-items: center; gap: 3px; padding: 3px 9px; border-radius: 999px; font-size: 0.68rem; font-weight: 600; line-height: 1.35; white-space: nowrap; }
+.charm-chip b { font-weight: 700; font-size: 0.72rem; }
+.charm-chip.charm-look { background: #fdf2f8; color: #9d174d; border: 1px solid #fbcfe8; }
+.charm-chip.charm-pop { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; }
+.charm-me-card { background: #f8fafc; box-shadow: none; }
+.charm-me-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.charm-me-title { font-size: 0.8rem; font-weight: 700; color: var(--text); }
+.charm-me-sub { font-size: 0.66rem; color: var(--text-soft); }
+.charm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.charm-box { border-radius: 10px; padding: 9px 8px 8px; text-align: center; min-width: 0; }
+.charm-box span { display: block; font-size: 0.66rem; letter-spacing: 0.01em; }
+.charm-box b { display: block; font-size: 1.12rem; font-weight: 700; line-height: 1.15; margin-top: 1px; }
+.charm-box small { display: block; font-size: 0.64rem; margin-top: 2px; opacity: 0.78; font-variant-numeric: tabular-nums; }
+.charm-box.look { background: #fdf2f8; color: #9d174d; }
+.charm-box.pop { background: #eef2ff; color: #3730a3; }
+.chip.charm-tag { background: #f1f5f9; color: var(--text-light); font-size: 0.7rem; padding: 4px 8px; }
+.charm-vs { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.charm-vs-row { display: grid; grid-template-columns: 40px 1fr 1fr; align-items: center; gap: 4px; padding: 7px 9px; font-size: 0.74rem; }
+.charm-vs-row + .charm-vs-row { border-top: 1px solid var(--line); }
+.charm-vs-row.me { background: #f8fafc; }
+.charm-vs-row .charm-vs-who { font-weight: 700; color: var(--text-light); }
+.charm-vs-row .charm-vs-cell { color: var(--text-light); white-space: nowrap; }
+.charm-vs-row .charm-vs-cell b { color: var(--text); font-weight: 700; }
+.charm-vs-row.other .charm-vs-cell b { color: var(--accent); }
+.charm-card .advice-list li { font-size: 0.77rem; }

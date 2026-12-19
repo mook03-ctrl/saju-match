@@ -1,5 +1,5 @@
 {
- "version": 3,
+ "version": 4,
  "generatedAt": "2026-12-19",
  "notice": "이메일 미인증 참고용 후보입니다. 매칭 요청을 보낼 수 없습니다.",
  "profiles": [
@@ -39,6 +39,11 @@
      "금": 1,
      "수": 0
     }
+   },
+   "charmSignals": {
+    "dohwaCount": 2,
+    "dohwaHit": true,
+    "hongyeomCount": 0
    },
    "detail": {
     "interests": [
@@ -95,6 +100,11 @@
      "수": 2
     }
    },
+   "charmSignals": {
+    "dohwaCount": 2,
+    "dohwaHit": true,
+    "hongyeomCount": 0
+   },
    "detail": {
     "interests": [
      "등산",
@@ -149,6 +159,11 @@
      "금": 2,
      "수": 1
     }
+   },
+   "charmSignals": {
+    "dohwaCount": 2,
+    "dohwaHit": false,
+    "hongyeomCount": 0
    },
    "detail": {
     "interests": [
@@ -205,6 +220,11 @@
      "수": 2
     }
    },
+   "charmSignals": {
+    "dohwaCount": 2,
+    "dohwaHit": true,
+    "hongyeomCount": 1
+   },
    "detail": {
     "interests": [
      "커피",
@@ -259,6 +279,11 @@
      "금": 3,
      "수": 2
     }
+   },
+   "charmSignals": {
+    "dohwaCount": 2,
+    "dohwaHit": true,
+    "hongyeomCount": 0
    },
    "detail": {
     "interests": [
@@ -315,6 +340,11 @@
      "수": 4
     }
    },
+   "charmSignals": {
+    "dohwaCount": 1,
+    "dohwaHit": true,
+    "hongyeomCount": 0
+   },
    "detail": {
     "interests": [
      "독서",
@@ -369,6 +399,11 @@
      "금": 0,
      "수": 1
     }
+   },
+   "charmSignals": {
+    "dohwaCount": 2,
+    "dohwaHit": true,
+    "hongyeomCount": 0
    },
    "detail": {
     "interests": [
@@ -425,6 +460,11 @@
      "수": 1
     }
    },
+   "charmSignals": {
+    "dohwaCount": 2,
+    "dohwaHit": true,
+    "hongyeomCount": 0
+   },
    "detail": {
     "interests": [
      "요가",
@@ -479,6 +519,11 @@
      "금": 1,
      "수": 3
     }
+   },
+   "charmSignals": {
+    "dohwaCount": 1,
+    "dohwaHit": false,
+    "hongyeomCount": 1
    },
    "detail": {
     "interests": [
@@ -535,6 +580,11 @@
      "수": 2
     }
    },
+   "charmSignals": {
+    "dohwaCount": 0,
+    "dohwaHit": false,
+    "hongyeomCount": 0
+   },
    "detail": {
     "interests": [
      "러닝",
@@ -589,6 +639,11 @@
      "금": 1,
      "수": 1
     }
+   },
+   "charmSignals": {
+    "dohwaCount": 1,
+    "dohwaHit": false,
+    "hongyeomCount": 1
    },
    "detail": {
     "interests": [
@@ -645,6 +700,11 @@
      "수": 3
     }
    },
+   "charmSignals": {
+    "dohwaCount": 3,
+    "dohwaHit": true,
+    "hongyeomCount": 1
+   },
    "detail": {
     "interests": [
      "드라이브",
@@ -699,6 +759,11 @@
      "금": 2,
      "수": 2
     }
+   },
+   "charmSignals": {
+    "dohwaCount": 2,
+    "dohwaHit": true,
+    "hongyeomCount": 1
    },
    "detail": {
     "interests": [
@@ -755,6 +820,11 @@
      "수": 2
     }
    },
+   "charmSignals": {
+    "dohwaCount": 0,
+    "dohwaHit": false,
+    "hongyeomCount": 0
+   },
    "detail": {
     "interests": [
      "등산",
@@ -809,6 +879,11 @@
      "금": 3,
      "수": 0
     }
+   },
+   "charmSignals": {
+    "dohwaCount": 2,
+    "dohwaHit": true,
+    "hongyeomCount": 0
    },
    "detail": {
     "interests": [
@@ -865,6 +940,11 @@
      "수": 1
     }
    },
+   "charmSignals": {
+    "dohwaCount": 1,
+    "dohwaHit": false,
+    "hongyeomCount": 1
+   },
    "detail": {
     "interests": [
      "낚시",
@@ -919,6 +999,11 @@
      "금": 2,
      "수": 1
     }
+   },
+   "charmSignals": {
+    "dohwaCount": 2,
+    "dohwaHit": true,
+    "hongyeomCount": 0
    },
    "detail": {
     "interests": [
@@ -975,6 +1060,11 @@
      "수": 2
     }
    },
+   "charmSignals": {
+    "dohwaCount": 1,
+    "dohwaHit": false,
+    "hongyeomCount": 1
+   },
    "detail": {
     "interests": [
      "영화",
@@ -1029,6 +1119,11 @@
      "금": 1,
      "수": 0
     }
+   },
+   "charmSignals": {
+    "dohwaCount": 0,
+    "dohwaHit": false,
+    "hongyeomCount": 0
    },
    "detail": {
     "interests": [
@@ -1085,6 +1180,11 @@
      "수": 3
     }
    },
+   "charmSignals": {
+    "dohwaCount": 2,
+    "dohwaHit": true,
+    "hongyeomCount": 1
+   },
    "detail": {
     "interests": [
      "미술관",
@@ -1139,6 +1239,11 @@
      "금": 1,
      "수": 1
     }
+   },
+   "charmSignals": {
+    "dohwaCount": 1,
+    "dohwaHit": false,
+    "hongyeomCount": 0
    },
    "detail": {
     "interests": [
@@ -1195,6 +1300,11 @@
      "수": 2
     }
    },
+   "charmSignals": {
+    "dohwaCount": 2,
+    "dohwaHit": false,
+    "hongyeomCount": 0
+   },
    "detail": {
     "interests": [
      "테니스",
@@ -1249,6 +1359,11 @@
      "금": 3,
      "수": 0
     }
+   },
+   "charmSignals": {
+    "dohwaCount": 2,
+    "dohwaHit": true,
+    "hongyeomCount": 1
    },
    "detail": {
     "interests": [
@@ -1305,6 +1420,11 @@
      "수": 1
     }
    },
+   "charmSignals": {
+    "dohwaCount": 2,
+    "dohwaHit": true,
+    "hongyeomCount": 0
+   },
    "detail": {
     "interests": [
      "자전거",
@@ -1360,6 +1480,11 @@
      "수": 0
     }
    },
+   "charmSignals": {
+    "dohwaCount": 3,
+    "dohwaHit": true,
+    "hongyeomCount": 0
+   },
    "detail": {
     "interests": [
      "러닝",
@@ -1414,6 +1539,11 @@
      "금": 1,
      "수": 4
     }
+   },
+   "charmSignals": {
+    "dohwaCount": 2,
+    "dohwaHit": true,
+    "hongyeomCount": 1
    },
    "detail": {
     "interests": [

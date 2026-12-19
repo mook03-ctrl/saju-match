@@ -140,6 +140,7 @@ function buildSajuSummaryFromInputs(birthDate, birthTime) {
   return {
     zodiac: ZODIAC_BY_BRANCH[saju.palja.yB] || "띠 정보 없음",
     ageBand: ageBandFromBirthDate(birthDate),
+    palja: { ...saju.palja },
     summary: {
       primaryElement: saju.primaryElement,
       dominantTenGod: saju.dominantTenGod,
@@ -291,6 +292,235 @@ function computeCompat(my, other) {
   }
   const overall = Math.round((personality + wealth + sexual) / 3);
   return { overall, personality, wealth, sexual };
+}
+
+/* ------------------------------------------------------------
+ * 사주 기반 외모·인기 수준 — 도화살 · 홍염살 · 금(金) 기운
+ *  - 원국(연·월·일·시) 지지에서 도화살(子午卯酉 개수 + 년지·일지 기준 삼합 도화),
+ *    일간 기준 홍염살 지지, 금(金) 기운·식상/수기 조화를 뽑아
+ *    외모 등급(S·A+·A·B+·B·C+)과 인기 등급(최상·높음·보통 이상·보통·은은함)을 계산한다.
+ *  - 샘플·내 사주 입력처럼 원국 8글자가 있으면 전체 원국으로,
+ *    실제 회원 공개 프로필처럼 sajuSummary(일간·일지·오행 분포)만 있으면 그 범위에서 계산한다.
+ * ------------------------------------------------------------ */
+const DOHWA_BRANCHES = ["子", "午", "卯", "酉"]; // 도화지(왕지)
+const DOHWA_BY_SAMHAP = {
+  "寅": "卯", "午": "卯", "戌": "卯",
+  "申": "酉", "子": "酉", "辰": "酉",
+  "巳": "午", "酉": "午", "丑": "午",
+  "亥": "子", "卯": "子", "未": "子"
+};
+/* 일간 기준 홍염살 지지 (전통 명리 기준) */
+const HONGYEOM_BY_STEM = { "甲": "午", "乙": "午", "丙": "寅", "丁": "未", "戊": "辰", "己": "辰", "庚": "戌", "辛": "酉", "壬": "子", "癸": "申" };
+const BRANCH_KO = { "子": "자", "丑": "축", "寅": "인", "卯": "묘", "辰": "진", "巳": "사", "午": "오", "未": "미", "申": "신", "酉": "유", "戌": "술", "亥": "해" };
+const CHARM_APPEARANCE_GRADES = [
+  { min: 90, grade: "S" }, { min: 82, grade: "A+" }, { min: 75, grade: "A" },
+  { min: 68, grade: "B+" }, { min: 60, grade: "B" }, { min: 0, grade: "C+" }
+];
+const CHARM_POPULARITY_GRADES = [
+  { min: 88, label: "최상" }, { min: 78, label: "높음" }, { min: 68, label: "보통 이상" },
+  { min: 58, label: "보통" }, { min: 0, label: "은은함" }
+];
+function branchJosa(b, withBatchim, withoutBatchim) {
+  const k = BRANCH_KO[b] || "";
+  const last = k ? k.charCodeAt(k.length - 1) : 0;
+  const hasBatchim = last >= 0xac00 && last <= 0xd7a3 && ((last - 0xac00) % 28) !== 0;
+  return hasBatchim ? withBatchim : withoutBatchim;
+}
+function calcAppearancePopularity(sajuSummary, opts = {}) {
+  const s = sajuSummary || {};
+  if (!s.dS && !s.dayMaster) return null;
+  const counts = s.elementCounts || {};
+  const metalCount = Math.max(0, Number(counts["금"] || 0));
+  const waterCount = Math.max(0, Number(counts["수"] || 0));
+  const fireCount = Math.max(0, Number(counts["화"] || 0));
+  const el = ELEMENTS.includes(s.primaryElement) ? s.primaryElement : (ELEMENTS.includes(s.dayElement) ? s.dayElement : "");
+  const tg = s.dominantTenGod || "";
+  const dS = s.dS || s.dayMaster || "";
+  const dB = s.dB || "";
+  const palja = opts.palja && opts.palja.dS ? opts.palja : null;
+  const sig = opts.signals || null;
+  let scope = "full"; // full: 원국 8글자 · signal: 후보 풀 사전 계산 · summary: 공개 요약(일지·오행 분포)만
+  let dohwaCount = 0, dohwaHit = false, hongyeomCount = 0;
+
+  if (palja) {
+    const branches = [palja.yB, palja.mB, palja.dB, palja.hB].filter(b => typeof b === "string" && b.length === 1);
+    dohwaCount = branches.filter(b => DOHWA_BRANCHES.includes(b)).length;
+    const fromYear = DOHWA_BY_SAMHAP[palja.yB] || "";
+    const fromDay = DOHWA_BY_SAMHAP[palja.dB] || "";
+    dohwaHit = (!!fromYear && [palja.mB, palja.dB, palja.hB].includes(fromYear))
+      || (!!fromDay && [palja.yB, palja.mB, palja.hB].includes(fromDay));
+    const hongTarget = HONGYEOM_BY_STEM[palja.dS] || "";
+    hongyeomCount = hongTarget ? branches.filter(b => b === hongTarget).length : 0;
+  } else if (sig && typeof sig.dohwaCount === "number") {
+    scope = "signal";
+    dohwaCount = Math.max(0, Number(sig.dohwaCount) || 0);
+    dohwaHit = !!sig.dohwaHit;
+    hongyeomCount = Math.max(0, Number(sig.hongyeomCount) || 0);
+  } else {
+    scope = "summary";
+    dohwaCount = DOHWA_BRANCHES.includes(dB) ? 1 : 0;
+    dohwaHit = dohwaCount > 0;
+    hongyeomCount = (HONGYEOM_BY_STEM[dS] && dB === HONGYEOM_BY_STEM[dS]) ? 1 : 0;
+  }
+  const hongTarget = HONGYEOM_BY_STEM[dS] || "";
+
+  // ── 점수 ──
+  let look = 50, pop = 50;
+  // 도화살 — 사람을 끄는 기운 (子午卯酉 개수 + 삼합 도화 성립)
+  if (dohwaCount >= 3) { look += 20; pop += 22; }
+  else if (dohwaCount === 2) { look += 14; pop += 16; }
+  else if (dohwaCount === 1) { look += 8; pop += 9; }
+  if (dohwaHit) { look += 3; pop += 3; }
+  // 홍염살 — 분위기·색기 있는 매력
+  if (hongyeomCount >= 2) { look += 15; pop += 16; }
+  else if (hongyeomCount === 1) { look += 10; pop += 11; }
+  // 금(金) 기운 — 단정하고 세련된 인상
+  look += Math.min(4, metalCount) * 3;
+  if (el === "금") look += 4;
+  if (metalCount >= 3) pop += 4;
+  else if (metalCount === 2) pop += 2;
+  // 식상·수기 조화
+  if (tg === "식상") { look += 3; pop += 8; }
+  else if (tg === "재성") { look += 2; pop += 4; }
+  else if (tg === "비겁") { pop += 3; }
+  else if (tg === "인성") { look += 1; }
+  if (metalCount >= 2 && waterCount >= 1) { look += 3; pop += 2; }
+  else if (waterCount >= 2) { look += 2; }
+  if (fireCount >= 2) pop += 4;
+  look = Math.max(40, Math.min(98, Math.round(look)));
+  pop = Math.max(40, Math.min(98, Math.round(pop)));
+
+  const lookGrade = (CHARM_APPEARANCE_GRADES.find(g => look >= g.min) || CHARM_APPEARANCE_GRADES[CHARM_APPEARANCE_GRADES.length - 1]).grade;
+  const popGrade = (CHARM_POPULARITY_GRADES.find(g => pop >= g.min) || CHARM_POPULARITY_GRADES[CHARM_POPULARITY_GRADES.length - 1]).label;
+  const topOf = (score) => Math.max(3, Math.min(70, 100 - score));
+
+  // ── 근거 태그 ──
+  const tags = [];
+  if (dohwaCount >= 2) tags.push("도화살 강함");
+  else if (dohwaCount === 1) tags.push("도화살");
+  if (hongyeomCount >= 1) tags.push(hongyeomCount >= 2 ? "홍염살 강함" : "홍염살");
+  if (metalCount >= 3 || (el === "금" && metalCount >= 2)) tags.push("금 기운 강함");
+  else if (metalCount === 2 || el === "금") tags.push("금 기운");
+  if (metalCount >= 2 && waterCount >= 1) tags.push("수기 조화");
+  if (tg === "식상") tags.push("식상 표현력");
+  if (!tags.length) tags.push("차분한 기운");
+
+  // ── 상세 근거 문장 ──
+  const reasons = [];
+  if (scope === "summary") {
+    reasons.push({ k: "기준", t: "공개된 사주 요약(일간·일지·오행 분포)으로 계산했어요. 원국 전체가 반영되면 더 정확해져요." });
+    if (dohwaCount >= 1) {
+      reasons.push({ k: "도화살", t: `일지 ${dB}(${BRANCH_KO[dB] || dB})가 도화지(子·午·卯·酉)에 해당해요. 끌어당기는 매력이 은은하게 드러나는 구조예요.` });
+    } else {
+      reasons.push({ k: "도화살", t: `일지 ${dB}(${BRANCH_KO[dB] || dB})${branchJosa(dB, "은", "는")} 도화지(子·午·卯·酉)가 아니에요. 화려하게 끌기보다 차분한 매력으로 다가가는 편이에요.` });
+    }
+    if (hongyeomCount >= 1) {
+      reasons.push({ k: "홍염살", t: `일지 ${dB}(${BRANCH_KO[dB] || dB})가 일간 ${dS}의 홍염지 ${hongTarget}(${BRANCH_KO[hongTarget] || hongTarget})${branchJosa(hongTarget, "과", "와")} 같아요. 분위기와 색기를 가진 매력이 돋보이는 기운이에요.` });
+    } else {
+      reasons.push({ k: "홍염살", t: `일지 ${dB}(${BRANCH_KO[dB] || dB})${branchJosa(dB, "은", "는")} 일간 ${dS}의 홍염지 ${hongTarget}(${BRANCH_KO[hongTarget] || hongTarget})${branchJosa(hongTarget, "과", "와")} 달라요. 매력은 도화·금 기운 쪽에서 드러나는 편이에요.` });
+    }
+  } else {
+    if (dohwaCount >= 2) {
+      reasons.push({ k: "도화살", t: `원국에 도화지(子·午·卯·酉)가 ${dohwaCount}개${dohwaHit ? "이고, 년지·일지 기준 삼합 도화도 성립해요" : " 있어요"}. 사람의 시선을 끄는 기운이 강하게 작용해요.` });
+    } else if (dohwaCount === 1) {
+      reasons.push({ k: "도화살", t: `원국에 도화지(子·午·卯·酉)가 1개${dohwaHit ? "이고 삼합 도화가 성립해요" : " 있어요"}. 끌어당기는 매력이 은은하게 드러나는 구조예요.` });
+    } else {
+      reasons.push({ k: "도화살", t: "원국에 도화지(子·午·卯·酉)가 없어요. 화려하게 끌기보다 차분한 매력으로 다가가는 편이에요." });
+    }
+    if (hongyeomCount >= 1) {
+      reasons.push({ k: "홍염살", t: `일간 ${dS}의 홍염지 ${hongTarget}(${BRANCH_KO[hongTarget] || hongTarget})${branchJosa(hongTarget, "이", "가")} 원국에 ${hongyeomCount >= 2 ? `${hongyeomCount}개 ` : ""}있어요. 분위기와 색기를 가진 매력이 돋보이는 기운이에요.` });
+    } else {
+      reasons.push({ k: "홍염살", t: `일간 ${dS}의 홍염지 ${hongTarget}(${BRANCH_KO[hongTarget] || hongTarget})${branchJosa(hongTarget, "은", "는")} 원국에 없어요. 매력은 도화·금 기운 쪽에서 드러나는 편이에요.` });
+    }
+  }
+  if (metalCount >= 3 || el === "금") {
+    reasons.push({ k: "금 기운", t: `원국 8글자 중 금(金)이 ${metalCount}개${el === "금" ? "이고 일간도 금" : ""}. 단정하고 세련된 인상으로 외모 점수를 밀어 올려요.` });
+  } else if (metalCount >= 1) {
+    reasons.push({ k: "금 기운", t: `원국에 금(金)이 ${metalCount}개 있어요. 단정함이 은은하게 배어 있는 보통 수준의 금 기운이에요.` });
+  } else {
+    reasons.push({ k: "금 기운", t: "원국에 금(金)이 보이지 않아요. 금 기운보다 다른 오행의 개성이 인상을 만드는 편이에요." });
+  }
+  if (metalCount >= 2 && waterCount >= 1) {
+    reasons.push({ k: "수기 조화", t: `금생수(金生水)로 금 기운이 수(水) ${waterCount}개와 이어져요. 맑고 세련된 분위기가 인기에 더해져요.` });
+  }
+  if (tg === "식상") {
+    reasons.push({ k: "식상", t: "식상이 강해 표현력과 끼가 살아 있어요. 밝고 끌리는 인상으로 인기 점수를 높여요." });
+  }
+
+  return {
+    look, pop, lookGrade, popGrade,
+    lookTop: topOf(look), popTop: topOf(pop),
+    scope, dohwaCount, dohwaHit, hongyeomCount, hongTarget, metalCount, waterCount, fireCount,
+    tags, reasons, headline: tags.slice(0, 2).join(" · ")
+  };
+}
+function charmForProfile(p) {
+  if (!p || !p.sajuSummary) return null;
+  return calcAppearancePopularity(p.sajuSummary, { palja: p.palja || null, signals: p.charmSignals || null });
+}
+function charmChipsHtml(charm, opts = {}) {
+  if (!charm) return "";
+  const cls = opts.cls ? ` ${opts.cls}` : "";
+  return `<div class="charm-row${cls}" aria-label="사주 외모 ${esc(charm.lookGrade)} · 인기 ${esc(charm.popGrade)}">
+      <span class="charm-chip charm-look">✨ 외모 <b>${esc(charm.lookGrade)}</b></span>
+      <span class="charm-chip charm-pop">💫 인기 <b>${esc(charm.popGrade)}</b></span>
+    </div>`;
+}
+function myPaljaFromBirth() {
+  const d = S.myPrivate?.birthDate || "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null;
+  const t = /^\d{2}:\d{2}$/.test(S.myPrivate?.birthTime || "") ? S.myPrivate.birthTime : "12:00";
+  try {
+    const info = buildSajuSummaryFromInputs(d, t);
+    return info && info.palja ? info.palja : null;
+  } catch (_) { return null; }
+}
+function myCharmResult(basis) {
+  if (S.user && S.user.emailVerified && S.myProfile?.sajuSummary) {
+    return calcAppearancePopularity(S.myProfile.sajuSummary, { palja: myPaljaFromBirth() });
+  }
+  if (basis && basis.summary) {
+    return calcAppearancePopularity(basis.summary, { palja: basis.palja || null });
+  }
+  return null;
+}
+function myCharmCardHtml(basis) {
+  const c = myCharmResult(basis);
+  if (!c) return "";
+  const tags = c.tags.slice(0, 3).map(t => `<span class="chip charm-tag">${esc(t)}</span>`).join("");
+  return `
+    <div class="card plain charm-me-card mt10" id="my-charm-card">
+      <div class="charm-me-head"><span class="charm-me-title">✨ 내 사주 외모 · 인기 수준</span><span class="charm-me-sub">도화살 · 홍염살 · 금 기운</span></div>
+      <div class="charm-grid">
+        <div class="charm-box look"><span>내 외모 수준</span><b>${esc(c.lookGrade)}</b><small>${c.look}점 · 상위 ${c.lookTop}%</small></div>
+        <div class="charm-box pop"><span>내 인기 수준</span><b>${esc(c.popGrade)}</b><small>${c.pop}점 · 상위 ${c.popTop}%</small></div>
+      </div>
+      ${tags ? `<div class="chips mt8">${tags}</div>` : ""}
+      <p class="hint mt6">사주 원국에서 읽은 근거: <b>${esc(c.headline)}</b></p>
+    </div>`;
+}
+function charmDetailSectionHtml(target, myCharm) {
+  const c = charmForProfile(target);
+  if (!c) return "";
+  const tags = c.tags.slice(0, 4).map(t => `<span class="chip charm-tag">${esc(t)}</span>`).join("");
+  const reasons = c.reasons.slice(0, 5).map(r => `<li><b>${esc(r.k)}</b> — ${esc(r.t)}</li>`).join("");
+  const vs = myCharm ? `
+      <div class="charm-vs mt10">
+        <div class="charm-vs-row me"><span class="charm-vs-who">나</span><span class="charm-vs-cell">외모 <b>${esc(myCharm.lookGrade)}</b></span><span class="charm-vs-cell">인기 <b>${esc(myCharm.popGrade)}</b></span></div>
+        <div class="charm-vs-row other"><span class="charm-vs-who">상대</span><span class="charm-vs-cell">외모 <b>${esc(c.lookGrade)}</b></span><span class="charm-vs-cell">인기 <b>${esc(c.popGrade)}</b></span></div>
+      </div>` : "";
+  return `
+    <div class="section-title">사주 외모 · 인기 수준</div>
+    <div class="card charm-card">
+      <div class="charm-grid">
+        <div class="charm-box look"><span>외모 수준</span><b>${esc(c.lookGrade)}</b><small>${c.look}점 · 상위 ${c.lookTop}%</small></div>
+        <div class="charm-box pop"><span>인기 수준</span><b>${esc(c.popGrade)}</b><small>${c.pop}점 · 상위 ${c.popTop}%</small></div>
+      </div>
+      ${tags ? `<div class="chips mt10">${tags}</div>` : ""}
+      ${vs}
+      <ul class="advice-list mt10">${reasons}</ul>
+      <p class="hint mt10">도화살·홍염살·금(金) 기운을 사주에서 읽어 계산한 참고용 재미 콘텐츠예요.</p>
+    </div>`;
 }
 
 /* ------------------------------------------------------------
@@ -2002,6 +2232,7 @@ function renderRegister() {
         </div>
       </div>
       <div class="element-line" id="pv-element"><span class="el-dot" style="background:var(--earth)"></span>생년월일·태어난 시간을 넣으면 사주 요약이 계산돼요.</div>
+      <div id="pv-charm"></div>
       <div class="chips mt10" id="pv-tags"><span class="chip">#관심사</span></div>
       <p class="hint mt10" id="pv-intro" style="color:var(--text-light);">"한 줄 소개가 여기에 보여요."</p>
     </div>
@@ -2224,6 +2455,7 @@ function updateRegPreview() {
   pvNick.textContent = v.nick || (nickDraft?.name ? `${NICK_COLOR_PLACEHOLDER} ${nickDraft.name}` : "닉네임");
   const parts = [];
   if (v.gender) parts.push(v.gender === "male" ? "남성" : "여성");
+  let previewCharm = null;
   if (v.dob && v.tob) {
     try {
       const info = buildSajuSummaryFromInputs(v.dob, v.tob);
@@ -2241,8 +2473,16 @@ function updateRegPreview() {
           const lacking = info.summary.lackingElement;
           pvElement.innerHTML = `<span class="el-dot" style="background:${ELEMENT_COLOR[el]}"></span>일간 ${esc(info.summary.dS)}·${el}(${ELEMENT_HAN[el]}) · ${esc(lacking)}(${ELEMENT_HAN[lacking]})이 가장 적어요`;
         }
+        previewCharm = calcAppearancePopularity(info.summary, { palja: info.palja });
       }
     } catch (e) { /* ignore preview errors */ }
+  }
+  const pvCharm = document.getElementById("pv-charm");
+  if (pvCharm) {
+    pvCharm.innerHTML = previewCharm
+      ? `<div class="charm-row"><span class="charm-chip charm-look">✨ 외모 <b>${esc(previewCharm.lookGrade)}</b></span><span class="charm-chip charm-pop">💫 인기 <b>${esc(previewCharm.popGrade)}</b></span></div>
+         <p class="hint mt6" style="color:var(--text-light);">사주 근거: ${esc(previewCharm.headline)}</p>`
+      : "";
   }
   if (v.sido && v.district) parts.push(`${regionShort(v.sido)} ${v.district}`);
   if (v.job) parts.push(v.job);
@@ -2356,6 +2596,7 @@ function listDeckCardHtml(c, idx) {
         <span class="badge badge-ok">✓ 인증 완료</span>
         ${activeBadge}${reqBadges}
       </div>
+      ${charmChipsHtml(charmForProfile(p))}
       <div class="deck-scores" aria-label="궁합 요약">
         <div class="ds-cell main"><span>전체</span><b>${compat.overall}<small>%</small></b></div>
         <div class="ds-cell"><span>성격</span><b>${compat.personality}<small>%</small></b></div>
@@ -2423,6 +2664,7 @@ function paintList() {
     ${creditBar}
     <h1 class="mt18">오늘 나와 잘 맞는 인연</h1>
     <p class="lead">궁합 점수가 높은 인연부터 차례대로 보여 드려요. 마음에 드는 인연을 찾아 보세요.</p>
+    ${myCharmCardHtml(basis)}
     ${receivedBanner}
     <div class="section-title">오늘의 추천 인연 <span class="cnt">${countNote}</span></div>
     ${deck || `<div class="empty-box"><span class="big">💞</span>지금 보여 드릴 인연을 준비하고 있어요. 잠시 후 다시 확인해 주세요.</div>`}
@@ -2626,6 +2868,8 @@ function paintDetailFull(target, detail, compat, opts) {
 
     ${detailHeaderCardHtml(target, report.compat)}
 
+    ${charmDetailSectionHtml(target, myCharmResult())}
+
     <div class="section-title">사주 궁합 리포트</div>
     <div class="card">
       <div class="pcard-top" style="justify-content:flex-start; gap:12px;">
@@ -2782,6 +3026,7 @@ function buildSampleProfiles(basisGender) {
       list.push({
         uid: sp.id, isSample: true, nickname: sp.nickname, gender: sp.gender,
         imageSrc: sp.image ? encodeURI(sp.image) : "",
+        palja: s.palja || null,
         zodiac: s.zodiac, ageBand: s.ageBand,
         region: sp.region, jobField: sp.jobField,
         introShort: sp.introShort, tags: sp.tags,
@@ -2800,6 +3045,7 @@ function getSampleBasis() {
     const s = S.myProfile.sajuSummary;
     return {
       summary: s,
+      palja: myPaljaFromBirth(),
       gender: normGender(S.myProfile.gender),
       source: "profile",
       badge: "내 사주 기준",
@@ -2816,6 +3062,7 @@ function getSampleBasis() {
   if (mine.source === "default") {
     return {
       summary: s,
+      palja: built.palja || null,
       gender: normGender(mine.gender),
       source: "default",
       badge: "기본 예시 사주",
@@ -2825,6 +3072,7 @@ function getSampleBasis() {
   const noTime = mine.time ? "" : " 태어난 시간을 비워 두어 낮 12시 기준이에요.";
   return {
     summary: s,
+    palja: built.palja || null,
     gender: normGender(mine.gender),
     source: mine.source || "manual",
     badge: "내 사주 기준",
@@ -2843,7 +3091,7 @@ function getSampleBasis() {
 /* 유료 매칭(열람권·충전) UI 스위치 — 회원이 많아지면 true 로 켜면 됩니다. (로직은 그대로 유지) */
 const SHOW_PAID_UI = false;
 
-const POOL_VERSION = 4;
+const POOL_VERSION = 5;
 const POOL_URL = new URL(`partner-saju-pool.json?v=${POOL_VERSION}`, import.meta.url).href;
 const POOL = { loaded: false, profiles: [] };
 let poolLoadPromise = null;
@@ -3076,6 +3324,7 @@ function sampleDeckCardHtml(item, basis, idx) {
         <span class="pcard-name deck-name">${esc(p.nickname)}</span>
         <span class="badge badge-sample">샘플 체험</span>
       </div>
+      ${charmChipsHtml(charmForProfile(p))}
       <div class="deck-scores" aria-label="궁합 요약">
         <div class="ds-cell main"><span>전체</span><b>${compat.overall}<small>%</small></b></div>
         <div class="ds-cell"><span>성격</span><b>${compat.personality}<small>%</small></b></div>
@@ -3104,6 +3353,7 @@ function poolDeckCardHtml(item, basis, idx) {
         <span class="pcard-name deck-name">${esc(p.nickname)}</span>
         <span class="badge badge-pool">${esc(POOL_BADGE)}</span>
       </div>
+      ${charmChipsHtml(charmForProfile(p))}
       <div class="deck-scores" aria-label="궁합 요약">
         <div class="ds-cell main"><span>전체</span><b>${compat.overall}<small>%</small></b></div>
         <div class="ds-cell"><span>성격</span><b>${compat.personality}<small>%</small></b></div>
@@ -3205,6 +3455,7 @@ function samplePreviewHtml(opts = {}) {
         <span class="badge ${basis.source === "default" ? "badge-warn" : "badge-ok"}">${esc(basis.badge)}</span>
         <span class="hint">${esc(basis.basisText)}</span>
       </div>
+      ${myCharmCardHtml(basis)}
       ${deck}
       <div class="note note-lock mt10 sample-real-note">
         <span>🔒</span>
@@ -3441,6 +3692,8 @@ function renderSampleDetail(uid) {
 
     ${sampleDetailHeaderHtml(target, compat, basis)}
 
+    ${charmDetailSectionHtml(target, myCharmResult(basis))}
+
     <div class="section-title">사주 궁합 리포트</div>
     <div class="card">
       <div class="pcard-top" style="justify-content:flex-start; gap:12px;">
@@ -3586,6 +3839,8 @@ function renderPoolDetail(uid) {
     ${isDefault ? `<button type="button" class="btn btn-ghost btn-sm mt10" data-action="sample-recalc">내 생년월일로 다시 계산하기</button>` : ""}
 
     ${poolDetailHeaderHtml(target, report.compat, basis)}
+
+    ${charmDetailSectionHtml(target, myCharmResult(basis))}
 
     <div class="section-title">사주 궁합 리포트</div>
     <div class="card">
@@ -4011,6 +4266,8 @@ function renderProfile() {
       ${(p.tags?.interests?.length) ? `<div class="chips mt10">${p.tags.interests.map(t => `<span class="chip">#${esc(t)}</span>`).join("")}</div>` : ""}
       ${p.introShort ? `<p class="hint mt10" style="color:var(--text-light);">"${esc(p.introShort)}"</p>` : ""}
     </div>
+
+    ${myCharmCardHtml()}
 
     ${isPublic
       ? `<button type="button" class="btn btn-outline-danger mt10" data-action="confirm-private">비공개로 전환</button>
