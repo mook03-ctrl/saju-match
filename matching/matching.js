@@ -1,5 +1,5 @@
 /* ============================================================
- * 사주매치 · 실제 가입자 매칭 (v1.2, 2026-12-19 — Google 간편 로그인 우선)
+ * 사주매치 · 실제 가입자 매칭 (v1.3, 2026-12-19 — Google 간편 로그인 우선 + 일간 오행 닉네임 색깔 자동 접두사)
  *  - Firebase Auth(Google 원클릭 간편 로그인 우선 + 기존 이메일/비밀번호 로그인·가입) + Cloud Firestore
  *  - 기존 사이트(saju-match.com)의 만세력 계산 로직·궁합 계산 로직 재사용
  *  - 결제(PG) 연동 전 1차 버전:
@@ -91,6 +91,10 @@ const TEN_GODS_MAP = ["비겁", "식상", "재성", "관성", "인성"];
 const ELEMENT_HAN = { "목": "木", "화": "火", "토": "土", "금": "金", "수": "水" };
 const ELEMENT_COLOR = { "목": "var(--wood)", "화": "var(--fire)", "토": "var(--earth)", "금": "var(--metal)", "수": "var(--water)" };
 const ELEMENT_CLASS = { "목": "el-wood", "화": "el-fire", "토": "el-earth", "금": "el-metal", "수": "el-water" };
+/* 일간 오행별 닉네임 자동 색깔 접두사 — 오방색 기준 (목=푸른·화=붉은·토=노란·금=하얀·수=검은) */
+const OHENG_NICK_COLOR = { "목": "푸른", "화": "붉은", "토": "노란", "금": "하얀", "수": "검은" };
+const OHENG_COLOR_WORDS = ["푸른", "파란", "초록", "붉은", "빨간", "노란", "하얀", "검은"];
+const NICK_COLOR_PLACEHOLDER = "오행 색깔";
 const ZODIAC_BY_BRANCH = {
   "子": "쥐띠", "丑": "소띠", "寅": "호랑이띠", "卯": "토끼띠",
   "辰": "용띠", "巳": "뱀띠", "午": "말띠", "未": "양띠",
@@ -1750,11 +1754,88 @@ function bindDobField() {
   sync();
 }
 
+/* ------------------------------------------------------------
+ * 닉네임 자동 색깔 접두사 — 내 사주 일간 오행으로 정한다
+ *  - 생년월일(YYYY-MM-DD)이 완성되면 일간 오행을 계산해 색깔을 정한다.
+ *  - 태어난 시간이 있으면 그 시각으로(23시 이후 일주 경계 반영), 없으면 정오 기준으로 계산한다.
+ *  - 입력 칸에는 색깔 뒤 이름만 넣고, 저장은 "{색깔} {이름}" 형태로 한다.
+ * ------------------------------------------------------------ */
+function ohengElementFromDob(dob, tob) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dob || "")) return "";
+  const year = Number(dob.slice(0, 4));
+  if (year < 1900 || year > new Date().getFullYear()) return "";
+  const tm = /^(\d{2}):(\d{2})$/.exec(tob || "");
+  const hour = tm ? Math.min(23, Math.max(0, Number(tm[1]))) : 12;
+  try {
+    const [y, m, d] = dob.split("-").map(Number);
+    const saju = computeSaju(y, m, d, hour);
+    return ELEMENTS.includes(saju.primaryElement) ? saju.primaryElement : "";
+  } catch (_) {
+    return "";
+  }
+}
+function stripNickColorPrefix(text) {
+  let s = String(text || "").replace(/\s+/g, " ").trim();
+  for (let i = 0; i < 4; i++) {
+    const m = new RegExp(`^(${OHENG_COLOR_WORDS.join("|")})\\s*`).exec(s);
+    if (!m) break;
+    s = s.slice(m[0].length).trim();
+  }
+  return s;
+}
+function composeOhengNickname(color, name) {
+  const clean = stripNickColorPrefix(name);
+  if (!clean) return "";
+  return color ? `${color} ${clean}` : clean;
+}
+function readNickColorElement() {
+  const dob = document.getElementById("pf-dob")?.value || "";
+  const tob = document.getElementById("pf-time")?.value || "";
+  const fromDob = ohengElementFromDob(dob, tob);
+  if (fromDob) return fromDob;
+  const fallback = S.profileEditing ? (S.myProfile?.sajuSummary?.primaryElement || "") : "";
+  return ELEMENTS.includes(fallback) ? fallback : "";
+}
+function readNickDraft() {
+  const input = document.getElementById("pf-nick");
+  const raw = (input?.value || "").trim();
+  const el = readNickColorElement();
+  const color = el ? OHENG_NICK_COLOR[el] : "";
+  const name = stripNickColorPrefix(raw);
+  const finalNick = composeOhengNickname(color, name);
+  return { raw, el, color, name, finalNick };
+}
+function updateNickFields() {
+  const input = document.getElementById("pf-nick");
+  if (!input) return null;
+  const d = readNickDraft();
+  const prefixEl = document.getElementById("pf-nick-prefix");
+  if (prefixEl) {
+    prefixEl.textContent = d.color || NICK_COLOR_PLACEHOLDER;
+    prefixEl.dataset.element = d.el || "";
+    prefixEl.style.setProperty("--nick-color", d.el ? ELEMENT_COLOR[d.el] : "");
+    prefixEl.classList.toggle("ready", !!d.color);
+  }
+  const previewEl = document.getElementById("pf-nick-preview");
+  if (previewEl) {
+    previewEl.textContent = d.color
+      ? (d.name ? `${d.color} ${d.name}` : `${d.color} ○○`)
+      : (d.name ? `${NICK_COLOR_PLACEHOLDER} ${d.name}` : `${NICK_COLOR_PLACEHOLDER} ○○`);
+    previewEl.classList.toggle("ready", !!d.color && !!d.name);
+  }
+  const pvNick = document.getElementById("pv-nick");
+  if (pvNick) pvNick.textContent = d.finalNick || "닉네임";
+  const cleanHint = document.getElementById("pf-nick-clean-hint");
+  if (cleanHint) cleanHint.classList.toggle("hidden", !(d.raw && d.raw !== d.name));
+  return d;
+}
+
 function profileFieldsHtml(opts) {
   const { mode, profile, details, priv } = opts;
   const isEdit = mode === "edit";
   const prefill = (!isEdit && S.prefill) ? S.prefill : null;
-  const nick = profile?.nickname || "";
+  const rawNick = profile?.nickname || "";
+  const nickName = isEdit ? stripNickColorPrefix(rawNick) : rawNick;
   const gender = isEdit ? (profile?.gender || "") : (S.formGender || prefill?.gender || "");
   const dob = priv?.birthDate || (prefill?.dob || "");
   const tob = priv?.birthTime || (prefill?.time || "");
@@ -1778,8 +1859,17 @@ function profileFieldsHtml(opts) {
     <div class="card">
       <div class="field" style="margin-top:0;">
         <label for="pf-nick">닉네임 <span class="req">*</span> <span class="opt">상대에게 보여 줄 이름</span></label>
-        <input class="input" id="pf-nick" type="text" maxlength="12" value="${esc(nick)}" placeholder="2~12자 (실명 대신 닉네임)">
-        <p class="hint mt6">실명 대신 닉네임으로 표시돼요. 2~12자.</p>
+        <div class="note note-soft nick-auto-note" id="pf-nick-notice">
+          <span>🎨</span>
+          <span><b>내 사주 일간 오행에 따라 닉네임 앞에 색깔이 자동으로 붙어요.</b><br>색깔 뒤에 이름만 입력해 주세요. (목=푸른 · 화=붉은 · 토=노란 · 금=하얀 · 수=검은)</span>
+        </div>
+        <div class="nick-input-row">
+          <span class="nick-prefix" id="pf-nick-prefix" data-element="" aria-live="polite">${NICK_COLOR_PLACEHOLDER}</span>
+          <input class="input" id="pf-nick" type="text" maxlength="9" value="${esc(nickName)}" placeholder="색깔 뒤 이름 (예: 여우)" autocomplete="nickname" aria-label="닉네임 색깔 뒤 이름">
+        </div>
+        <p class="hint mt6">최종 닉네임 미리보기: <b id="pf-nick-preview">${NICK_COLOR_PLACEHOLDER} ○○</b></p>
+        <p class="hint mt6 hidden" id="pf-nick-clean-hint">앞의 색깔은 자동으로 한 번만 붙어요. 이름만 입력해도 돼요.</p>
+        <p class="hint mt6">실명 대신 닉네임으로 표시돼요. 색깔을 포함해 2~12자(이름 1~9자).</p>
       </div>
 
       <div class="field">
@@ -1943,11 +2033,16 @@ function renderRegister() {
   `;
   bindPreviewInputs();
   bindDobField();
+  bindNickField();
 }
 
 function readProfileForm() {
   const get = id => (document.getElementById(id)?.value || "").trim();
-  const nick = get("pf-nick");
+  const nickDraft = readNickDraft();
+  const nick = nickDraft.finalNick;
+  const nickName = nickDraft.name;
+  const nickColor = nickDraft.color;
+  const nickColorElement = nickDraft.el;
   const gender = S.formGender;
   const dob = get("pf-dob");
   const tob = get("pf-time");
@@ -1962,11 +2057,13 @@ function readProfileForm() {
   const sajuNote = get("pf-saju-note");
   const contactType = S.formContactType || "kakao";
   const contactValue = get("pf-contact-value");
-  return { nick, gender, dob, tob, sido, district, job, introShort, interests, values, datingStyle, introLong, sajuNote, contactType, contactValue };
+  return { nick, nickName, nickColor, nickColorElement, gender, dob, tob, sido, district, job, introShort, interests, values, datingStyle, introLong, sajuNote, contactType, contactValue };
 }
 
 function validateProfileForm(v, mode) {
-  if (v.nick.length < 2 || v.nick.length > 12) return "닉네임은 2~12자로 입력해 주세요.";
+  if (!v.nickName) return "색깔 뒤에 이름을 입력해 주세요.";
+  if (v.nickName.length > 9) return "닉네임 이름은 9자 이내로 입력해 주세요. (색깔 포함 12자)";
+  if (v.nick.length < 2 || v.nick.length > 12) return "닉네임은 색깔을 포함해 2~12자로 입력해 주세요.";
   if (!["male", "female"].includes(v.gender)) return "성별을 선택해 주세요.";
   if (mode !== "edit") {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v.dob)) return "생년월일을 정확히 입력해 주세요.";
@@ -2101,7 +2198,7 @@ async function submitRegister(e) {
  * 등록 화면 미리보기 갱신
  * ------------------------------------------------------------ */
 function bindPreviewInputs() {
-  const ids = ["pf-nick", "pf-dob", "pf-time", "pf-sido", "pf-district", "pf-job", "pf-intro-short", "pf-interests"];
+  const ids = ["pf-dob", "pf-time", "pf-sido", "pf-district", "pf-job", "pf-intro-short", "pf-interests"];
   ids.forEach(id => {
     const el = document.getElementById(id);
     if (el) {
@@ -2111,11 +2208,20 @@ function bindPreviewInputs() {
   });
   updateRegPreview();
 }
+function bindNickField() {
+  const el = document.getElementById("pf-nick");
+  if (!el || el.dataset.nickBound) return;
+  el.dataset.nickBound = "1";
+  el.addEventListener("input", updateRegPreview);
+  el.addEventListener("change", updateRegPreview);
+  updateRegPreview();
+}
 function updateRegPreview() {
+  const nickDraft = updateNickFields();
   const pvNick = document.getElementById("pv-nick");
   if (!pvNick) return;
   const v = readProfileForm();
-  pvNick.textContent = v.nick || "닉네임";
+  pvNick.textContent = v.nick || (nickDraft?.name ? `${NICK_COLOR_PLACEHOLDER} ${nickDraft.name}` : "닉네임");
   const parts = [];
   if (v.gender) parts.push(v.gender === "male" ? "남성" : "여성");
   if (v.dob && v.tob) {
@@ -3947,7 +4053,7 @@ function renderProfile() {
 
     <p class="hint center mt14"><a href="/privacy/">개인정보처리방침</a> · <a href="/terms/">이용약관</a> · <a href="/contact/">문의</a></p>
   `;
-  if (S.profileEditing) { bindEditPreviewCounters(); bindDobField(); }
+  if (S.profileEditing) { bindEditPreviewCounters(); bindDobField(); bindNickField(); }
 }
 
 function bindEditPreviewCounters() {
