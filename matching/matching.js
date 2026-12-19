@@ -189,28 +189,28 @@ const TEN_GOD_SHORT = {
 const APPEARANCE_DIR = "/assets/appearance_types";
 const APPEARANCE_FILES = {
   female: {
-    "목_비겁_charm": "face1.png", "목_비겁_noble": "face1.png", "목_식상_charm": "face1.png", "목_식상_noble": "face1.png", "목_재성_charm": "face1.png",
+    "목_비겁_charm": "face1.png", "목_비겁_noble": "face_card.jpg", "목_식상_charm": "face1.png", "목_식상_noble": "face1.png", "목_재성_charm": "face_card.jpg",
     "목_재성_noble": "face1.png", "목_관성_charm": "face1.png", "목_관성_noble": "face1.png", "목_인성_charm": "face1.png", "목_인성_noble": "face1.png",
-    "화_비겁_charm": "face1.png", "화_비겁_noble": "face1.png", "화_식상_charm": "face1.png", "화_식상_noble": "face1.png", "화_재성_charm": "face1.png",
-    "화_재성_noble": "face1.png", "화_관성_charm": "face1.png", "화_관성_noble": "face1.png", "화_인성_charm": "face1.png", "화_인성_noble": "face1.png",
-    "토_비겁_charm": "face1.png", "토_비겁_noble": "face1.png", "토_식상_charm": "face1.png", "토_식상_noble": "face1.png", "토_재성_charm": "face1.png",
+    "화_비겁_charm": "face1.png", "화_비겁_noble": "face1.png", "화_식상_charm": "face_card.jpg", "화_식상_noble": "face1.png", "화_재성_charm": "face_card.jpg",
+    "화_재성_noble": "face1.png", "화_관성_charm": "face1.png", "화_관성_noble": "face1.png", "화_인성_charm": "face_card.jpg", "화_인성_noble": "face_card.jpg",
+    "토_비겁_charm": "face1.png", "토_비겁_noble": "face1.png", "토_식상_charm": "face_card.jpg", "토_식상_noble": "face1.png", "토_재성_charm": "face1.png",
     "토_재성_noble": "face1.png", "토_관성_charm": "face1.png", "토_관성_noble": "face1.png", "토_인성_charm": "face1.png", "토_인성_noble": "face1.png",
-    "금_비겁_charm": "face1.png", "금_비겁_noble": "face1.png", "금_식상_charm": "face.png", "금_식상_noble": "face.png", "금_재성_charm": "face1.png",
-    "금_재성_noble": "face1.png", "금_관성_charm": "face1.png", "금_관성_noble": "face.jpg", "금_인성_charm": "face1.png", "금_인성_noble": "face1.png",
+    "금_비겁_charm": "face1.png", "금_비겁_noble": "face_card.jpg", "금_식상_charm": "face_card.jpg", "금_식상_noble": "face.png", "금_재성_charm": "face1.png",
+    "금_재성_noble": "face1.png", "금_관성_charm": "face1.png", "금_관성_noble": "face_card.jpg", "금_인성_charm": "face1.png", "금_인성_noble": "face1.png",
     "수_비겁_charm": "face1.png", "수_비겁_noble": "face1.png", "수_식상_charm": "face1.png", "수_식상_noble": "face1.png", "수_재성_charm": "face1.png",
-    "수_재성_noble": "face1.png", "수_관성_charm": "face1.png", "수_관성_noble": "face1.png", "수_인성_charm": "face1.png", "수_인성_noble": "face1.png"
+    "수_재성_noble": "face1.png", "수_관성_charm": "face1.png", "수_관성_noble": "face1.png", "수_인성_charm": "face1.png", "수_인성_noble": "face_card.jpg"
   },
   male: {
-    "목_비겁_charm": "face1.png", "목_비겁_noble": "face.jpg", "목_식상_charm": "face.jpg", "목_식상_noble": "face1.png", "목_재성_charm": "face1.png",
+    "목_비겁_charm": "face1.png", "목_비겁_noble": "face_card.jpg", "목_식상_charm": "face_card.jpg", "목_식상_noble": "face1.png", "목_재성_charm": "face1.png",
     "목_재성_noble": "face1.png", "목_관성_charm": "face1.png", "목_관성_noble": "face1.png", "목_인성_charm": "face1.png", "목_인성_noble": "face1.png",
-    "화_비겁_charm": "face1.png", "화_비겁_noble": "face1.png", "화_식상_charm": "face.jpg", "화_식상_noble": "face1.png", "화_재성_charm": "face1.png",
-    "화_재성_noble": "face1.png", "화_관성_charm": "face1.png", "화_관성_noble": "face1.png", "화_인성_charm": "face1.png", "화_인성_noble": "face1.png",
-    "토_비겁_charm": "face1.png", "토_비겁_noble": "face1.png", "토_식상_charm": "face1.png", "토_식상_noble": "face1.png", "토_재성_charm": "face1.png",
+    "화_비겁_charm": "face1.png", "화_비겁_noble": "face1.png", "화_식상_charm": "face_card.jpg", "화_식상_noble": "face1.png", "화_재성_charm": "face_card.jpg",
+    "화_재성_noble": "face1.png", "화_관성_charm": "face1.png", "화_관성_noble": "face1.png", "화_인성_charm": "face1.png", "화_인성_noble": "face_card.jpg",
+    "토_비겁_charm": "face1.png", "토_비겁_noble": "face_card.jpg", "토_식상_charm": "face1.png", "토_식상_noble": "face1.png", "토_재성_charm": "face1.png",
     "토_재성_noble": "face1.png", "토_관성_charm": "face1.png", "토_관성_noble": "face1.png", "토_인성_charm": "face1.png", "토_인성_noble": "face1.png",
-    "금_비겁_charm": "face1.png", "금_비겁_noble": "face1.png", "금_식상_charm": "face1.png", "금_식상_noble": "face1.png", "금_재성_charm": "face1.png",
-    "금_재성_noble": "face1.png", "금_관성_charm": "face1.png", "금_관성_noble": "face1.png", "금_인성_charm": "face1.png", "금_인성_noble": "face1.png",
-    "수_비겁_charm": "face1.png", "수_비겁_noble": "face1.png", "수_식상_charm": "face1.png", "수_식상_noble": "face1.png", "수_재성_charm": "face.jpg",
-    "수_재성_noble": "face.jpg", "수_관성_charm": "face1.png", "수_관성_noble": "face1.png", "수_인성_charm": "face1.png", "수_인성_noble": "face1.png"
+    "금_비겁_charm": "face1.png", "금_비겁_noble": "face_card.jpg", "금_식상_charm": "face1.png", "금_식상_noble": "face1.png", "금_재성_charm": "face_card.jpg",
+    "금_재성_noble": "face1.png", "금_관성_charm": "face1.png", "금_관성_noble": "face1.png", "금_인성_charm": "face1.png", "금_인성_noble": "face_card.jpg",
+    "수_비겁_charm": "face1.png", "수_비겁_noble": "face_card.jpg", "수_식상_charm": "face1.png", "수_식상_noble": "face1.png", "수_재성_charm": "face_card.jpg",
+    "수_재성_noble": "face.jpg", "수_관성_charm": "face1.png", "수_관성_noble": "face_card.jpg", "수_인성_charm": "face1.png", "수_인성_noble": "face_card.jpg"
   }
 };
 function appearanceSrc(sajuSummary, gender) {
@@ -313,10 +313,10 @@ const DEFAULT_TOPICS = [
 
 /* ------------------------------------------------------------
  * 샘플 체험 — 로그인·이메일 인증 전에 보여 주는 예시 프로필
- *   · 실제 회원이 아닌 가상의 예시다. 카드·리포트에 "샘플 체험" 배지와 안내를 표시한다.
+ *   · 실제 회원이 아닌 가상의 예시다. 카드·리포트에 "샘플 체험" 배지와 사주 기반 이미지 안내 한 줄을 표시한다.
  *   · 생년월일·출생시각으로 실제 사주(오행)를 계산해 computeCompat·buildReport 로 궁합을 계산한다.
  * ------------------------------------------------------------ */
-const SAMPLE_NOTICE = "실제 회원이 아닌 예시 프로필입니다";
+const SAJU_IMAGE_NOTE = "이 이미지는 사주 오행을 바탕으로 만든 예상 외모예요";
 const SAMPLE_DEFAULT_ME = { dob: "1992-04-18", time: "09:30" };
 const SAMPLE_PARTNERS_FEMALE = [
   {
@@ -351,7 +351,7 @@ const SAMPLE_PARTNERS_FEMALE = [
   },
   {
     id: "sample-f2", gender: "female", dob: "1991-05-22", time: "10:30",
-    image: "/assets/appearance_types/여성/화_인성_charm/face1.png",
+    image: "/assets/appearance_types/여성/화_인성_charm/face_card.jpg",
     nickname: "다온",
     region: { sido: "경기도", district: "성남시 분당구" },
     jobField: "미디어·마케팅",
@@ -397,7 +397,7 @@ const SAMPLE_PARTNERS_FEMALE = [
   },
   {
     id: "sample-f5", gender: "female", dob: "1991-08-26", time: "14:30",
-    image: "/assets/appearance_types/여성/금_식상_charm/face.png",
+    image: "/assets/appearance_types/여성/금_식상_charm/face_card.jpg",
     nickname: "가온",
     region: { sido: "대전광역시", district: "서구" },
     jobField: "공공·행정",
@@ -2280,7 +2280,6 @@ function paintList() {
     <p class="lead">${leadText}</p>
     ${receivedBanner}
     <div class="section-title">추천 인연 <span class="cnt">${cntParts.join(" + ")} · 좌우로 넘겨 보세요</span></div>
-    ${sampleItems.length ? `<div class="note note-sample"><span>🧪</span><span>앞의 ${sampleItems.length}장은 <b>샘플 체험</b> — 예시 프로필이에요. ${hasReal ? "샘플을 넘기면 실제 회원 카드가 이어져요." : "샘플을 넘기면 실제 멤버가 이어져요."}</span></div>` : ""}
     ${deckHtml({ id: "list", cards, index: idx, hint: deckHint, segs })}
     <div class="note note-lock mt10">
       <span>🔒</span>
@@ -2866,6 +2865,7 @@ function sampleDeckCardHtml(item, basis, idx) {
   return `
     <article class="card deck-card sample-card" data-sample-uid="${esc(p.uid)}">
       ${sampleFigureHtml(p, { eager: idx === 0 })}
+      <p class="image-saju-note">${SAJU_IMAGE_NOTE}</p>
       <div class="deck-card-head">
         <span class="pcard-name deck-name">${esc(p.nickname)}</span>
         <span class="badge badge-sample">샘플 체험</span>
@@ -2883,7 +2883,6 @@ function sampleDeckCardHtml(item, basis, idx) {
       </div>
       <p class="hint deck-lock-hint">자기소개 전문·지역·직업군·가치관·관심사·사주 단자·상세 해석은 아래 버튼을 누르면 보여요.</p>
       <button type="button" class="btn mt10 deck-cta" data-action="open-sample" data-uid="${esc(p.uid)}">상세 정보·궁합 해석 열람하기 <span class="sub">· 샘플 무료 체험</span></button>
-      <p class="sample-disclaimer">${SAMPLE_NOTICE}</p>
     </article>`;
 }
 
@@ -2894,6 +2893,7 @@ function poolDeckCardHtml(item, basis, idx) {
   return `
     <article class="card deck-card pool-card" data-pool-uid="${esc(p.uid)}">
       ${appearanceFigureHtml(p.sajuSummary, p.gender, p.nickname, { eager: idx === 0 })}
+      <p class="image-saju-note">${SAJU_IMAGE_NOTE}</p>
       <div class="deck-card-head">
         <span class="pcard-name deck-name">${esc(p.nickname)}</span>
         <span class="badge badge-pool">${esc(POOL_BADGE)}</span>
@@ -2957,18 +2957,9 @@ function samplePreviewHtml(opts = {}) {
   const cntText = pool.items.length
     ? `샘플 ${items.length}명 + 실제 멤버 ${pool.items.length}명`
     : `샘플 체험 · ${items.length}명`;
-  const noteText = member
-    ? "후보 카드와 궁합 리포트가 어떻게 보이는지 보여 드리는 예시예요."
-    : (pool.items.length
-      ? `앞의 ${items.length}장은 <b>샘플</b>, 이어지는 ${pool.items.length}장은 <b>실제 멤버</b>예요. 마음에 드는 인연을 찾아 보세요.`
-      : "샘플을 좌우로 넘겨 보고, 마음에 드는 인연을 찾아 보세요.");
   return `
     <section id="sample-preview" class="sample-section" aria-label="매칭 상대 미리보기 샘플 체험">
       <div class="section-title">매칭 상대 미리보기 <span class="cnt">${esc(cntText)}</span></div>
-      <div class="note note-sample">
-        <span>🧪</span>
-        <span><b>샘플 체험</b> — 실제 회원이 아닌 예시 프로필입니다. ${noteText}</span>
-      </div>
       <div class="sample-basis-row mt10">
         <span class="badge ${basis.source === "default" ? "badge-warn" : "badge-ok"}">${esc(basis.badge)}</span>
         <span class="hint">${esc(basis.basisText)}</span>
@@ -3008,6 +2999,7 @@ function sampleDetailHeaderHtml(target, compat, basis) {
   return `
     <div class="card mt10 sample-card featured">
       ${sampleFigureHtml(target, { cls: "face-detail", eager: true })}
+      <p class="image-saju-note">${SAJU_IMAGE_NOTE}</p>
       <div class="pcard-top">
         ${avatarHtml(target.sajuSummary?.primaryElement, "avatar-lg")}
         <div class="pcard-id">
@@ -3059,11 +3051,6 @@ function renderSampleDetail(uid) {
     <div class="card-head" style="margin-bottom:0;">
       <button type="button" class="link-btn" data-action="sample-back">← 샘플 목록</button>
       <span class="state-flag sample">샘플 체험 · 무료</span>
-    </div>
-
-    <div class="note note-sample mt10">
-      <span>🧪</span>
-      <span><b>샘플 체험</b> — 실제 회원이 아닌 예시 프로필입니다.</span>
     </div>
 
     <div class="sample-basis-row mt10">
@@ -3164,6 +3151,7 @@ function poolDetailHeaderHtml(target, compat, basis) {
   return `
     <div class="card mt10 pool-card featured">
       ${appearanceFigureHtml(target.sajuSummary, target.gender, target.nickname, { cls: "face-detail", eager: true })}
+      <p class="image-saju-note">${SAJU_IMAGE_NOTE}</p>
       <div class="pcard-top">
         ${avatarHtml(s.primaryElement, "avatar-lg")}
         <div class="pcard-id">

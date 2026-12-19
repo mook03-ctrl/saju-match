@@ -727,6 +727,21 @@ details.consent-details .consent-body {
   font-size: 0.68rem;
   line-height: 1.4;
 }
+/* 이미지가 사주 오행을 바탕으로 만든 예상 외모임을 알리는 한 줄 안내 */
+.image-saju-note {
+  margin-top: 6px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: var(--text-light);
+  font-size: 0.68rem;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+}
+.sample-card .image-saju-note { background: #f5f3ff; color: #5b21b6; }
+.pool-card .image-saju-note { background: #fffbeb; color: #92400e; }
+.face-detail + .image-saju-note { margin-top: -4px; margin-bottom: 10px; }
+.image-saju-note + .pcard-top { margin-top: 10px; }
 .sample-cta { font-size: 0.84rem; padding-left: 10px; padding-right: 10px; }
 .sample-card .locked-row .lock-label { white-space: normal; text-align: right; }
 details.sample-quick { background: #f8fafc; box-shadow: none; }
