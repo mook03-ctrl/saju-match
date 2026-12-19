@@ -1393,7 +1393,7 @@ document.getElementById('consulting-share-btn').addEventListener('click', () => 
 });
 
 
-// --- 실제 가입자 매칭(/matching/) 연결 ---
+// --- 운명의 사랑 매칭(/matching/) 연결 ---
 function triggerAdSense(containerId) {
     const container = document.getElementById(containerId);
     if (!container) return;
@@ -1452,7 +1452,7 @@ function showProgressScreen(text, durationMs) {
     });
 }
 
-// 외모 이상형 찾기 결과 → 새 실제 가입자 매칭(/matching/)으로 이동.
+// 외모 이상형 찾기 결과 → 새 운명의 사랑 매칭(/matching/)으로 이동.
 // 이미 입력한 성별·생년월일·태어난 시간은 sessionStorage 로 전달해 등록 화면에서 미리 채운다.
 // (민감한 입력값을 URL 에 남기지 않기 위해 sessionStorage 만 사용한다.)
 document.getElementById('btn-open-partner-registration').addEventListener('click', () => {
