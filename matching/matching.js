@@ -232,7 +232,7 @@ function appearanceFigureHtml(sajuSummary, gender, nickname, opts = {}) {
   }
   return `<div class="face-wrap${cls}">
       <img class="face-img" src="${esc(src)}" alt="${esc(nickname || "상대")} 님의 사주 오행 기반 예상 외모 이미지" loading="eager" decoding="async" draggable="false">
-      <span class="face-note">사주 기반 예상 외모 · 실제 사진 아님</span>
+      <span class="face-note">사주 기반 예상 외모</span>
     </div>`;
 }
 /* 샘플 프로필은 명시적 image 가 있으면 그 이미지를 우선 사용한다 (기존 에셋 파일 경로만 사용) */
@@ -2265,40 +2265,42 @@ function paintList() {
       <div class="note note-warn mt10"><span>💳</span><span><b>유료 충전은 곧 오픈해요.</b> 지금은 가입 무료 1장으로 1명 열람할 수 있어요. 결제 연동 후 충전이 열려요.</span></div>
     </div>`;
 
-  // ── 통합 스와이프 덱: 샘플 → 실제 공개 회원(없으면 대기 안내) → 사주단자 기반 미인증 후보 ──
+  // ── 통합 스와이프 덱: 샘플 → 실제 공개 회원(있을 때만) → 미인증 후보 ──
   const basis = getSampleBasis();
   const sampleItems = basis ? sampleDeckItems(basis) : [];
   const sampleCards = sampleItems.map((c, i) => sampleDeckCardHtml(c, basis, i));
   const hasReal = all.length > 0;
-  const realCards = hasReal ? all.map((c, i) => listDeckCardHtml(c, i)) : [memberWaitingCardHtml()];
+  const realCards = hasReal ? all.map((c, i) => listDeckCardHtml(c, i)) : [];
   const pool = basis ? poolDeckCards(basis) : { items: [], cards: [], segs: [] };
   const cards = [...sampleCards, ...realCards, ...pool.cards];
   const segs = [
     ...sampleCards.map(() => "샘플 체험"),
-    ...realCards.map(() => (hasReal ? "이메일 인증 회원" : "실제 회원 대기")),
+    ...realCards.map(() => "이메일 인증 회원"),
     ...pool.segs
   ];
   const idx = Math.max(0, Math.min(cards.length - 1, S.listDeckIndex || 0));
-  const realLabel = hasReal ? `실제 ${all.length}명` : "실제 회원 0명";
-  const poolLabel = pool.items.length ? ` + 사주단자 미인증 ${pool.items.length}명` : "";
-  const leadText = hasReal
-    ? `샘플 ${sampleItems.length}명 다음에 공개에 동의한 <b>이메일 인증 가입자</b> ${all.length}명, 그다음에 기존 사주단자 사주를 익명화한 <b>사주단자 · 미인증</b> 참고 후보 ${pool.items.length}명이 이어서 보여요. 연락처는 서로 수락할 때만 공개돼요.`
-    : `공개에 동의한 <b>이메일 인증 가입자</b>가 등록되면 샘플 ${sampleItems.length}명 다음 자리에 바로 이어서 보여요. 그 뒤에는 <b>사주단자 · 미인증</b> 참고 후보 ${pool.items.length}명이 이어져요. 연락처는 서로 수락할 때만 공개돼요.`;
-  const deckHint = "샘플을 넘기면 실제 인증 회원과 사주단자 미인증 후보가 이어서 보여요";
+  const cntParts = [`샘플 ${sampleItems.length}명`];
+  if (hasReal) cntParts.push(`실제 ${all.length}명`);
+  if (pool.items.length) cntParts.push(`미인증 후보 ${pool.items.length}명`);
+  const leadParts = [`샘플 ${sampleItems.length}명`];
+  if (hasReal) leadParts.push(`공개에 동의한 <b>이메일 인증 가입자</b> ${all.length}명`);
+  if (pool.items.length) leadParts.push(`<b>미인증 후보</b> ${pool.items.length}명`);
+  const leadText = `${leadParts.join(", ")}이 이어서 보여요. 연락처는 서로 수락할 때만 공개돼요.`;
+  const deckHint = hasReal
+    ? "샘플을 넘기면 이메일 인증 회원과 미인증 후보가 이어서 보여요"
+    : "샘플을 넘기면 미인증 후보가 이어서 보여요";
 
   screenEl.innerHTML = `
     ${creditBar}
     <h1 class="mt18">오늘 나와 잘 맞는 인연</h1>
     <p class="lead">${leadText}</p>
     ${receivedBanner}
-    <div class="section-title">추천 인연 <span class="cnt">샘플 ${sampleItems.length}명 + ${realLabel}${poolLabel} · 좌우로 넘겨 보세요</span></div>
-    ${sampleItems.length ? `<div class="note note-sample"><span>🧪</span><span>앞의 ${sampleItems.length}장은 <b>샘플 체험</b> — 실제 회원이 아닌 예시 프로필이에요. ${hasReal ? "샘플을 넘기면 실제 공개 회원 카드가 바로 이어져요." : "샘플을 넘기면 실제 공개 회원이 등록되는 자리 안내 카드가 이어져요."}</span></div>` : ""}
-    ${pool.items.length ? `<div class="note note-pool mt10"><span>📋</span><span>뒤의 ${pool.items.length}장은 기존 사주단자 데이터를 익명화한 <b>사주단자 · 미인증 후보</b>예요. 열람권 차감 없이 참고용 사주 궁합 해석만 무료로 볼 수 있고, <b>매칭 요청은 보낼 수 없어요.</b></span></div>` : ""}
+    <div class="section-title">추천 인연 <span class="cnt">${cntParts.join(" + ")} · 좌우로 넘겨 보세요</span></div>
+    ${sampleItems.length ? `<div class="note note-sample"><span>🧪</span><span>앞의 ${sampleItems.length}장은 <b>샘플 체험</b> — 실제 회원이 아닌 예시 프로필이에요. ${hasReal ? "샘플을 넘기면 실제 공개 회원 카드가 바로 이어져요." : "샘플을 넘기면 미인증 후보가 이어져요."}</span></div>` : ""}
     ${deckHtml({ id: "list", cards, index: idx, hint: deckHint, segs })}
-    ${!hasReal ? `<div class="note note-soft mt10"><span>🌱</span><span><b>아직 공개 등록된 실제 회원이 없어요.</b> 새 회원이 등록되면 샘플 다음 카드 자리에 바로 이어서 표시돼요. 프로필을 공개해 두시면 새 회원도 나를 찾을 수 있어요.</span></div>` : ""}
     <div class="note note-lock mt10">
       <span>🔒</span>
-      <span>후보 카드에는 <b>예상 외모 이미지와 궁합 요약 %</b>만 보여요. 자기소개·지역·직업군·가치관·관심사·사주 단자·상세 해석은 <b>[상세 정보·궁합 해석 열람하기]</b>를 눌러 <b>이메일 인증 + 열람권 1장</b>으로 열람해요. <b>사주단자 · 미인증 후보</b>는 <b>[참고용 사주 궁합 해석 무료 보기]</b>로 열람권 없이 볼 수 있고, 매칭 요청은 보낼 수 없어요.</span>
+      <span>후보 카드에는 <b>예상 외모 이미지와 궁합 요약 %</b>만 보여요. 자기소개·지역·직업군·가치관·관심사·사주 단자·상세 해석은 <b>[상세 정보·궁합 해석 보기]</b>를 눌러 확인해요. <b>이메일 인증 회원</b>의 상세는 <b>열람권 1장</b>으로 열람하고, <b>미인증 후보</b>는 열람권 없이 무료로 볼 수 있어요.</span>
     </div>
     <p class="hint center mt10">샘플 궁합 리포트가 궁금하면 <button type="button" class="link-btn" data-action="open-sample-best">샘플 궁합 리포트 무료로 보기</button></p>
     ${creditGuide}
@@ -2702,7 +2704,7 @@ function getSampleBasis() {
  *  - 이메일 인증 전 후보라 매칭 요청 불가 · 열람권 차감 없음(match_* 문서를 건드리지 않음)
  *  - 후보 카드에서는 예상 외모 이미지·닉네임·배지·궁합 %만, 상세는 무료 참고용 해석
  * ------------------------------------------------------------ */
-const POOL_VERSION = 1;
+const POOL_VERSION = 2;
 const POOL_URL = new URL(`partner-saju-pool.json?v=${POOL_VERSION}`, import.meta.url).href;
 const POOL = { loaded: false, profiles: [] };
 let poolLoadPromise = null;
@@ -2725,8 +2727,7 @@ function ensurePoolLoaded() {
   }
   return poolLoadPromise;
 }
-const POOL_BADGE = "📋 사주단자 · 미인증";
-const POOL_NOTICE = "기존 사주단자 데이터를 익명화한 이메일 미인증 후보 · 실제 회원 아님 · 매칭 요청 불가";
+const POOL_BADGE = "미인증";
 function poolOppositeGender(basisGender) {
   return normGender(basisGender) === "female" ? "male" : "female";
 }
@@ -2891,7 +2892,7 @@ function sampleDeckCardHtml(item, basis, idx) {
     </article>`;
 }
 
-/* 사주단자 기반 미인증 후보 카드 — 예상 외모 이미지·배지·궁합 %만 노출, 상세는 무료 참고용(열람권 차감 없음·매칭 요청 불가) */
+/* 미인증 후보 카드 — 예상 외모 이미지·궁합 %만 노출, 상세는 무료 참고용(열람권 차감 없음) */
 function poolDeckCardHtml(item, basis, idx) {
   const p = item.profile;
   const compat = item.compat;
@@ -2913,9 +2914,8 @@ function poolDeckCardHtml(item, basis, idx) {
         <span class="sk"><span class="bar" style="display:block; width:100%;"></span><span class="bar" style="display:block;"></span></span>
         <span class="lock-label">상세 정보 잠금</span>
       </div>
-      <p class="hint deck-lock-hint">기존 사주단자에 저장된 사주를 익명화한 <b>이메일 미인증 후보</b>예요. 참고용 사주 궁합 해석은 무료로 볼 수 있지만 <b>매칭 요청은 보낼 수 없어요.</b></p>
-      <button type="button" class="btn mt10 deck-cta" data-action="open-pool" data-uid="${esc(p.uid)}">참고용 사주 궁합 해석 무료 보기 <span class="sub">· 매칭 요청 불가</span></button>
-      <p class="pool-disclaimer">${esc(POOL_NOTICE)}</p>
+      <p class="hint deck-lock-hint">자기소개 전문·지역·직업군·가치관·관심사·사주 단자·상세 해석은 아래 버튼을 누르면 보여요.</p>
+      <button type="button" class="btn mt10 deck-cta" data-action="open-pool" data-uid="${esc(p.uid)}">상세 정보·궁합 해석 보기 <span class="sub">· 무료</span></button>
     </article>`;
 }
 function poolDeckCards(basis) {
@@ -2923,35 +2923,22 @@ function poolDeckCards(basis) {
   return {
     items,
     cards: items.map((c, i) => poolDeckCardHtml(c, basis, i)),
-    segs: items.map(() => "사주단자 후보")
+    segs: items.map(() => "미인증")
   };
 }
 
-/* 사주단자 후보 마지막 카드 다음(비로그인·미인증): 실제 가입자 매칭 잠금 안내 카드 */
+/* 미인증 후보 마지막 카드 다음(비로그인·미인증): 실제 가입자 매칭 안내 카드 */
 function guestSampleGateCardHtml(sampleCount, poolCount) {
   const verifying = !!(S.user && !S.user.emailVerified);
   const btnLabel = verifying ? "이메일 인증하고 실제 회원 보기" : "회원가입·이메일 인증하고 매칭 시작하기";
-  const poolLine = poolCount ? `이어서 본 <b>사주단자 · 미인증 후보 ${poolCount}명</b>은 기존 사주단자 데이터를 익명화한 참고용 후보였어요.` : "";
+  const countLine = poolCount ? `샘플 ${sampleCount}명 + 미인증 후보 ${poolCount}명` : `샘플 ${sampleCount}명`;
   return `
     <article class="card deck-card sample-gate-card" data-sample-gate="1">
       <div class="gate-ico">🔒</div>
-      <span class="badge badge-sample">샘플 ${sampleCount}명 · 사주단자 후보 끝</span>
-      <h3>이 다음부터 이메일 인증 실제 회원이에요</h3>
-      <p class="hint">${poolLine} <b>이메일 인증 후 이어서 보기</b> — 인증을 마치면 공개에 동의한 실제 가입자의 카드와 매칭 요청 기능이 이 자리부터 열려요.</p>
+      <span class="badge badge-sample">${esc(countLine)}</span>
+      <h3>이메일 인증하고 실제 회원과 매칭하기</h3>
+      <p class="hint"><b>이메일 인증 후 이어서 보기</b> — 인증을 마치면 공개에 동의한 실제 가입자의 카드와 매칭 요청 기능이 열려요.</p>
       <button type="button" class="btn mt10 deck-cta" data-action="sample-signup">${esc(btnLabel)}</button>
-      <p class="sample-disclaimer">${SAMPLE_NOTICE}</p>
-    </article>`;
-}
-
-/* 샘플 마지막 카드 다음(로그인 회원, 실제 공개 회원 0명): 대기 안내 카드 */
-function memberWaitingCardHtml() {
-  return `
-    <article class="card deck-card waiting-card" data-member-waiting="1">
-      <div class="waiting-ico">🌱</div>
-      <span class="badge badge-soft">실제 공개 회원 대기</span>
-      <h3>아직 공개 등록된 실제 회원이 없어요</h3>
-      <p class="hint">새 회원이 이메일 인증과 공개 동의를 마치면 <b>이 자리에 바로 이어서</b> 카드가 표시돼요. 프로필을 공개해 두시면 새 회원도 나를 찾을 수 있어요.</p>
-      <button type="button" class="btn btn-soft mt10" data-action="reload-app">새 회원 확인</button>
     </article>`;
 }
 
@@ -2967,18 +2954,18 @@ function samplePreviewHtml(opts = {}) {
   cards.push(...pool.cards);
   segs.push(...pool.segs);
   if (!member) {
-    // 비로그인·미인증: 샘플 + 사주단자 미인증 후보 다음에 실제 가입자 이어보기 잠금 안내 카드를 붙인다.
+    // 비로그인·미인증: 샘플 + 미인증 후보 다음에 실제 가입자 이어보기 안내 카드를 붙인다.
     cards.push(guestSampleGateCardHtml(items.length, pool.items.length));
     segs.push("실제 회원 안내");
   }
   const idx = Math.max(0, Math.min(cards.length - 1, S.sampleDeckIndex || 0));
   const cntText = pool.items.length
-    ? `샘플 ${items.length}명 + 사주단자 미인증 후보 ${pool.items.length}명`
+    ? `샘플 ${items.length}명 + 미인증 후보 ${pool.items.length}명`
     : `샘플 체험 · ${items.length}명`;
   const noteText = member
-    ? "실제 회원이 등록되기 전에도 후보 카드와 궁합 리포트가 어떻게 보이는지 보여 드리는 예시예요."
+    ? "후보 카드와 궁합 리포트가 어떻게 보이는지 보여 드리는 예시예요."
     : (pool.items.length
-      ? `앞의 ${items.length}장은 <b>샘플 체험</b>, 이어지는 ${pool.items.length}장은 기존 사주단자 데이터를 익명화한 <b>사주단자 · 미인증 후보</b>예요. 미인증 후보는 참고용 사주 궁합 해석만 무료로 볼 수 있고 <b>매칭 요청은 보낼 수 없어요.</b> 마지막 카드에서 실제 가입자 매칭으로 이어서 가세요.`
+      ? `앞의 ${items.length}장은 <b>샘플 체험</b>, 이어지는 ${pool.items.length}장은 <b>미인증 후보</b>예요. 미인증 후보는 무료로 참고용 사주 궁합 해석을 볼 수 있어요. 마지막 카드에서 실제 가입자 매칭으로 이어서 가세요.`
       : "샘플을 좌우로 넘겨 보고, 마지막 카드에서 실제 가입자 매칭으로 이어서 가세요.");
   return `
     <section id="sample-preview" class="sample-section" aria-label="매칭 상대 미리보기 샘플 체험">
@@ -2991,10 +2978,10 @@ function samplePreviewHtml(opts = {}) {
         <span class="badge ${basis.source === "default" ? "badge-warn" : "badge-ok"}">${esc(basis.badge)}</span>
         <span class="hint">${esc(basis.basisText)}</span>
       </div>
-      ${deckHtml({ id: "sample", cards, index: idx, hint: "좌우로 밀거나 화살표를 눌러 넘겨 보세요 · 샘플 뒤에 사주단자 미인증 후보와 실제 매칭 안내가 이어져요", segs })}
+      ${deckHtml({ id: "sample", cards, index: idx, hint: "좌우로 밀거나 화살표를 눌러 넘겨 보세요 · 샘플 뒤에 미인증 후보와 실제 매칭 안내가 이어져요", segs })}
       <div class="note note-lock mt10 sample-real-note">
         <span>🔒</span>
-        <span><b>실제 후보 상세 열람·매칭</b>은 <b>이메일 인증</b> 후 <b>열람권 1장</b>이 필요해요. 가입 시 무료 1장을 드리고, 추가 충전은 곧 오픈해요. <b>사주단자 · 미인증 후보</b>는 열람권 차감 없이 참고용 해석만 무료로 볼 수 있고, 매칭 요청은 보낼 수 없어요. 샘플은 인증 없이 상세 해석까지 체험할 수 있어요.</span>
+        <span><b>이메일 인증 회원</b>의 상세 열람·매칭은 <b>이메일 인증</b> 후 <b>열람권 1장</b>이 필요해요. 가입 시 무료 1장을 드리고, 추가 충전은 곧 오픈해요. <b>미인증 후보</b>는 열람권 없이 무료로 볼 수 있어요. 샘플은 인증 없이 상세 해석까지 체험할 수 있어요.</span>
       </div>
       ${member ? "" : sampleQuickInputHtml(basis)}
     </section>`;
@@ -3017,7 +3004,7 @@ function refreshSampleDeckInPlace() {
   segs.push("실제 회원 안내");
   const idx = Math.max(0, Math.min(cards.length - 1, S.sampleDeckIndex || 0));
   const holder = document.createElement("div");
-  holder.innerHTML = deckHtml({ id: "sample", cards, index: idx, hint: "좌우로 밀거나 화살표를 눌러 넘겨 보세요 · 샘플 뒤에 사주단자 미인증 후보와 실제 매칭 안내가 이어져요", segs });
+  holder.innerHTML = deckHtml({ id: "sample", cards, index: idx, hint: "좌우로 밀거나 화살표를 눌러 넘겨 보세요 · 샘플 뒤에 미인증 후보와 실제 매칭 안내가 이어져요", segs });
   const next = holder.firstElementChild;
   if (next) prev.replaceWith(next);
 }
@@ -3068,7 +3055,6 @@ function renderSampleDetail(uid) {
   const barOther = elementBarsHtml(target.nickname, target.sajuSummary.elementCounts, false);
 
   const bottomCta = member ? `
-      <div class="note note-soft mt14"><span>🌱</span><span>아직 공개 등록된 상대가 없어도 <b>프로필을 공개해 두시면 새 회원이 들어올 때 목록에 노출됩니다.</b></span></div>
       <button type="button" class="btn mt10" data-action="sample-back">목록으로 돌아가기</button>` : `
       <button type="button" class="btn mt14 sample-cta" data-action="sample-signup">회원가입·이메일 인증 후 실제 매칭 시작하기</button>
       <p class="hint center mt6">가입(이메일 인증) 시 <b>무료 열람권 1장</b>으로 실제 공개 프로필 1명의 상세 리포트를 볼 수 있어요.</p>
@@ -3082,7 +3068,7 @@ function renderSampleDetail(uid) {
 
     <div class="note note-sample mt10">
       <span>🧪</span>
-      <span><b>샘플 체험</b> — 실제 회원이 아닌 예시 프로필입니다. ${member ? "실제 회원이 등록되었을 때 보이는 궁합 리포트의 예시예요." : "회원가입 전에 매칭 목록과 궁합 리포트가 어떻게 보이는지 미리 보여 드리는 예시예요."}</span>
+      <span><b>샘플 체험</b> — 실제 회원이 아닌 예시 프로필입니다. ${member ? "실제 회원과의 궁합 리포트 예시예요." : "회원가입 전에 매칭 목록과 궁합 리포트가 어떻게 보이는지 미리 보여 드리는 예시예요."}</span>
     </div>
 
     <div class="sample-basis-row mt10">
@@ -3203,7 +3189,7 @@ function renderPoolDetail(uid) {
   const basis = getSampleBasis();
   const target = findPoolProfile(uid);
   if (!basis || !target) {
-    showToast("사주단자 후보 정보를 찾을 수 없어요");
+    showToast("후보 정보를 찾을 수 없어요");
     if (S.user && S.user.emailVerified && S.myProfile) renderList();
     else if (S.user && !S.user.emailVerified) renderVerify();
     else renderAuth();
@@ -3227,12 +3213,7 @@ function renderPoolDetail(uid) {
   screenEl.innerHTML = `
     <div class="card-head" style="margin-bottom:0;">
       <button type="button" class="link-btn" data-action="pool-back">← 목록</button>
-      <span class="state-flag pool">사주단자 · 미인증 · 무료 참고용</span>
-    </div>
-
-    <div class="note note-pool mt10">
-      <span>📋</span>
-      <span><b>사주단자 · 미인증</b> — 기존 사주단자(saju_partners)에 저장된 사주를 익명화한 <b>이메일 미인증 후보</b>예요. 실제 회원이 아니며 <b>매칭 요청을 보낼 수 없어요.</b> 사주 궁합 해석은 <b>열람권 차감 없이 무료</b>로 보여 드려요.</span>
+      <span class="state-flag pool">미인증 · 무료 참고용</span>
     </div>
 
     <div class="sample-basis-row mt10">
@@ -3302,10 +3283,8 @@ function renderPoolDetail(uid) {
       </ul>
     </div>
 
-    <div class="section-title">${esc(target.nickname)} 님의 프로필 <span class="cnt">가명 · 꾸민 정보</span></div>
+    <div class="section-title">${esc(target.nickname)} 님의 프로필</div>
     <div class="card">
-      <p class="hint" style="font-size:0.72rem; line-height:1.55;">닉네임·지역·직업·관심사·소개는 익명화를 위해 꾸민 내용이고, 사주(일간·일지·오행·십성)는 실제 사주단자 데이터로 계산했어요.</p>
-      <hr class="card-divider">
       <h3 style="font-size:0.82rem;">자기소개</h3>
       <p class="hint mt6 pre-wrap" style="font-size:0.79rem; color:var(--text-light); line-height:1.65;">${esc(detail.introLong || "소개가 아직 없어요.")}</p>
       ${(detail.values && detail.values.length) ? `<hr class="card-divider"><h3 style="font-size:0.82rem;">가치관</h3><div class="chips mt6">${detail.values.map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>` : ""}
@@ -3321,7 +3300,7 @@ function renderPoolDetail(uid) {
         <div class="pool-contact-body">
           <span class="pool-contact-label">연락처</span>
           <span class="pool-contact-state">미인증 (매칭 요청 불가)</span>
-          <span class="hint">이메일 인증을 마치지 않은 사주단자 기반 후보라 공개된 연락처가 없고, 매칭 요청을 보낼 수 없어요.</span>
+          <span class="hint">이메일 인증을 마치지 않은 후보라 공개된 연락처가 없고, 매칭 요청을 보낼 수 없어요.</span>
         </div>
       </div>
       <button type="button" class="btn pool-request-disabled mt10" disabled>매칭 요청 보내기 <span class="sub">· 미인증 · 요청 불가</span></button>
@@ -3329,7 +3308,7 @@ function renderPoolDetail(uid) {
 
     <div class="note note-lock mt14">
       <span>🔒</span>
-      <span><b>이 프로필은 기존 사주단자 데이터 기반 미인증 후보라 매칭 요청을 보낼 수 없어요.</b> 열람권도 차감되지 않았어요.</span>
+      <span><b>이 프로필은 이메일 미인증 후보라 매칭 요청을 보낼 수 없어요.</b> 열람권도 차감되지 않았어요.</span>
     </div>
     <button type="button" class="btn mt10" data-action="pool-back">목록으로 돌아가기</button>
     ${member ? "" : `<button type="button" class="btn btn-soft mt10" data-action="sample-signup">회원가입·이메일 인증 후 실제 회원과 매칭하기</button>`}

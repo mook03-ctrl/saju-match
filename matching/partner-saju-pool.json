@@ -1,7 +1,7 @@
 {
- "version": 1,
+ "version": 2,
  "generatedAt": "2026-12-19",
- "notice": "기존 사주단자(saju_partners) 사주를 익명화한 이메일 미인증 후보입니다. 실제 회원이 아니며 매칭 요청을 보낼 수 없습니다.",
+ "notice": "이메일 미인증 참고용 후보입니다. 매칭 요청을 보낼 수 없습니다.",
  "profiles": [
   {
    "uid": "pool-f01",

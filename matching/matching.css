@@ -815,7 +815,7 @@ html, body { overflow-x: hidden; }
 .badge-pool { background: #fef3c7; color: #92400e; }
 .note-pool { background: #fffbeb; color: #78350f; border: 1px solid #fde68a; }
 .state-flag.pool { background: #fef3c7; color: #92400e; }
-.deck-card.pool-card { border-color: #fde68a; }
+/* 카드 테두리는 다른 후보 카드와 동일하게 둔다 */
 .pool-card.featured { border-color: var(--accent); box-shadow: 0 14px 30px -18px rgba(15, 23, 42, 0.42); }
 .pool-disclaimer {
   margin-top: 8px;
