@@ -362,7 +362,7 @@ const SAMPLE_PARTNERS_FEMALE = [
   },
   {
     id: "sample-f1", gender: "female", dob: "1991-03-08", time: "18:30",
-    nickname: "은은한 촛불",
+    nickname: "붉은 촛불",
     region: { sido: "서울특별시", district: "마포구" },
     jobField: "디자인·콘텐츠",
     introShort: "주말엔 전시 보고 조용한 카페에서 책 읽는 걸 좋아해요.",
@@ -378,7 +378,7 @@ const SAMPLE_PARTNERS_FEMALE = [
   {
     id: "sample-f2", gender: "female", dob: "1991-05-22", time: "10:30",
     image: "/assets/appearance_types/여성/화_인성_charm/face_card.jpg",
-    nickname: "깊은 바다",
+    nickname: "검은 바다",
     region: { sido: "경기도", district: "성남시 분당구" },
     jobField: "미디어·마케팅",
     introShort: "콘텐츠 만드는 일을 하고, 퇴근 후엔 한강 산책을 즐겨요.",
@@ -393,7 +393,7 @@ const SAMPLE_PARTNERS_FEMALE = [
   },
   {
     id: "sample-f3", gender: "female", dob: "1991-03-26", time: "18:30",
-    nickname: "싱그러운 덩굴",
+    nickname: "푸른 덩굴",
     region: { sido: "부산광역시", district: "해운대구" },
     jobField: "의료·바이오",
     introShort: "바다 가까이 살아요. 주말엔 서점과 바닷길 산책을 좋아해요.",
@@ -408,7 +408,7 @@ const SAMPLE_PARTNERS_FEMALE = [
   },
   {
     id: "sample-f4", gender: "female", dob: "1996-07-03", time: "10:30",
-    nickname: "투명한 수정",
+    nickname: "하얀 수정",
     region: { sido: "서울특별시", district: "강남구" },
     jobField: "금융·회계",
     introShort: "숫자 다루는 일을 해요. 주말엔 미술관과 조용한 식당을 찾아가요.",
@@ -424,7 +424,7 @@ const SAMPLE_PARTNERS_FEMALE = [
   {
     id: "sample-f5", gender: "female", dob: "1991-08-26", time: "14:30",
     image: "/assets/appearance_types/여성/금_식상_charm/face_card.jpg",
-    nickname: "단단한 바위",
+    nickname: "노란 바위",
     region: { sido: "대전광역시", district: "서구" },
     jobField: "공공·행정",
     introShort: "동네 맛집을 정리해 두는 게 취미예요. 천천히 오래 가는 사람이 좋아요.",
@@ -472,7 +472,7 @@ const SAMPLE_PARTNERS_MALE = [
   },
   {
     id: "sample-m3", gender: "male", dob: "1990-07-26", time: "06:30",
-    nickname: "흐르는 강물",
+    nickname: "검은 강물",
     region: { sido: "대구광역시", district: "수성구" },
     jobField: "금융·회계",
     introShort: "은행에서 일해요. 주말엔 테니스, 독서, 맛집 다니기를 좋아하죠.",
@@ -502,7 +502,7 @@ const SAMPLE_PARTNERS_MALE = [
   },
   {
     id: "sample-m5", gender: "male", dob: "1992-07-12", time: "06:30",
-    nickname: "포근한 언덕",
+    nickname: "노란 언덕",
     region: { sido: "경기도", district: "고양시 일산동구" },
     jobField: "교육·연구",
     introShort: "중학교에서 과학을 가르쳐요. 주말엔 자전거와 등산을 즐겨요.",
@@ -517,7 +517,7 @@ const SAMPLE_PARTNERS_MALE = [
   },
   {
     id: "sample-m6", gender: "male", dob: "1996-07-08", time: "06:30",
-    nickname: "타오르는 노을",
+    nickname: "붉은 노을",
     region: { sido: "서울특별시", district: "용산구" },
     jobField: "영업·서비스",
     introShort: "브랜드 세일즈를 해요. 사람 만나는 게 좋아서 주말에도 약속이 많아요.",
@@ -2843,7 +2843,7 @@ function getSampleBasis() {
 /* 유료 매칭(열람권·충전) UI 스위치 — 회원이 많아지면 true 로 켜면 됩니다. (로직은 그대로 유지) */
 const SHOW_PAID_UI = false;
 
-const POOL_VERSION = 3;
+const POOL_VERSION = 4;
 const POOL_URL = new URL(`partner-saju-pool.json?v=${POOL_VERSION}`, import.meta.url).href;
 const POOL = { loaded: false, profiles: [] };
 let poolLoadPromise = null;
