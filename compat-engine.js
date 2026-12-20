@@ -68,18 +68,31 @@ function computeSaju(year, month, day, hour) {
   return { palja, counts, primaryElement, dominantTenGod };
 }
 
-function buildSajuSummaryFromInputs(birthDate, birthTime) {
+function buildSajuSummaryFromInputs(birthDate, birthTime, opts = {}) {
   const dateParts = /^\d{4}-\d{2}-\d{2}$/.test(birthDate) ? birthDate.split("-").map(Number) : null;
   const timeParts = /^\d{2}:\d{2}$/.test(birthTime) ? birthTime.split(":").map(Number) : null;
   if (!dateParts || !timeParts) return null;
   const [year, month, day] = dateParts;
   const [hour] = timeParts;
   const saju = computeSaju(year, month, day, hour);
-  const lackingElement = [...ELEMENTS].sort((a, b) => saju.counts[a] - saju.counts[b])[0];
+  const timeUnknown = !!(opts && opts.timeUnknown);
+  const palja = { ...saju.palja };
+  let charmPalja = palja;
+  let counts = saju.counts;
+  if (timeUnknown) {
+    // 시간 미상: 시주는 비우고(삼주) 분포도 년·월·일 6글자로 다시 센다.
+    // palja(시주 12시 원국)는 귀격 계산처럼 여덟 글자가 필요한 곳에만 쓰고, 외모·인기 계산은 charmPalja를 쓴다.
+    charmPalja = { ...palja, hS: "", hB: "" };
+    counts = { "목": 0, "화": 0, "토": 0, "금": 0, "수": 0 };
+    Object.values(charmPalja).forEach(ch => { const el = ELEMENTS_KR[ch]; if (el) counts[el]++; });
+  }
+  const lackingElement = [...ELEMENTS].sort((a, b) => counts[a] - counts[b])[0];
   return {
     zodiac: ZODIAC_BY_BRANCH[saju.palja.yB] || "띠 정보 없음",
     ageBand: ageBandFromBirthDate(birthDate),
-    palja: { ...saju.palja },
+    timeUnknown: timeUnknown,
+    palja: { ...palja },
+    charmPalja: { ...charmPalja },
     summary: {
       primaryElement: saju.primaryElement,
       dominantTenGod: saju.dominantTenGod,
@@ -88,7 +101,7 @@ function buildSajuSummaryFromInputs(birthDate, birthTime) {
       dayMaster: saju.palja.dS,
       dayElement: saju.primaryElement,
       lackingElement: lackingElement,
-      elementCounts: { ...saju.counts }
+      elementCounts: { ...counts }
     }
   };
 }
@@ -259,6 +272,62 @@ const DOHWA_BY_SAMHAP = {
 };
 /* 일간 기준 홍염살 지지 (전통 명리 기준) */
 const HONGYEOM_BY_STEM = { "甲": "午", "乙": "午", "丙": "寅", "丁": "未", "戊": "辰", "己": "辰", "庚": "戌", "辛": "酉", "壬": "子", "癸": "申" };
+/* 일간 기준 천을귀인(天乙貴人) 지지 — 귀티·단정한 인상 */
+const CHEONEUL_BY_STEM = {
+  "甲": ["丑", "未"], "戊": ["丑", "未"], "庚": ["丑", "未"],
+  "乙": ["子", "申"], "己": ["子", "申"],
+  "丙": ["亥", "酉"], "丁": ["亥", "酉"],
+  "辛": ["寅", "午"],
+  "壬": ["卯", "巳"], "癸": ["卯", "巳"]
+};
+/* 일간별 타고난 미감 — 보석(금)·불꽃(화)·물(수)·나무(목)·흙(토) 결 (가중치는 CHARM_W.dm) */
+const DAY_MASTER_CHARM = {
+  "辛": { tag: "일간 辛金·세련청순", type: "세련·청순형(辛金)", desc: "보석 같은 辛金 일간 — 피부가 고르고 이목구비가 정돈된 세련·청순한 결" },
+  "庚": { tag: "일간 庚金·선명입체", type: "선명·입체형(庚金)", desc: "쇠를 벼린 庚金 일간 — 선이 선명하고 입체적인 결" },
+  "丁": { tag: "일간 丁火·섬세관능", type: "섬세·관능형(丁火)", desc: "촛불 같은 丁火 일간 — 눈빛에 섬세한 매혹이 배어 있는 결" },
+  "丙": { tag: "일간 丙火·화사시선", type: "화사·시선형(丙火)", desc: "태양 같은 丙火 일간 — 밝고 화사해 시선을 먼저 끄는 결" },
+  "乙": { tag: "일간 乙木·부드러움", type: "부드러운 선형(乙木)", desc: "풀잎 같은 乙木 일간 — 부드럽고 섬세한 선의 결" },
+  "甲": { tag: "일간 甲木·시원골격", type: "시원 골격형(甲木)", desc: "큰 나무 甲木 일간 — 시원한 골격과 기개가 느껴지는 결" },
+  "壬": { tag: "일간 壬水·맑은기상", type: "맑은 기상형(壬水)", desc: "큰 물 壬水 일간 — 시원하고 맑은 기상의 결" },
+  "癸": { tag: "일간 癸水·맑은신비", type: "맑은 신비형(癸水)", desc: "이슬비 癸水 일간 — 맑고 신비로운 분위기의 결" },
+  "己": { tag: "일간 己土·동글친화", type: "동글 친화형(己土)", desc: "밭흙 己土 일간 — 동글고 친근한 인상의 결" },
+  "戊": { tag: "일간 戊土·중후안정", type: "중후 안정형(戊土)", desc: "산흙 戊土 일간 — 묵직하고 안정된 기품의 결" }
+};
+/* 일지 육합(六合) — 인연·조화의 매력 */
+const CHARM_YUKHAP = {
+  "子": "丑", "丑": "子", "寅": "亥", "亥": "寅", "卯": "戌", "戌": "卯",
+  "辰": "酉", "酉": "辰", "巳": "申", "申": "巳", "午": "未", "未": "午"
+};
+/* 일간을 극하는 관성 오행 — 재관(財官) 발달로 보는 이성·대중 인기 */
+const CHARM_GWAN_EL = { "목": "금", "화": "수", "토": "목", "금": "화", "수": "토" };
+/* 삼합 도화 기준 화개살(華蓋) 지지 — 예술·신비 기운 */
+const HWAGAE_BY_SAMHAP = {
+  "寅": "戌", "午": "戌", "戌": "戌",
+  "申": "辰", "子": "辰", "辰": "辰",
+  "巳": "丑", "酉": "丑", "丑": "丑",
+  "亥": "未", "卯": "未", "未": "未"
+};
+/* 지지 합(삼합·방합) 그룹 — 기운이 뭉쳐 존재감이 커진다 */
+const CHARM_HAP_GROUPS = [
+  ["寅", "午", "戌"], ["申", "子", "辰"], ["巳", "酉", "丑"], ["亥", "卯", "未"],
+  ["寅", "卯", "辰"], ["巳", "午", "未"], ["申", "酉", "戌"], ["亥", "子", "丑"]
+];
+/* 가중치 모음 — 도화 핵심 점수(core)가 가장 큰 비중이며, 나머지는 가감점으로 더한다.
+ * 2026-12-20 정확도 튜닝(v4): 연예인 사주 표본(20명) 캘리브레이션 + 일반인 대조군(무작위 500명) 분포 유지 */
+const CHARM_W = {
+  core: [[45, 45], [53, 54], [59, 60], [65, 66], [70, 71]],
+  dayPos: [3, 3], monthPos: [2, 2], hitPos: [2, 2],
+  flavor: { "子": [1, 2], "午": [1, 3], "卯": [2, 2], "酉": [3, 1] },
+  mwH: [2, 2], mwS: [4, 3], mokH: [2, 2], mokS: [4, 3],
+  food: [[0, 0], [1, 1], [2, 3], [4, 5]], foodExposed: [0, 1],
+  hong: [[0, 0], [4, 6], [7, 11]],
+  monthAdj: { "목": [1, 1], "화": [1, 1], "토": [1, 1], "금": [1, 1], "수": [1, 1] },
+  dayHarmony: [2, 1],
+  cheon: [1, 0], dayHap: [4, 3], roots: [3, 2], social2: [2, 3], social3: [2, 5],
+  hwagae: [2, 1], hap: [1, 1],
+  dm: { "辛": [8, 4], "庚": [1, 1], "丁": [2, 3], "丙": [1, 3], "乙": [2, 2], "甲": [1, 1], "壬": [1, 2], "癸": [1, 2], "己": [2, 2], "戊": [0, 1] },
+  noSupport: [-2, -2]
+};
 const BRANCH_KO = { "子": "자", "丑": "축", "寅": "인", "卯": "묘", "辰": "진", "巳": "사", "午": "오", "未": "미", "申": "신", "酉": "유", "戌": "술", "亥": "해" };
 /* 도화 글자별 결 — 子 맑고 요염 · 午 화려·강렬 · 卯 귀엽고 풋풋 · 酉 세련·도도 */
 const DOHWA_FLAVOR = {
@@ -282,11 +351,6 @@ const CHARM_APPEARANCE_GRADES = [
 const CHARM_POPULARITY_GRADES = [
   { min: 88, label: "최상" }, { min: 78, label: "높음" }, { min: 68, label: "보통 이상" },
   { min: 58, label: "보통" }, { min: 0, label: "은은함" }
-];
-/* 핵심 축 — 도화 개수별 기본 점수 (가장 큰 비중) */
-const DOHWA_CORE_SCORE = [
-  { look: 50, pop: 50 }, { look: 60, pop: 60 }, { look: 67, pop: 68 },
-  { look: 74, pop: 75 }, { look: 80, pop: 81 }
 ];
 function branchJosa(b, withBatchim, withoutBatchim) {
   const k = BRANCH_KO[b] || "";
@@ -333,7 +397,9 @@ function deriveCharmSignals(s, palja, signals) {
     dayDohwa: DOHWA_BRANCHES.includes(dB), monthDohwa: false,
     hongyeomCount: 0, monthElement: "",
     stemCounts: null, branchCounts: null, hasStemSplit: false,
-    dbEl: ELEMENTS_KR[dB] || ""
+    dbEl: ELEMENTS_KR[dB] || "",
+    cheonCount: 0, cheonBranches: [], dayHap: false, hasHour: null,
+    hwagaeHit: false, hapHit: false, branchN: 0
   };
   if (palja) {
     out.scope = "full";
@@ -348,6 +414,14 @@ function deriveCharmSignals(s, palja, signals) {
     out.dohwaHit = (!!fromYear && [palja.mB, palja.dB, palja.hB].includes(fromYear))
       || (!!fromDay && [palja.yB, palja.mB, palja.hB].includes(fromDay));
     out.hongyeomCount = hongTarget ? branches.filter(b => b === hongTarget).length : 0;
+    out.cheonBranches = (CHEONEUL_BY_STEM[dS] || []).filter(b => branches.includes(b));
+    out.cheonCount = out.cheonBranches.length;
+    out.dayHap = !!(CHARM_YUKHAP[dB] && [palja.yB, palja.mB].includes(CHARM_YUKHAP[dB]));
+    out.hasHour = !!(palja.hS && palja.hB);
+    const hwTargets = [HWAGAE_BY_SAMHAP[palja.yB], HWAGAE_BY_SAMHAP[palja.dB]].filter(Boolean);
+    out.branchN = branches.length;
+    out.hwagaeHit = hwTargets.some(tg => branches.includes(tg));
+    out.hapHit = CHARM_HAP_GROUPS.some(g => branches.filter(b => g.includes(b)).length >= 2);
     out.monthElement = ELEMENTS_KR[palja.mB] || "";
     out.monthDohwa = DOHWA_BRANCHES.includes(palja.mB);
     out.dayDohwa = DOHWA_BRANCHES.includes(palja.dB);
@@ -363,6 +437,12 @@ function deriveCharmSignals(s, palja, signals) {
     out.dohwaCount = Math.max(0, Number(signals.dohwaCount) || 0);
     out.dohwaHit = !!signals.dohwaHit;
     out.hongyeomCount = Math.max(0, Number(signals.hongyeomCount) || 0);
+    out.cheonCount = Math.max(0, Number(signals.cheonCount) || 0);
+    out.dayHap = !!signals.dayHap;
+    out.hwagaeHit = !!signals.hwagaeHit;
+    out.hapHit = !!signals.hapHit;
+    out.hasHour = true; // 후보 풀 신호는 실제 출생 시각이 있는 원국에서 뽑았다
+    out.branchN = 4;
     if (Array.isArray(signals.dohwaBranches)) {
       out.dohwaBranches = [];
       signals.dohwaBranches.forEach(b => {
@@ -405,46 +485,80 @@ function calcAppearancePopularity(sajuSummary, opts = {}) {
   const metalCount = counts["금"] || 0;
   const waterCount = counts["수"] || 0;
   const fireCount = counts["화"] || 0;
+  const cheonCount = sig.cheonCount || 0;
+  const cheonBranches = sig.cheonBranches || [];
+  const dayHap = !!sig.dayHap;
+  const dmCharm = DAY_MASTER_CHARM[dS] || null;
+  const foodEl = dayEl ? (GEN_NEXT[dayEl] || "") : "";
+  const foodStemCount = (foodEl && sig.stemCounts) ? (Number(sig.stemCounts[foodEl]) || 0) : 0;
+  const roots = (dayEl && sig.branchCounts) ? (Number(sig.branchCounts[dayEl]) || 0) : 0;
+  const wealthEl = dayEl ? (CTRL_NEXT[dayEl] || "") : "";
+  const powerEl = dayEl ? (CHARM_GWAN_EL[dayEl] || "") : "";
+  const wealthCount = wealthEl ? (counts[wealthEl] || 0) : 0;
+  const powerCount = powerEl ? (counts[powerEl] || 0) : 0;
+  const socialTop = Math.max(wealthCount, powerCount);
 
   // ── 핵심 축: 도화 기운 (가장 큰 비중) ──
-  const core = DOHWA_CORE_SCORE[Math.min(4, dohwaCount)];
-  let look = core.look, pop = core.pop;
-  if (sig.dayDohwa) { look += 3; pop += 3; }
-  if (sig.monthDohwa) { look += 2; pop += 2; }
-  if (dohwaHit) { look += 2; pop += 2; }
-  const flavorAdj = { "子": [1, 2], "午": [1, 3], "卯": [2, 2], "酉": [3, 1] };
+  // 시간 미상(삼주)은 지지가 3개라 도화가 나올 기회가 4분의 3이므로, 도화 밀도(개수÷지지 수×4)로 환산해
+  // 시주가 있는 사주와 같은 눈금에서 비교한다.
+  let dohwaRate = dohwaCount;
+  if (sig.hasHour === false && sig.branchN > 0) dohwaRate = Math.min(4, dohwaCount * 4 / sig.branchN);
+  const rateIdx = Math.min(4, Math.floor(dohwaRate));
+  const rateFrac = Math.min(1, dohwaRate - rateIdx);
+  const coreA = CHARM_W.core[rateIdx], coreB = CHARM_W.core[Math.min(4, rateIdx + 1)];
+  let look = coreA[0] + (coreB[0] - coreA[0]) * rateFrac;
+  let pop = coreA[1] + (coreB[1] - coreA[1]) * rateFrac;
+  if (sig.dayDohwa) { look += CHARM_W.dayPos[0]; pop += CHARM_W.dayPos[1]; }
+  if (sig.monthDohwa) { look += CHARM_W.monthPos[0]; pop += CHARM_W.monthPos[1]; }
+  if (dohwaHit) { look += CHARM_W.hitPos[0]; pop += CHARM_W.hitPos[1]; }
   dohwaBranches.forEach(b => {
-    const f = flavorAdj[b];
+    const f = CHARM_W.flavor[b];
     if (f) { look += f[0]; pop += f[1]; }
   });
 
   // ── 가점(+): 금수쌍청 · 목화통명 ──
   const mw = pairHarmonyInfo(counts, sig.stemCounts, sig.branchCounts, "금", "수");
   const mok = pairHarmonyInfo(counts, sig.stemCounts, sig.branchCounts, "목", "화");
-  if (mw.harmony) { look += mw.strong ? 5 : 3; pop += mw.strong ? 4 : 2; }
-  if (mok.harmony) { look += mok.strong ? 5 : 3; pop += mok.strong ? 4 : 2; }
+  if (mw.harmony) { look += mw.strong ? CHARM_W.mwS[0] : CHARM_W.mwH[0]; pop += mw.strong ? CHARM_W.mwS[1] : CHARM_W.mwH[1]; }
+  if (mok.harmony) { look += mok.strong ? CHARM_W.mokS[0] : CHARM_W.mokH[0]; pop += mok.strong ? CHARM_W.mokS[1] : CHARM_W.mokH[1]; }
 
   // ── 가점(+): 식상(食神·傷官) 발달 ──
-  const foodEl = dayEl ? (GEN_NEXT[dayEl] || "") : "";
   const foodCount = foodEl ? (counts[foodEl] || 0) : 0;
   let foodLevel = 0; // 2: 발달 · 1: 살아 있음 · 0.5: 은은 · 0: 없음
   if (foodCount >= 3 || (tg === "식상" && foodCount >= 2)) foodLevel = 2;
   else if (foodCount === 2 || tg === "식상") foodLevel = 1;
   else if (foodCount === 1) foodLevel = 0.5;
-  const foodAdj = foodLevel === 2 ? [4, 5] : (foodLevel === 1 ? [2, 3] : (foodLevel === 0.5 ? [1, 1] : [0, 0]));
-  look += foodAdj[0]; pop += foodAdj[1];
+  const foodIdx = foodLevel === 2 ? 3 : (foodLevel === 1 ? 2 : (foodLevel === 0.5 ? 1 : 0));
+  look += CHARM_W.food[foodIdx][0]; pop += CHARM_W.food[foodIdx][1];
+  // 식상 투출 — 천간에 식상 오행이 드러나 표현력이 겉으로 보인다
+  const foodExposed = foodStemCount >= 1;
+  if (foodExposed) { look += CHARM_W.foodExposed[0]; pop += CHARM_W.foodExposed[1]; }
 
   // ── 가점(+): 홍염살 (눈웃음·말투·다정함) ──
-  look += hongyeomCount >= 2 ? 4 : (hongyeomCount === 1 ? 2 : 0);
-  pop += hongyeomCount >= 2 ? 6 : (hongyeomCount === 1 ? 4 : 0);
+  const hongIdx = hongyeomCount >= 2 ? 2 : (hongyeomCount === 1 ? 1 : 0);
+  look += CHARM_W.hong[hongIdx][0]; pop += CHARM_W.hong[hongIdx][1];
 
   // ── 가점(+): 월지 첫인상 · 일지 조화 ──
-  const monthAdj = { "목": [1, 1], "화": [2, 1], "토": [1, 1], "금": [2, 1], "수": [1, 1] };
-  if (monthElement && monthAdj[monthElement]) {
-    look += monthAdj[monthElement][0]; pop += monthAdj[monthElement][1];
+  if (monthElement && CHARM_W.monthAdj[monthElement]) {
+    look += CHARM_W.monthAdj[monthElement][0]; pop += CHARM_W.monthAdj[monthElement][1];
   }
   const dayHarmony = !!(sig.dbEl && dayEl && (sig.dbEl === dayEl || GEN_NEXT[sig.dbEl] === dayEl));
-  if (dayHarmony) { look += 1; pop += 1; }
+  if (dayHarmony) { look += CHARM_W.dayHarmony[0]; pop += CHARM_W.dayHarmony[1]; }
+
+  // ── 가점(+): 타고난 인상 — 천을귀인 · 일간별 미감 · 일간 통근 · 일지 육합 ──
+  const hwagaeHit = !!sig.hwagaeHit;
+  const hapHit = !!sig.hapHit;
+  if (cheonCount >= 1) { look += CHARM_W.cheon[0]; pop += CHARM_W.cheon[1]; }
+  const dmW = (CHARM_W.dm && CHARM_W.dm[dS]) || null;
+  if (dmW) { look += dmW[0]; pop += dmW[1]; }
+  if (roots >= 1) { look += CHARM_W.roots[0]; pop += CHARM_W.roots[1]; }
+  if (dayHap) { look += CHARM_W.dayHap[0]; pop += CHARM_W.dayHap[1]; }
+  if (hwagaeHit) { look += CHARM_W.hwagae[0]; pop += CHARM_W.hwagae[1]; }
+  if (hapHit) { look += CHARM_W.hap[0]; pop += CHARM_W.hap[1]; }
+
+  // ── 가점(+): 재관(財官) — 이성·대중의 주목을 받는 인기 ──
+  if (socialTop >= 3) { look += CHARM_W.social3[0]; pop += CHARM_W.social3[1]; }
+  else if (socialTop >= 2) { look += CHARM_W.social2[0]; pop += CHARM_W.social2[1]; }
 
   // ── 감점(-): 오행 편중·결핍, 조화 부재 ──
   const minusNotes = [];
@@ -461,8 +575,8 @@ function calcAppearancePopularity(sajuSummary, opts = {}) {
   }
   if (zeroCount >= 3) { look -= 3; pop -= 2; minusNotes.push(`오행 ${zeroCount}개가 비어 있는 결핍`); }
   else if (zeroCount === 2 && maxCount <= 2) { look -= 1; pop -= 1; minusNotes.push("오행 2개가 비어 있는 약한 결핍"); }
-  const noSupport = !mw.harmony && !mok.harmony && foodLevel < 1 && hongyeomCount === 0;
-  if (noSupport) { look -= 4; pop -= 4; minusNotes.push("조화 부재(금수쌍청·목화통명 없음, 식상·홍염도 약함)"); }
+  const noSupport = !mw.harmony && !mok.harmony && foodLevel === 0 && hongyeomCount === 0 && cheonCount === 0 && socialTop < 2;
+  if (noSupport) { look += CHARM_W.noSupport[0]; pop += CHARM_W.noSupport[1]; minusNotes.push("뚜렷한 조화·표현 요소가 적은 담백한 구조"); }
 
   look = Math.max(40, Math.min(98, Math.round(look)));
   pop = Math.max(40, Math.min(98, Math.round(pop)));
@@ -479,6 +593,7 @@ function calcAppearancePopularity(sajuSummary, opts = {}) {
   if (hongyeomCount >= 1 && foodLevel >= 1) types.push("눈웃음·다정형(홍염+식상)");
   else if (hongyeomCount >= 1) types.push("눈웃음·다정형(홍염)");
   else if (foodLevel >= 2) types.push("스타일리시형(식상)");
+  if (dmCharm) types.push(dmCharm.type);
   if (!types.length) types.push("단정·안정형(균형)");
 
   // ── 선천 인상 vs 표현·인기 매력 구분 ──
@@ -486,6 +601,12 @@ function calcAppearancePopularity(sajuSummary, opts = {}) {
   if (mw.harmony) innateBits.push(`금수쌍청${mw.strong ? " 강" : ""}·청순세련`);
   if (mok.harmony) innateBits.push(`목화통명${mok.strong ? " 강" : ""}·화사지성`);
   if (monthElement && MONTH_FIRST_IMPRESSION[monthElement]) innateBits.push(`월지 ${monthElement}·${MONTH_FIRST_IMPRESSION[monthElement].short}`);
+  if (dmCharm) innateBits.push(dmCharm.tag);
+  if (cheonCount >= 1) innateBits.push("천을귀인·귀티");
+  if (roots >= 1) innateBits.push("일간 통근·존재감");
+  if (dayHap) innateBits.push("일지 육합·인연");
+  if (hwagaeHit) innateBits.push("화개·예술기운");
+  if (hapHit) innateBits.push("지지 합·존재감");
   if (!innateBits.length) innateBits.push("뚜렷한 조화 없음(담백한 인상)");
   const acquiredBits = [];
   if (dohwaCount >= 1) {
@@ -497,11 +618,13 @@ function calcAppearancePopularity(sajuSummary, opts = {}) {
   }
   if (hongyeomCount >= 1) acquiredBits.push(`홍염살${hongyeomCount >= 2 ? " 강" : ""}`);
   if (foodLevel >= 1) acquiredBits.push("식상 발달");
+  if (foodExposed) acquiredBits.push("식상 투출");
+  if (socialTop >= 2) acquiredBits.push("재관 인기");
   if (!acquiredBits.length) acquiredBits.push("표현 매력 은은");
   const innateText = innateBits.join(" · ");
   const acquiredText = acquiredBits.join(" · ");
 
-  // ── 근거 태그(칩) ──
+  // ── 근거 태그(칩) ── (도화 → 조화·일간·홍염 → 나머지 순으로 앞에 보이게)
   const tags = [];
   if (dohwaCount >= 1) {
     const extras = [];
@@ -514,8 +637,16 @@ function calcAppearancePopularity(sajuSummary, opts = {}) {
   }
   if (mw.harmony) tags.push(mw.strong ? "금수쌍청 강함" : "금수쌍청");
   if (mok.harmony) tags.push(mok.strong ? "목화통명 강함" : "목화통명");
-  if (foodLevel >= 1) tags.push("식상 발달");
+  if (dmCharm) tags.push(dmCharm.tag);
   if (hongyeomCount >= 1) tags.push(hongyeomCount >= 2 ? "홍염살 강함" : "홍염살");
+  if (foodLevel >= 1) tags.push("식상 발달");
+  if (foodExposed) tags.push("식상 투출");
+  if (cheonCount >= 1) tags.push("천을귀인");
+  if (roots >= 1) tags.push("일간 통근");
+  if (dayHap) tags.push("일지 육합");
+  if (hwagaeHit) tags.push("화개살");
+  if (hapHit) tags.push("지지 합");
+  if (socialTop >= 2) tags.push("재관 인기");
   if (monthElement && MONTH_FIRST_IMPRESSION[monthElement]) tags.push(`월지 ${monthElement}·${MONTH_FIRST_IMPRESSION[monthElement].short}`);
   if (!tags.length) tags.push("차분한 기운");
   const headlineTags = [tags[0]];
@@ -526,6 +657,8 @@ function calcAppearancePopularity(sajuSummary, opts = {}) {
   const reasons = [];
   if (sig.scope === "summary") {
     reasons.push({ k: "기준", t: "공개된 사주 요약(일간·일지·오행 분포)으로 계산했어요. 월지·천간·지지 전체가 반영되면 더 정확해져요." });
+  } else if (sig.hasHour === false) {
+    reasons.push({ k: "기준", t: "태어난 시간이 없어 년·월·일 삼주(年·月·日)로 계산했어요. 지지가 3개뿐이라 도화는 지지 수에 비례해 환산했고, 시주(時柱)가 반영되면 더 정확해져요." });
   }
   // 도화살 — 핵심 축 (표현·인기 매력)
   if (sig.scope === "summary") {
@@ -541,7 +674,7 @@ function calcAppearancePopularity(sajuSummary, opts = {}) {
     if (sig.monthDohwa) posParts.push("월지 도화라 첫인상부터 시선을 끌어요.");
     reasons.push({ k: "표현·인기 · 도화살", t: `원국 지지에 도화지(子·午·卯·酉)가 ${dohwaCount}개${dohwaHit ? "이고 삼합 도화도 성립해요" : " 있어요"}. 도화는 이 평가에서 가장 큰 비중을 차지하는 핵심 매력이에요.${flavorLines ? ` 글자별 결은 ${flavorLines}.` : ""}${posParts.length ? ` ${posParts.join(" ")}` : ""}` });
   } else {
-    reasons.push({ k: "표현·인기 · 도화살", t: "원국에 도화지(子·午·卯·酉)가 없어 도화 점수는 기본 수준이에요. 대신 아래 가감점(금수쌍청·목화통명, 식상, 홍염살, 월지 첫인상)이 인상과 인기를 갈라요." });
+      reasons.push({ k: "표현·인기 · 도화살", t: "원국에 도화지(子·午·卯·酉)가 없어 도화 점수는 기본 수준이에요. 대신 아래 가감점(금수쌍청·목화통명, 식상, 홍염살, 일간·천을귀인·월지 첫인상)이 인상과 인기를 갈라요." });
   }
   // 금수쌍청 · 목화통명 (타고난 인상)
   if (mw.harmony) {
@@ -556,7 +689,7 @@ function calcAppearancePopularity(sajuSummary, opts = {}) {
   // 식상 (표현·인기 매력)
   if (foodEl) {
     if (foodLevel >= 1) {
-      reasons.push({ k: "표현·인기 · 식상", t: `일간 ${dayEl}(${ELEMENT_HAN[dayEl]})${koJosa(dayEl, "이", "가")} 생하는 ${foodEl}(${ELEMENT_HAN[foodEl]}) 기운이 식상으로 원국에 ${foodCount}개${tg === "식상" ? "이고 월지 식상이 중심을 잡아요" : ""}. 식상은 자신을 밖으로 드러내는 기운이라 패션·헤어·메이크업 감각, 표정·눈빛·목소리·애교 같은 표현력과 스타일링이 뛰어나 실제 이목구비 이상으로 훨씬 매력적으로 보여요.` });
+      reasons.push({ k: "표현·인기 · 식상", t: `일간 ${dayEl}(${ELEMENT_HAN[dayEl]})${koJosa(dayEl, "이", "가")} 생하는 ${foodEl}(${ELEMENT_HAN[foodEl]}) 기운이 식상으로 원국에 ${foodCount}개${tg === "식상" ? "이고 월지 식상이 중심을 잡아요" : ""}.${foodExposed ? " 천간에 식상이 투출해 표현력이 겉으로 드러나요." : ""} 식상은 자신을 밖으로 드러내는 기운이라 패션·헤어·메이크업 감각, 표정·눈빛·목소리·애교 같은 표현력과 스타일링이 뛰어나 실제 이목구비 이상으로 훨씬 매력적으로 보여요.` });
     } else if (foodLevel === 0.5) {
       reasons.push({ k: "표현·인기 · 식상", t: `일간 ${dayEl}(${ELEMENT_HAN[dayEl]})${koJosa(dayEl, "이", "가")} 생하는 ${foodEl}(${ELEMENT_HAN[foodEl]}) 기운(식상)이 원국에 1개로 은은하게 있어요. 꾸밈 감각과 표현력이 가볍게 가점돼요.` });
     } else {
@@ -568,6 +701,36 @@ function calcAppearancePopularity(sajuSummary, opts = {}) {
     reasons.push({ k: "표현·인기 · 홍염살", t: `일간 ${dS}의 홍염지 ${hongTarget}(${BRANCH_KO[hongTarget] || hongTarget})${branchJosa(hongTarget, "이", "가")} 원국에 ${hongyeomCount >= 2 ? `${hongyeomCount}개 ` : ""}있어요. 도화가 '모두가 쳐다보는 아우라'라면 홍염은 눈웃음·말투·특유의 다정함으로 상대를 녹이는 매력 — 가까이 있을수록 인기를 끌어요.` });
   } else {
     reasons.push({ k: "표현·인기 · 홍염살", t: `일간 ${dS}의 홍염지 ${hongTarget}(${BRANCH_KO[hongTarget] || hongTarget})${branchJosa(hongTarget, "은", "는")} 원국에 없어요. 홍염살은 눈웃음·말투·다정함으로 상대를 녹이는 매력이라, 없으면 인기는 도화와 식상 표현력에서 나와요.` });
+  }
+  // 일간별 타고난 미감 (타고난 인상)
+  if (dmCharm) {
+    reasons.push({ k: `타고난 인상 · 일간 ${dS}(${dayEl})`, t: `일간이 ${dS}(${ELEMENT_HAN[dayEl]}) — ${dmCharm.desc}이 타고난 인상 가점으로 반영돼요.` });
+  }
+  // 천을귀인 (타고난 인상)
+  if (cheonCount >= 1) {
+    const cb = cheonBranches.map(b => `${b}(${BRANCH_KO[b] || b})`).join("·");
+    reasons.push({ k: "타고난 인상 · 천을귀인", t: `일간 ${dS}의 천을귀인 지지 ${(CHEONEUL_BY_STEM[dS] || []).join("·")} 중 ${cb}${branchJosa(cheonBranches[cheonBranches.length - 1], "이", "가")} 원국에 있어요. 천을귀인은 귀하고 단정한 기품·인상을 주는 길신으로 가점돼요.` });
+  }
+  // 일간 통근 · 일지 육합 (타고난 인상)
+  if (roots >= 1) {
+    reasons.push({ k: "타고난 인상 · 일간 통근", t: `일간 ${dS}(${ELEMENT_HAN[dayEl]})와 같은 ${dayEl} 기운이 지지에 ${roots}개 있어 일간이 뿌리를 내렸어요. 자기 기운이 서린 존재감이 인상에 실려 가점돼요.` });
+  }
+  if (dayHap) {
+    reasons.push({ k: "타고난 인상 · 일지 육합", t: `일지 ${dB}(${BRANCH_KO[dB] || dB})${branchJosa(dB, "이", "가")} 다른 지지와 육합(六合)을 이뤄요. 일지 육합은 인연과 조화의 매력으로 가까운 사람에게 호감을 주는 구조라 가점돼요.` });
+  }
+  // 화개살 · 지지 합 (타고난 인상)
+  if (hwagaeHit) {
+    reasons.push({ k: "타고난 인상 · 화개살", t: "년지·일지 삼합 기준 화개살(華蓋) 지지가 원국에 있어요. 화개는 예술·신비로운 분위기와 독특한 매혹을 주는 기운으로 인상에 가점돼요." });
+  }
+  if (hapHit) {
+    reasons.push({ k: "타고난 인상 · 지지 합", t: "원국 지지에 삼합·방합(半合 포함)이 이뤄져 기운이 한곳에 뭉쳐 있어요. 기세가 모인 사주는 존재감이 또렷해 인상에 가점돼요." });
+  }
+  // 재관 인기 (표현·인기 매력)
+  if (socialTop >= 2) {
+    const parts = [];
+    if (wealthCount >= powerCount) parts.push(`재성 ${wealthCount}개`);
+    if (powerCount >= 2) parts.push(`관성 ${powerCount}개`);
+    reasons.push({ k: "표현·인기 · 재관(財官)", t: `일간 ${dayEl}(${ELEMENT_HAN[dayEl]}) 기준으로 ${parts.join("·")}로 기운이 발달해 있어요. 재성·관성은 이성과 대중의 주목을 받는 기운이라 인기 점수에 가점돼요.` });
   }
   // 월지 첫인상 · 일지(배우자 궁) (타고난 인상)
   const mImp = monthElement ? MONTH_FIRST_IMPRESSION[monthElement] : null;
@@ -594,6 +757,7 @@ function calcAppearancePopularity(sajuSummary, opts = {}) {
     monthElement, foodElement: foodEl, foodCount, foodLevel,
     metalCount, waterCount, fireCount, lackingElement,
     pairMetalWater: mw, pairWoodFire: mok, dayHarmony, minusNotes,
+    dohwaRate, cheonCount, dayHap, hwagaeHit, hapHit, roots, socialTop,
     types, typeLabel: types.slice(0, 2).join(" · "),
     innateText, acquiredText, innateBits, acquiredBits,
     tags, reasons, headline: headlineTags.join(" · ")
@@ -602,7 +766,7 @@ function calcAppearancePopularity(sajuSummary, opts = {}) {
 
 function charmForProfile(p) {
   if (!p || !p.sajuSummary) return null;
-  return calcAppearancePopularity(p.sajuSummary, { palja: p.palja || null, signals: p.charmSignals || null });
+  return calcAppearancePopularity(p.sajuSummary, { palja: p.charmPalja || p.palja || null, signals: p.charmSignals || null });
 }
 function charmChipsHtml(charm, opts = {}) {
   if (!charm) return "";
@@ -700,7 +864,7 @@ function charmDetailInnerHtml(target, myCharm) {
   if (!c) return "";
   const tags = c.tags.slice(0, 6).map(t => `<span class="chip charm-tag">${esc(t)}</span>`).join("");
   const typeChips = c.types.slice(0, 3).map(t => `<span class="chip charm-type">${esc(t)}</span>`).join("");
-  const reasons = c.reasons.slice(0, 8).map(r => `<li><b>${esc(r.k)}</b> — ${esc(r.t)}</li>`).join("");
+  const reasons = c.reasons.slice(0, 12).map(r => `<li><b>${esc(r.k)}</b> — ${esc(r.t)}</li>`).join("");
   const vs = myCharm ? `
       <div class="charm-vs mt10">${charmVsBlockHtml("나", myCharm, "me")}${charmVsBlockHtml("상대", c, "other")}
       </div>` : "";
@@ -715,7 +879,7 @@ function charmDetailInnerHtml(target, myCharm) {
       ${vs}
       ${fit}
       <ul class="advice-list mt10">${reasons}</ul>
-      <p class="hint mt10">도화살(子·午·卯·酉)을 핵심 축으로, 금수쌍청·목화통명 조화·식상 발달·홍염살·월지 첫인상·오행 균형을 가감점해 사주에서 읽은 참고용 재미 콘텐츠예요.</p>`;
+      <p class="hint mt10">도화살(子·午·卯·酉) 기운을 가장 큰 핵심 축으로 두고, 금수쌍청·목화통명 조화·식상 발달·홍염살·일간별 미감·천을귀인·일간 통근·일지 육합·화개살·지지 합·재관 인기·월지 첫인상·오행 균형을 가감점해 사주에서 읽은 참고용 재미 콘텐츠예요. 태어난 시간을 모르면 년·월·일 삼주로 계산하고 도화는 지지 수에 비례해 환산해요.</p>`;
 }
 function charmDetailSectionHtml(target, myCharm) {
   const inner = charmDetailInnerHtml(target, myCharm);
@@ -1304,7 +1468,13 @@ export {
   MONTH_FIRST_IMPRESSION,
   CHARM_APPEARANCE_GRADES,
   CHARM_POPULARITY_GRADES,
-  DOHWA_CORE_SCORE,
+  CHEONEUL_BY_STEM,
+  DAY_MASTER_CHARM,
+  CHARM_YUKHAP,
+  CHARM_GWAN_EL,
+  HWAGAE_BY_SAMHAP,
+  CHARM_HAP_GROUPS,
+  CHARM_W,
   ELEMENT_PERSONA,
   TENGOD_PERSONA,
   STEM_PHRASE,

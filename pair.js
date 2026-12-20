@@ -17,7 +17,7 @@ import {
   buildSajuSummaryFromInputs, computeCompat, buildReport, calcAppearancePopularity,
   charmDetailInnerHtml, matchReportBodyHtml, matchAdviceBodyHtml, elementBarsHtml,
   elementLineHtml, esc
-} from "./compat-engine.js?v=1";
+} from "./compat-engine.js?v=2";
 import { evaluateNobleSaju, makeNobleSpecs, renderNobleBlock } from "./saju-noble.js?v=3";
 
 const LAST_INPUT_KEY = "sajuMatchLastInput";
@@ -440,21 +440,23 @@ export function renderPairResult(data) {
     writeLastInput(data.me);
 
     const my = buildSajuSummaryFromInputs(data.me.dob, data.me.time);
-    const partner = buildSajuSummaryFromInputs(data.partner.dob, data.partner.time);
+    // 상대방 '시간 모름'은 낮 12시를 넣어 시주를 만들지 않고, 년·월·일 삼주로 계산한다
+    const partner = buildSajuSummaryFromInputs(data.partner.dob, data.partner.time, { timeUnknown: !!data.partner.timeUnknown });
     if (!my || !partner) { showPairError("생년월일·태어난 시간을 확인해 주세요."); HOST.showScreen("pair-section"); return false; }
     const compat = computeCompat(my.summary, partner.summary);
     const target = {
       nickname: data.partner.name,
       gender: data.partner.gender,
       sajuSummary: partner.summary,
-      palja: partner.palja
+      palja: partner.palja,
+      charmPalja: partner.charmPalja || partner.palja
     };
     const report = compat ? buildReport(my.summary, partner.summary, target, null) : null;
     if (!compat || !report) { showPairError("궁합을 계산하지 못했어요. 입력값을 확인해 주세요."); HOST.showScreen("pair-section"); return false; }
 
     const myNoble = evaluateNobleSaju(my.palja);
     const targetNoble = evaluateNobleSaju(partner.palja);
-    const myCharm = calcAppearancePopularity(my.summary, { palja: my.palja });
+    const myCharm = calcAppearancePopularity(my.summary, { palja: my.charmPalja || my.palja });
     const barMe = elementBarsHtml(`나 · ${data.me.name}`, my.summary.elementCounts, true);
     const barOther = elementBarsHtml(data.partner.name, partner.summary.elementCounts, false);
 
