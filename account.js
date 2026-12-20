@@ -1,0 +1,207 @@
+/* ============================================================
+ * 사주매치 · Google 계정 연결 공통 모듈 (account.js v1)
+ *  - 홈(#pair 궁합·내 사주 보기·외모 이상형)과 정적 글의 'Google로 로그인' 버튼이 함께 쓴다.
+ *  - Firebase Auth(Google 원클릭 로그인) + 이미 저장된 내 사주 불러오기/저장.
+ *      · 같은 기기: localStorage 'sajuMatchSavedProfile:{uid}' 에 이름·성별·생년월일·시간 저장
+ *      · 다른 기기·재방문: Firestore match_private/{uid} (기존 매칭 비공개 문서: birthDate·birthTime)
+ *        와 match_profiles/{uid} (있다면 nickname·gender) 에서 이어 불러온다.
+ *  - Firestore 규칙(이메일 인증 회원 본인만 읽기/쓰기)에 맞춰 실패해도 localStorage 저장은 유지한다.
+ * ============================================================ */
+
+import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, setPersistence, browserLocalPersistence,
+  GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult
+} from "https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, setDoc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBUqe-XAbE1XkUh0i511LJ82emllR1AAFQ",
+  authDomain: "tellmescret.firebaseapp.com",
+  projectId: "tellmescret",
+  storageBucket: "tellmescret.firebasestorage.app",
+  messagingSenderId: "373304860236",
+  appId: "1:373304860236:web:f70646ad6e4c0f68361ee9"
+};
+
+const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+try { auth.languageCode = "ko"; } catch (_) { /* ignore */ }
+
+const PROFILE_PREFIX = "sajuMatchSavedProfile:";
+let currentUser = null;
+let redirectChecked = false;
+
+function isValidDobStr(str) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(str || "")) return false;
+  const [y, m, d] = str.split("-").map(Number);
+  if (y < 1900 || y > new Date().getFullYear()) return false;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+function normalizeProfile(p) {
+  if (!p || typeof p !== "object") return null;
+  const name = String(p.name || "").trim().slice(0, 20);
+  const gender = (p.gender === "female" || p.gender === "f" || p.gender === "여성") ? "female"
+    : ((p.gender === "male" || p.gender === "m" || p.gender === "남성") ? "male" : "");
+  const dob = isValidDobStr(p.dob) ? p.dob : "";
+  const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(p.time || "") ? p.time : "";
+  return { name, gender, dob, time };
+}
+function isCompleteProfile(p) {
+  return !!(p && p.name && p.gender && p.dob && p.time);
+}
+
+/* ---------- 기기 저장(localStorage) ---------- */
+function readLocalProfile(uid) {
+  if (!uid) return null;
+  try {
+    const raw = localStorage.getItem(PROFILE_PREFIX + uid);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || data.uid !== uid) return null;
+    const p = normalizeProfile(data);
+    return isCompleteProfile(p) ? p : null;
+  } catch (_) { return null; }
+}
+function writeLocalProfile(uid, profile) {
+  if (!uid) return;
+  try {
+    localStorage.setItem(PROFILE_PREFIX + uid, JSON.stringify({ uid, ...profile, savedAt: Date.now() }));
+  } catch (_) { /* ignore */ }
+}
+
+/* ---------- 저장된 내 사주 불러오기 ---------- */
+export async function loadSavedProfile(user) {
+  if (!user || !user.uid) return null;
+  let prof = readLocalProfile(user.uid) || { name: "", gender: "", dob: "", time: "" };
+
+  // 1) Firestore match_private/{uid} — 생년월일·출생시간 (기존 매칭 비공개 문서와 같은 자리)
+  if (!prof.dob || !prof.time) {
+    try {
+      const snap = await getDoc(doc(db, "match_private", user.uid));
+      if (snap.exists()) {
+        const d = snap.data() || {};
+        if (!prof.dob && isValidDobStr(d.birthDate)) prof.dob = d.birthDate;
+        if (!prof.time && /^([01]\d|2[0-3]):[0-5]\d$/.test(d.birthTime || "")) prof.time = d.birthTime;
+      }
+    } catch (e) { console.warn("saved profile (private) load skipped:", e?.code || e); }
+  }
+  // 2) match_profiles/{uid} — 매칭 프로필이 있으면 닉네임·성별로 이름·성별 보강
+  if (!prof.name || !prof.gender) {
+    try {
+      const snap = await getDoc(doc(db, "match_profiles", user.uid));
+      if (snap.exists()) {
+        const d = snap.data() || {};
+        if (!prof.name && d.nickname) prof.name = String(d.nickname).slice(0, 20);
+        if (!prof.gender && (d.gender === "male" || d.gender === "female")) prof.gender = d.gender;
+      }
+    } catch (e) { console.warn("saved profile (public) load skipped:", e?.code || e); }
+  }
+  // 3) 이름이 비어 있으면 Google 계정 이름
+  if (!prof.name && user.displayName) prof.name = String(user.displayName).trim().slice(0, 20);
+
+  prof = normalizeProfile(prof);
+  const complete = isCompleteProfile(prof);
+  if (complete) writeLocalProfile(user.uid, prof);
+  return complete ? prof : null;
+}
+
+/* ---------- 내 사주 저장(Google 로그인 회원만) ---------- */
+export async function saveSavedProfile(user, input) {
+  if (!user || !user.uid) return false;
+  const p = normalizeProfile(input);
+  if (!isCompleteProfile(p)) return false;
+  writeLocalProfile(user.uid, p);
+  // Firestore match_private/{uid} 에 생년월일·출생시간 동기화 (기존 매칭 비공개 문서와 같은 형식)
+  try {
+    const ref = doc(db, "match_private", user.uid);
+    let existing = null;
+    try {
+      const snap = await getDoc(ref);
+      if (snap.exists()) existing = snap.data() || {};
+    } catch (_) { /* 읽기 실패 시 새로 쓴다 */ }
+    await setDoc(ref, {
+      uid: user.uid,
+      birthDate: p.dob,
+      birthTime: p.time,
+      contacts: existing && existing.contacts ? existing.contacts : null,
+      updatedAt: serverTimestamp()
+    });
+  } catch (e) { console.warn("saved profile firestore sync skipped:", e?.code || e); }
+  return true;
+}
+
+/* ---------- 로그인 상태 ---------- */
+export function getCurrentUser() { return currentUser; }
+
+/* redirect 로그인 결과 확인 + 첫 로그인 상태 대기 */
+export function initAccount() {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (u) => { if (!settled) { settled = true; resolve(u || null); } };
+    if (!redirectChecked) {
+      redirectChecked = true;
+      getRedirectResult(auth).catch((e) => {
+        console.warn("google redirect result skipped:", e?.code || e);
+      });
+    }
+    onAuthStateChanged(auth, (u) => {
+      currentUser = u || null;
+      finish(currentUser);
+    });
+    setTimeout(() => finish(currentUser), 6000);
+  });
+}
+
+/* 로그인 상태 변화 구독 */
+export function onAccountChange(cb) {
+  return onAuthStateChanged(auth, (u) => {
+    currentUser = u || null;
+    try { cb(currentUser); } catch (_) { /* ignore */ }
+  });
+}
+
+/* Google 간편 로그인 — 팝업 우선, 팝업이 막히면 같은 탭 redirect 로 이어 간다 */
+export async function signInWithGoogle(opts = {}) {
+  if (currentUser) return currentUser;
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  try { await setPersistence(auth, browserLocalPersistence); } catch (_) { /* ignore */ }
+  try {
+    const cred = await signInWithPopup(auth, provider);
+    currentUser = cred.user;
+    try { await cred.user.getIdToken(true); } catch (_) { /* ignore */ }
+    return cred.user;
+  } catch (e) {
+    const code = e?.code || "";
+    if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+      if (typeof opts.beforeRedirect === "function") { try { opts.beforeRedirect(); } catch (_) { /* ignore */ } }
+      await signInWithRedirect(auth, provider);
+      return null;
+    }
+    throw e;
+  }
+}
+
+export function googleAuthErrorMessage(e) {
+  const code = e?.code || "";
+  switch (code) {
+    case "auth/popup-closed-by-user":
+    case "auth/cancelled-popup-request":
+      return "구글 로그인 창이 닫혀서 취소됐어요. 다시 시도해 주세요.";
+    case "auth/unauthorized-domain":
+      return "이 주소에서는 구글 로그인을 쓸 수 없어요. saju-match.com 공식 주소에서 다시 시도해 주세요.";
+    case "auth/network-request-failed":
+      return "네트워크 연결을 확인하고 다시 시도해 주세요.";
+    case "auth/operation-not-allowed":
+      return "구글 로그인이 아직 설정되지 않았어요.";
+    case "auth/too-many-requests":
+      return "잠시 후 다시 시도해 주세요.";
+    default:
+      return "구글 로그인에 실패했어요. 잠시 후 다시 시도해 주세요.";
+  }
+}

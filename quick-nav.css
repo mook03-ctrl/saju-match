@@ -161,7 +161,76 @@ article .qn-related-title,
 .app > .qn-related { margin: 0 16px 14px; padding: 0.8rem 0.85rem; }
 .app > .qn-related .qn-related-links a { font-size: 0.75rem; padding: 0.38rem 0.62rem; }
 
+/* ── 정적 글 하단 Google 로그인 유도 박스 ── */
+.qn-login-promo {
+  margin: 1.3rem 0 0;
+  padding: 0.95rem 1rem;
+  border: 1px solid #dbeafe;
+  border-radius: 14px;
+  background: #f8fbff;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  text-align: left;
+}
+.qn-login-promo * { box-sizing: border-box; }
+.qn-login-promo .qlp-kicker {
+  font-family: 'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #2563eb;
+  letter-spacing: 0.01em;
+}
+.qn-login-promo .qlp-title {
+  font-family: 'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #0f172a;
+}
+.qn-login-promo .qlp-desc {
+  margin: 0;
+  font-size: 0.77rem;
+  line-height: 1.62;
+  color: #475569;
+}
+.qn-login-promo .qlp-desc b { color: #0f172a; font-weight: 600; }
+.qn-login-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0.7rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #1f2937;
+  font-family: 'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  -webkit-tap-highlight-color: transparent;
+}
+.qn-login-btn:hover { background: #f8fafc; border-color: #94a3b8; }
+.qn-login-btn[disabled] { opacity: 0.65; cursor: default; }
+.qn-login-msg {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  padding: 0.5rem 0.65rem;
+}
+.qn-login-msg[hidden] { display: none; }
+
 @media (max-width: 400px) {
   .qn-chip { font-size: 0.74rem; padding: 6px 9px; }
   .qn-related { padding: 0.85rem 0.8rem; }
+  .qn-login-promo { padding: 0.85rem 0.8rem; }
 }

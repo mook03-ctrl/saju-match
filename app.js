@@ -1,6 +1,11 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
+import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
 import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, where } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 import { evaluateNobleSaju, renderNobleBlock } from "./saju-noble.js?v=3";
+import {
+    initAccount, onAccountChange, getCurrentUser, loadSavedProfile, saveSavedProfile,
+    signInWithGoogle, googleAuthErrorMessage
+} from "./account.js?v=1";
+import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=1";
 
 // Firebase configuration (reused from Todac)
 const firebaseConfig = {
@@ -12,7 +17,7 @@ const firebaseConfig = {
   appId: "1:373304860236:web:f70646ad6e4c0f68361ee9"
 };
 
-const app = initializeApp(firebaseConfig);
+const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const sajuSearches = collection(db, "saju_searches");
 
@@ -942,6 +947,7 @@ async function startAppearanceAnalysis(opts = {}) {
     if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) { alert('태어난 시간을 24시간 형식(HHMM)으로 정확히 입력해주세요.'); return false; }
 
     saveSajuSession({ name, gender, dob, time });
+    rememberMyProfileForGoogle();
 
     const navToken = beginSajuView('appearance', opts.push !== false);
     sajuViewRendered.appearance = false;
@@ -2194,6 +2200,7 @@ async function startConsultingAnalysis(opts = {}) {
         return false;
     }
     saveSajuSession({ name, gender, dob, time: cleanTime.substring(0, 2) + ':' + cleanTime.substring(2, 4) });
+    rememberMyProfileForGoogle();
 
     let year = 1990; let month = 1; let day = 1; let hour = 12;
     if (dob.replace(/[^0-9]/g, '').length >= 8) {
@@ -2420,8 +2427,128 @@ document.getElementById('consulting-back-btn').addEventListener('click', () => {
 });
 
 /* ============================================================
+ * Google 로그인 · 저장된 내 사주 (한 번 입력하면 다음부터 생년월일 없이 바로 조회)
+ *  - Google 로그인 회원이 홈에서 한 번 조회하면 이름·성별·생년월일·태어난 시간을
+ *    account.js 가 localStorage + Firestore match_private/{uid} 에 저장한다.
+ *  - 다음 방문부터는 홈 폼을 저장된 사주로 자동 채우고(접힘 · "수정하기" 토글),
+ *    내 사주 보기·오늘 운세 / 외모·이상형 / 나와 상대방 궁합 보기를 누르면 입력 없이 바로 연다.
+ *  - 비회원은 기존처럼 직접 입력하면 내 사주 보기·오늘 운세 / 외모·이상형을 이용할 수 있고,
+ *    나와 상대방 궁합 보기 결과만 Google 로그인을 요구한다(가입 유도).
+ * ============================================================ */
+let sajuAccountUser = null;
+let savedSajuProfile = null;
+let savedSajuEditing = false;
+let authSettled = false;
+let authBusy = false;
+const authWaiters = [];
+let waitingAuthView = null;
+
+function homeFormHasAnyValue() {
+    const nameEl = document.getElementById('user-name');
+    if (nameEl && nameEl.value.trim()) return true;
+    const dob = document.getElementById('user-dob');
+    if (dob && dob.value) return true;
+    const t = document.getElementById('user-time');
+    if (t && t.value.trim()) return true;
+    return false;
+}
+
+function setGoogleLoginMessage(msg, isError) {
+    const el = document.getElementById('google-login-status');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.classList.toggle('hidden', !msg);
+    el.classList.toggle('is-error', !!isError);
+}
+
+function applySavedProfileUI() {
+    const bar = document.getElementById('saved-saju-bar');
+    const fields = document.getElementById('saju-form-fields');
+    const editBtn = document.getElementById('saved-saju-edit-btn');
+    const glbBtn = document.getElementById('google-login-btn');
+    const box = document.getElementById('google-login-box');
+    const hasSaved = !!(savedSajuProfile && savedSajuProfile.dob && savedSajuProfile.time);
+
+    if (bar) {
+        bar.classList.toggle('hidden', !hasSaved);
+        if (hasSaved) {
+            const n = document.getElementById('saved-saju-name');
+            const d = document.getElementById('saved-saju-dob');
+            const t = document.getElementById('saved-saju-time');
+            if (n) n.textContent = savedSajuProfile.name || '회원';
+            if (d) d.textContent = savedSajuProfile.dob;
+            if (t) t.textContent = savedSajuProfile.time || '';
+        }
+    }
+    if (fields) fields.classList.toggle('hidden', hasSaved && !savedSajuEditing);
+    if (editBtn) {
+        editBtn.classList.toggle('hidden', !hasSaved);
+        editBtn.textContent = savedSajuEditing ? '접기' : '수정하기';
+        editBtn.setAttribute('aria-expanded', String(!!savedSajuEditing));
+    }
+    if (glbBtn) glbBtn.classList.toggle('hidden', !!sajuAccountUser);
+    if (box) box.classList.toggle('hidden', !!sajuAccountUser && hasSaved);
+    const status = document.getElementById('google-login-status');
+    if (status) {
+        if (!sajuAccountUser) {
+            status.classList.add('hidden');
+            status.textContent = '';
+        } else {
+            const who = (sajuAccountUser.displayName || (savedSajuProfile && savedSajuProfile.name) || '회원');
+            status.classList.remove('is-error');
+            status.textContent = hasSaved
+                ? `${who}님 Google 로그인됨 · 저장된 사주로 바로 조회할 수 있어요.`
+                : `${who}님 Google 계정으로 로그인됐어요. 아래에 내 사주를 한 번만 입력해 조회하면 다음부터 버튼만 눌러 바로 열려요.`;
+            status.classList.remove('hidden');
+        }
+    }
+}
+
+function rememberMyProfileForGoogle() {
+    if (!sajuAccountUser) return;
+    const me = readFormInput();
+    if (!me) return;
+    const same = savedSajuProfile && savedSajuProfile.name === me.name && savedSajuProfile.gender === me.gender
+        && savedSajuProfile.dob === me.dob && savedSajuProfile.time === me.time;
+    savedSajuEditing = false;
+    if (same) { applySavedProfileUI(); return; }
+    savedSajuProfile = { name: me.name, gender: me.gender, dob: me.dob, time: me.time };
+    applySavedProfileUI();
+    saveSavedProfile(sajuAccountUser, savedSajuProfile).catch(() => {});
+}
+
+async function onSajuAccountChanged(u) {
+    sajuAccountUser = u || null;
+    if (!u) {
+        savedSajuProfile = null;
+        savedSajuEditing = false;
+    } else {
+        let prof = null;
+        try { prof = await loadSavedProfile(u); } catch (_) { prof = null; }
+        if (!getCurrentUser() || getCurrentUser().uid !== u.uid) return;
+        savedSajuProfile = prof || null;
+        savedSajuEditing = false;
+        if (savedSajuProfile && !homeFormHasAnyValue()) {
+            fillFormFromSession(savedSajuProfile);
+        }
+    }
+    applySavedProfileUI();
+    refreshPairFormIfOpen();
+    if (!authSettled) {
+        authSettled = true;
+        const ws = authWaiters.splice(0);
+        ws.forEach(fn => { try { fn(); } catch (_) { /* ignore */ } });
+    }
+    if (waitingAuthView) handleSajuRouteEvent();
+}
+
+function onAuthReady(cb) {
+    if (authSettled) cb(); else authWaiters.push(cb);
+}
+
+/* ============================================================
  * 화면 이동 · 브라우저 뒤로가기(모바일 리턴) 대응
- *  - 홈(/) · 외모·이상형 결과(/#appearance) · 오늘의 운세 결과(/#fortune)
+ *  - 홈(/) · 외모·이상형 결과(/#appearance) · 오늘의 운세 결과(/#fortune) · 나와 상대방 궁합(/#pair)
  *  - 결과 화면을 열 때 history.pushState로 기록해 두어, 리턴을 누르면
  *    직전 화면(결과 → 결과 → 입력)으로 차례로 되돌아간다.
  *  - 검색 결과에서 바로 들어온 경우처럼 사이트 안 이전 화면이 없으면
@@ -2442,7 +2569,7 @@ function viewUrl(view) {
 }
 function viewFromHash() {
     const h = (location.hash || '').replace(/^#/, '').toLowerCase();
-    if (h === 'appearance' || h === 'fortune') return h;
+    if (h === 'appearance' || h === 'fortune' || h === 'pair') return h;
     return 'home';
 }
 function readSajuSession() {
@@ -2503,6 +2630,14 @@ function readFormInput() {
         time: cleanTime.substring(0, 2) + ':' + cleanTime.substring(2, 4)
     };
 }
+function ensureFormHasInput() {
+    if (readFormInput()) return true;
+    if (savedSajuProfile) fillFormFromSession(savedSajuProfile);
+    if (readFormInput()) return true;
+    const sess = readSajuSession();
+    if (sess) { fillFormFromSession(sess); return true; }
+    return false;
+}
 function showOnlySajuScreen(id) {
     document.querySelectorAll('.screen').forEach(el => {
         el.classList.remove('active');
@@ -2513,12 +2648,12 @@ function showOnlySajuScreen(id) {
         sec.classList.remove('hidden');
         sec.classList.add('active');
     }
-    if (id === 'input-section' || id === 'result-section' || id === 'consulting-result-section') {
+    if (id === 'input-section' || id === 'result-section' || id === 'consulting-result-section' || id === 'pair-section' || id === 'pair-result-section') {
         window.scrollTo(0, 0);
     }
 }
 function updateQuickNavActive(view) {
-    const key = view === 'fortune' ? 'fortune' : (view === 'appearance' ? 'appearance' : 'home');
+    const key = (view === 'fortune' || view === 'appearance' || view === 'pair') ? view : 'home';
     document.querySelectorAll('.qn-chip[data-qn]').forEach(a => {
         const on = a.dataset.qn === key;
         a.classList.toggle('is-active', on);
@@ -2535,7 +2670,10 @@ function showFormHint(msg) {
     sajuHintTimer = setTimeout(() => el.classList.add('hidden'), 7000);
     const nameEl = document.getElementById('user-name');
     if (nameEl) {
-        try { nameEl.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* ignore */ }
+        if (savedSajuProfile && !savedSajuEditing) { savedSajuEditing = true; applySavedProfileUI(); }
+        try {
+            nameEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        } catch (e) { /* ignore */ }
         setTimeout(() => { try { nameEl.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 350);
     }
 }
@@ -2555,6 +2693,12 @@ function beginSajuView(view, push) {
 function goSajuHome() {
     sajuNavToken += 1;
     sajuPendingView = null;
+    waitingAuthView = null;
+    if (savedSajuProfile && savedSajuEditing) {
+        savedSajuEditing = false;
+        fillFormFromSession(savedSajuProfile);
+        applySavedProfileUI();
+    }
     // 사이트 안에서 결과 화면으로 들어온 기록이 있으면 브라우저 뒤로가기로 입력 화면에 돌아간다.
     if (sajuIdx > 0 && history.state && history.state.sajuView && history.state.sajuView !== 'home') {
         history.back();
@@ -2567,8 +2711,35 @@ function goSajuHome() {
     showOnlySajuScreen('input-section');
     updateQuickNavActive('home');
 }
+function openPairViewFromRoute(push) {
+    waitingAuthView = null;
+    if (push) {
+        sajuNavToken += 1;
+        sajuPendingView = null;
+        sajuCurrentView = 'pair';
+        sajuIdx = (typeof sajuIdx === 'number' ? sajuIdx : 0) + 1;
+        history.pushState({ sajuIdx: sajuIdx, sajuView: 'pair' }, '', '#pair');
+    } else {
+        sajuIdx = 0;
+        sajuPendingView = null;
+        sajuCurrentView = 'pair';
+        history.replaceState({ sajuIdx: 0, sajuView: 'pair' }, '', '#pair');
+    }
+    updateQuickNavActive('pair');
+    openPairView();
+}
 function goSajuView(view) {
     if (view === 'home') { goSajuHome(); return; }
+    if (view === 'pair') {
+        if (sajuCurrentView === 'pair') {
+            openPairView();
+            if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
+        openPairViewFromRoute(true);
+        return;
+    }
     if (sajuCurrentView === view) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
@@ -2580,7 +2751,15 @@ function goSajuView(view) {
         showOnlySajuScreen(view === 'appearance' ? 'result-section' : 'consulting-result-section');
         return;
     }
-    if (!readFormInput()) {
+    if (!ensureFormHasInput()) {
+        if (!authSettled && !readSajuSession()) {
+            // Google 로그인 확인 중 — 저장된 사주가 있으면 로그인 확인 후 바로 결과를 연다
+            waitingAuthView = view;
+            sajuCurrentView = view;
+            history.replaceState({ sajuIdx: sajuIdx, sajuView: view }, '', '#' + view);
+            updateQuickNavActive(view);
+            return;
+        }
         // 아직 입력값이 없으면 홈 입력 화면에서 안내한다.
         if (sajuCurrentView !== 'home') {
             sajuNavToken += 1;
@@ -2604,6 +2783,7 @@ function handleSajuRouteEvent() {
     if (st && typeof st.sajuIdx === 'number') sajuIdx = st.sajuIdx;
 
     if (view === 'home') {
+        waitingAuthView = null;
         if (sajuCurrentView === 'home' && !sajuPendingView) return;
         sajuNavToken += 1;
         sajuPendingView = null;
@@ -2612,27 +2792,44 @@ function handleSajuRouteEvent() {
         updateQuickNavActive('home');
         return;
     }
+    if (view === 'pair') {
+        waitingAuthView = null;
+        const pairSec = document.getElementById('pair-section');
+        if (sajuCurrentView === 'pair' && pairSec && pairSec.classList.contains('active')) return;
+        sajuNavToken += 1;
+        sajuPendingView = null;
+        sajuCurrentView = 'pair';
+        history.replaceState({ sajuIdx: sajuIdx, sajuView: 'pair' }, '', '#pair');
+        updateQuickNavActive('pair');
+        openPairView();
+        return;
+    }
     if (sajuPendingView === view) return; // 이미 같은 결과를 준비 중
     const rendered = view === 'appearance' ? sajuViewRendered.appearance : sajuViewRendered.fortune;
     if (rendered) {
+        waitingAuthView = null;
         sajuCurrentView = view;
         sajuPendingView = null;
         updateQuickNavActive(view);
         showOnlySajuScreen(view === 'appearance' ? 'result-section' : 'consulting-result-section');
         return;
     }
-    const sess = readSajuSession();
-    if (sess) {
-        fillFormFromSession(sess);
+    if (!ensureFormHasInput() && !authSettled) {
+        // Google 로그인·저장된 사주를 확인하는 동안은 홈 입력 화면을 유지하고, 확인 후 다시 이 함수로 들어온다
+        waitingAuthView = view;
+        return;
+    }
+    if (ensureFormHasInput()) {
+        waitingAuthView = null;
         sajuCurrentView = view;
         history.replaceState({ sajuIdx: sajuIdx, sajuView: view }, '', '#' + view);
         updateQuickNavActive(view);
-        showOnlySajuScreen('input-section');
         if (view === 'appearance') startAppearanceAnalysis({ push: false, save: false });
         else startConsultingAnalysis({ push: false });
         return;
     }
     // 직접 #hash로 들어왔는데 보여 줄 결과가 없으면 홈 입력 화면으로 안내
+    waitingAuthView = null;
     sajuNavToken += 1;
     sajuIdx = 0;
     sajuCurrentView = 'home';
@@ -2655,6 +2852,61 @@ function initSajuRouting() {
         goSajuView(link.dataset.sajuNav);
     });
 
+    // 홈 진입 버튼: 나와 상대방 궁합 보기
+    const pairBtn = document.getElementById('btn-open-pair');
+    if (pairBtn) pairBtn.addEventListener('click', () => goSajuView('pair'));
+
+    // 저장된 사주 '수정하기' 토글
+    const editBtn = document.getElementById('saved-saju-edit-btn');
+    if (editBtn) editBtn.addEventListener('click', () => {
+        savedSajuEditing = !savedSajuEditing;
+        applySavedProfileUI();
+        if (savedSajuEditing) {
+            try { document.getElementById('user-name')?.focus({ preventScroll: true }); } catch (_) { /* ignore */ }
+        }
+    });
+
+    // 홈 Google 로그인 버튼
+    const glbBtn = document.getElementById('google-login-btn');
+    if (glbBtn) glbBtn.addEventListener('click', async () => {
+        if (authBusy) return;
+        authBusy = true;
+        const lbl = glbBtn.querySelector('span');
+        glbBtn.disabled = true;
+        if (lbl) lbl.textContent = '구글 로그인 창을 여는 중…';
+        setGoogleLoginMessage('', false);
+        try {
+            const u = await signInWithGoogle();
+            if (!u) return; // 같은 탭 redirect 로 이동 중
+            setGoogleLoginMessage('Google 로그인 완료', false);
+        } catch (err) {
+            setGoogleLoginMessage(googleAuthErrorMessage(err), true);
+        } finally {
+            authBusy = false;
+            if (document.body.contains(glbBtn)) glbBtn.disabled = false;
+            if (lbl && document.body.contains(lbl)) lbl.textContent = 'Google로 로그인';
+        }
+    });
+
+    // 나와 상대방 궁합 보기 (#pair) — 로그인 게이트·결과 렌더링
+    initPairCompat({
+        showScreen: showOnlySajuScreen,
+        goHome: goSajuHome,
+        getSavedProfile: () => savedSajuProfile,
+        onMyProfileSaved: (me) => {
+            if (!sajuAccountUser) return;
+            savedSajuProfile = { name: me.name, gender: me.gender, dob: me.dob, time: me.time };
+            savedSajuEditing = false;
+            fillFormFromSession(savedSajuProfile);
+            applySavedProfileUI();
+        }
+    });
+
+    // Google 로그인 상태 — 첫 확인이 끝나야 #fortune/#appearance 진입을 판단한다
+    initAccount();
+    onAccountChange(onSajuAccountChanged);
+    applySavedProfileUI();
+
     const initialView = viewFromHash();
     const st = history.state;
     sajuIdx = (st && typeof st.sajuIdx === 'number') ? st.sajuIdx : 0;
@@ -2666,15 +2918,24 @@ function initSajuRouting() {
         updateQuickNavActive('home');
         return;
     }
+    if (initialView === 'pair') {
+        openPairViewFromRoute(false);
+        return;
+    }
 
     // /#fortune · /#appearance 로 바로 들어온 경우(새로고침 포함)
-    const sess = readSajuSession();
-    if (sess) {
-        fillFormFromSession(sess);
+    if (!ensureFormHasInput() && !authSettled) {
+        // Google 로그인·저장된 사주 확인 중 — 확인되면 onSajuAccountChanged 가 handleSajuRouteEvent 를 다시 부른다
+        waitingAuthView = initialView;
         sajuCurrentView = initialView;
         history.replaceState({ sajuIdx: 0, sajuView: initialView }, '', '#' + initialView);
         updateQuickNavActive(initialView);
-        showOnlySajuScreen('input-section');
+        return;
+    }
+    if (ensureFormHasInput()) {
+        sajuCurrentView = initialView;
+        history.replaceState({ sajuIdx: 0, sajuView: initialView }, '', '#' + initialView);
+        updateQuickNavActive(initialView);
         if (initialView === 'appearance') startAppearanceAnalysis({ push: false, save: false });
         else startConsultingAnalysis({ push: false });
         return;
