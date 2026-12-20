@@ -992,3 +992,15 @@ details.auth-email-details[open] > summary { color: var(--text); }
 .charm-vs-row .charm-vs-cell b { color: var(--text); font-weight: 700; }
 .charm-vs-row.other .charm-vs-cell b { color: var(--accent); }
 .charm-card .advice-list li { font-size: 0.77rem; }
+.charm-types { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 8px; }
+.charm-types-label { font-size: 0.66rem; font-weight: 700; color: var(--text-soft); margin-right: 1px; }
+.chip.charm-type { background: #fdf2f8; color: #9d174d; border: 1px solid #fbcfe8; font-size: 0.7rem; padding: 4px 8px; font-weight: 600; }
+.charm-vs-sub { padding: 7px 9px 8px; font-size: 0.71rem; line-height: 1.5; color: var(--text-light); }
+.charm-vs-sub.me { background: #f8fafc; }
+.charm-vs-sub + .charm-vs-row { border-top: 1px solid var(--line); }
+.charm-vs-sub .cs-line + .cs-line { margin-top: 3px; }
+.charm-vs-sub .cs-line b { color: var(--text); font-weight: 700; margin-right: 4px; }
+.charm-fit { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 8px 10px; font-size: 0.73rem; line-height: 1.55; color: #166534; }
+.charm-fit b { font-weight: 700; }
+.charm-fit-b { display: inline-block; background: #dcfce7; border-radius: 999px; padding: 1px 7px; font-weight: 700; font-size: 0.68rem; white-space: nowrap; }
+.charm-fit-note { font-size: 0.65rem; opacity: 0.8; white-space: nowrap; }

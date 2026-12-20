@@ -1,6 +1,6 @@
 {
- "version": 4,
- "generatedAt": "2026-12-19",
+ "version": 6,
+ "generatedAt": "2026-12-20",
  "notice": "이메일 미인증 참고용 후보입니다. 매칭 요청을 보낼 수 없습니다.",
  "profiles": [
   {
@@ -43,7 +43,28 @@
    "charmSignals": {
     "dohwaCount": 2,
     "dohwaHit": true,
-    "hongyeomCount": 0
+    "hongyeomCount": 0,
+    "dohwaBranches": [
+     "酉",
+     "卯"
+    ],
+    "dayDohwa": true,
+    "monthDohwa": true,
+    "monthElement": "금",
+    "stemCounts": {
+     "목": 0,
+     "화": 2,
+     "토": 2,
+     "금": 0,
+     "수": 0
+    },
+    "branchCounts": {
+     "목": 2,
+     "화": 1,
+     "토": 0,
+     "금": 1,
+     "수": 0
+    }
    },
    "detail": {
     "interests": [
@@ -103,7 +124,28 @@
    "charmSignals": {
     "dohwaCount": 2,
     "dohwaHit": true,
-    "hongyeomCount": 0
+    "hongyeomCount": 0,
+    "dohwaBranches": [
+     "卯",
+     "子"
+    ],
+    "dayDohwa": true,
+    "monthDohwa": false,
+    "monthElement": "토",
+    "stemCounts": {
+     "목": 0,
+     "화": 1,
+     "토": 0,
+     "금": 2,
+     "수": 1
+    },
+    "branchCounts": {
+     "목": 1,
+     "화": 0,
+     "토": 2,
+     "금": 0,
+     "수": 1
+    }
    },
    "detail": {
     "interests": [
@@ -163,7 +205,28 @@
    "charmSignals": {
     "dohwaCount": 2,
     "dohwaHit": false,
-    "hongyeomCount": 0
+    "hongyeomCount": 0,
+    "dohwaBranches": [
+     "卯",
+     "午"
+    ],
+    "dayDohwa": false,
+    "monthDohwa": true,
+    "monthElement": "목",
+    "stemCounts": {
+     "목": 1,
+     "화": 0,
+     "토": 1,
+     "금": 1,
+     "수": 1
+    },
+    "branchCounts": {
+     "목": 1,
+     "화": 1,
+     "토": 1,
+     "금": 1,
+     "수": 0
+    }
    },
    "detail": {
     "interests": [
@@ -223,7 +286,28 @@
    "charmSignals": {
     "dohwaCount": 2,
     "dohwaHit": true,
-    "hongyeomCount": 1
+    "hongyeomCount": 1,
+    "dohwaBranches": [
+     "子",
+     "酉"
+    ],
+    "dayDohwa": false,
+    "monthDohwa": true,
+    "monthElement": "금",
+    "stemCounts": {
+     "목": 0,
+     "화": 2,
+     "토": 1,
+     "금": 0,
+     "수": 1
+    },
+    "branchCounts": {
+     "목": 0,
+     "화": 0,
+     "토": 0,
+     "금": 3,
+     "수": 1
+    }
    },
    "detail": {
     "interests": [
@@ -283,7 +367,28 @@
    "charmSignals": {
     "dohwaCount": 2,
     "dohwaHit": true,
-    "hongyeomCount": 0
+    "hongyeomCount": 0,
+    "dohwaBranches": [
+     "酉",
+     "午"
+    ],
+    "dayDohwa": false,
+    "monthDohwa": true,
+    "monthElement": "금",
+    "stemCounts": {
+     "목": 2,
+     "화": 0,
+     "토": 0,
+     "금": 1,
+     "수": 1
+    },
+    "branchCounts": {
+     "목": 0,
+     "화": 1,
+     "토": 0,
+     "금": 2,
+     "수": 1
+    }
    },
    "detail": {
     "interests": [
@@ -343,7 +448,27 @@
    "charmSignals": {
     "dohwaCount": 1,
     "dohwaHit": true,
-    "hongyeomCount": 0
+    "hongyeomCount": 0,
+    "dohwaBranches": [
+     "子"
+    ],
+    "dayDohwa": true,
+    "monthDohwa": false,
+    "monthElement": "목",
+    "stemCounts": {
+     "목": 3,
+     "화": 0,
+     "토": 0,
+     "금": 0,
+     "수": 1
+    },
+    "branchCounts": {
+     "목": 1,
+     "화": 0,
+     "토": 0,
+     "금": 0,
+     "수": 3
+    }
    },
    "detail": {
     "interests": [
@@ -403,7 +528,28 @@
    "charmSignals": {
     "dohwaCount": 2,
     "dohwaHit": true,
-    "hongyeomCount": 0
+    "hongyeomCount": 0,
+    "dohwaBranches": [
+     "午",
+     "卯"
+    ],
+    "dayDohwa": false,
+    "monthDohwa": true,
+    "monthElement": "목",
+    "stemCounts": {
+     "목": 2,
+     "화": 1,
+     "토": 1,
+     "금": 0,
+     "수": 0
+    },
+    "branchCounts": {
+     "목": 1,
+     "화": 1,
+     "토": 1,
+     "금": 0,
+     "수": 1
+    }
    },
    "detail": {
     "interests": [
@@ -463,7 +609,28 @@
    "charmSignals": {
     "dohwaCount": 2,
     "dohwaHit": true,
-    "hongyeomCount": 0
+    "hongyeomCount": 0,
+    "dohwaBranches": [
+     "酉",
+     "午"
+    ],
+    "dayDohwa": false,
+    "monthDohwa": true,
+    "monthElement": "금",
+    "stemCounts": {
+     "목": 0,
+     "화": 3,
+     "토": 0,
+     "금": 0,
+     "수": 1
+    },
+    "branchCounts": {
+     "목": 1,
+     "화": 1,
+     "토": 0,
+     "금": 2,
+     "수": 0
+    }
    },
    "detail": {
     "interests": [
@@ -523,7 +690,27 @@
    "charmSignals": {
     "dohwaCount": 1,
     "dohwaHit": false,
-    "hongyeomCount": 1
+    "hongyeomCount": 1,
+    "dohwaBranches": [
+     "午"
+    ],
+    "dayDohwa": false,
+    "monthDohwa": true,
+    "monthElement": "화",
+    "stemCounts": {
+     "목": 1,
+     "화": 0,
+     "토": 1,
+     "금": 1,
+     "수": 1
+    },
+    "branchCounts": {
+     "목": 0,
+     "화": 2,
+     "토": 0,
+     "금": 0,
+     "수": 2
+    }
    },
    "detail": {
     "interests": [
@@ -583,7 +770,25 @@
    "charmSignals": {
     "dohwaCount": 0,
     "dohwaHit": false,
-    "hongyeomCount": 0
+    "hongyeomCount": 0,
+    "dohwaBranches": [],
+    "dayDohwa": false,
+    "monthDohwa": false,
+    "monthElement": "금",
+    "stemCounts": {
+     "목": 2,
+     "화": 0,
+     "토": 0,
+     "금": 1,
+     "수": 1
+    },
+    "branchCounts": {
+     "목": 0,
+     "화": 0,
+     "토": 2,
+     "금": 1,
+     "수": 1
+    }
    },
    "detail": {
     "interests": [
@@ -643,7 +848,27 @@
    "charmSignals": {
     "dohwaCount": 1,
     "dohwaHit": false,
-    "hongyeomCount": 1
+    "hongyeomCount": 1,
+    "dohwaBranches": [
+     "午"
+    ],
+    "dayDohwa": false,
+    "monthDohwa": false,
+    "monthElement": "토",
+    "stemCounts": {
+     "목": 1,
+     "화": 0,
+     "토": 1,
+     "금": 1,
+     "수": 1
+    },
+    "branchCounts": {
+     "목": 0,
+     "화": 1,
+     "토": 3,
+     "금": 0,
+     "수": 0
+    }
    },
    "detail": {
     "interests": [
@@ -703,7 +928,29 @@
    "charmSignals": {
     "dohwaCount": 3,
     "dohwaHit": true,
-    "hongyeomCount": 1
+    "hongyeomCount": 1,
+    "dohwaBranches": [
+     "卯",
+     "子",
+     "午"
+    ],
+    "dayDohwa": false,
+    "monthDohwa": true,
+    "monthElement": "수",
+    "stemCounts": {
+     "목": 0,
+     "화": 2,
+     "토": 0,
+     "금": 0,
+     "수": 2
+    },
+    "branchCounts": {
+     "목": 1,
+     "화": 1,
+     "토": 1,
+     "금": 0,
+     "수": 1
+    }
    },
    "detail": {
     "interests": [
@@ -763,7 +1010,28 @@
    "charmSignals": {
     "dohwaCount": 2,
     "dohwaHit": true,
-    "hongyeomCount": 1
+    "hongyeomCount": 1,
+    "dohwaBranches": [
+     "子",
+     "酉"
+    ],
+    "dayDohwa": true,
+    "monthDohwa": true,
+    "monthElement": "수",
+    "stemCounts": {
+     "목": 1,
+     "화": 0,
+     "토": 1,
+     "금": 1,
+     "수": 1
+    },
+    "branchCounts": {
+     "목": 0,
+     "화": 0,
+     "토": 2,
+     "금": 1,
+     "수": 1
+    }
    },
    "detail": {
     "interests": [
@@ -823,7 +1091,25 @@
    "charmSignals": {
     "dohwaCount": 0,
     "dohwaHit": false,
-    "hongyeomCount": 0
+    "hongyeomCount": 0,
+    "dohwaBranches": [],
+    "dayDohwa": false,
+    "monthDohwa": false,
+    "monthElement": "토",
+    "stemCounts": {
+     "목": 1,
+     "화": 1,
+     "토": 0,
+     "금": 0,
+     "수": 2
+    },
+    "branchCounts": {
+     "목": 0,
+     "화": 2,
+     "토": 2,
+     "금": 0,
+     "수": 0
+    }
    },
    "detail": {
     "interests": [
@@ -883,7 +1169,28 @@
    "charmSignals": {
     "dohwaCount": 2,
     "dohwaHit": true,
-    "hongyeomCount": 0
+    "hongyeomCount": 0,
+    "dohwaBranches": [
+     "酉",
+     "卯"
+    ],
+    "dayDohwa": false,
+    "monthDohwa": true,
+    "monthElement": "목",
+    "stemCounts": {
+     "목": 1,
+     "화": 1,
+     "토": 0,
+     "금": 2,
+     "수": 0
+    },
+    "branchCounts": {
+     "목": 2,
+     "화": 0,
+     "토": 1,
+     "금": 1,
+     "수": 0
+    }
    },
    "detail": {
     "interests": [
@@ -943,7 +1250,27 @@
    "charmSignals": {
     "dohwaCount": 1,
     "dohwaHit": false,
-    "hongyeomCount": 1
+    "hongyeomCount": 1,
+    "dohwaBranches": [
+     "卯"
+    ],
+    "dayDohwa": false,
+    "monthDohwa": false,
+    "monthElement": "토",
+    "stemCounts": {
+     "목": 2,
+     "화": 1,
+     "토": 0,
+     "금": 0,
+     "수": 1
+    },
+    "branchCounts": {
+     "목": 1,
+     "화": 2,
+     "토": 1,
+     "금": 0,
+     "수": 0
+    }
    },
    "detail": {
     "interests": [
@@ -1003,7 +1330,28 @@
    "charmSignals": {
     "dohwaCount": 2,
     "dohwaHit": true,
-    "hongyeomCount": 0
+    "hongyeomCount": 0,
+    "dohwaBranches": [
+     "午",
+     "卯"
+    ],
+    "dayDohwa": false,
+    "monthDohwa": true,
+    "monthElement": "목",
+    "stemCounts": {
+     "목": 0,
+     "화": 1,
+     "토": 1,
+     "금": 2,
+     "수": 0
+    },
+    "branchCounts": {
+     "목": 1,
+     "화": 1,
+     "토": 1,
+     "금": 0,
+     "수": 1
+    }
    },
    "detail": {
     "interests": [
@@ -1063,7 +1411,27 @@
    "charmSignals": {
     "dohwaCount": 1,
     "dohwaHit": false,
-    "hongyeomCount": 1
+    "hongyeomCount": 1,
+    "dohwaBranches": [
+     "子"
+    ],
+    "dayDohwa": false,
+    "monthDohwa": true,
+    "monthElement": "수",
+    "stemCounts": {
+     "목": 0,
+     "화": 1,
+     "토": 1,
+     "금": 1,
+     "수": 1
+    },
+    "branchCounts": {
+     "목": 1,
+     "화": 1,
+     "토": 1,
+     "금": 0,
+     "수": 1
+    }
    },
    "detail": {
     "interests": [
@@ -1123,7 +1491,25 @@
    "charmSignals": {
     "dohwaCount": 0,
     "dohwaHit": false,
-    "hongyeomCount": 0
+    "hongyeomCount": 0,
+    "dohwaBranches": [],
+    "dayDohwa": false,
+    "monthDohwa": false,
+    "monthElement": "토",
+    "stemCounts": {
+     "목": 2,
+     "화": 1,
+     "토": 1,
+     "금": 0,
+     "수": 0
+    },
+    "branchCounts": {
+     "목": 1,
+     "화": 0,
+     "토": 2,
+     "금": 1,
+     "수": 0
+    }
    },
    "detail": {
     "interests": [
@@ -1183,7 +1569,28 @@
    "charmSignals": {
     "dohwaCount": 2,
     "dohwaHit": true,
-    "hongyeomCount": 1
+    "hongyeomCount": 1,
+    "dohwaBranches": [
+     "子",
+     "酉"
+    ],
+    "dayDohwa": false,
+    "monthDohwa": true,
+    "monthElement": "금",
+    "stemCounts": {
+     "목": 1,
+     "화": 1,
+     "토": 0,
+     "금": 1,
+     "수": 1
+    },
+    "branchCounts": {
+     "목": 0,
+     "화": 0,
+     "토": 0,
+     "금": 2,
+     "수": 2
+    }
    },
    "detail": {
     "interests": [
@@ -1243,7 +1650,27 @@
    "charmSignals": {
     "dohwaCount": 1,
     "dohwaHit": false,
-    "hongyeomCount": 0
+    "hongyeomCount": 0,
+    "dohwaBranches": [
+     "酉"
+    ],
+    "dayDohwa": false,
+    "monthDohwa": false,
+    "monthElement": "토",
+    "stemCounts": {
+     "목": 3,
+     "화": 0,
+     "토": 1,
+     "금": 0,
+     "수": 0
+    },
+    "branchCounts": {
+     "목": 1,
+     "화": 0,
+     "토": 1,
+     "금": 1,
+     "수": 1
+    }
    },
    "detail": {
     "interests": [
@@ -1303,7 +1730,27 @@
    "charmSignals": {
     "dohwaCount": 2,
     "dohwaHit": false,
-    "hongyeomCount": 0
+    "hongyeomCount": 0,
+    "dohwaBranches": [
+     "卯"
+    ],
+    "dayDohwa": false,
+    "monthDohwa": true,
+    "monthElement": "목",
+    "stemCounts": {
+     "목": 0,
+     "화": 1,
+     "토": 0,
+     "금": 1,
+     "수": 2
+    },
+    "branchCounts": {
+     "목": 2,
+     "화": 0,
+     "토": 2,
+     "금": 0,
+     "수": 0
+    }
    },
    "detail": {
     "interests": [
@@ -1363,7 +1810,27 @@
    "charmSignals": {
     "dohwaCount": 2,
     "dohwaHit": true,
-    "hongyeomCount": 1
+    "hongyeomCount": 1,
+    "dohwaBranches": [
+     "酉"
+    ],
+    "dayDohwa": true,
+    "monthDohwa": true,
+    "monthElement": "금",
+    "stemCounts": {
+     "목": 1,
+     "화": 2,
+     "토": 0,
+     "금": 1,
+     "수": 0
+    },
+    "branchCounts": {
+     "목": 0,
+     "화": 0,
+     "토": 2,
+     "금": 2,
+     "수": 0
+    }
    },
    "detail": {
     "interests": [
@@ -1423,7 +1890,27 @@
    "charmSignals": {
     "dohwaCount": 2,
     "dohwaHit": true,
-    "hongyeomCount": 0
+    "hongyeomCount": 0,
+    "dohwaBranches": [
+     "卯"
+    ],
+    "dayDohwa": true,
+    "monthDohwa": false,
+    "monthElement": "화",
+    "stemCounts": {
+     "목": 2,
+     "화": 0,
+     "토": 1,
+     "금": 0,
+     "수": 1
+    },
+    "branchCounts": {
+     "목": 2,
+     "화": 1,
+     "토": 1,
+     "금": 0,
+     "수": 0
+    }
    },
    "detail": {
     "interests": [
@@ -1483,7 +1970,28 @@
    "charmSignals": {
     "dohwaCount": 3,
     "dohwaHit": true,
-    "hongyeomCount": 0
+    "hongyeomCount": 0,
+    "dohwaBranches": [
+     "酉",
+     "卯"
+    ],
+    "dayDohwa": false,
+    "monthDohwa": true,
+    "monthElement": "금",
+    "stemCounts": {
+     "목": 0,
+     "화": 1,
+     "토": 1,
+     "금": 2,
+     "수": 0
+    },
+    "branchCounts": {
+     "목": 2,
+     "화": 0,
+     "토": 0,
+     "금": 2,
+     "수": 0
+    }
    },
    "detail": {
     "interests": [
@@ -1543,7 +2051,28 @@
    "charmSignals": {
     "dohwaCount": 2,
     "dohwaHit": true,
-    "hongyeomCount": 1
+    "hongyeomCount": 1,
+    "dohwaBranches": [
+     "酉",
+     "午"
+    ],
+    "dayDohwa": true,
+    "monthDohwa": false,
+    "monthElement": "토",
+    "stemCounts": {
+     "목": 1,
+     "화": 0,
+     "토": 0,
+     "금": 0,
+     "수": 3
+    },
+    "branchCounts": {
+     "목": 0,
+     "화": 1,
+     "토": 1,
+     "금": 1,
+     "수": 1
+    }
    },
    "detail": {
     "interests": [
