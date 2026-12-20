@@ -354,6 +354,12 @@ function branchJosa(b, withBatchim, withoutBatchim) {
   const hasBatchim = last >= 0xac00 && last <= 0xd7a3 && ((last - 0xac00) % 28) !== 0;
   return hasBatchim ? withBatchim : withoutBatchim;
 }
+function koJosa(word, withBatchim, withoutBatchim) {
+  const k = word || "";
+  const last = k ? k.charCodeAt(k.length - 1) : 0;
+  const hasBatchim = last >= 0xac00 && last <= 0xd7a3 && ((last - 0xac00) % 28) !== 0;
+  return hasBatchim ? withBatchim : withoutBatchim;
+}
 /* 오행 두 글자 조화 판정 — 분포(개수)와 천간·지지 배치를 함께 본다 */
 function pairHarmonyInfo(counts, stemCounts, branchCounts, e1, e2) {
   const a = Math.max(0, Number(counts[e1] || 0));
@@ -610,28 +616,28 @@ function calcAppearancePopularity(sajuSummary, opts = {}) {
   // 식상 (표현·인기 매력)
   if (foodEl) {
     if (foodLevel >= 1) {
-      reasons.push({ k: "표현·인기 · 식상", t: `일간 ${dayEl}(${ELEMENT_HAN[dayEl]})이 생하는 ${foodEl}(${ELEMENT_HAN[foodEl]}) 기운이 식상으로 원국에 ${foodCount}개${tg === "식상" ? "이고 월지 식상이 중심을 잡아요" : ""}. 식상은 자신을 밖으로 드러내는 기운이라 패션·헤어·메이크업 감각, 표정·눈빛·목소리·애교 같은 표현력과 스타일링이 뛰어나 실제 이목구비 이상으로 훨씬 매력적으로 보여요.` });
+      reasons.push({ k: "표현·인기 · 식상", t: `일간 ${dayEl}(${ELEMENT_HAN[dayEl]})${koJosa(dayEl, "이", "가")} 생하는 ${foodEl}(${ELEMENT_HAN[foodEl]}) 기운이 식상으로 원국에 ${foodCount}개${tg === "식상" ? "이고 월지 식상이 중심을 잡아요" : ""}. 식상은 자신을 밖으로 드러내는 기운이라 패션·헤어·메이크업 감각, 표정·눈빛·목소리·애교 같은 표현력과 스타일링이 뛰어나 실제 이목구비 이상으로 훨씬 매력적으로 보여요.` });
     } else if (foodLevel === 0.5) {
-      reasons.push({ k: "표현·인기 · 식상", t: `일간 ${dayEl}(${ELEMENT_HAN[dayEl]})이 생하는 ${foodEl}(${ELEMENT_HAN[foodEl]}) 기운(식상)이 원국에 1개로 은은하게 있어요. 꾸밈 감각과 표현력이 가볍게 가점돼요.` });
+      reasons.push({ k: "표현·인기 · 식상", t: `일간 ${dayEl}(${ELEMENT_HAN[dayEl]})${koJosa(dayEl, "이", "가")} 생하는 ${foodEl}(${ELEMENT_HAN[foodEl]}) 기운(식상)이 원국에 1개로 은은하게 있어요. 꾸밈 감각과 표현력이 가볍게 가점돼요.` });
     } else {
-      reasons.push({ k: "표현·인기 · 식상", t: `일간 ${dayEl}(${ELEMENT_HAN[dayEl]})이 생하는 ${foodEl}(${ELEMENT_HAN[foodEl]}) 기운(식상)이 원국에 없어요. 식상이 약하면 꾸밈보다 본연의 인상으로 승부하는 편이에요.` });
+      reasons.push({ k: "표현·인기 · 식상", t: `일간 ${dayEl}(${ELEMENT_HAN[dayEl]})${koJosa(dayEl, "이", "가")} 생하는 ${foodEl}(${ELEMENT_HAN[foodEl]}) 기운(식상)이 원국에 없어요. 식상이 약하면 꾸밈보다 본연의 인상으로 승부하는 편이에요.` });
     }
   }
   // 홍염살 (표현·인기 매력)
   if (hongyeomCount >= 1) {
-    reasons.push({ k: "표현·인기 · 홍염살", t: `일간 ${dS}의 홍염지 ${hongTarget}(${BRANCH_KO[hongTarget] || hongTarget})이 원국에 ${hongyeomCount >= 2 ? `${hongyeomCount}개 ` : ""}있어요. 도화가 '모두가 쳐다보는 아우라'라면 홍염은 눈웃음·말투·특유의 다정함으로 상대를 녹이는 매력 — 가까이 있을수록 인기를 끌어요.` });
+    reasons.push({ k: "표현·인기 · 홍염살", t: `일간 ${dS}의 홍염지 ${hongTarget}(${BRANCH_KO[hongTarget] || hongTarget})${branchJosa(hongTarget, "이", "가")} 원국에 ${hongyeomCount >= 2 ? `${hongyeomCount}개 ` : ""}있어요. 도화가 '모두가 쳐다보는 아우라'라면 홍염은 눈웃음·말투·특유의 다정함으로 상대를 녹이는 매력 — 가까이 있을수록 인기를 끌어요.` });
   } else {
     reasons.push({ k: "표현·인기 · 홍염살", t: `일간 ${dS}의 홍염지 ${hongTarget}(${BRANCH_KO[hongTarget] || hongTarget})${branchJosa(hongTarget, "은", "는")} 원국에 없어요. 홍염살은 눈웃음·말투·다정함으로 상대를 녹이는 매력이라, 없으면 인기는 도화와 식상 표현력에서 나와요.` });
   }
   // 월지 첫인상 · 일지(배우자 궁) (타고난 인상)
   const mImp = monthElement ? MONTH_FIRST_IMPRESSION[monthElement] : null;
   if (mImp) {
-    reasons.push({ k: "타고난 인상 · 월지", t: `태어난 달의 월지 ${monthElement}(${ELEMENT_HAN[monthElement]}) 기운 — ${mImp.desc} 월지는 겉으로 풍기는 첫인상과 사회적 분위기에 큰 영향을 주어 가점돼요.` });
+    reasons.push({ k: "타고난 인상 · 월지", t: `태어난 달의 월지 오행이 ${monthElement}(${ELEMENT_HAN[monthElement]}) — ${mImp.desc} 월지는 겉으로 풍기는 첫인상과 사회적 분위기에 큰 영향을 주어 가점돼요.` });
   } else if (sig.scope === "summary") {
     reasons.push({ k: "타고난 인상 · 월지", t: "월지 정보가 없어 첫인상은 오행 분포와 일지 기준으로만 반영했어요." });
   }
   if (sig.dbEl) {
-    reasons.push({ k: "타고난 인상 · 일지(배우자 궁)", t: `일지 ${dB}(${BRANCH_KO[dB] || dB})는 배우자 궁이자 생활의 자리예요. ${sig.dbEl}(${ELEMENT_HAN[sig.dbEl]}) 기운이 ${dayHarmony ? `일간 ${dayEl}(${ELEMENT_HAN[dayEl]})을 받쳐 주는 조화로 가까운 사람에게 편안하고 든든한 매력을 보여요.` : `자리해 친밀한 관계에서 ${MONTH_FIRST_IMPRESSION[sig.dbEl].short} 느낌이 드러나요.`}` });
+    reasons.push({ k: "타고난 인상 · 일지(배우자 궁)", t: `일지 ${dB}(${BRANCH_KO[dB] || dB})${branchJosa(dB, "은", "는")} 배우자 궁이자 생활의 자리예요. 일지의 ${sig.dbEl}(${ELEMENT_HAN[sig.dbEl]}) 오행이 ${dayHarmony ? `일간 ${dayEl}(${ELEMENT_HAN[dayEl]})${koJosa(dayEl, "을", "를")} 받쳐 주는 조화로 가까운 사람에게 편안하고 든든한 매력을 보여요.` : `자리해 친밀한 관계에서 ${MONTH_FIRST_IMPRESSION[sig.dbEl].short} 느낌이 드러나요.`}` });
   }
   if (minusNotes.length) {
     reasons.push({ k: "균형 감점", t: `${minusNotes.join(", ")} — 도화 핵심 점수와 가점 요소에 이 감점을 더해 변별력을 줬어요.` });
@@ -720,9 +726,9 @@ function charmFitHtml(myCharm, targetSummary, targetCharm) {
   const han = ELEMENT_HAN[lacking];
   if (strongFill) {
     const bonus = Math.min(5, 2 + n);
-    return `<p class="charm-fit mt8">💡 <b>내 사주 기준 체감 매력</b> — 상대의 ${esc(lacking)}(${esc(han)}) 기운이 원국에 ${n}개로, 내 사주에 부족한 ${esc(lacking)}(${esc(han)}) 기운을 채워 줘요. 그래서 상대의 ${esc(targetCharm.lookGrade)} 외모·${esc(targetCharm.popGrade)} 인기가 내 기준에서 더 크게 와닿아요. <span class="charm-fit-b">상성 포인트 · 체감 보정 +${bonus}</span> <span class="charm-fit-note">(절대 등급은 그대로)</span></p>`;
+    return `<p class="charm-fit mt8">💡 <b>내 사주 기준 체감 매력</b> — 상대 원국에 ${esc(lacking)}(${esc(han)}) ${n}개가 있어, 내 사주에 부족한 ${esc(lacking)}(${esc(han)}) 오행을 채워 줘요. 그래서 상대의 ${esc(targetCharm.lookGrade)} 외모·${esc(targetCharm.popGrade)} 인기가 내 기준에서 더 크게 와닿아요. <span class="charm-fit-b">상성 포인트 · 체감 보정 +${bonus}</span> <span class="charm-fit-note">(절대 등급은 그대로)</span></p>`;
   }
-  return `<p class="charm-fit mt8">💡 <b>내 사주 기준 체감 매력</b> — 내 사주에 부족한 ${esc(lacking)}(${esc(han)}) 기운은 상대 원국에 ${n}개로 옅어요. 체감 보정보다는 상대 고유의 ${esc(targetCharm.lookGrade)} 외모·${esc(targetCharm.popGrade)} 인기를 그대로 봐 주세요.</p>`;
+  return `<p class="charm-fit mt8">💡 <b>내 사주 기준 체감 매력</b> — 내 사주에 부족한 ${esc(lacking)}(${esc(han)}) 오행은 상대 원국에 ${n}개로 옅어요. 체감 보정보다는 상대 고유의 ${esc(targetCharm.lookGrade)} 외모·${esc(targetCharm.popGrade)} 인기를 그대로 봐 주세요.</p>`;
 }
 function charmDetailSectionHtml(target, myCharm) {
   const c = charmForProfile(target);
