@@ -892,24 +892,21 @@ async function startAppearanceAnalysis(opts = {}) {
 
     saveSajuSession({ name, gender, dob, time });
 
-    // 파이어베이스에 검색 기록 저장(같은 탭에서 되돌아와 다시 그릴 때는 중복 저장하지 않는다)
-    if (opts.save !== false) {
-        try {
-            await addDoc(sajuSearches, {
-                name: name,
-                dob: dob,
-                time: time,
-                gender: gender,
-                timestamp: serverTimestamp()
-            });
-        } catch (err) {
-            console.error("Failed to save search history:", err);
-        }
-    }
-
     const navToken = beginSajuView('appearance', opts.push !== false);
     sajuViewRendered.appearance = false;
     showOnlySajuScreen('loading-section');
+
+    // 파이어베이스에 검색 기록 저장(같은 탭에서 되돌아와 다시 그릴 때는 중복 저장하지 않는다)
+    // 기록 저장을 기다리느라 화면 전환이 늦어지지 않도록 백그라운드로 보낸다.
+    if (opts.save !== false) {
+        addDoc(sajuSearches, {
+            name: name,
+            dob: dob,
+            time: time,
+            gender: gender,
+            timestamp: serverTimestamp()
+        }).catch(err => console.error("Failed to save search history:", err));
+    }
 
     const [year, month, day] = dob.split('-').map(Number);
     const [hour] = time.split(':').map(Number);
