@@ -108,7 +108,7 @@
 .tend-bar i.day { background: linear-gradient(90deg, #fdba74, #f59e0b); }
 .tend-bar i.night { background: linear-gradient(90deg, #a5b4fc, #4f46e5); }
 .tend-bar-num { flex: 0 0 auto; width: 24px; text-align: right; font-size: 0.78rem; font-weight: 800; color: #241c19; }
-.tend-trait-quip { margin: 5px 0 0; font-size: 0.74rem; font-weight: 600; line-height: 1.45; color: #4a3d37; }
+.tend-trait-quip { margin: 3px 0 4px; font-size: 0.76rem; font-weight: 700; line-height: 1.45; color: #9f1239; }
 
 .tend-basis {
   margin: 10px 0 4px; padding: 8px 10px; border-radius: 10px;

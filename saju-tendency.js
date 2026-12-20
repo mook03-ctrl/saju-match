@@ -479,9 +479,9 @@ export function tendencyCardHtml(t, opts = {}) {
     const gapCls = Math.abs(d) >= 15 ? "big" : Math.abs(d) >= 6 ? "mid" : "small";
     return `<li class="tend-trait" data-trait="${esc(tr.id)}">
       <div class="tend-trait-head"><span class="tend-trait-name"><span aria-hidden="true">${tr.emoji}</span> ${esc(tr.label)}</span><span class="tend-gap ${gapCls}">${esc(gapTxt)}</span></div>
+      <p class="tend-trait-quip">“${esc(tr.quip)}”</p>
       ${barRowHtml("낮", "day", tr.outer)}
       ${barRowHtml("밤", "night", tr.inner)}
-      <p class="tend-trait-quip">“${esc(tr.quip)}”</p>
     </li>`;
   }).join("");
 
@@ -523,7 +523,7 @@ export function tendencyCardHtml(t, opts = {}) {
     : "";
 
   const secretNote = (!isFriend && opts.showSecretNote !== false)
-    ? `<p class="tend-secret-note">🌙 더 은밀한 밤사주 이야기는 아래 <b>비밀 해석</b>에서 이어져요. (전연령 카드에는 수위 조절)</p>`
+    ? `<p class="tend-secret-note">🌙 더 은밀한 밤사주 이야기는 아래 <b>비밀 해석(19+)</b>에서 이어져요.</p>`
     : "";
 
   const guestName = opts.name ? `<p class="tend-name">${esc(opts.name)} 님의 낮사밤사</p>` : "";
