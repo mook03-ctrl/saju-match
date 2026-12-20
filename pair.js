@@ -1,6 +1,8 @@
 /* ============================================================
- * 사주매치 · 나와 상대방 궁합 보기 (#pair) — pair.js v1
+ * 사주매치 · 나와 상대방 궁합 보기 (#pair) — pair.js v2
  *  - 내 사주(홈 입력값 / sessionStorage / Google 저장 사주) + 상대방 사주(이름·성별·생년월일·태어난 시간)
+ *  - 내 정보 입력창은 항상 열어 두고, 저장된 로그인 사주가 있으면 자동으로 채워 주며
+ *    '기존 로그인 정보로 채우기' 버튼으로 언제든 저장된 사주로 되돌린다(바로 수정 가능).
  *  - 궁합 분석 결과는 Google 로그인 회원만 열람(비로그인은 구글 로그인 유도 게이트 → 로그인 후 자동으로 결과 열림)
  *  - 결과는 /matching/ 상대 상세와 같은 항목·같은 계산 엔진(compat-engine.js + saju-noble.js):
  *      ✨ 궁합·외모·인기 비교 / 👑 사주 귀격 등급 / 📜 고전 세부 해석 / 🌙 비밀 해석(성적 기질·속궁합 심층)
@@ -127,12 +129,13 @@ function readLastInput() {
 }
 function readHomeForm() {
   const name = ($("user-name")?.value || "").trim();
-  const gender = getGenderRadio("gender") || "male";
+  const gender = getGenderRadio("gender") || "";
   const dob = $("user-dob")?.value || "";
   const timeRaw = ($("user-time")?.value || "").replace(/[^0-9]/g, "");
   const time = /^\d{4}$/.test(timeRaw)
     ? timeRaw.substring(0, 2) + ":" + timeRaw.substring(2, 4) : "";
-  return { name, gender, dob: isValidDob(dob) ? dob : "", time };
+  const blank = !name && !isValidDob(dob) && !time;
+  return { name, gender: blank ? "" : gender, dob: isValidDob(dob) ? dob : "", time };
 }
 function readDraft() {
   try {
@@ -158,36 +161,34 @@ function openPairInput() {
   HOST.showScreen("pair-section");
 }
 
-function fillPairForm() {
+function renderPairSavedBar(saved) {
+  const bar = $("pair-me-saved");
+  if (!bar) return;
+  const hasSaved = !!(saved && saved.dob && saved.time);
+  bar.classList.toggle("hidden", !hasSaved);
+  if (hasSaved) {
+    $("pair-me-saved-name").textContent = saved.name || "회원";
+    $("pair-me-saved-dob").textContent = `${dobText(saved.dob)} ${saved.time}`;
+  }
+}
+
+function fillPairForm(opts = {}) {
   const draft = readDraft();
   const home = readHomeForm();
   const last = readLastInput();
   const saved = HOST.getSavedProfile();
 
-  const me = pickMe({ home, draft, last, saved });
+  const me = pickMe({ home, draft, last, saved, useSaved: !!opts.useSaved });
   const partner = (draft && draft.partner) ? draft.partner : {};
 
-  // 내 정보 — 저장된 사주가 있으면 자동 채움 + 접힘(수정 토글)
+  // 내 정보 입력창은 항상 열어 두고, 저장된 사주가 있으면 자동으로 채워 준다 (바로 수정 가능)
   $("pair-me-name").value = me.name || "";
   setGenderRadio("pair-me-gender", me.gender === "female" ? "female" : "male");
   setDobRow("pair-me-dob-y", "pair-me-dob-m", "pair-me-dob-d", "pair-me-dob", me.dob || "");
   $("pair-me-time").value = me.time || "";
-
-  const hasSaved = !!(saved && saved.dob && saved.time);
+  renderPairSavedBar(saved);
   const meFields = $("pair-me-fields");
-  const savedBar = $("pair-me-saved");
-  if (hasSaved) {
-    $("pair-me-saved-name").textContent = me.name || "회원";
-    $("pair-me-saved-dob").textContent = `${dobText(saved.dob)} ${saved.time}`;
-    savedBar.classList.remove("hidden");
-    meFields.classList.add("hidden");
-    $("pair-me-edit-btn").textContent = "내 정보 수정";
-    $("pair-me-edit-btn").setAttribute("aria-expanded", "false");
-  } else {
-    savedBar.classList.add("hidden");
-    meFields.classList.remove("hidden");
-  }
-  if (me.gender && !meFields.classList.contains("hidden")) setGenderRadio("pair-me-gender", me.gender);
+  if (meFields) meFields.classList.remove("hidden");
 
   // 상대방 정보 — 이전에 입력한 초안이 있으면 이어서
   $("pair-partner-name").value = partner.name || "";
@@ -199,10 +200,20 @@ function fillPairForm() {
   $("pair-partner-time").disabled = unk;
 }
 
-function pickMe({ home, draft, last, saved }) {
-  const out = { name: "", gender: "", dob: "", time: "" };
+function pickMe({ home, draft, last, saved, useSaved }) {
   const dm = draft && draft.me ? draft.me : null;
-  const srcs = [home, dm, last, saved];
+  const savedOk = !!(saved && isValidDob(saved.dob) && /^([01]\d|2[0-3]):[0-5]\d$/.test(saved.time || ""));
+  if (useSaved && savedOk) {
+    return {
+      name: String(saved.name || "").trim(),
+      gender: saved.gender === "female" ? "female" : "male",
+      dob: saved.dob,
+      time: saved.time
+    };
+  }
+  const out = { name: "", gender: "", dob: "", time: "" };
+  // 로그인 회원은 기존 로그인 정보(saved)를 우선 자동 채움. 궁합 화면에서 수정한 내 정보 초안(dm)이 있으면 그것을 먼저.
+  const srcs = savedOk ? [dm, saved, home, last] : [home, dm, last];
   for (const s of srcs) {
     if (!s) continue;
     if (!out.name && s.name) out.name = String(s.name).trim();
@@ -210,8 +221,6 @@ function pickMe({ home, draft, last, saved }) {
     if (!out.dob && isValidDob(s.dob)) out.dob = s.dob;
     if (!out.time && /^([01]\d|2[0-3]):[0-5]\d$/.test(s.time || "")) out.time = s.time;
   }
-  // home 폼은 비어 있으면 gender 기본값(male)이 항상 잡히므로, 저장된 성별이 있으면 그쪽을 우선한다
-  if (saved && (saved.gender === "male" || saved.gender === "female")) out.gender = saved.gender;
   return out;
 }
 
@@ -545,18 +554,11 @@ export function initPairCompat(host) {
       runPairAnalysis(data);
     });
   }
-  const editBtn = $("pair-me-edit-btn");
-  if (editBtn) {
-    editBtn.addEventListener("click", () => {
-      const fields = $("pair-me-fields");
-      if (!fields) return;
-      const opening = fields.classList.contains("hidden");
-      fields.classList.toggle("hidden", !opening);
-      editBtn.textContent = opening ? "접기" : "내 정보 수정";
-      editBtn.setAttribute("aria-expanded", String(opening));
-      if (opening) {
-        try { $("pair-me-name")?.focus({ preventScroll: true }); } catch (_) { /* ignore */ }
-      }
+  const fillBtn = $("pair-me-fill-btn");
+  if (fillBtn) {
+    fillBtn.addEventListener("click", () => {
+      if (!HOST.getSavedProfile()) return;
+      fillPairForm({ useSaved: true });
     });
   }
   const unk = $("pair-partner-time-unknown");
@@ -604,5 +606,9 @@ export function initPairCompat(host) {
 export function openPairView() { openPairInput(); }
 export function refreshPairFormIfOpen() {
   const sec = $("pair-section");
-  if (sec && sec.classList.contains("active")) fillPairForm();
+  if (!sec || !sec.classList.contains("active")) return;
+  const hasTyped = !!((($("pair-me-name")?.value) || "").trim() || ($("pair-me-dob")?.value || "") || (($("pair-me-time")?.value) || "").trim());
+  if (!hasTyped) { fillPairForm(); return; }
+  // 이미 입력 중인 값은 건드리지 않고 '기존 로그인 정보로 채우기' 바만 갱신
+  renderPairSavedBar(HOST.getSavedProfile());
 }

@@ -130,7 +130,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Inter:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=45">
     <link rel="stylesheet" href="/noble.css?v=3">
-    <link rel="stylesheet" href="/pair.css?v=1">
+    <link rel="stylesheet" href="/pair.css?v=2">
     <link rel="stylesheet" href="/quick-nav.css?v=2">
     <style>
         /* JS 실행 없이도 크롤러가 읽는 정적 안내 콘텐츠 */
@@ -191,15 +191,6 @@
             <form id="saju-form" class="form-container" novalidate>
                 <p id="saju-form-hint" class="form-hint hidden" role="status"></p>
 
-                <!-- Google 로그인 회원: 저장된 내 사주로 바로 조회 중 표시 -->
-                <div id="saved-saju-bar" class="saved-saju-bar hidden" role="status">
-                    <div class="saved-saju-main">
-                        <span class="saved-saju-ico" aria-hidden="true">✅</span>
-                        <span class="saved-saju-text"><b id="saved-saju-name">회원</b>님 저장된 사주(<b id="saved-saju-dob">YYYY-MM-DD</b> <span id="saved-saju-time"></span>)로 바로 조회 중</span>
-                    </div>
-                    <button type="button" id="saved-saju-edit-btn" class="saved-saju-edit" aria-expanded="false" aria-controls="saju-form-fields">수정하기</button>
-                </div>
-
                 <div id="saju-form-fields" class="saju-form-fields">
                 <div class="input-group">
                     <label>이름 (Name)</label>
@@ -236,6 +227,15 @@
                     <label>태어난 시간 (HHMM - 24H)</label>
                     <input type="text" id="user-time" placeholder="예: 1430" maxlength="5" required>
                 </div>
+                </div>
+
+                <!-- Google 로그인 회원: 기존 로그인 정보(저장된 내 사주)로 바로 조회 -->
+                <div id="saved-saju-bar" class="saved-saju-bar hidden" aria-label="기존 로그인 정보로 조회">
+                    <div class="saved-saju-main">
+                        <span class="saved-saju-label">기존 로그인 정보로 조회</span>
+                        <span class="saved-saju-who"><b id="saved-saju-name">회원</b> <span id="saved-saju-meta" class="saved-saju-meta">(YYYY-MM-DD HH:MM)</span></span>
+                    </div>
+                    <button type="button" id="saved-saju-use-btn" class="saved-saju-use">바로 조회</button>
                 </div>
 
                 <div class="entry-actions">
@@ -722,17 +722,16 @@
                 </div>
             </div>
 
-            <div id="pair-me-saved" class="pair-saved hidden" role="status">
-                <div class="pair-saved-main">
-                    <span class="pair-saved-ico" aria-hidden="true">✅</span>
-                    <span class="pair-saved-text"><b id="pair-me-saved-name">회원</b>님 저장된 사주(<b id="pair-me-saved-dob">YYYY-MM-DD</b>)로 자동 채웠어요</span>
-                </div>
-                <button type="button" id="pair-me-edit-btn" class="pair-saved-edit" aria-expanded="false">내 정보 수정</button>
-            </div>
-
             <form id="pair-form" class="pair-form" novalidate>
                 <fieldset id="pair-me-fields" class="pair-fieldset">
                     <legend class="pair-legend">👤 내 사주 정보</legend>
+                    <div id="pair-me-saved" class="pair-saved hidden" aria-label="기존 로그인 정보로 채우기">
+                        <div class="pair-saved-main">
+                            <span class="pair-saved-label">기존 로그인 정보로 채우기</span>
+                            <span class="pair-saved-who"><b id="pair-me-saved-name">회원</b> (<span id="pair-me-saved-dob">YYYY-MM-DD HH:MM</span>)</span>
+                        </div>
+                        <button type="button" id="pair-me-fill-btn" class="pair-saved-use">채우기</button>
+                    </div>
                     <div class="input-group">
                         <label for="pair-me-name">이름</label>
                         <input type="text" id="pair-me-name" placeholder="내 이름" maxlength="20" autocomplete="name" required>
@@ -856,6 +855,6 @@
 
     </div>
     <div id="pair-gate-root" class="pair-gate hidden" role="dialog" aria-modal="true" aria-labelledby="pair-gate-title"></div>
-    <script type="module" src="app.js?v=50"></script>
+    <script type="module" src="app.js?v=51"></script>
 </body>
 </html>
