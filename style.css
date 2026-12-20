@@ -1402,3 +1402,111 @@ input:focus {
         padding: 1rem 0.9rem;
     }
 }
+
+/* ============================================================
+   공통 메뉴 이동 바(홈) · 결과 하단 다른 메뉴 안내
+   (바 자체 스타일은 /quick-nav.css)
+   ============================================================ */
+.app-container > .qn-bar-home {
+    position: sticky;
+    top: 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.form-hint {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e40af;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    padding: 0.7rem 0.8rem;
+    border-radius: 10px;
+    margin: 0;
+}
+
+.related-menus {
+    margin: 1.8rem 0 0;
+    padding: 1.1rem 0.95rem;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: #f8fafc;
+}
+
+.related-menus-title {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text-main);
+    margin: 0 0 0.7rem;
+}
+
+.related-menus-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.related-menu-card {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.72rem 0.78rem;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    text-decoration: none;
+    color: var(--text-main);
+    transition: border-color .15s ease, transform .15s ease;
+}
+
+.related-menu-card:hover {
+    border-color: #94a3b8;
+    transform: translateY(-1px);
+}
+
+.related-menu-card .rm-ico {
+    flex: 0 0 auto;
+    font-size: 1.2rem;
+    line-height: 1;
+}
+
+.related-menu-card .rm-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.related-menu-card strong {
+    font-size: 0.88rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--text-main);
+}
+
+.related-menu-card small {
+    font-size: 0.73rem;
+    line-height: 1.45;
+    color: var(--text-light);
+    word-break: keep-all;
+}
+
+.related-menu-card .rm-arrow {
+    flex: 0 0 auto;
+    color: #94a3b8;
+    font-size: 0.95rem;
+    line-height: 1;
+}
+
+#result-section .related-menus {
+    margin: 1.8rem 1rem 0;
+}
+
+@media (max-width: 420px) {
+    #result-section .related-menus {
+        margin-left: 0.9rem;
+        margin-right: 0.9rem;
+    }
+}

@@ -1,0 +1,167 @@
+/* ============================================================
+   사주 매치 · 공통 메뉴 이동 바 (모든 주요 화면에서 같은 메뉴로 바로 이동)
+   - 상단 콤팩트 칩 바(가로 스와이프) + 글 하단 '다른 메뉴로 이어서 보기'
+   - 홈(style.css) · 글(/content.css) · 법적 페이지(/legal.css) · 매칭(/matching/matching.css)
+     모두에서 함께 불러 씁니다.
+   ============================================================ */
+
+.qn-bar {
+  --qn-ink: #0f172a;
+  --qn-sub: #475569;
+  --qn-line: #e2e8f0;
+  --qn-soft: #f8fafc;
+  position: relative;
+  width: 100%;
+  background: #ffffff;
+  border-bottom: 1px solid var(--qn-line);
+  box-sizing: border-box;
+  z-index: 35;
+}
+.qn-bar * { box-sizing: border-box; }
+
+.qn-scroll {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  scroll-snap-type: x proximity;
+}
+.qn-scroll::-webkit-scrollbar { display: none; }
+
+/* 오른쪽에 더 볼 메뉴가 있다는 힌트 */
+.qn-bar::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  right: 0;
+  bottom: 1px;
+  width: 20px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), #ffffff 78%);
+  pointer-events: none;
+}
+
+.qn-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--qn-line);
+  background: var(--qn-soft);
+  color: #334155;
+  font-family: 'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  scroll-snap-align: start;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+.qn-chip .qn-ico { font-size: 0.85rem; line-height: 1; }
+.qn-chip:hover { border-color: #94a3b8; color: var(--qn-ink); }
+.qn-chip:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.qn-chip.is-active,
+.qn-chip[aria-current] {
+  background: var(--qn-ink);
+  border-color: var(--qn-ink);
+  color: #ffffff;
+}
+
+/* ── 글 페이지(본문 카드 바깥, 흰 카드 위)에서 쓰는 독립 바 ── */
+body > .qn-bar {
+  flex: 0 0 auto;
+  max-width: 760px;
+  margin-top: 0.85rem;
+  margin-bottom: 0.65rem;
+  border: 1px solid var(--qn-line);
+  border-radius: 14px;
+  box-shadow: 0 10px 24px -18px rgba(15, 23, 42, 0.28);
+  overflow: hidden;
+  z-index: 5;
+}
+body > .qn-bar::after { top: 1px; bottom: 1px; border-radius: 0 14px 14px 0; }
+
+/* ── 내용 페이지 상단 헤더의 '← 이전' 버튼 ── */
+.site-back {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #334155;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.site-back:hover { border-color: #94a3b8; color: #0f172a; }
+
+/* ── 글·매칭 화면 하단의 다른 메뉴 안내 ── */
+.qn-related {
+  margin: 1.6rem 0 0;
+  padding: 0.95rem 1rem;
+  border: 1px solid var(--qn-line);
+  border-radius: 14px;
+  background: #f8fafc;
+  box-sizing: border-box;
+}
+.qn-related-title,
+article .qn-related-title,
+.doc .qn-related-title {
+  display: block;
+  font-family: 'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #334155;
+  letter-spacing: -0.01em;
+  margin: 0 0 0.55rem;
+  padding: 0;
+  border: none;
+}
+.qn-related-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.45rem;
+}
+.qn-related-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0.42rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+.qn-related-links a:hover { border-color: #94a3b8; }
+.qn-related-links a.is-active { background: #0f172a; border-color: #0f172a; color: #fff; }
+
+/* 매칭 화면 안 하단 안내 */
+.app > .qn-related { margin: 0 16px 14px; padding: 0.8rem 0.85rem; }
+.app > .qn-related .qn-related-links a { font-size: 0.75rem; padding: 0.38rem 0.62rem; }
+
+@media (max-width: 400px) {
+  .qn-chip { font-size: 0.74rem; padding: 6px 9px; }
+  .qn-related { padding: 0.85rem 0.8rem; }
+}

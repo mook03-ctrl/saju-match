@@ -1089,6 +1089,194 @@ const S = {
 };
 
 /* ------------------------------------------------------------
+ * 화면 히스토리 · 뒤로가기(휴대폰 리턴) 라우팅
+ *  - 화면을 옮길 때마다 history.pushState 로 기록한다.
+ *  - 브라우저/휴대폰 리턴을 누르면 직전 화면(상세 → 목록 → 이전 페이지)으로 돌아간다.
+ *  - 검색 결과에서 바로 들어온 경우처럼 사이트 안 이전 화면이 없으면
+ *    상단의 '홈으로'/브랜드 링크가 사주 매치 홈(/)으로 안내한다.
+ * ------------------------------------------------------------ */
+const SM_ROUTES = { auth: "", verify: "#verify", register: "#register", list: "#list", requests: "#requests", profile: "#profile" };
+let smStack = [];
+let smPos = -1;
+let smSuppressPush = false;
+let smForceReplace = false;
+let smBootRoute = smParseRoute(location.hash);
+let smBootApplied = false;
+
+function smParseRoute(hash) {
+  const h = String(hash || "").replace(/^#/, "");
+  if (!h) return null;
+  if (h === "auth" || h === "verify" || h === "register" || h === "list" || h === "requests" || h === "profile") {
+    return { screen: h };
+  }
+  if (h.startsWith("d=") || h.startsWith("s=") || h.startsWith("p=") || h.startsWith("c=")) {
+    const map = { d: "detail", s: "sampleDetail", p: "poolDetail", c: "contact" };
+    let key = h.slice(2);
+    try { key = decodeURIComponent(key); } catch (_) { /* keep raw */ }
+    return { screen: map[h.charAt(0)], key };
+  }
+  return null;
+}
+
+function smRouteStringOf(r) {
+  if (!r) return "";
+  switch (r.screen) {
+    case "auth": return "";
+    case "verify": return "#verify";
+    case "register": return "#register";
+    case "list": return "#list";
+    case "requests": return "#requests";
+    case "profile": return "#profile";
+    case "detail": return "#d=" + encodeURIComponent(r.key || "");
+    case "sampleDetail": return "#s=" + encodeURIComponent(r.key || "");
+    case "poolDetail": return "#p=" + encodeURIComponent(r.key || "");
+    case "contact": return "#c=" + encodeURIComponent(r.key || "");
+    default: return "";
+  }
+}
+
+function smRouteOfScreen() {
+  switch (S.screen) {
+    case "auth": return "";
+    case "verify": return "#verify";
+    case "register": return "#register";
+    case "list": return "#list";
+    case "requests": return "#requests";
+    case "profile": return "#profile";
+    case "detail": return S.targetUid ? "#d=" + encodeURIComponent(S.targetUid) : "#list";
+    case "sampleDetail": return S.sampleUid ? "#s=" + encodeURIComponent(S.sampleUid) : "";
+    case "poolDetail": return S.poolUid ? "#p=" + encodeURIComponent(S.poolUid) : "#list";
+    case "contact": return S.requestId ? "#c=" + encodeURIComponent(S.requestId) : "#requests";
+    default: return null;
+  }
+}
+
+function smReplaceNext() { smForceReplace = true; }
+
+function smSyncHistory() {
+  const route = smRouteOfScreen();
+  if (route === null) return; // 로딩 화면 등은 기록하지 않는다
+  const currentHash = location.hash || "";
+  if (smSuppressPush) {
+    // popstate·최초 딥링크 복원 중: 현재 항목의 주소만 실제 화면에 맞춘다
+    if (smStack.length <= smPos || smPos < 0) {
+      smStack = [route]; smPos = 0;
+    } else {
+      smStack[smPos] = route;
+      smStack.length = smPos + 1;
+    }
+    if (currentHash !== route) {
+      try { history.replaceState({ ...(history.state || {}), smIdx: smPos, smRoute: route }, "", BASE_PATH + route); } catch (_) { /* ignore */ }
+    }
+    return;
+  }
+  // 최초 화면: 지금 보고 있는 화면으로 히스토리 항목을 정리
+  if (smPos < 0) {
+    smForceReplace = false;
+    let initRoute = route;
+    if (smBootRoute && !smBootApplied) {
+      const bootStr = smRouteStringOf(smBootRoute);
+      if (bootStr !== route) initRoute = bootStr;
+    }
+    smStack = [initRoute]; smPos = 0;
+    try { history.replaceState({ ...(history.state || {}), smIdx: 0, smRoute: initRoute }, "", BASE_PATH + initRoute); } catch (_) { /* ignore */ }
+    if (smBootRoute && !smBootApplied) {
+      smBootApplied = true;
+      const boot = smBootRoute; smBootRoute = null;
+      if (smRouteStringOf(boot) !== route) setTimeout(() => { smRenderBoot(boot); }, 0);
+    }
+    return;
+  }
+  if (smForceReplace) {
+    smForceReplace = false;
+    smStack[smPos] = route;
+    smStack.length = smPos + 1;
+    try { history.replaceState({ ...(history.state || {}), smIdx: smPos, smRoute: route }, "", BASE_PATH + route); } catch (_) { /* ignore */ }
+    return;
+  }
+  if (smStack[smPos] === route) {
+    // 같은 화면을 다시 그린 경우: 기록은 그대로 두고 주소만 맞춘다
+    if (currentHash !== route) {
+      try { history.replaceState({ ...(history.state || {}), smIdx: smPos, smRoute: route }, "", BASE_PATH + route); } catch (_) { /* ignore */ }
+    }
+    return;
+  }
+  smStack = smStack.slice(0, smPos + 1);
+  smStack.push(route);
+  smPos = smStack.length - 1;
+  try { history.pushState({ smIdx: smPos, smRoute: route }, "", BASE_PATH + route); }
+  catch (_) { try { location.hash = route; } catch (__) { /* ignore */ } }
+}
+
+function smDefaultScreen() {
+  if (!S.user) { renderAuth(); return; }
+  if (!S.user.emailVerified) { renderVerify(); return; }
+  if (S.myProfile) { renderList(); return; }
+  renderRegister();
+}
+
+async function smRenderForRoute(r) {
+  const member = !!(S.user && S.user.emailVerified && S.myProfile);
+  if (!r) { smDefaultScreen(); return; }
+  switch (r.screen) {
+    case "auth": renderAuth(); return;
+    case "verify": if (S.user) renderVerify(); else renderAuth(); return;
+    case "sampleDetail": renderSampleDetail(r.key); return;
+    case "register": if (S.user && S.user.emailVerified) renderRegister(); else smDefaultScreen(); return;
+    case "list": if (member) await renderList(); else smDefaultScreen(); return;
+    case "requests": if (member) await renderRequests(); else smDefaultScreen(); return;
+    case "profile": if (member) renderProfile(); else smDefaultScreen(); return;
+    case "detail": if (member && r.key) await renderDetail(r.key); else smDefaultScreen(); return;
+    case "poolDetail": if (member && r.key) renderPoolDetail(r.key); else smDefaultScreen(); return;
+    case "contact": if (member && r.key) await renderContact(r.key); else smDefaultScreen(); return;
+    default: smDefaultScreen();
+  }
+}
+
+async function smRenderBoot(r) {
+  smSuppressPush = true;
+  try { await smRenderForRoute(r); }
+  catch (e) { console.warn("boot route failed:", e); try { smDefaultScreen(); } catch (_) { /* ignore */ } }
+  finally { smSuppressPush = false; }
+}
+
+async function smHandlePopState() {
+  const st = history.state;
+  const routeStr = st && typeof st.smRoute === "string" ? st.smRoute : (location.hash || "");
+  if (st && typeof st.smIdx === "number") smPos = st.smIdx;
+  smSuppressPush = true;
+  try {
+    await smRenderForRoute(smParseRoute(routeStr));
+  } catch (e) {
+    console.warn("popstate render failed:", e);
+    try { smDefaultScreen(); } catch (_) { /* ignore */ }
+  } finally {
+    smSuppressPush = false;
+  }
+}
+
+function smOnHashChange() {
+  const st = history.state;
+  if (st && typeof st.smRoute === "string" && st.smRoute === (location.hash || "")) return; // popstate에서 처리
+  smHandlePopState();
+}
+
+function smTabRoute(tab) {
+  if (tab === "list") return "#list";
+  if (tab === "requests") return "#requests";
+  if (tab === "profile") return "#profile";
+  return "";
+}
+function goTabBack(tab) {
+  const prev = smPos > 0 ? smStack[smPos - 1] : null;
+  if (prev !== null && prev === smTabRoute(tab)) { history.back(); return; }
+  goTab(tab);
+}
+
+window.addEventListener("popstate", smHandlePopState);
+window.addEventListener("hashchange", smOnHashChange);
+
+/* ------------------------------------------------------------
  * 유틸
  * ------------------------------------------------------------ */
 const screenEl = document.getElementById("screen");
@@ -1292,6 +1480,7 @@ function syncChrome() {
     badge.textContent = n > 9 ? "9+" : String(n);
     badge.classList.toggle("hidden", !S.user || n === 0);
   }
+  smSyncHistory();
 }
 
 /* ------------------------------------------------------------
@@ -5277,7 +5466,7 @@ async function handleUser(user) {
     S.profileEditing = false;
     if (new URLSearchParams(location.search).get("verified") === "1") {
       S.authNotice = "이메일 인증이 완료됐어요. 로그인해 주세요.";
-      history.replaceState(null, "", BASE_PATH);
+      history.replaceState(history.state, "", BASE_PATH);
     }
     await ensurePoolLoaded();
     renderAuth();
@@ -5300,7 +5489,7 @@ async function handleUser(user) {
 
   const hadVerifiedParam = new URLSearchParams(location.search).get("verified") === "1";
   if (hadVerifiedParam) {
-    history.replaceState(null, "", BASE_PATH);
+    history.replaceState(history.state, "", BASE_PATH);
     showToast("이메일 인증이 완료됐어요!");
   }
 
@@ -5334,6 +5523,7 @@ onAuthStateChanged(auth, async (user) => {
   const key = user ? `${user.uid}:${user.emailVerified}` : "anon";
   if (key === lastAuthKey) return;
   lastAuthKey = key;
+  smReplaceNext(); // 로그인·로그아웃으로 화면이 바뀔 때는 새 기록을 쌓지 않고 현재 항목을 바꾼다
   await handleUser(user);
 });
 
@@ -5413,7 +5603,7 @@ document.addEventListener("click", async (e) => {
       if (label) label.innerHTML = `${esc(CONTACT_KIND_LABEL[S.formContactType] || "연락 수단")} 값`;
       return;
     }
-    case "go-tab": { goTab(el.dataset.tab); return; }
+    case "go-tab": { goTabBack(el.dataset.tab); return; }
     case "deck-prev": {
       const d = document.querySelector(`.deck[data-deck-id="${el.dataset.deck}"]`);
       if (d) deckGo(el.dataset.deck, Number(d.dataset.deckIndex || 0) - 1);
@@ -5464,6 +5654,8 @@ document.addEventListener("click", async (e) => {
       return;
     }
     case "pool-back": {
+      const prevPool = smPos > 0 ? smStack[smPos - 1] : null;
+      if (prevPool !== null && ["#list", "#verify", ""].includes(prevPool)) { history.back(); return; }
       if (S.user && S.user.emailVerified && S.myProfile) {
         await renderList();
         window.scrollTo(0, 0);
@@ -5489,6 +5681,8 @@ document.addEventListener("click", async (e) => {
       return;
     }
     case "sample-back": {
+      const prevSample = smPos > 0 ? smStack[smPos - 1] : null;
+      if (prevSample !== null && ["#list", "#verify", ""].includes(prevSample)) { history.back(); return; }
       if (S.user && !S.user.emailVerified) { renderVerify(); window.scrollTo(0, 0); return; }
       if (S.user && S.user.emailVerified && S.myProfile) { renderList(); window.scrollTo(0, 0); return; }
       renderAuth();

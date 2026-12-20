@@ -876,30 +876,40 @@ document.getElementById('user-time').addEventListener('input', function(e) {
 // UI Flow
 document.getElementById('saju-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    
-    const name = document.getElementById('user-name').value;
-    const gender = document.querySelector('input[name="gender"]:checked').value;
+    await startAppearanceAnalysis({ push: true, save: true });
+});
+
+async function startAppearanceAnalysis(opts = {}) {
+    const name = document.getElementById('user-name').value.trim();
+    const genderEl = document.querySelector('input[name="gender"]:checked');
+    const gender = genderEl ? genderEl.value : '';
     const dob = document.getElementById('user-dob').value;
-    const time = document.getElementById('user-time').value;
+    const time = document.getElementById('user-time').value.trim();
 
-    if(!name || !dob || !time) return;
-    if(!isValidDobStr(dob)) { alert('생년월일을 정확히 입력해주세요.'); return; }
+    if(!name || !dob || !time) return false;
+    if(!isValidDobStr(dob)) { alert('생년월일을 정확히 입력해주세요.'); return false; }
+    if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) { alert('태어난 시간을 24시간 형식(HHMM)으로 정확히 입력해주세요.'); return false; }
 
-    // 파이어베이스에 검색 기록 저장
-    try {
-        await addDoc(sajuSearches, {
-            name: name,
-            dob: dob,
-            time: time,
-            gender: gender,
-            timestamp: serverTimestamp()
-        });
-    } catch (err) {
-        console.error("Failed to save search history:", err);
+    saveSajuSession({ name, gender, dob, time });
+
+    // 파이어베이스에 검색 기록 저장(같은 탭에서 되돌아와 다시 그릴 때는 중복 저장하지 않는다)
+    if (opts.save !== false) {
+        try {
+            await addDoc(sajuSearches, {
+                name: name,
+                dob: dob,
+                time: time,
+                gender: gender,
+                timestamp: serverTimestamp()
+            });
+        } catch (err) {
+            console.error("Failed to save search history:", err);
+        }
     }
 
-    document.getElementById('input-section').classList.remove('active');
-    document.getElementById('loading-section').classList.add('active');
+    const navToken = beginSajuView('appearance', opts.push !== false);
+    sajuViewRendered.appearance = false;
+    showOnlySajuScreen('loading-section');
 
     const [year, month, day] = dob.split('-').map(Number);
     const [hour] = time.split(':').map(Number);
@@ -969,16 +979,17 @@ document.getElementById('saju-form').addEventListener('submit', async (e) => {
     let imagesLoaded = 0;
 
     const checkLoad = () => {
+        if (navToken !== sajuNavToken) return; // 뒤로가기 등으로 화면을 벗어나면 무시
         imagesLoaded++;
         if(imagesLoaded >= 2) { 
+            if (navToken !== sajuNavToken) return;
             renderResult(name, sajuResult, analysis, loadedSrcs.main, finalFilters.main, gender);
             renderManseGrid(sajuResult); // Add Manse Grid rendering
             renderPartnerResult(partnerData, loadedSrcs.partner, finalFilters.partner, gender);
             renderWealthDirection('wd-section', sajuResult);
-            document.getElementById('loading-section').classList.remove('active');
-            document.getElementById('loading-section').classList.add('hidden');
-            document.getElementById('result-section').classList.remove('hidden');
-            document.getElementById('result-section').classList.add('active');
+            sajuViewRendered.appearance = true;
+            sajuPendingView = null;
+            showOnlySajuScreen('result-section');
             setTimeout(() => {
                 triggerAdSense('ad-result-bottom');
             }, 600);
@@ -1012,13 +1023,11 @@ document.getElementById('saju-form').addEventListener('submit', async (e) => {
         };
         img.src = item.urls[urlIndex];
     });
-});
+    return true;
+}
 
 document.getElementById('back-btn').addEventListener('click', () => {
-    document.getElementById('result-section').classList.remove('active');
-    document.getElementById('result-section').classList.add('hidden');
-    document.getElementById('input-section').classList.remove('hidden');
-    document.getElementById('input-section').classList.add('active');
+    goSajuHome();
 });
 
 function renderResult(name, sajuResult, analysis, imgSrc, filter, gender) {
@@ -2104,18 +2113,30 @@ function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod) {
 }
 
 document.getElementById('btn-open-consulting').addEventListener('click', async () => {
+    await startConsultingAnalysis({ push: true });
+});
+
+async function startConsultingAnalysis(opts = {}) {
     const name = document.getElementById('user-name').value.trim();
+    const genderEl = document.querySelector('input[name="gender"]:checked');
+    const gender = genderEl ? genderEl.value : 'male';
     const dob = document.getElementById('user-dob').value;
-    const time = document.getElementById('user-time').value;
+    const time = document.getElementById('user-time').value.trim();
+    const cleanTime = time.replace(/[^0-9]/g, '');
     
-    if (!name || dob.replace(/[^0-9]/g, '').length < 8 || time.replace(/[^0-9]/g, '').length < 4) {
+    if (!name || dob.replace(/[^0-9]/g, '').length < 8 || cleanTime.length < 4) {
         alert("이름, 생년월일, 태어난 시간을 정확히 입력해주세요.");
-        return;
+        return false;
     }
     if (!isValidDobStr(dob)) {
         alert("생년월일을 정확히 입력해주세요.");
-        return;
+        return false;
     }
+    if (Number(cleanTime.substring(0, 2)) > 23 || Number(cleanTime.substring(2, 4)) > 59) {
+        alert("태어난 시간을 24시간 형식(HHMM)으로 정확히 입력해주세요.");
+        return false;
+    }
+    saveSajuSession({ name, gender, dob, time: cleanTime.substring(0, 2) + ':' + cleanTime.substring(2, 4) });
 
     let year = 1990; let month = 1; let day = 1; let hour = 12;
     if (dob.replace(/[^0-9]/g, '').length >= 8) {
@@ -2127,12 +2148,9 @@ document.getElementById('btn-open-consulting').addEventListener('click', async (
         hour = parseInt(cleanTime.substring(0, 2));
     }
 
-    document.getElementById('input-section').classList.remove('active');
-    document.getElementById('input-section').classList.add('hidden');
-    
-    const loadingSec = document.getElementById('consulting-loading-section');
-    loadingSec.classList.remove('hidden');
-    loadingSec.classList.add('active');
+    const navToken = beginSajuView('fortune', opts.push !== false);
+    sajuViewRendered.fortune = false;
+    showOnlySajuScreen('consulting-loading-section');
 
     // Simulate Step Animations
     const steps = [
@@ -2144,6 +2162,7 @@ document.getElementById('btn-open-consulting').addEventListener('click', async (
     
     for (let i = 0; i < steps.length; i++) {
         await new Promise(r => setTimeout(r, 800));
+        if (navToken !== sajuNavToken) return false; // 뒤로가기 등으로 화면을 벗어나면 중단
         steps.forEach(s => s.classList.remove('active-step'));
         steps[i].classList.add('active-step');
         steps[i].style.opacity = '1';
@@ -2151,6 +2170,7 @@ document.getElementById('btn-open-consulting').addEventListener('click', async (
     }
     
     await new Promise(r => setTimeout(r, 1000));
+    if (navToken !== sajuNavToken) return false;
 
     // --- Calculation Logic ---
     let solar = Solar.fromYmdHms(year, month, day, hour, 0, 0);
@@ -2301,11 +2321,12 @@ document.getElementById('btn-open-consulting').addEventListener('click', async (
     // 💰 오늘의 투자 방향 + 🛡 사주 맞춤 보험 제안 (사주 원국·오늘 일진 기반)
     renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod);
 
+    if (navToken !== sajuNavToken) return false;
+
     // Switch to Result Screen
-    loadingSec.classList.remove('active');
-    loadingSec.classList.add('hidden');
-    document.getElementById('consulting-result-section').classList.remove('hidden');
-    document.getElementById('consulting-result-section').classList.add('active');
+    sajuViewRendered.fortune = true;
+    sajuPendingView = null;
+    showOnlySajuScreen('consulting-result-section');
 
     // 공유 버튼 클릭 시 바로 공유할 수 있도록 결과 이미지 미리 준비
     prepareShareImage('consulting', {
@@ -2313,7 +2334,8 @@ document.getElementById('btn-open-consulting').addEventListener('click', async (
         filename: 'saju-match-daily.png',
         backgroundColor: '#ffffff'
     });
-});
+    return true;
+}
 
 // Tab Logic for Consulting
 document.querySelectorAll('.c-tab-btn').forEach(btn => {
@@ -2327,8 +2349,275 @@ document.querySelectorAll('.c-tab-btn').forEach(btn => {
 });
 
 document.getElementById('consulting-back-btn').addEventListener('click', () => {
-    document.getElementById('consulting-result-section').classList.remove('active');
-    document.getElementById('consulting-result-section').classList.add('hidden');
-    document.getElementById('input-section').classList.remove('hidden');
-    document.getElementById('input-section').classList.add('active');
+    goSajuHome();
 });
+
+/* ============================================================
+ * 화면 이동 · 브라우저 뒤로가기(모바일 리턴) 대응
+ *  - 홈(/) · 외모·이상형 결과(/#appearance) · 오늘의 운세 결과(/#fortune)
+ *  - 결과 화면을 열 때 history.pushState로 기록해 두어, 리턴을 누르면
+ *    직전 화면(결과 → 결과 → 입력)으로 차례로 되돌아간다.
+ *  - 검색 결과에서 바로 들어온 경우처럼 사이트 안 이전 화면이 없으면
+ *    홈 입력 화면(/)으로 자연스럽게 돌아간다.
+ *  - 같은 탭에서 이어 보기 위해 마지막 입력값은 sessionStorage에만 둔다.
+ * ============================================================ */
+const SAJU_SESSION_KEY = 'sajuMatchLastInput';
+let sajuIdx = 0;
+let sajuNavToken = 0;
+let sajuPendingView = null;
+let sajuCurrentView = 'home';
+const sajuViewRendered = { appearance: false, fortune: false };
+let sajuHintTimer = null;
+
+function viewUrl(view) {
+    if (view === 'home') return location.pathname + location.search;
+    return '#' + view;
+}
+function viewFromHash() {
+    const h = (location.hash || '').replace(/^#/, '').toLowerCase();
+    if (h === 'appearance' || h === 'fortune') return h;
+    return 'home';
+}
+function readSajuSession() {
+    try {
+        const raw = sessionStorage.getItem(SAJU_SESSION_KEY);
+        if (!raw) return null;
+        const s = JSON.parse(raw);
+        if (!s || !s.name || !isValidDobStr(s.dob) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(s.time || '')) return null;
+        if (s.gender !== 'male' && s.gender !== 'female') return null;
+        return s;
+    } catch (e) {
+        return null;
+    }
+}
+function saveSajuSession(sess) {
+    try { sessionStorage.setItem(SAJU_SESSION_KEY, JSON.stringify(sess)); } catch (e) { /* ignore */ }
+}
+function fillFormFromSession(sess) {
+    if (!sess) return;
+    const nameEl = document.getElementById('user-name');
+    if (nameEl) nameEl.value = sess.name || '';
+    if (sess.gender === 'female') {
+        const f = document.getElementById('gender-f');
+        if (f) f.checked = true;
+    } else if (sess.gender === 'male') {
+        const m = document.getElementById('gender-m');
+        if (m) m.checked = true;
+    }
+    const [yyyy, mm, dd] = String(sess.dob || '').split('-');
+    const yEl = document.getElementById('user-dob-y');
+    const mEl = document.getElementById('user-dob-m');
+    const dEl = document.getElementById('user-dob-d');
+    if (yEl && mEl && dEl) {
+        yEl.value = yyyy || '';
+        yEl.dispatchEvent(new Event('input', { bubbles: true }));
+        mEl.value = String(Number(mm) || '');
+        mEl.dispatchEvent(new Event('change', { bubbles: true }));
+        dEl.value = String(Number(dd) || '');
+        dEl.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    const timeEl = document.getElementById('user-time');
+    if (timeEl) timeEl.value = sess.time || '';
+}
+function readFormInput() {
+    const nameEl = document.getElementById('user-name');
+    const genderEl = document.querySelector('input[name="gender"]:checked');
+    const dob = document.getElementById('user-dob').value;
+    const time = document.getElementById('user-time').value.trim();
+    const cleanTime = time.replace(/[^0-9]/g, '');
+    if (!nameEl || !nameEl.value.trim() || !isValidDobStr(dob) || cleanTime.length < 4) return null;
+    const hh = Number(cleanTime.substring(0, 2));
+    const mi = Number(cleanTime.substring(2, 4));
+    if (hh > 23 || mi > 59) return null;
+    return {
+        name: nameEl.value.trim(),
+        gender: genderEl ? genderEl.value : 'male',
+        dob,
+        time: cleanTime.substring(0, 2) + ':' + cleanTime.substring(2, 4)
+    };
+}
+function showOnlySajuScreen(id) {
+    document.querySelectorAll('.screen').forEach(el => {
+        el.classList.remove('active');
+        if (el.id !== id) el.classList.add('hidden');
+    });
+    const sec = document.getElementById(id);
+    if (sec) {
+        sec.classList.remove('hidden');
+        sec.classList.add('active');
+    }
+    if (id === 'input-section' || id === 'result-section' || id === 'consulting-result-section') {
+        window.scrollTo(0, 0);
+    }
+}
+function updateQuickNavActive(view) {
+    const key = view === 'fortune' ? 'fortune' : (view === 'appearance' ? 'appearance' : 'home');
+    document.querySelectorAll('.qn-chip[data-qn]').forEach(a => {
+        const on = a.dataset.qn === key;
+        a.classList.toggle('is-active', on);
+        if (on) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+    });
+}
+function showFormHint(msg) {
+    const el = document.getElementById('saju-form-hint');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(sajuHintTimer);
+    sajuHintTimer = setTimeout(() => el.classList.add('hidden'), 7000);
+    const nameEl = document.getElementById('user-name');
+    if (nameEl) {
+        try { nameEl.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* ignore */ }
+        setTimeout(() => { try { nameEl.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 350);
+    }
+}
+function beginSajuView(view, push) {
+    sajuNavToken += 1;
+    sajuPendingView = view;
+    sajuCurrentView = view;
+    if (push) {
+        sajuIdx = (typeof sajuIdx === 'number' ? sajuIdx : 0) + 1;
+        history.pushState({ sajuIdx: sajuIdx, sajuView: view }, '', '#' + view);
+    } else {
+        history.replaceState({ sajuIdx: sajuIdx, sajuView: view }, '', '#' + view);
+    }
+    updateQuickNavActive(view);
+    return sajuNavToken;
+}
+function goSajuHome() {
+    sajuNavToken += 1;
+    sajuPendingView = null;
+    // 사이트 안에서 결과 화면으로 들어온 기록이 있으면 브라우저 뒤로가기로 입력 화면에 돌아간다.
+    if (sajuIdx > 0 && history.state && history.state.sajuView && history.state.sajuView !== 'home') {
+        history.back();
+        return;
+    }
+    // 검색 결과에서 바로 들어온 경우처럼 사이트 안 이전 화면이 없으면 홈 입력 화면으로
+    sajuIdx = 0;
+    sajuCurrentView = 'home';
+    history.replaceState({ sajuIdx: 0, sajuView: 'home' }, '', viewUrl('home'));
+    showOnlySajuScreen('input-section');
+    updateQuickNavActive('home');
+}
+function goSajuView(view) {
+    if (view === 'home') { goSajuHome(); return; }
+    if (sajuCurrentView === view) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+    }
+    const rendered = view === 'appearance' ? sajuViewRendered.appearance : sajuViewRendered.fortune;
+    if (rendered) {
+        beginSajuView(view, true);
+        sajuPendingView = null;
+        showOnlySajuScreen(view === 'appearance' ? 'result-section' : 'consulting-result-section');
+        return;
+    }
+    if (!readFormInput()) {
+        // 아직 입력값이 없으면 홈 입력 화면에서 안내한다.
+        if (sajuCurrentView !== 'home') {
+            sajuNavToken += 1;
+            sajuIdx = 0;
+            sajuCurrentView = 'home';
+            history.replaceState({ sajuIdx: 0, sajuView: 'home' }, '', viewUrl('home'));
+            showOnlySajuScreen('input-section');
+            updateQuickNavActive('home');
+        }
+        showFormHint(view === 'fortune'
+            ? '이름·생년월일·태어난 시간을 입력하면 오늘의 운세가 바로 열려요.'
+            : '이름·생년월일·태어난 시간을 입력하면 외모·이상형 결과가 바로 열려요.');
+        return;
+    }
+    if (view === 'appearance') startAppearanceAnalysis({ push: true, save: true });
+    else startConsultingAnalysis({ push: true });
+}
+function handleSajuRouteEvent() {
+    const view = viewFromHash();
+    const st = history.state;
+    if (st && typeof st.sajuIdx === 'number') sajuIdx = st.sajuIdx;
+
+    if (view === 'home') {
+        if (sajuCurrentView === 'home' && !sajuPendingView) return;
+        sajuNavToken += 1;
+        sajuPendingView = null;
+        sajuCurrentView = 'home';
+        showOnlySajuScreen('input-section');
+        updateQuickNavActive('home');
+        return;
+    }
+    if (sajuPendingView === view) return; // 이미 같은 결과를 준비 중
+    const rendered = view === 'appearance' ? sajuViewRendered.appearance : sajuViewRendered.fortune;
+    if (rendered) {
+        sajuCurrentView = view;
+        sajuPendingView = null;
+        updateQuickNavActive(view);
+        showOnlySajuScreen(view === 'appearance' ? 'result-section' : 'consulting-result-section');
+        return;
+    }
+    const sess = readSajuSession();
+    if (sess) {
+        fillFormFromSession(sess);
+        sajuCurrentView = view;
+        history.replaceState({ sajuIdx: sajuIdx, sajuView: view }, '', '#' + view);
+        updateQuickNavActive(view);
+        showOnlySajuScreen('input-section');
+        if (view === 'appearance') startAppearanceAnalysis({ push: false, save: false });
+        else startConsultingAnalysis({ push: false });
+        return;
+    }
+    // 직접 #hash로 들어왔는데 보여 줄 결과가 없으면 홈 입력 화면으로 안내
+    sajuNavToken += 1;
+    sajuIdx = 0;
+    sajuCurrentView = 'home';
+    history.replaceState({ sajuIdx: 0, sajuView: 'home' }, '', viewUrl('home'));
+    showOnlySajuScreen('input-section');
+    updateQuickNavActive('home');
+    showFormHint(view === 'fortune'
+        ? '이름·생년월일·태어난 시간을 입력하면 오늘의 운세가 바로 열려요.'
+        : '이름·생년월일·태어난 시간을 입력하면 외모·이상형 결과가 바로 열려요.');
+}
+function initSajuRouting() {
+    window.addEventListener('popstate', handleSajuRouteEvent);
+    window.addEventListener('hashchange', handleSajuRouteEvent);
+
+    // 공통 메뉴 칩·결과 하단 추천 카드 중 홈 화면 안에서 이동하는 링크
+    document.addEventListener('click', (e) => {
+        const link = e.target.closest ? e.target.closest('a[data-saju-nav]') : null;
+        if (!link) return;
+        e.preventDefault();
+        goSajuView(link.dataset.sajuNav);
+    });
+
+    const initialView = viewFromHash();
+    const st = history.state;
+    sajuIdx = (st && typeof st.sajuIdx === 'number') ? st.sajuIdx : 0;
+
+    if (initialView === 'home') {
+        sajuCurrentView = 'home';
+        history.replaceState({ sajuIdx: 0, sajuView: 'home' }, '', viewUrl('home'));
+        showOnlySajuScreen('input-section');
+        updateQuickNavActive('home');
+        return;
+    }
+
+    // /#fortune · /#appearance 로 바로 들어온 경우(새로고침 포함)
+    const sess = readSajuSession();
+    if (sess) {
+        fillFormFromSession(sess);
+        sajuCurrentView = initialView;
+        history.replaceState({ sajuIdx: 0, sajuView: initialView }, '', '#' + initialView);
+        updateQuickNavActive(initialView);
+        showOnlySajuScreen('input-section');
+        if (initialView === 'appearance') startAppearanceAnalysis({ push: false, save: false });
+        else startConsultingAnalysis({ push: false });
+        return;
+    }
+    sajuCurrentView = 'home';
+    history.replaceState({ sajuIdx: 0, sajuView: 'home' }, '', viewUrl('home'));
+    showOnlySajuScreen('input-section');
+    updateQuickNavActive('home');
+    showFormHint(initialView === 'fortune'
+        ? '이름·생년월일·태어난 시간을 입력하면 오늘의 운세가 바로 열려요.'
+        : '이름·생년월일·태어난 시간을 입력하면 외모·이상형 결과가 바로 열려요.');
+}
+initSajuRouting();

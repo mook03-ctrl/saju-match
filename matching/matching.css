@@ -1004,3 +1004,33 @@ details.auth-email-details[open] > summary { color: var(--text); }
 .charm-fit b { font-weight: 700; }
 .charm-fit-b { display: inline-block; background: #dcfce7; border-radius: 999px; padding: 1px 7px; font-weight: 700; font-size: 0.68rem; white-space: nowrap; }
 .charm-fit-note { font-size: 0.65rem; opacity: 0.8; white-space: nowrap; }
+
+/* ── 공통 메뉴 바를 포함한 상단 고정 헤더 ── */
+.app-sticky-head {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(255, 255, 255, 0.97);
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.app-sticky-head .topbar {
+  position: static;
+  border-bottom: none;
+  padding-bottom: 2px;
+  background: transparent;
+  z-index: auto;
+}
+.app-sticky-head .qn-bar {
+  border-bottom: none;
+  background: transparent;
+  z-index: auto;
+}
+.app-sticky-head .qn-scroll {
+  padding: 2px 12px 8px;
+}
+.app-sticky-head .qn-bar::after {
+  top: 0;
+  bottom: 2px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.97) 78%);
+}

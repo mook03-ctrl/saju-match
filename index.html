@@ -127,7 +127,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Inter:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=43">
+    <link rel="stylesheet" href="style.css?v=44">
+    <link rel="stylesheet" href="/quick-nav.css?v=1">
     <style>
         /* JS 실행 없이도 크롤러가 읽는 정적 안내 콘텐츠 */
         .landing-info { margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid #e5e7eb; font-size: 0.9rem; line-height: 1.75; color: #374151; text-align: left; }
@@ -161,6 +162,21 @@
 </head>
 <body>
     <div class="app-container">
+        <!-- 공통 메뉴 이동 바: 홈으로 돌아가지 않고 다른 메뉴로 바로 이동 -->
+        <nav class="qn-bar qn-bar-home" id="saju-quick-nav" aria-label="사주매치 메뉴 이동">
+            <div class="qn-scroll">
+                <a class="qn-chip is-active" href="/" data-qn="home" data-saju-nav="home" aria-current="page"><span class="qn-ico" aria-hidden="true">🏠</span>홈</a>
+                <a class="qn-chip" href="/#fortune" data-qn="fortune" data-saju-nav="fortune"><span class="qn-ico" aria-hidden="true">☀️</span>오늘의 운세</a>
+                <a class="qn-chip" href="/#appearance" data-qn="appearance" data-saju-nav="appearance"><span class="qn-ico" aria-hidden="true">🔮</span>외모·이상형</a>
+                <a class="qn-chip" href="/matching/" data-qn="matching"><span class="qn-ico" aria-hidden="true">💞</span>운명의 사랑 매칭</a>
+                <a class="qn-chip" href="/saju/" data-qn="saju"><span class="qn-ico" aria-hidden="true">📖</span>사주 기초</a>
+                <a class="qn-chip" href="/zodiac/" data-qn="zodiac"><span class="qn-ico" aria-hidden="true">🐭</span>띠별 가이드</a>
+                <a class="qn-chip" href="/today/" data-qn="today"><span class="qn-ico" aria-hidden="true">📅</span>오늘의 일진</a>
+                <a class="qn-chip" href="/finance/loan-calculator/" data-qn="finance"><span class="qn-ico" aria-hidden="true">🧮</span>대출 계산기</a>
+                <a class="qn-chip" href="/finance/region-guide/" data-qn="region"><span class="qn-ico" aria-hidden="true">🗺️</span>지역·방향</a>
+            </div>
+        </nav>
+
         <!-- Landing / Input Section -->
         <section id="input-section" class="screen active">
             <div class="header">
@@ -169,6 +185,7 @@
             </div>
             
             <form id="saju-form" class="form-container">
+                <p id="saju-form-hint" class="form-hint hidden" role="status"></p>
                 <div class="input-group">
                     <label>이름 (Name)</label>
                     <input type="text" id="user-name" placeholder="이름을 입력하세요" required>
@@ -440,6 +457,33 @@
                      data-full-width-responsive="true"></ins>
             </div>
 
+            <!-- 결과 하단 · 다른 메뉴로 이어서 보기 -->
+            <nav class="related-menus" aria-label="다른 메뉴로 이어서 보기">
+                <h3 class="related-menus-title">다른 메뉴로 이어서 보기</h3>
+                <div class="related-menus-grid">
+                    <a class="related-menu-card" href="/#fortune" data-saju-nav="fortune">
+                        <span class="rm-ico" aria-hidden="true">☀️</span>
+                        <span class="rm-body"><strong>오늘의 운세 보기</strong><small>같은 사주로 오늘 흐름과 투자 방향까지</small></span>
+                        <span class="rm-arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="related-menu-card" href="/matching/">
+                        <span class="rm-ico" aria-hidden="true">💞</span>
+                        <span class="rm-body"><strong>운명의 사랑 매칭</strong><small>사주 궁합으로 내 인연 카드 만나 보기</small></span>
+                        <span class="rm-arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="related-menu-card" href="/saju/compatibility/">
+                        <span class="rm-ico" aria-hidden="true">💑</span>
+                        <span class="rm-body"><strong>사주 궁합 읽는 법</strong><small>두 사주를 겹쳐 볼 때 비교하는 세 가지</small></span>
+                        <span class="rm-arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="related-menu-card" href="/zodiac/">
+                        <span class="rm-ico" aria-hidden="true">🐭</span>
+                        <span class="rm-body"><strong>내 띠 성향 보기</strong><small>태어난 해의 띠로 보는 기질과 보충 컬러</small></span>
+                        <span class="rm-arrow" aria-hidden="true">→</span>
+                    </a>
+                </div>
+            </nav>
+
             <footer style="text-align: center; font-size: 0.75rem; color: #888; margin-top: 2rem; margin-bottom: 2rem;">
                 Copyright 2026 saju-match.com (v0.9 by mook)
                 <nav style="margin-top: 0.6rem; display: flex; gap: 0.8rem; justify-content: center; flex-wrap: wrap;">
@@ -603,9 +647,36 @@
 
             <!-- 재물·건강·이동운과 방향 기운 (사주 오행 기반 재미·참고 콘텐츠, app.js가 채움) -->
             <section id="wd-section-consulting" class="wd-section wd-section-consulting" aria-label="재물·건강·이동운과 방향 기운"></section>
+
+            <!-- 결과 하단 · 다른 메뉴로 이어서 보기 -->
+            <nav class="related-menus" aria-label="다른 메뉴로 이어서 보기">
+                <h3 class="related-menus-title">다른 메뉴로 이어서 보기</h3>
+                <div class="related-menus-grid">
+                    <a class="related-menu-card" href="/#appearance" data-saju-nav="appearance">
+                        <span class="rm-ico" aria-hidden="true">🔮</span>
+                        <span class="rm-body"><strong>외모·이상형 보기</strong><small>같은 사주로 나와 어울리는 이상형과 파트너 인연 보기</small></span>
+                        <span class="rm-arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="related-menu-card" href="/matching/">
+                        <span class="rm-ico" aria-hidden="true">💞</span>
+                        <span class="rm-body"><strong>운명의 사랑 매칭</strong><small>사주 궁합 높은 인연을 카드로 미리 만나 보기</small></span>
+                        <span class="rm-arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="related-menu-card" href="/saju/">
+                        <span class="rm-ico" aria-hidden="true">📖</span>
+                        <span class="rm-body"><strong>사주 기초 가이드</strong><small>오행·십신·일주·재물·궁합 읽는 순서</small></span>
+                        <span class="rm-arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="related-menu-card" href="/today/">
+                        <span class="rm-ico" aria-hidden="true">📅</span>
+                        <span class="rm-body"><strong>오늘의 일진 가이드</strong><small>오늘 날짜의 기운을 읽는 세 단계와 하루 루틴</small></span>
+                        <span class="rm-arrow" aria-hidden="true">→</span>
+                    </a>
+                </div>
+            </nav>
         </section>
 
     </div>
-    <script type="module" src="app.js?v=44"></script>
+    <script type="module" src="app.js?v=45"></script>
 </body>
 </html>

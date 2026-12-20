@@ -30,6 +30,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/content.css">
+    <link rel="stylesheet" href="/quick-nav.css?v=1">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -105,10 +106,22 @@
 <body>
     <header class="site-nav">
         <a class="site-brand" href="/">사주 매치<span>saju-match</span></a>
-        <nav class="site-links" aria-label="주요 메뉴">
-            <a href="/today/" aria-current="page">오늘의 운세 가이드</a><a href="/zodiac/">띠별 가이드</a><a href="/saju/">사주 기초</a><a href="/">내 사주 보기</a>
-        </nav>
+        <button type="button" class="site-back" data-qn-back aria-label="이전 화면 또는 홈으로">← 이전</button>
     </header>
+
+        <nav class="qn-bar qn-bar-page" aria-label="사주매치 메뉴 이동">
+        <div class="qn-scroll">
+            <a class="qn-chip" href="/" data-qn="home"><span class="qn-ico" aria-hidden="true">🏠</span>홈</a>
+            <a class="qn-chip" href="/#fortune" data-qn="fortune"><span class="qn-ico" aria-hidden="true">☀️</span>오늘의 운세</a>
+            <a class="qn-chip" href="/#appearance" data-qn="appearance"><span class="qn-ico" aria-hidden="true">🔮</span>외모·이상형</a>
+            <a class="qn-chip" href="/matching/" data-qn="matching"><span class="qn-ico" aria-hidden="true">💞</span>운명의 사랑 매칭</a>
+            <a class="qn-chip" href="/saju/" data-qn="saju"><span class="qn-ico" aria-hidden="true">📖</span>사주 기초</a>
+            <a class="qn-chip" href="/zodiac/" data-qn="zodiac"><span class="qn-ico" aria-hidden="true">🐭</span>띠별 가이드</a>
+            <a class="qn-chip is-active" href="/today/" data-qn="today" aria-current="page"><span class="qn-ico" aria-hidden="true">📅</span>오늘의 일진</a>
+            <a class="qn-chip" href="/finance/loan-calculator/" data-qn="finance"><span class="qn-ico" aria-hidden="true">🧮</span>대출 계산기</a>
+            <a class="qn-chip" href="/finance/region-guide/" data-qn="region"><span class="qn-ico" aria-hidden="true">🗺️</span>지역·방향</a>
+        </div>
+    </nav>
 
     <main class="doc">
         
@@ -167,6 +180,10 @@
 <div class="cta-box"><p>내 사주 원국과 오늘의 일진을 함께 보고 싶다면, 이름·생년월일·태어난 시간만 넣고 바로 확인할 수 있습니다. 회원 가입도 결제도 없습니다.</p><a class="cta" href="/">사주 매치에서 내 사주 보기</a></div>
 
 <nav class="related" aria-label="함께 보면 좋은 글"><h2>함께 보면 좋은 글</h2><ul><li><a href="/saju/oheng/">오행 木火土金水 균형과 보충법</a> <span>— 부족한 오행을 색·생활 습관으로 채우는 법</span></li><li><a href="/saju/ilju/">일주론 기초 — 나를 나타내는 두 글자</a> <span>— 일간과 일지로 성향을 읽는 순서</span></li><li><a href="/saju/sipsin/">십신 10가지 핵심 정리</a> <span>— 비겁·식상·재성·관성·인성이 뜻하는 것</span></li><li><a href="/zodiac/">12띠별 오행 성향 가이드</a> <span>— 태어난 해의 띠로 보는 기질과 합·충</span></li></ul></nav>
+<nav class="qn-related qn-related-page" aria-label="다른 메뉴로 이어서 보기">
+<h2 class="qn-related-title">다른 메뉴로 이어서 보기</h2>
+<div class="qn-related-links"><a href="/#fortune">☀️ 오늘의 운세 보기</a><a href="/#appearance">🔮 외모·이상형 보기</a><a href="/matching/">💞 운명의 사랑 매칭</a><a href="/saju/">📖 사주 기초 전체 보기</a></div>
+</nav>
         </article>
 
         <footer class="doc-footer">
@@ -177,5 +194,6 @@
             <p class="disclaimer">사주와 운세는 전통적인 해석 방식에 기반한 재미·참고용 콘텐츠입니다. 의학적 진단, 법률 자문, 투자 판단처럼 정확성이 중요한 결정의 근거로 쓸 수 없으며, 특정 금융·보험·카드 상품의 가입을 권유하거나 모집하지 않습니다.</p>
         </footer>
     </main>
+    <script src="/quick-nav.js?v=1" defer></script>
 </body>
 </html>

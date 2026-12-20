@@ -21,7 +21,14 @@ body {
     overflow-wrap: break-word;
     padding: 2rem 1rem 4rem;
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+/* 법적 페이지 상단 공통 메뉴 바는 본문 카드와 같은 폭으로 */
+body > .qn-bar {
+    max-width: 720px !important;
 }
 
 .doc {
