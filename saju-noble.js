@@ -11,7 +11,7 @@ import {
   ELEMENTS, ELEMENTS_KR, EL_INDEX, ELEMENT_HAN, ELEMENT_COLOR, GEN_NEXT, CTRL_NEXT, TEN_GODS_MAP,
   STEMS_ORDER, BRANCHES_ORDER, YIN_YANG_STEM, BRANCH_KO, JIJANGGAN, PILLAR_META,
   GYEOKGUK_INFO, GYEOKGUK_BASE, NAEUM_TABLE,
-  GUIIN_INFO, CHEONEUL_MAP, TAEJUK_MAP, MUNCHANG_MAP, CHEONDEOK_MAP, WOLDOEK_MAP, GEUMYEO_MAP,
+  GUIIN_INFO, CHEONEUL_MAP, TAEJUK_MAP, MUNCHANG_MAP, HAKDANG_MAP, CHEONDEOK_MAP, WOLDOEK_MAP, GEUMYEO_MAP,
   SINSAL12_NAMES, SINSAL12_INFO, SINSAL12_START, DOHWA_BRANCHES, DOHWA_BY_SAMHAP, HONGYEOM_BY_STEM,
   BAECKHO_PILLARS, GOEGANG_PILLARS, YANGIN_MAP, SPECIAL_SINSAL_INFO, DOHWA_FLAVOR,
   YUKHAP_PAIRS, YUKHAP_EL, CHUNG_PAIRS, PA_PAIRS, HAE_PAIRS, SAMHAP_GROUPS, BANGHAP_GROUPS,
@@ -19,8 +19,9 @@ import {
   SEASON_JOHU, EL_SUPPLEMENT,
   EL_SEX_BASE, EL_SEX_TEASER, DB_PREF, DB_PREF_SHORT, EL_SKIN, DOHWA_SEX, HONGYEOM_SEX, SECRET_POINT, SECRET_CAUTION,
   ADVICE_MOVES,
-  WEALTH_TYPE_INFO, WEALTH_ASSET_DEFS, WEALTH_ILJIN, EL_SEASON, ELEMENT_STORE
-} from "./saju-noble-data.js?v=2";
+  WEALTH_TYPE_INFO, WEALTH_ASSET_DEFS, WEALTH_ILJIN, EL_SEASON, ELEMENT_STORE,
+  NOBLE_STRUCTURE_INFO, NOBLE_COMBO_PM, NOBLE_CALIBRATION
+} from "./saju-noble-data.js?v=3";
 
 /* ------------------------------------------------------------
  * 1) 수익화 설정 — 버튼(섹션)별 독립 정책 스위치
@@ -378,6 +379,98 @@ function pairHarmonyInfo(counts, stemCounts, branchCounts, e1, e2) {
 }
 
 /* ------------------------------------------------------------
+ * 3-2) 귀격 구조(上格 組合) · 조합 희소성(일주 × 주된 십성 무리)
+ *  - 격국·오행 흐름에서 성립하는 명리학적 상격을 점수와 근거 문장으로 잡는다.
+ *  - '일주 × 주된 십성 무리'는 천간 4자 + 지지 지장간 전체를 일간 기준 십성 무리로
+ *    집계해 가장 많은 무리를 고른다(동률이면 비겁→식상→재성→관성→인성 순).
+ *    이 조합이 1,000명 중 몇 명꼴인지는 무작위 표본 시뮬레이션 표(NOBLE_COMBO_PM)에서 읽는다.
+ * ------------------------------------------------------------ */
+const TG_GROUP_ORDER = ["비겁", "식상", "재성", "관성", "인성"];
+function dominantTenGodGroup(palja) {
+  const dayEl = ELEMENTS_KR[palja.dS];
+  const tally = { 비겁: 0, 식상: 0, 재성: 0, 관성: 0, 인성: 0 };
+  ["yS", "mS", "dS", "hS"].forEach(k => {
+    const ch = palja[k]; if (!ch) return;
+    const g = getTenGodGroup(dayEl, ELEMENTS_KR[ch]); if (g) tally[g]++;
+  });
+  ["yB", "mB", "dB", "hB"].forEach(k => {
+    const ch = palja[k]; if (!ch) return;
+    (JIJANGGAN[ch] || []).forEach(h => { const g = getTenGodGroup(dayEl, ELEMENTS_KR[h]); if (g) tally[g]++; });
+  });
+  let top = TG_GROUP_ORDER[0];
+  TG_GROUP_ORDER.forEach(g => { if (tally[g] > tally[top]) top = g; });
+  return { group: top, tally };
+}
+function comboRarity(palja, dom) {
+  const pillar = palja.dS + palja.dB;
+  const row = NOBLE_COMBO_PM && NOBLE_COMBO_PM[pillar];
+  const idx = TG_GROUP_ORDER.indexOf(dom.group);
+  const per1000 = row && idx >= 0 && row[idx] != null ? Number(row[idx]) : 0;
+  return { pillar, group: dom.group, per1000 };
+}
+function structureOf(key, pts, detail) {
+  const info = NOBLE_STRUCTURE_INFO[key] || {};
+  return { key, name: key, han: info.han || "", desc: info.desc || "", short: info.short || "", pts, detail: detail || info.short || "" };
+}
+function detectStructures({ palja, counts, gk, dayEl, mw, mok }) {
+  const out = [];
+  if (!palja) return out;
+  const inEl = elementOfTenGod(dayEl, "인성");
+  const gwanEl = elementOfTenGod(dayEl, "관성");
+  const foodEl = GEN_NEXT[dayEl];
+  const jaeEl = CTRL_NEXT[dayEl];
+  const singang = !!(gk.seongpae && gk.seongpae.singang);
+  const stemEls = ["yS", "mS", "hS"].map(k => ELEMENTS_KR[palja[k]]).filter(Boolean);
+  const inStem = ["yS", "mS", "hS"].map(k => palja[k]).find(ch => ELEMENTS_KR[ch] === inEl) || "";
+
+  /* 관인상생 / 살인상생 — 격국이 관성이고 인성이 관성을 이어받아 일간을 생 */
+  if ((gk.god === "정관" || gk.god === "편관") && inEl && (counts[inEl] || 0) >= 1) {
+    const key = gk.god === "편관" ? "살인상생" : "관인상생";
+    let pts = 6;
+    const inExposed = stemEls.includes(inEl);
+    if (inExposed) pts += 2;
+    if ((counts[inEl] || 0) >= 2) pts += 1;
+    const bothExposed = inExposed && !!gk.exposed;
+    if (bothExposed) pts += 2;   // 官印雙全 — 관성과 인성이 모두 천간에 투출
+    const flow = `${gk.god} ${gk.chosenStem}${ELEMENT_HAN[gwanEl] || ""} → 인성 ${inStem ? inStem + " " : ""}${ELEMENT_HAN[inEl] || ""} ${counts[inEl]}개 → 일간 ${palja.dS}${ELEMENT_HAN[dayEl] || ""}로 이어지는 상생${bothExposed ? " · 관성·인성 쌍전(官印雙全)" : ""}`;
+    out.push(structureOf(key, pts, flow));
+  }
+  /* 식상생재 — 식상의 재능이 재성의 결실로 이어짐 (신약하면 힘을 반감) */
+  if (foodEl && jaeEl && (counts[foodEl] || 0) >= 1 && (counts[jaeEl] || 0) >= 1) {
+    let pts = 4;
+    if ((counts[foodEl] || 0) >= 2) pts += 1;
+    if ((counts[jaeEl] || 0) >= 2) pts += 1;
+    if (!singang) pts = Math.max(2, pts - 2);
+    out.push(structureOf("식상생재", pts, `식상 ${ELEMENT_HAN[foodEl]} ${counts[foodEl]}개 → 재성 ${ELEMENT_HAN[jaeEl]} ${counts[jaeEl]}개로 이어지는 흐름`));
+  }
+  /* 금수쌍청 — 금·수가 함께 맑게 흐름 (토가 과하게 섞이지 않을 것) */
+  if (mw && mw.harmony && (counts["토"] || 0) <= 1) {
+    out.push(structureOf("금수쌍청", mw.strong ? 5 : 3, `금(金) ${mw.a}개 · 수(水) ${mw.b}개가 맑게 어우러짐`));
+  }
+  /* 목화통명 — 일간이 목·화이고 목·화가 환하게 통함 (수 과다 아님) */
+  if (mok && mok.harmony && (dayEl === "목" || dayEl === "화") && (counts["수"] || 0) <= 1) {
+    out.push(structureOf("목화통명", mok.strong ? 5 : 3, `목(木) ${mok.a}개 · 화(火) ${mok.b}개가 환하게 통함`));
+  }
+  /* 일시동주(쌍자 구조) — 일주와 시주가 같은 기둥으로 겹침 (예: 甲子 · 甲子) */
+  if (palja.dS === palja.hS && palja.dB === palja.hB) {
+    out.push({ key: "일시동주", name: "일시동주", han: "日時同柱", desc: "일주와 시주가 같은 기둥으로 겹친 쌍자(雙字) 구조 — 같은 결이 삶의 뒤까지 이어짐", short: "일주와 시주가 같은 기둥", pts: 2, detail: `${palja.dS}${palja.dB} 일주·시주 동주(쌍자)` });
+  }
+  out.sort((a, b) => b.pts - a.pts);
+  return out;
+}
+function detectStructuresSummary({ counts, gk, dayEl, mw, mok }) {
+  const out = [];
+  const inEl = elementOfTenGod(dayEl, "인성");
+  const foodEl = GEN_NEXT[dayEl];
+  const jaeEl = CTRL_NEXT[dayEl];
+  if (gk.god === "관성" && inEl && (counts[inEl] || 0) >= 1) out.push(structureOf("관인상생", 5, `관성 → 인성 ${ELEMENT_HAN[inEl]} ${counts[inEl]}개 → 일간으로 이어지는 흐름`));
+  if (foodEl && jaeEl && (counts[foodEl] || 0) >= 1 && (counts[jaeEl] || 0) >= 1) out.push(structureOf("식상생재", 4, `식상 ${ELEMENT_HAN[foodEl]} ${counts[foodEl]}개 → 재성 ${ELEMENT_HAN[jaeEl]} ${counts[jaeEl]}개`));
+  if (mw && mw.harmony && (counts["토"] || 0) <= 1) out.push(structureOf("금수쌍청", mw.strong ? 4 : 2, `금(金) ${mw.a}개 · 수(水) ${mw.b}개`));
+  if (mok && mok.harmony && (dayEl === "목" || dayEl === "화") && (counts["수"] || 0) <= 1) out.push(structureOf("목화통명", mok.strong ? 4 : 2, `목(木) ${mok.a}개 · 화(火) ${mok.b}개`));
+  return out;
+}
+
+/* ------------------------------------------------------------
  * 4) 격국(格局)
  * ------------------------------------------------------------ */
 function computeGyeokguk(palja, counts) {
@@ -519,6 +612,7 @@ function detectGuiin(palja) {
   pushGuiin(list, CHEONEUL_MAP[dS], "천을귀인", palja, false);
   pushGuiin(list, TAEJUK_MAP[dS], "태극귀인", palja, false);
   pushGuiin(list, MUNCHANG_MAP[dS], "문창귀인", palja, false);
+  pushGuiin(list, HAKDANG_MAP && HAKDANG_MAP[dS], "학당귀인", palja, false);
   pushGuiin(list, GEUMYEO_MAP[dS], "금여록", palja, false);
   pushGuiin(list, CHEONDEOK_MAP[mB] ? [CHEONDEOK_MAP[mB]] : [], "천덕귀인", palja, true);
   pushGuiin(list, WOLDOEK_MAP[mB] ? [WOLDOEK_MAP[mB]] : [], "월덕귀인", palja, true);
@@ -536,6 +630,7 @@ function detectGuiinSummary(dS, branches) {
   check(CHEONEUL_MAP[dS], "천을귀인");
   check(TAEJUK_MAP[dS], "태극귀인");
   check(MUNCHANG_MAP[dS], "문창귀인");
+  check(HAKDANG_MAP && HAKDANG_MAP[dS], "학당귀인");
   check(GEUMYEO_MAP[dS], "금여록");
   list.sort((a, b) => (GUIIN_INFO[b.name].score - GUIIN_INFO[a.name].score));
   return list;
@@ -675,20 +770,33 @@ function buildFeatures(o) {
     weakestEl, strongestEl
   };
 }
-const GRADE_TABLE = [
-  { key: "특급", grade: "특급 귀격", min: 86, max: 101, topLo: 1, topHi: 3 },
-  { key: "S", grade: "S", min: 77, max: 86, topLo: 4, topHi: 9 },
-  { key: "A+", grade: "A+", min: 68, max: 77, topLo: 10, topHi: 18 },
-  { key: "A", grade: "A", min: 59, max: 68, topLo: 19, topHi: 30 },
-  { key: "B+", grade: "B+", min: 50, max: 59, topLo: 31, topHi: 45 },
-  { key: "B", grade: "B", min: 0, max: 50, topLo: 46, topHi: 65 }
+/* 등급 — 무작위 표본 분포상 '상위 몇 %'에 따라 결정한다.
+ *   특급 귀격 ≤1% · S ≤4% · A+ ≤10% · A ≤20% · B+ ≤40% · B 나머지 */
+const GRADE_BY_PM = [
+  { key: "특급", grade: "특급 귀격", maxPm: 10 },
+  { key: "S", grade: "S", maxPm: 40 },
+  { key: "A+", grade: "A+", maxPm: 100 },
+  { key: "A", grade: "A", maxPm: 200 },
+  { key: "B+", grade: "B+", maxPm: 400 },
+  { key: "B", grade: "B", maxPm: 1000 }
 ];
-function gradeFor(score) {
-  const g = GRADE_TABLE.find(x => score >= x.min && score < x.max) || GRADE_TABLE[GRADE_TABLE.length - 1];
-  const span = Math.max(1, g.max - g.min);
-  const frac = Math.min(1, Math.max(0, (score - g.min) / span));
-  const topPct = Math.round(g.topHi - (g.topHi - g.topLo) * frac);
-  return { gradeKey: g.key, grade: g.grade, topPct: Math.max(g.topLo, Math.min(g.topHi, topPct)) };
+/* 희소성 — 점수 이상을 받은 표본 비율을 1,000명 중 인원(per-mille)으로 읽는다.
+ *   NOBLE_CALIBRATION 은 무작위 생년월일시 표본 시뮬레이션의 점수 분포표(사이트 데이터에 적재). */
+function rankForScore(score, scope) {
+  const cal = NOBLE_CALIBRATION || {};
+  const arr = scope === "summary" ? (cal.summary || cal.full) : cal.full;
+  let per1000;
+  if (Array.isArray(arr) && arr.length) {
+    const s = Math.max(0, Math.min(arr.length - 1, Math.round(score)));
+    const v = Number(arr[s]);
+    per1000 = Number.isFinite(v) ? Math.max(1, Math.min(1000, v)) : 1000;
+  } else {
+    // 캘리브레이션 표가 없을 때의 임시 추정 (배포 전에는 항상 표가 존재)
+    per1000 = Math.max(1, Math.min(1000, 1000 - score * 10));
+  }
+  const topPct = Math.max(1, Math.min(100, Math.round(per1000 / 10)));
+  const g = GRADE_BY_PM.find(x => per1000 <= x.maxPm) || GRADE_BY_PM[GRADE_BY_PM.length - 1];
+  return { gradeKey: g.key, grade: g.grade, topPct, per1000 };
 }
 function pickAlias({ counts, dayEl, gk, guiinNames, features, harmony }) {
   const cands = [];
@@ -721,19 +829,25 @@ function pickAlias({ counts, dayEl, gk, guiinNames, features, harmony }) {
 /* ------------------------------------------------------------
  * 8) 무료 기본 층 · 고전 세부 해석 · 비밀 해석 문장 생성
  * ------------------------------------------------------------ */
-function buildFree({ gk, nap, guiin, twelve, special, features, counts, advices }) {
+function buildFree({ gk, nap, guiin, twelve, special, features, counts, advices, structures }) {
   const tags = [];
   tags.push(`격국 ${gk.name}`);
+  (structures || []).forEach(s => tags.push(s.name));
   tags.push(`납음 ${nap.day.name}`);
   guiin.slice(0, 2).forEach(g => tags.push(g.name));
   twelve.slice(0, 2).forEach(s => tags.push(s.name));
   special.slice(0, 3).forEach(s => tags.push(s.name));
   const plainLines = [
-    { k: "격국 · 타고난 역할 유형", t: `${gk.name} — ${gk.line}` },
+    { k: "격국 · 타고난 역할 유형", t: `${gk.name} — ${gk.line}` }
+  ];
+  if (structures && structures.length) {
+    plainLines.push({ k: "귀격 구조 · 상격 조합", t: structures.map(s => `${s.name}(${s.han}) — ${s.detail}`).join(" / ") });
+  }
+  plainLines.push(
     { k: "납음 · 타고난 기운의 색", t: `일주 ${nap.day.name}(${nap.day.el}) — ${nap.day.desc}` },
     { k: "귀인 · 결정적 순간의 은인", t: guiin.length ? `${guiin.map(g => `${g.name}(${g.positions.map(p => p.short).join("·")})`).join(", ")} — ${guiin[0].desc}` : "뚜렷한 귀인살은 없지만, 조언을 구하는 습관이 귀인을 부릅니다." },
     { k: "12신살 · 인생 리듬의 별표", t: [...twelve.slice(0, 4).map(s => `${s.name}(${s.positions[0].short})`), ...special.slice(0, 3).map(s => s.name)].join(" · ") || "특별한 신살이 적어 담백하게 흐르는 편" }
-  ];
+  );
   return { tags, plainLines, advices };
 }
 function buildAdvices({ gk, guiin, twelve, special, features, counts, scope }) {
@@ -758,7 +872,7 @@ function buildAdvices({ gk, guiin, twelve, special, features, counts, scope }) {
 }
 
 function buildClassic(parts) {
-  const { gk, nap, guiin, twelve, special, features, counts, dayEl, palja } = parts;
+  const { gk, nap, guiin, twelve, special, features, counts, dayEl, palja, structures } = parts;
   const sections = [];
   const mB = palja ? palja.mB : "";
 
@@ -776,6 +890,9 @@ function buildClassic(parts) {
     s1 += `${gk.seongpae.text} `;
     const gCount = gk.groupCount || 0;
     s1 += `격의 기운 ${gEl}(${gHan})은 원국에 ${gCount}개 — ${gCount >= 2 ? "격이 살아 있는 편이라 그 역할이 직업·관계에서 분명하게 드러나요." : "격의 뿌리가 얇아 한 분야를 깊게 파며 키워야 힘이 돼요."}`;
+    if (structures && structures.length) {
+      s1 += ` 이 원국은 ${structures.map(st => `<b>${st.name}</b>(${st.han})`).join(" · ")} 구조가 함께 성립해요 — ${structures[0].detail}.`;
+    }
   } else {
     s1 = `공개된 요약 기준이라 월지의 정기·지장간을 모두 보지 못해 <b>${gk.name}</b> 계열로 읽었어요. ${gk.line} — ${gk.seongpae ? gk.seongpae.text : ""}`;
   }
@@ -1391,59 +1508,83 @@ function finalizeNoble(parts) {
   const coreKeys = priorityKeys.slice(0, 5);
   const coreRoles = coreKeys.map(k => ({ key: k, roles: (roleList.find(r => r.key === k) || { roles: [] }).roles }));
 
-  // 점수
+  // 점수 — ① 격국 ② 귀격 구조 ③ 귀인 ④ 오행 조화 ⑤ 신살 (등급·희소성은 이 점수의 실측 분포 위치)
   let A = GYEOKGUK_BASE[gk.name] != null ? GYEOKGUK_BASE[gk.name] : 18;
   if (scope === "summary") A += 2;
   else { if (gk.exposed) A += 5; A += (gk.seongpae && gk.seongpae.ok) ? 3 : 1; }
   A = Math.max(0, Math.min(30, Math.round(A)));
 
-  let B = 0;
-  (guiin || []).forEach(g => { const info = GUIIN_INFO[g.name]; if (info) B += info.score; });
-  if (scope === "summary") B += 4;
-  B = Math.max(0, Math.min(22, Math.round(B)));
-
-  let C = 8;
-  const maxCount = Math.max(...ELEMENTS.map(e => counts[e] || 0));
-  const zeroCount = ELEMENTS.filter(e => (counts[e] || 0) === 0).length;
-  if (maxCount >= 5) C -= 6; else if (maxCount === 4) C -= 3;
-  if (zeroCount === 0) C += 4; else if (zeroCount === 1) C += 2; else if (zeroCount === 2) C -= 1; else C -= 4;
   const mw = (harmony && harmony.mw) || { harmony: false, strong: false };
   const mok = (harmony && harmony.mok) || { harmony: false, strong: false };
-  if (mw.harmony) C += mw.strong ? 5 : 3;
-  if (mok.harmony) C += mok.strong ? 5 : 3;
+  const structures = scope === "full" && palja
+    ? detectStructures({ palja, counts, gk, dayEl, mw, mok })
+    : detectStructuresSummary({ counts, gk, dayEl, mw, mok });
+  const S = Math.max(0, Math.min(24, Math.round(structures.reduce((t, s) => t + (s.pts || 0), 0))));
+
+  let B = 0;
+  (guiin || []).forEach(g => {
+    const info = GUIIN_INFO[g.name]; if (!info) return;
+    B += info.score;
+    if (g.positions && g.positions.length >= 2) B += 2;
+  });
+  if (scope === "summary") B += 2;
+  B = Math.max(0, Math.min(22, Math.round(B)));
+
+  let C = 10;
+  const maxCount = Math.max(...ELEMENTS.map(e => counts[e] || 0));
+  const zeroCount = ELEMENTS.filter(e => (counts[e] || 0) === 0).length;
+  if (zeroCount === 0) C += 3;
+  else if (zeroCount === 1) C += 1;
+  else if (zeroCount >= 3) C -= 2;
+  let chainPairs = 0;
+  ELEMENTS.forEach(e => { const nx = GEN_NEXT[e]; if ((counts[e] || 0) >= 1 && (counts[nx] || 0) >= 1) chainPairs++; });
+  C += Math.min(4, chainPairs);
+  if (maxCount >= 5) C -= chainPairs >= 2 ? 1 : 3;
+  if (scope === "full" && palja && SEASON_JOHU[palja.mB]) {
+    const needEl = SEASON_JOHU[palja.mB].el;
+    C += (counts[needEl] || 0) >= 1 ? 2 : -2;
+  }
   if (nap && nap.day) {
     const nEl = nap.day.el;
     if (nEl === dayEl) C += 3;
     else if (GEN_NEXT[dayEl] === nEl || GEN_NEXT[nEl] === dayEl) C += 2;
-    if ((counts[nEl] || 0) >= 2) C += 2;
+    if ((counts[nEl] || 0) >= 2) C += 1;
   }
   C = Math.max(0, Math.min(26, Math.round(C)));
 
-  let D = 8;
+  let D = 6;
   (twelve || []).forEach(t => { const info = SINSAL12_INFO[t.name]; if (info) D += info.score; });
   (special || []).forEach(s => { const info = SPECIAL_SINSAL_INFO[s.name]; if (info) D += info.score; });
-  if (scope === "summary") D += 6;
+  const dohwaSp = (special || []).find(s => s.name === "도화살");
+  if (dohwaSp && dohwaSp.positions) D += Math.min(2, Math.max(0, dohwaSp.positions.length - 1));
+  if (scope === "summary") D += 4;
   D = Math.max(0, Math.min(22, Math.round(D)));
 
-  const score = Math.max(10, Math.min(100, Math.round(A + B + C + D)));
-  const gr = gradeFor(score);
+  // 조합 희소성 — 일주 × 주된 십성 무리가 1,000명 중 얼마나 드문 조합인지 (점수에 가산하지 않고 별도 표시)
+  const dom = scope === "full" && palja ? dominantTenGodGroup(palja) : null;
+  const combo = dom ? comboRarity(palja, dom) : null;
+
+  const score = Math.max(10, Math.min(100, Math.round(A + S + B + C + D)));
+  const gr = rankForScore(score, scope);
   const guiinNames = guiin.map(g => g.name);
   const al = pickAlias({ counts, dayEl, gk, guiinNames, features, harmony: { mw, mok } });
   const advices = buildAdvices({ gk, guiin, twelve, special, features, counts, scope });
-  const free = buildFree({ gk, nap, guiin, twelve, special, features, counts, advices });
-  const classic = buildClassic({ gk, nap, guiin, twelve, special, features, counts, dayEl, palja });
+  const free = buildFree({ gk, nap, guiin, twelve, special, features, counts, advices, structures });
+  const classic = buildClassic({ gk, nap, guiin, twelve, special, features, counts, dayEl, palja, structures });
   const secret = buildSecretSingle(features);
   const wealth = buildWealth({ palja, counts, dayEl, gk, features, twelve, special, scope });
 
   return {
-    v: 1, scope,
-    grade: gr.grade, gradeKey: gr.gradeKey, score, topPct: gr.topPct,
+    v: 2, scope,
+    grade: gr.grade, gradeKey: gr.gradeKey, score, topPct: gr.topPct, per1000: gr.per1000,
+    combo, structures,
     alias: al.alias, aliasSub: al.aliasSub,
     gk, nap, guiin, twelve, special, features, harmony: { mw, mok },
     coreKeys, coreRoles, coreCount: coreKeys.length,
     counts, dayEl, dayStem: features.dS, dB: features.dB, dbEl: features.dbEl,
     singang: !!(gk.seongpae && gk.seongpae.singang),
-    free, classic, secret, wealth, breakdown: { gyeokguk: A, guiin: B, harmony: C, sinsal: D }
+    free, classic, secret, wealth,
+    breakdown: { gyeokguk: A, structure: S, guiin: B, harmony: C, sinsal: D }
   };
 }
 
@@ -1590,9 +1731,10 @@ function nobleFreeBodyHtml(n, opts = {}) {
         <small>귀격 등급 · ${n.score}점</small>
       </div>
       <div class="nob-grade-meta">
-        <div class="nob-top">상위 <b>${n.topPct}%</b> 희소성</div>
+        <div class="nob-top">상위 <b>${n.topPct}%</b> 희소성${n.per1000 ? `<span class="nob-top-per"> · 천 명 중 ${n.per1000}명</span>` : ""}</div>
         <div class="nob-alias">“${escHtml(n.alias)}”</div>
         <div class="nob-alias-sub">${escHtml(n.aliasSub || "")}</div>
+        ${n.combo ? `<div class="nob-combo">같은 조합(일주 × 주된 십성 무리) <b>천 명 중 ${n.combo.per1000}명</b> · ${escHtml(n.combo.pillar)} 일주 × ${escHtml(n.combo.group)}</div>` : ""}
       </div>
     </div>
     ${tagHtml ? `<div class="nob-tags">${tagHtml}</div>` : ""}
@@ -1602,7 +1744,7 @@ function nobleFreeBodyHtml(n, opts = {}) {
     ${advHtml ? `<div class="nob-advice"><h4>현실 조언 3</h4><ol>${advHtml}</ol></div>` : ""}
     <p class="nob-note">${isSummary
       ? "공개된 사주 요약(일간·일지·오행 분포)으로 계산한 근사치예요. 원국 전체가 공개되면 더 정확해져요."
-      : "전통 명리의 격국·납음·귀인·12신살을 사이트 규칙으로 계산한 참고용 콘텐츠예요. 같은 사주라도 해석에 따라 달라질 수 있어요."}</p>
+      : "전통 명리의 격국·귀격 구조·납음·귀인·12신살을 사이트 규칙으로 계산한 참고용 콘텐츠예요. 희소성(%)은 무작위 생년월일시 표본의 점수 분포와 대조해 매긴 위치이고, 같은 사주라도 해석에 따라 달라질 수 있어요."}</p>
   </div>`;
 }
 

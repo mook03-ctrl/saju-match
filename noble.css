@@ -216,8 +216,11 @@
 .nob-grade-meta { flex: 1; min-width: 0; }
 .nob-top { font-size: 0.74rem; color: var(--nob-muted); line-height: 1.4; }
 .nob-top b { color: var(--nob-rose-dark); font-size: 1rem; font-weight: 800; }
+.nob-top-per { color: var(--nob-muted); font-size: 0.7rem; white-space: nowrap; }
 .nob-alias { font-size: 1.08rem; font-weight: 700; color: var(--nob-ink); margin-top: 3px; line-height: 1.3; word-break: keep-all; }
 .nob-alias-sub { font-size: 0.72rem; color: var(--nob-muted); line-height: 1.5; margin-top: 3px; word-break: keep-all; }
+.nob-combo { font-size: 0.68rem; color: var(--nob-ink-2); line-height: 1.5; margin-top: 5px; padding: 4px 8px; border-radius: 8px; background: var(--nob-gold-bg); border: 1px dashed var(--nob-gold-line); word-break: keep-all; }
+.nob-combo b { color: var(--nob-gold); font-weight: 700; }
 .nob-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 11px; }
 .nob-tag {
   font-size: 0.68rem;
