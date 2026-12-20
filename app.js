@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
 import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, where } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
-import { evaluateNobleSaju, renderNobleBlock } from "./saju-noble.js?v=1";
+import { evaluateNobleSaju, renderNobleBlock } from "./saju-noble.js?v=2";
 
 // Firebase configuration (reused from Todac)
 const firebaseConfig = {
@@ -781,6 +781,31 @@ function renderNobleSection(name, sajuResult) {
     }
 }
 
+// 내 사주 보기·오늘 운세(#fortune) 결과에도 같은 내 사주 분석(귀격 등급·고전 세부 해석·비밀 해석) 3개 아코디언을 붙인다
+function renderFortuneNobleSection(name, palja) {
+    const root = document.getElementById('fortune-noble-section');
+    const wrap = document.getElementById('fortune-noble-wrap');
+    if (!root || !palja) return;
+    try {
+        const noble = evaluateNobleSaju(palja);
+        if (!noble) { root.innerHTML = ''; if (wrap) wrap.classList.add('hidden'); return; }
+        if (wrap) wrap.classList.remove('hidden');
+        renderNobleBlock(root, {
+            keyPrefix: 'fortune',
+            noble,
+            palja,
+            name,
+            freeTitle: '👑 사주 귀격(희소성) 등급',
+            showClassic: true,
+            showSecret: true
+        });
+    } catch (e) {
+        console.warn('[noble] fortune render failed:', e && e.message || e);
+        root.innerHTML = '';
+        if (wrap) wrap.classList.add('hidden');
+    }
+}
+
 function renderManseGrid(sajuResult) {
     const grid = document.getElementById('manse-grid');
     grid.innerHTML = '';
@@ -1402,7 +1427,7 @@ document.getElementById('consulting-download-btn').addEventListener('click', asy
         const canvas = await captureToCanvas(target, '#ffffff');
         downloadCanvasAsImage(canvas, 'saju-match-daily.png');
     } catch (err) {
-        console.warn('오늘의 운세 이미지 저장 실패:', err);
+        console.warn('내 사주 보기·오늘 운세 이미지 저장 실패:', err);
         alert('이미지 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.');
     } finally {
         button.disabled = false;
@@ -1414,8 +1439,8 @@ document.getElementById('consulting-share-btn').addEventListener('click', () => 
     shareCaptureResult({
         element: document.querySelector('#consulting-result-section .consulting-cards'),
         filename: 'saju-match-daily.png',
-        title: '오늘의 운세 - 사주 매치',
-        text: title ? `${title} 오늘의 운세를 확인해보세요!` : '오늘의 운세(사주×별자리)를 확인해보세요!',
+        title: '내 사주 보기·오늘 운세 - 사주 매치',
+        text: title ? `${title} 내 사주 보기·오늘 운세를 확인해보세요!` : '내 사주 보기·오늘 운세(사주×별자리)를 확인해보세요!',
         button: document.getElementById('consulting-share-btn'),
         backgroundColor: '#ffffff',
         cacheKey: 'consulting'
@@ -2197,6 +2222,12 @@ async function startConsultingAnalysis(opts = {}) {
     let solar = Solar.fromYmdHms(year, month, day, hour, 0, 0);
     let lunar = solar.getLunar();
     let baZi = lunar.getEightChar();
+    let fortunePalja = {
+        yS: baZi.getYearGan(), yB: baZi.getYearZhi(),
+        mS: baZi.getMonthGan(), mB: baZi.getMonthZhi(),
+        dS: baZi.getDayGan(), dB: baZi.getDayZhi(),
+        hS: baZi.getTimeGan(), hB: baZi.getTimeZhi()
+    };
     let userDayStem = baZi.getDayGan();
 
     let now = new Date();
@@ -2341,6 +2372,9 @@ async function startConsultingAnalysis(opts = {}) {
 
     // 💰 오늘의 투자 방향 + 🛡 사주 맞춤 보험 제안 (사주 원국·오늘 일진 기반)
     renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod);
+
+    // 🔎 내 사주 분석(사주 귀격 등급 · 고전 세부 해석 · 비밀 해석) — 3개 토글 아코디언
+    renderFortuneNobleSection(name, fortunePalja);
 
     if (navToken !== sajuNavToken) return false;
 
@@ -2545,7 +2579,7 @@ function goSajuView(view) {
             updateQuickNavActive('home');
         }
         showFormHint(view === 'fortune'
-            ? '이름·생년월일·태어난 시간을 입력하면 오늘의 운세가 바로 열려요.'
+            ? '이름·생년월일·태어난 시간을 입력하면 내 사주 보기·오늘 운세가 바로 열려요.'
             : '이름·생년월일·태어난 시간을 입력하면 외모·이상형 결과가 바로 열려요.');
         return;
     }
@@ -2594,7 +2628,7 @@ function handleSajuRouteEvent() {
     showOnlySajuScreen('input-section');
     updateQuickNavActive('home');
     showFormHint(view === 'fortune'
-        ? '이름·생년월일·태어난 시간을 입력하면 오늘의 운세가 바로 열려요.'
+        ? '이름·생년월일·태어난 시간을 입력하면 내 사주 보기·오늘 운세가 바로 열려요.'
         : '이름·생년월일·태어난 시간을 입력하면 외모·이상형 결과가 바로 열려요.');
 }
 function initSajuRouting() {
@@ -2638,7 +2672,7 @@ function initSajuRouting() {
     showOnlySajuScreen('input-section');
     updateQuickNavActive('home');
     showFormHint(initialView === 'fortune'
-        ? '이름·생년월일·태어난 시간을 입력하면 오늘의 운세가 바로 열려요.'
+        ? '이름·생년월일·태어난 시간을 입력하면 내 사주 보기·오늘 운세가 바로 열려요.'
         : '이름·생년월일·태어난 시간을 입력하면 외모·이상형 결과가 바로 열려요.');
 }
 initSajuRouting();

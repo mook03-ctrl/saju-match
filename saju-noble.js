@@ -1,9 +1,10 @@
 /* ============================================================
- * 사주매치 · 사주 귀격(희소성) 엔진 + 심층/비밀 해석 + 잠금 해제 공통 모듈 (v1)
- *  - 홈(app.js)과 운명의 사랑 매칭(matching/matching.js)이 함께 불러 쓴다.
+ * 사주매치 · 사주 귀격(희소성) 엔진 + 심층/비밀 해석 + 잠금 해제 공통 모듈 (v2)
+ *  - 홈(app.js) · 내 사주 보기·오늘 운세(#fortune) · 운명의 사랑 매칭(matching/matching.js)이 함께 불러 쓴다.
  *  - 격국(格局) · 납음오행(納音) · 귀인(貴人) · 12신살·특수 신살 → 귀격 등급·상위 %·원국 별칭
- *  - 무료 기본 층 / 잠금(고전 세부 해석 · 비밀 성적 기질·속궁합) 층 분리
- *  - SAJU_MONETIZATION.mode 한 줄로 'free' | 'ad_preview' | 'ad' | 'paid' 즉시 전환
+ *  - 3개 섹션(① 사주 귀격 등급 · ② 고전 세부 해석 · ③ 비밀 해석)을
+ *    헤더 핵심 요약 + [펼쳐보기/접기] 버튼 아코디언으로 열고 닫는다.
+ *  - SAJU_MONETIZATION.sections 로 버튼(섹션)별 독립 정책 ('free' | 'ad' | 'ad_preview' | 'paid')
  * ============================================================ */
 
 import {
@@ -21,17 +22,35 @@ import {
 } from "./saju-noble-data.js?v=1";
 
 /* ------------------------------------------------------------
- * 1) 수익화 설정 — 운영 모드 스위치
- *    mode 한 줄만 바꾸면 잠금 정책이 즉시 바뀝니다.
- *      'free'       : 모든 심층·비밀 해석을 광고·결제 없이 무료 공개
- *      'ad_preview' : [현재] 잠금 카드 + '광고 보고 잠금 해제' 버튼.
- *                     AdSense 보상형(adBreak) 우선 호출 → 미승인·미응답 시 3초 스폰서 안내 후 해금(체험)
+ * 1) 수익화 설정 — 버튼(섹션)별 독립 정책 스위치
+ *    SAJU_MONETIZATION.sections 의 각 값만 한 줄 바꾸면 그 버튼에만 잠금 정책이 적용됩니다.
+ *      'free'       : [현재] 광고·결제 없이 버튼을 누르면 즉시 펼쳐짐
+ *      'ad_preview' : 잠금 미리보기 → AdSense 보상형(adBreak) 우선 호출,
+ *                     미승인·미응답 시 스폰서 안내(fallbackCountdownSec초) 후 해금
  *      'ad'         : 보상형 광고를 끝까지 시청(adViewed)해야만 해금 (광고 미승인이면 잠금 유지)
- *      'paid'       : 유료 결제(프리미엄 리포트) 후 해금 — premiumPriceLabel · onPurchaseRequest 훅 사용
+ *      'paid'       : 유료 결제(프리미엄 리포트 시트) 후 해금 — premiumPriceLabel · onPurchaseRequest 훅
+ *    sections:
+ *      noble          : ① 사주 귀격 등급
+ *      classic        : ② 고전 세부 해석
+ *      secret         : ③ 비밀 해석(성적 기질·연애 취향 / 상대 속궁합 심층)
+ *      matchingCompat : 매칭 상대 상세 ① 궁합·외모/인기 비교
+ *      matchingReport : 매칭 상대 상세 ⑤ 사주 궁합 리포트
+ *      matchingAdvice : 매칭 상대 상세 ⑥ 관계 조언·대화 주제
+ *      matchingProfile: 매칭 상대 상세 ⑦ 상대 프로필
+ *      matchingMore   : 매칭 '추천 인연 더보기'
  * ------------------------------------------------------------ */
 export const SAJU_MONETIZATION = {
-  mode: "ad_preview",
-  showPaidUi: false,              // matching 열람권(충전) UI — mode==='paid' 이면 자동으로 true
+  sections: {
+    noble: "free",          // ① 사주 귀격 등급
+    classic: "free",        // ② 고전 세부 해석
+    secret: "free",         // ③ 비밀 해석(성적 기질·연애 취향 / 속궁합)
+    matchingCompat: "free", // 매칭 상대 상세 ① 궁합·외모/인기 비교
+    matchingReport: "free", // 매칭 상대 상세 ⑤ 사주 궁합 리포트
+    matchingAdvice: "free", // 매칭 상대 상세 ⑥ 관계 조언·대화 주제
+    matchingProfile: "free",// 매칭 상대 상세 ⑦ 상대 프로필
+    matchingMore: "free"    // 매칭 추천 인연 더보기
+  },
+  showPaidUi: false,              // matching 열람권(충전) UI — sections.matchingMore==='paid' 이면 자동으로 true
   adsenseClient: "ca-pub-7863183620197765",
   unlockAdBreakType: "reward",
   unlockAdBreakName: "saju-noble-unlock",
@@ -40,8 +59,30 @@ export const SAJU_MONETIZATION = {
   premiumPriceLabel: "1,900원",   // paid: 프리미엄 심층 리포트 가격 표시
   onPurchaseRequest: null         // paid: 결제창 연동 훅 (결제 성공 시 grantPremium() 호출)
 };
-export const SHOW_PAID_UI = SAJU_MONETIZATION.showPaidUi || SAJU_MONETIZATION.mode === "paid";
+
+const SECTION_MODES = ["free", "ad", "ad_preview", "paid"];
+const SECTION_LABELS = {
+  noble: "사주 귀격 등급",
+  classic: "고전 세부 해석",
+  secret: "비밀 성적 기질·속궁합 심층",
+  matchingCompat: "궁합·외모·인기 비교",
+  matchingReport: "사주 궁합 리포트",
+  matchingAdvice: "관계 조언·대화 주제",
+  matchingProfile: "상대 프로필",
+  matchingMore: "추천 인연 더보기"
+};
+
+/* 섹션별 모드 조회 — 설정이 없거나 잘못된 값이면 'free'(오픈)로 안전하게 처리 */
+export function getSectionMode(section) {
+  const sections = SAJU_MONETIZATION.sections || {};
+  const mode = sections[section];
+  return SECTION_MODES.includes(mode) ? mode : "free";
+}
+export function isSectionFree(section) {
+  return getSectionMode(section) === "free";
+}
 if (typeof window !== "undefined") window.SAJU_MONETIZATION = SAJU_MONETIZATION;
+export const SHOW_PAID_UI = !!SAJU_MONETIZATION.showPaidUi || getSectionMode("matchingMore") === "paid";
 
 /* ------------------------------------------------------------
  * 2) 세션 내 해금 상태 + 보상형 광고/스폰서 안내/유료 결제 시트
@@ -56,10 +97,17 @@ let unlockedKeys = (() => {
 function persistUnlocked() {
   try { sessionStorage.setItem(UNLOCK_STORE_KEY, JSON.stringify([...unlockedKeys])); } catch (_) { /* ignore */ }
 }
-export function isNobleUnlocked(key) {
+/* 섹션별 해금 여부 — free 는 항상 열림, paid 는 프리미엄 결제 후 열림, 그 외는 세션 해금 키 */
+export function isSectionUnlocked(section, key) {
+  const mode = getSectionMode(section);
+  if (mode === "free") return true;
+  if (mode === "paid" && isPremiumActive()) return true;
+  return !!(key && unlockedKeys.has(key));
+}
+export function isNobleUnlocked(key, section) {
   if (!key) return false;
-  if (SAJU_MONETIZATION.mode === "free") return true;
-  return unlockedKeys.has(key);
+  const sec = section || (key.includes(":") ? key.slice(key.lastIndexOf(":") + 1) : null);
+  return isSectionUnlocked(sec, key);
 }
 export function markNobleUnlocked(key) {
   if (!key) return;
@@ -176,6 +224,21 @@ function openSponsorCountdown(opts = {}) {
   });
 }
 
+function paidSheetItemsHtml(section) {
+  const locked = (k) => getSectionMode(k) !== "free" || k === section;
+  const items = [];
+  if (locked("noble")) items.push(`<li><b>사주 귀격 등급</b> — 격국·납음·귀인·신살로 읽은 희소성 등급과 원국 별칭, 현실 조언</li>`);
+  if (locked("classic")) items.push(`<li><b>고전 세부 해석</b> — 격국 성패 · 용신 작동 원리 · 납음오행 심화 · 귀인·12신살 발현 시기 · 합충형파해</li>`);
+  if (locked("secret")) items.push(`<li><b>비밀 해석</b> — 타고난 성적 기질 · 끌리는 분위기와 스킨십 취향 · 주도와 반응의 온도 · 속궁합</li>`);
+  if (locked("matchingCompat")) items.push(`<li><b>궁합·외모·인기 비교</b> — 상대의 외모·인기 등급과 나와 비교한 체감 포인트</li>`);
+  if (locked("matchingReport")) items.push(`<li><b>사주 궁합 리포트</b> — 종합 궁합 점수 · 오행 밸런스 · 성격·재물·속궁합 해석</li>`);
+  if (locked("matchingAdvice")) items.push(`<li><b>관계 조언·대화 주제</b> — 상대 성향 분석 · 관계 조언 · 첫 데이트 · 주의할 점</li>`);
+  if (locked("matchingProfile")) items.push(`<li><b>상대 프로필</b> — 자기소개 · 가치관 · 데이트 스타일 · 관심사 · 사주 단자</li>`);
+  if (locked("matchingMore")) items.push(`<li><b>추천 인연 더보기</b> — 궁합 점수가 높은 다음 인연을 이어서 보기</li>`);
+  if (!items.length) items.push(`<li><b>프리미엄 리포트</b> — 잠긴 심층 해석 전체 열기</li>`);
+  return items.join("");
+}
+
 function openPaidSheet(opts = {}) {
   const price = SAJU_MONETIZATION.premiumPriceLabel || "1,900원";
   const hook = typeof SAJU_MONETIZATION.onPurchaseRequest === "function";
@@ -183,11 +246,7 @@ function openPaidSheet(opts = {}) {
     <div class="nob-modal-head"><h3>프리미엄 심층 리포트</h3><button type="button" class="nob-modal-x" data-nob-close aria-label="닫기">✕</button></div>
     <div class="nob-paid">
       <p class="nob-paid-lead">잠긴 해석을 한 번에 열어 보세요.</p>
-      <ul class="nob-paid-list">
-        <li><b>고전 세부 해석</b> — 격국 성패 · 용신 작동 원리 · 납음오행 심화 · 귀인·12신살 발현 시기 · 합충형파해</li>
-        <li><b>비밀 해석</b> — 타고난 성적 기질 · 끌리는 분위기와 스킨십 취향 · 주도와 반응의 온도</li>
-        <li><b>운명의 사랑 매칭</b> — 상대 비밀 해석과 나 vs 상대 속궁합 심층</li>
-      </ul>
+      <ul class="nob-paid-list">${paidSheetItemsHtml(opts.section)}</ul>
       <div class="nob-paid-price"><span>${escHtml(opts.paidTitle || "프리미엄 리포트")}</span><b>${escHtml(price)}</b></div>
       ${hook
         ? `<button type="button" class="nob-buy-btn" data-nob-buy>결제하고 바로 열기 · ${escHtml(price)}</button>`
@@ -211,28 +270,37 @@ function openPaidSheet(opts = {}) {
   }
 }
 
-/* 보상형 광고 우선 → ad_preview 면 스폰서 안내(3초) 후 해금 → ad 면 미시청 시 잠금 유지 */
-export async function requestNobleUnlock(key, opts = {}) {
-  const mode = SAJU_MONETIZATION.mode;
-  if (mode === "free") { markNobleUnlocked(key); return { ok: true, via: "free" }; }
+/* 섹션별 게이트:
+ *  free → 즉시 열림 / ad_preview·ad → 보상형 광고 우선, 미승인 시 스폰서 안내(ad_preview만 해금) / paid → 결제 시트 */
+export async function requestNobleUnlock(section, key, opts = {}) {
+  // 이전 시그니처(requestNobleUnlock(key, opts) · requestAdUnlock(null, opts))도 안전하게 처리
+  if (section == null && key && typeof key === "object") { opts = key; key = null; section = opts.section; }
+  else if (typeof section === "string" && key && typeof key === "object") {
+    opts = key;
+    const oldKey = section;
+    section = opts.section || (oldKey.includes(":") ? oldKey.slice(oldKey.lastIndexOf(":") + 1) : oldKey);
+    key = oldKey;
+  }
+  const mode = getSectionMode(section);
+  if (mode === "free") { if (key) markNobleUnlocked(key); return { ok: true, via: "free" }; }
   if (key && unlockedKeys.has(key)) return { ok: true, via: "session" };
   if (mode === "paid") {
-    if (isPremiumActive()) { markNobleUnlocked(key); return { ok: true, via: "premium" }; }
-    openPaidSheet(opts);
+    if (isPremiumActive()) { if (key) markNobleUnlocked(key); return { ok: true, via: "premium" }; }
+    openPaidSheet({ ...opts, section, paidTitle: opts.paidTitle || SECTION_LABELS[section] || "프리미엄 리포트" });
     return { ok: false, reason: "pay-required" };
   }
-  if (opts.bypassAds) { markNobleUnlocked(key); return { ok: true, via: "bypass" }; }
+  if (opts.bypassAds) { if (key) markNobleUnlocked(key); return { ok: true, via: "bypass" }; }
   const ad = await playRewardAd(opts);
-  if (ad === true) { markNobleUnlocked(key); return { ok: true, via: "ad" }; }
+  if (ad === true) { if (key) markNobleUnlocked(key); return { ok: true, via: "ad" }; }
   if (ad === false) return { ok: false, reason: "ad-dismissed" };
   if (mode === "ad_preview") {
     const ok = await openSponsorCountdown(opts);
-    if (ok) { markNobleUnlocked(key); return { ok: true, via: "preview" }; }
+    if (ok) { if (key) markNobleUnlocked(key); return { ok: true, via: "preview" }; }
     return { ok: false, reason: "dismissed" };
   }
   return { ok: false, reason: "ad-unavailable" };
 }
-/* 매칭 '더보기' 등 광고 해금 전용 별칭 */
+/* 단독 보상형 해금 별칭(이전 코드 호환) */
 export const requestAdUnlock = requestNobleUnlock;
 
 function showNobleToast(msg) {
@@ -1043,11 +1111,45 @@ export function evaluateNobleFromSummary(summary, opts = {}) {
 }
 
 /* ------------------------------------------------------------
- * 11) 화면 렌더링
+ * 11) 화면 렌더링 — 밝은 카드 UI + 헤더 핵심 요약 + [펼쳐보기/접기] 아코디언
+ *  - ① 사주 귀격 등급 ② 고전 세부 해석 ③ 비밀 해석 (+ 매칭 상세 섹션) 공통
+ *  - 잠금 상태는 SAJU_MONETIZATION.sections 의 해당 섹션 모드가 'free'가 아닐 때만 적용
  * ------------------------------------------------------------ */
-export function nobleFreeCardHtml(n, opts = {}) {
+let nobUidSeq = 0;
+function nobUid(prefix) { nobUidSeq += 1; return `${prefix}-${nobUidSeq}`; }
+
+/* 내 사주 귀격 단독 카드(매칭 목록·프로필)를 잠금 해제 후 다시 그리기 위한 보관소 */
+const standaloneNobleRegistry = new Map();
+
+function cleanKicker(title) {
+  return String(title || "").replace(/^[^\w가-힣]+/, "").trim();
+}
+function nobleSummaryHtml(n, locked) {
+  if (locked) return `<span class="nob-sum-muted">귀격 등급 · 희소성 · 원국 별칭</span>`;
+  return `<b class="nob-sum-grade">${escHtml(n.grade)}</b><span class="nob-sum-sep">·</span>상위 <b class="nob-sum-pct">${n.topPct}%</b><span class="nob-sum-sep">·</span><span class="nob-sum-alias">“${escHtml(n.alias)}”</span>`;
+}
+
+function maskHtml() {
+  return `<div class="nob-mask" aria-hidden="true"><span>██████ ████ ██████ ███ ████</span><span>████ ███████ ████ ██ ███████</span><span>███████ ███ ████ █████</span></div>`;
+}
+function unlockBtnHtml(section, key) {
+  const mode = getSectionMode(section);
+  let main, sub;
+  if (mode === "paid") {
+    main = `💳 프리미엄 리포트 구매 · ${SAJU_MONETIZATION.premiumPriceLabel}`;
+    sub = "결제하면 이 해석이 열려요";
+  } else if (mode === "ad") {
+    main = "🔓 광고 보고 잠금 해제";
+    sub = "보상형 광고를 끝까지 보면 열려요";
+  } else {
+    main = "🔓 광고 보고 잠금 해제";
+    sub = `${SAJU_MONETIZATION.fallbackCountdownSec}초 스폰서 안내 후 열려요 · 세션 동안 유지`;
+  }
+  return `<button type="button" class="nob-unlock-btn" data-noble-unlock="${escHtml(section)}" data-noble-key="${escHtml(key || "")}"><span class="nob-unlock-main">${escHtml(main)}</span><span class="nob-unlock-sub">${escHtml(sub)}</span></button>`;
+}
+
+function nobleFreeBodyHtml(n, opts = {}) {
   if (!n || !n.grade) return "";
-  const title = opts.title || "👑 사주 귀격(희소성) 등급";
   const palja = opts.palja || null;
   const tags = (n.free && n.free.tags) || [];
   const plainLines = (n.free && n.free.plainLines) || [];
@@ -1076,9 +1178,7 @@ export function nobleFreeCardHtml(n, opts = {}) {
   const tagHtml = tags.map(t => `<span class="nob-tag">${escHtml(t)}</span>`).join("");
   const plainHtml = plainLines.map(l => `<li><b>${escHtml(l.k)}</b><span>${escHtml(l.t)}</span></li>`).join("");
   const advHtml = advices.map((a, i) => `<li><span class="nob-num">${i + 1}</span><span>${escHtml(a)}</span></li>`).join("");
-  return `
-  <section class="nob-free" aria-label="사주 귀격 등급">
-    <div class="nob-free-head"><span class="nob-kicker">${escHtml(title)}</span></div>
+  return `<div class="nob-free-body">
     <div class="nob-grade-row">
       <div class="nob-grade-box">
         <span class="nob-grade">${escHtml(n.grade)}</span>
@@ -1098,7 +1198,154 @@ export function nobleFreeCardHtml(n, opts = {}) {
     <p class="nob-note">${isSummary
       ? "공개된 사주 요약(일간·일지·오행 분포)으로 계산한 근사치예요. 원국 전체가 공개되면 더 정확해져요."
       : "전통 명리의 격국·납음·귀인·12신살을 사이트 규칙으로 계산한 참고용 콘텐츠예요. 같은 사주라도 해석에 따라 달라질 수 있어요."}</p>
+  </div>`;
+}
+
+function classicDetailHtml(n) {
+  return (n.classic || []).map(s => `<div class="nob-sec"><h4>${escHtml(s.h)}</h4><div class="nob-sec-body">${s.b}</div></div>`).join("")
+    + `<p class="nob-note">격국·용신·납음·귀인·신살·합충형파해를 전통 명리 규칙으로 풀어낸 참고용 콘텐츠예요.</p>`;
+}
+function secretDetailHtml(n, ctx) {
+  if (ctx.pair && ctx.pair.me) {
+    const ps = buildPairSecret(ctx.pair.me, n, { myName: ctx.pair.myName, otherName: ctx.pair.otherName });
+    const secs = ps.sections.map(s => `<div class="nob-sec"><h4>${escHtml(s.h)}</h4><div class="nob-sec-body">${s.html ? s.b : escHtml(s.b)}</div></div>`).join("");
+    return `<p class="nob-secret-headline">${escHtml(ps.headline)}</p>${secs}<p class="nob-note">19세 이상 성인 참고 콘텐츠 — 사주 오행·도화·홍염·일지와 두 사람의 일지 관계를 근거로 풀어낸 재미 해석이며, 실제 관계를 단정하지 않아요.</p>`;
+  }
+  const sec = n.secret || { sections: [] };
+  const secs = (sec.sections || []).map(s => `<div class="nob-sec"><h4>${escHtml(s.h)}</h4><div class="nob-sec-body">${escHtml(s.b)}</div></div>`).join("");
+  return `<p class="nob-secret-headline">${escHtml(sec.headline || "")}</p>${secs}<p class="nob-note">19세 이상 성인 참고 콘텐츠 — 사주 오행·도화·홍염·일지를 근거로 풀어낸 재미 해석이며, 실제 관계를 단정하지 않아요.</p>`;
+}
+
+function classicTeaserText(n) {
+  const base = "격국 성패 · 용신 작동 원리 · 납음오행 심화 · 귀인·12신살 발현 시기 · 원국 합충형파해 — 고전 명리로 읽는 5개 장.";
+  const hook = n.gk ? ` 첫 장 '격국 성패' 미리보기 — “${n.gk.name}, ${n.gk.exposed ? "천간에 또렷이 투간한" : "은근히 원국 안에 머문"} ${n.gk.seongpae ? n.gk.seongpae.label : ""} 구조…”` : "";
+  return base + hook;
+}
+function secretTeaserText(n, ctx) {
+  const isPair = !!(ctx.pair && ctx.pair.me);
+  const base = (n.secret && n.secret.teaser) || "타고난 끌림의 온도와 스킨십 취향, 주도·반응 비율까지 — 은밀한 4개 장.";
+  if (!isPair || !ctx.secretHeading) return base;
+  return `${ctx.secretHeading} — ${base}`;
+}
+
+/* 표준 3개 섹션 스펙 — 홈·내 사주 보기·오늘 운세·매칭이 공통으로 쓴다 */
+export function makeNobleSpecs(ctx) {
+  const n = ctx.noble;
+  const prefix = ctx.keyPrefix || "home";
+  const specs = [];
+  if (ctx.showFree !== false && n) {
+    specs.push({
+      id: "noble",
+      section: "noble",
+      key: `${prefix}:noble`,
+      cardClass: "nob-free",
+      icon: "👑",
+      kicker: cleanKicker(ctx.freeTitle || "사주 귀격(희소성) 등급"),
+      summary: (locked) => nobleSummaryHtml(n, locked),
+      bodyHtml: (c) => nobleFreeBodyHtml(n, { palja: c.palja || null }),
+      teaser: "격국·납음·귀인·신살로 읽은 사주 귀격 등급과 상위 %, 원국 별칭, 현실 조언 3가지를 펼쳐서 확인해 보세요.",
+      label: ctx.freeTitle || "사주 귀격(희소성) 등급"
+    });
+  }
+  if (ctx.showClassic !== false) {
+    specs.push({
+      id: "classic",
+      section: "classic",
+      key: `${prefix}:classic`,
+      cardClass: "nob-card",
+      icon: "📜",
+      kicker: "고전 세부 해석",
+      summary: "격국·용신·납음·귀인·합충",
+      bodyHtml: () => classicDetailHtml(n),
+      teaser: classicTeaserText(n),
+      label: "고전 세부 해석"
+    });
+  }
+  if (ctx.showSecret !== false) {
+    const isPair = !!(ctx.pair && ctx.pair.me);
+    specs.push({
+      id: "secret",
+      section: "secret",
+      key: `${prefix}:secret`,
+      cardClass: "nob-card",
+      icon: "🌙",
+      lockIcon: "🔒",
+      kicker: isPair ? "상대 비밀 해석 · 19+" : "비밀 해석 · 19+",
+      summary: "성적 기질·취향·속궁합",
+      bodyHtml: (c) => secretDetailHtml(n, c),
+      teaser: secretTeaserText(n, ctx),
+      adultNote: "19세 이상 성인을 위한 참고 콘텐츠예요. 사주 오행·도화·홍염·일지를 근거로 한 재미 해석이며, 관계를 단정하지 않아요.",
+      label: ctx.secretHeading || "비밀 해석 — 성적 기질 · 연애 취향 · 속궁합"
+    });
+  }
+  return specs;
+}
+
+function buildAccordionHtml(spec, ctx, prefix, openMap, extraAttrs = "") {
+  const id = spec.id || spec.section;
+  const section = spec.section || id;
+  const key = spec.key || `${prefix}:${id}`;
+  const locked = !isSectionUnlocked(section, key);
+  const open = !!openMap[id];
+  let bodyHtml;
+  if (locked) {
+    const teaser = typeof spec.teaser === "function" ? spec.teaser(ctx) : (spec.teaser || "잠긴 해석을 펼쳐서 확인해 보세요.");
+    bodyHtml = `<div class="nob-lock-body">
+        <p class="nob-teaser">${escHtml(teaser)}</p>
+        ${maskHtml()}
+        ${unlockBtnHtml(section, key)}
+        ${spec.adultNote ? `<p class="nob-adult-note">${escHtml(spec.adultNote)}</p>` : ""}
+      </div>`;
+  } else {
+    bodyHtml = typeof spec.bodyHtml === "function" ? spec.bodyHtml(ctx, key) : (spec.bodyHtml || "");
+  }
+  const summaryHtml = typeof spec.summary === "function" ? spec.summary(locked, ctx) : (spec.summary || "");
+  const kicker = typeof spec.kicker === "function" ? spec.kicker(ctx) : (spec.kicker || "");
+  const icon = locked ? (spec.lockIcon || "🔒") : (spec.icon || "✨");
+  const bodyId = nobUid(`nob-body-${id}`);
+  const classes = ["nob-acc", `nob-acc-${id}`, spec.cardClass || "nob-card"];
+  if (locked) classes.push("is-locked");
+  if (open) classes.push("is-open");
+  return `<section class="${classes.join(" ")}" data-noble-acc="${escHtml(id)}" data-noble-card="${escHtml(id)}" aria-label="${escHtml(spec.label || kicker)}"${extraAttrs}>
+    <button type="button" class="nob-acc-head" data-noble-toggle="${escHtml(id)}" aria-expanded="${open ? "true" : "false"}" aria-controls="${bodyId}">
+      <span class="nob-acc-icon" aria-hidden="true">${icon}</span>
+      <span class="nob-acc-text">
+        <span class="nob-acc-kicker">${escHtml(kicker)}${locked ? ` <span class="nob-acc-lockmark">잠금</span>` : ""}</span>
+        <span class="nob-acc-summary">${summaryHtml}</span>
+      </span>
+      <span class="nob-acc-action"><span class="nob-acc-btn-txt" data-noble-toggle-label>${open ? "접기" : "펼쳐보기"}</span><span class="nob-acc-chev" aria-hidden="true">▾</span></span>
+    </button>
+    <div class="nob-acc-body" id="${bodyId}" aria-hidden="${open ? "false" : "true"}">
+      <div class="nob-acc-clip"><div class="nob-acc-pad">${bodyHtml}</div></div>
+    </div>
   </section>`;
+}
+
+function standaloneNobleCardHtml(n, opts, kind) {
+  bindNobleEvents();
+  const id = nobUid(kind === "me" ? "nob-me" : "nob-free");
+  standaloneNobleRegistry.set(id, { kind, n, opts });
+  const ctx = {
+    keyPrefix: opts.keyPrefix || "me",
+    noble: n,
+    palja: opts.palja || null,
+    freeTitle: opts.title || (kind === "me" ? "👑 내 사주 귀격(희소성) 등급" : "👑 사주 귀격(희소성) 등급"),
+    showClassic: false,
+    showSecret: false
+  };
+  const spec = makeNobleSpecs(ctx)[0];
+  if (!spec) return "";
+  return buildAccordionHtml(spec, ctx, ctx.keyPrefix, { noble: !!opts.open }, ` data-noble-standalone="${escHtml(id)}"`);
+}
+
+export function nobleFreeCardHtml(n, opts = {}) {
+  if (!n || !n.grade) return "";
+  return standaloneNobleCardHtml(n, opts, "free");
+}
+export function nobleMeCardHtml(n, opts = {}) {
+  if (!n || !n.grade) return "";
+  const card = standaloneNobleCardHtml(n, opts, "me");
+  return `<div class="nob-me-wrap">${card}</div>`;
 }
 
 export function nobleMiniHtml(n) {
@@ -1110,116 +1357,67 @@ export function nobleMiniHtml(n) {
     </div>`;
 }
 
-export function nobleMeCardHtml(n, opts = {}) {
-  if (!n || !n.grade) return "";
-  return `<div class="nob-me-wrap">${nobleFreeCardHtml(n, { title: opts.title || "👑 내 사주 귀격(희소성) 등급", palja: opts.palja || null })}</div>`;
-}
-
-function maskHtml() {
-  return `<div class="nob-mask" aria-hidden="true"><span>██████ ████ ██████ ███ ████</span><span>████ ███████ ████ ██ ███████</span><span>███████ ███ ████ █████</span></div>`;
-}
-function unlockBtnHtml(kind) {
-  const mode = SAJU_MONETIZATION.mode;
-  let main, sub;
-  if (mode === "paid") {
-    main = `💳 프리미엄 리포트 구매 · ${SAJU_MONETIZATION.premiumPriceLabel}`;
-    sub = "결제하면 심층·비밀 해석 전체가 열려요";
-  } else if (mode === "ad") {
-    main = "🔓 광고 보고 잠금 해제";
-    sub = "보상형 광고를 끝까지 보면 열려요";
-  } else {
-    main = "🔓 광고 보고 잠금 해제";
-    sub = `${SAJU_MONETIZATION.fallbackCountdownSec}초 스폰서 안내 후 열려요 · 세션 동안 유지`;
-  }
-  return `<button type="button" class="nob-unlock-btn" data-noble-unlock="${escHtml(kind)}"><span class="nob-unlock-main">${escHtml(main)}</span><span class="nob-unlock-sub">${escHtml(sub)}</span></button>`;
-}
-function classicLockedHtml(n, ctx) {
-  const teaser = ctx.classicTeaser || "격국 성패 · 용신 작동 원리 · 납음오행 심화 · 귀인·12신살 발현 시기 · 원국 합충형파해 — 고전 명리로 읽는 5개 장.";
-  const hook = n.gk ? ` 첫 장 '격국 성패' 미리보기 — “${n.gk.name}, ${n.gk.exposed ? "천간에 또렷이 투간한" : "은근히 원국 안에 머문"} ${n.gk.seongpae ? n.gk.seongpae.label : ""} 구조…”` : "";
-  return `<section class="nob-card nob-lock" data-noble-card="classic">
-      <div class="nob-card-head"><span class="nob-lock-badge">🔒 심층 해금</span><h3>고전 세부 해석</h3></div>
-      <p class="nob-teaser">${escHtml(teaser)}${escHtml(hook)}</p>
-      ${maskHtml()}
-      ${unlockBtnHtml("classic")}
-    </section>`;
-}
-function classicUnlockedHtml(n) {
-  const secs = (n.classic || []).map(s => `<div class="nob-sec"><h4>${escHtml(s.h)}</h4><div class="nob-sec-body">${s.b}</div></div>`).join("");
-  return `<section class="nob-card nob-unlocked" data-noble-card="classic">
-      <div class="nob-card-head"><span class="nob-open-badge">🔓 심층 해금 완료</span><h3>고전 세부 해석</h3></div>
-      ${secs}
-      <p class="nob-note">격국·용신·납음·귀인·신살·합충형파해를 전통 명리 규칙으로 풀어낸 참고용 콘텐츠예요.</p>
-    </section>`;
-}
-function secretLockedHtml(n, ctx) {
-  const isPair = !!(ctx.pair && ctx.pair.me);
-  const heading = ctx.secretHeading || (isPair ? "상대 비밀 해석(성적 기질·속궁합 심층) & 추가 정보 보기" : "비밀 해석 — 성적 기질 · 연애 취향 · 속궁합");
-  const badge = isPair ? "🔒 비밀 해석 · 19+" : "🔒 19+ 비밀 해석";
-  const teaser = (n.secret && n.secret.teaser) || "타고난 끌림의 온도와 스킨십 취향, 주도·반응 비율까지 — 은밀한 4개 장.";
-  return `<section class="nob-card nob-lock nob-lock-secret" data-noble-card="secret">
-      <div class="nob-card-head"><span class="nob-lock-badge">${escHtml(badge)}</span><h3>${escHtml(heading)}</h3></div>
-      <p class="nob-teaser">${escHtml(teaser)}</p>
-      ${maskHtml()}
-      ${unlockBtnHtml("secret")}
-      <p class="nob-adult-note">19세 이상 성인을 위한 참고 콘텐츠예요. 사주 오행·도화·홍염·일지를 근거로 한 재미 해석이며, 관계를 단정하지 않아요.</p>
-    </section>`;
-}
-function secretUnlockedHtml(n, ctx) {
-  if (ctx.pair && ctx.pair.me) {
-    const ps = buildPairSecret(ctx.pair.me, n, { myName: ctx.pair.myName, otherName: ctx.pair.otherName });
-    const secs = ps.sections.map(s => `<div class="nob-sec"><h4>${escHtml(s.h)}</h4><div class="nob-sec-body">${s.html ? s.b : escHtml(s.b)}</div></div>`).join("");
-    return `<section class="nob-card nob-unlocked nob-secret-open" data-noble-card="secret">
-        <div class="nob-card-head"><span class="nob-open-badge">🔓 비밀 해석 열림 · 19+</span><h3>${escHtml(ctx.secretHeading || "상대 비밀 해석(성적 기질·속궁합 심층) & 추가 정보 보기")}</h3></div>
-        <p class="nob-secret-headline">${escHtml(ps.headline)}</p>
-        ${secs}
-        <p class="nob-note">19세 이상 성인 참고 콘텐츠 — 사주 오행·도화·홍염·일지와 두 사람의 일지 관계를 근거로 풀어낸 재미 해석이며, 실제 관계를 단정하지 않아요.</p>
-      </section>`;
-  }
-  const sec = n.secret || { sections: [] };
-  const secs = (sec.sections || []).map(s => `<div class="nob-sec"><h4>${escHtml(s.h)}</h4><div class="nob-sec-body">${escHtml(s.b)}</div></div>`).join("");
-  return `<section class="nob-card nob-unlocked nob-secret-open" data-noble-card="secret">
-      <div class="nob-card-head"><span class="nob-open-badge">🔓 비밀 해석 열림 · 19+</span><h3>${escHtml(ctx.secretHeading || "비밀 해석 — 성적 기질 · 연애 취향 · 속궁합")}</h3></div>
-      <p class="nob-secret-headline">${escHtml(sec.headline || "")}</p>
-      ${secs}
-      <p class="nob-note">19세 이상 성인 참고 콘텐츠 — 사주 오행·도화·홍염·일지를 근거로 풀어낸 재미 해석이며, 실제 관계를 단정하지 않아요.</p>
-    </section>`;
-}
-
 const blockRegistry = new WeakMap();
 let nobleEventsBound = false;
 
-function unlockOptsFor(ctx, kind) {
-  const isClassic = kind === "classic";
-  return {
+function unlockOptsFor(ctx, section) {
+  const base = {
     adBreakType: SAJU_MONETIZATION.unlockAdBreakType,
     adBreakName: SAJU_MONETIZATION.unlockAdBreakName,
     timeoutMs: SAJU_MONETIZATION.adResponseTimeoutMs,
     fallbackSec: SAJU_MONETIZATION.fallbackCountdownSec,
     title: "잠시만요",
-    heading: isClassic ? "고전 세부 해석을 준비하고 있어요" : "비밀 해석을 준비하고 있어요",
-    desc: isClassic ? "잠시만 기다리면 격국·용신·납음·신살 심층 풀이가 열려요." : "잠시만 기다리면 성적 기질·속궁합 심층 해석이 열려요.",
-    paidTitle: isClassic ? "고전 세부 해석" : "비밀 성적 기질·속궁합 심층"
+    paidTitle: SECTION_LABELS[section] || "프리미엄 리포트"
   };
+  if (section === "classic") return { ...base, heading: "고전 세부 해석을 준비하고 있어요", desc: "잠시만 기다리면 격국·용신·납음·신살 심층 풀이가 열려요." };
+  if (section === "secret") return { ...base, heading: "비밀 해석을 준비하고 있어요", desc: "잠시만 기다리면 성적 기질·속궁합 심층 해석이 열려요." };
+  if (section === "noble") return { ...base, heading: "사주 귀격 등급을 준비하고 있어요", desc: "잠시만 기다리면 귀격 등급과 원국 별칭이 열려요." };
+  return { ...base, heading: "해석을 준비하고 있어요", desc: "잠시만 기다리면 잠긴 내용이 열려요." };
 }
+
 function bindNobleEvents() {
   if (nobleEventsBound || typeof document === "undefined") return;
   nobleEventsBound = true;
   document.addEventListener("click", async (e) => {
+    const toggle = e.target && e.target.closest ? e.target.closest("[data-noble-toggle]") : null;
+    if (toggle) {
+      const acc = toggle.closest("[data-noble-acc]");
+      if (!acc) return;
+      const kind = toggle.getAttribute("data-noble-toggle");
+      const willOpen = !acc.classList.contains("is-open");
+      acc.classList.toggle("is-open", willOpen);
+      toggle.setAttribute("aria-expanded", String(willOpen));
+      const body = acc.querySelector(".nob-acc-body");
+      if (body) body.setAttribute("aria-hidden", String(!willOpen));
+      const label = acc.querySelector("[data-noble-toggle-label]");
+      if (label) label.textContent = willOpen ? "접기" : "펼쳐보기";
+      const block = toggle.closest("[data-noble-block]");
+      const ctx = block ? blockRegistry.get(block) : null;
+      if (ctx) { if (!ctx._open) ctx._open = {}; ctx._open[kind] = willOpen; }
+      return;
+    }
     const btn = e.target && e.target.closest ? e.target.closest("[data-noble-unlock]") : null;
     if (btn) {
       const block = btn.closest("[data-noble-block]");
       const ctx = block ? blockRegistry.get(block) : null;
-      if (!ctx) return;
-      const kind = btn.dataset.nobleUnlock;
-      const key = `${ctx.keyPrefix || "home"}:${kind}`;
+      const section = btn.dataset.nobleUnlock;
+      const key = btn.dataset.nobleKey || (ctx ? `${ctx.keyPrefix || "home"}:${section}` : null);
       if (btn.dataset.busy === "1") return;
       btn.dataset.busy = "1";
       btn.classList.add("is-loading");
-      const res = await requestNobleUnlock(key, unlockOptsFor(ctx, kind));
+      const res = await requestNobleUnlock(section, key, unlockOptsFor(ctx, section));
       btn.dataset.busy = "";
       btn.classList.remove("is-loading");
       if (res.ok) {
-        renderNobleBlock(block, ctx, { justUnlocked: kind });
+        if (block && ctx) {
+          renderNobleBlock(block, ctx, { justUnlocked: section });
+        } else {
+          const holder = btn.closest("[data-noble-standalone]");
+          if (holder) {
+            const entry = standaloneNobleRegistry.get(holder.getAttribute("data-noble-standalone"));
+            if (entry) holder.outerHTML = standaloneNobleCardHtml(entry.n, { ...entry.opts, open: true }, entry.kind);
+          }
+        }
       } else if (res.reason === "ad-unavailable") {
         showNobleToast("지금은 광고를 불러올 수 없어요. 잠시 후 다시 시도해 주세요.");
       } else if (res.reason === "ad-dismissed") {
@@ -1249,13 +1447,11 @@ export function renderNobleBlock(container, ctx, opts = {}) {
   container.setAttribute("data-noble-block", prefix);
   container.classList.add("nob-block");
   blockRegistry.set(container, ctx);
-  const n = ctx.noble;
-  const classicOn = isNobleUnlocked(`${prefix}:classic`);
-  const secretOn = isNobleUnlocked(`${prefix}:secret`);
+  if (!ctx._open || typeof ctx._open !== "object") ctx._open = {};
+  if (opts.justUnlocked) ctx._open[opts.justUnlocked] = true;
+  const specs = Array.isArray(ctx.specs) && ctx.specs.length ? ctx.specs : makeNobleSpecs(ctx);
   let html = `<div class="nob-stack">`;
-  if (ctx.showFree !== false) html += nobleFreeCardHtml(n, { title: ctx.freeTitle || "👑 사주 귀격(희소성) 등급", palja: ctx.palja || null });
-  if (ctx.showClassic !== false) html += classicOn ? classicUnlockedHtml(n) : classicLockedHtml(n, ctx);
-  if (ctx.showSecret !== false) html += secretOn ? secretUnlockedHtml(n, ctx) : secretLockedHtml(n, ctx);
+  for (const spec of specs) html += buildAccordionHtml(spec, ctx, prefix, ctx._open);
   html += `</div>`;
   container.innerHTML = html;
   if (opts.justUnlocked) {

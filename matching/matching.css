@@ -1005,6 +1005,34 @@ details.auth-email-details[open] > summary { color: var(--text); }
 .charm-fit-b { display: inline-block; background: #dcfce7; border-radius: 999px; padding: 1px 7px; font-weight: 700; font-size: 0.68rem; white-space: nowrap; }
 .charm-fit-note { font-size: 0.65rem; opacity: 0.8; white-space: nowrap; }
 
+
+/* ── 상대 상세 아코디언(밝은 카드 UI · noble.css 아코디언과 함께) ── */
+.detail-headline {
+  margin: 8px 0 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #9f1239;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  border-radius: 12px;
+  padding: 8px 11px;
+  text-align: center;
+  word-break: keep-all;
+}
+.match-sub {
+  margin: 16px 0 7px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--text-light);
+}
+.nob-acc-pad .match-sub:first-child { margin-top: 0; }
+.match-acc-body > .card { box-shadow: none; background: #fffdf9; border-color: #f0e9e2; }
+.match-acc-body > .card + .card { margin-top: 10px; }
+.match-acc-body .charm-grid { margin-top: 0; }
+.match-acc-body .insight-list .card { box-shadow: none; }
+
 /* ── 공통 메뉴 바를 포함한 상단 고정 헤더 ── */
 .app-sticky-head {
   position: sticky;

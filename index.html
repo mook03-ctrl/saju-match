@@ -128,7 +128,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Inter:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=45">
-    <link rel="stylesheet" href="/noble.css?v=1">
+    <link rel="stylesheet" href="/noble.css?v=2">
     <link rel="stylesheet" href="/quick-nav.css?v=1">
     <style>
         /* JS 실행 없이도 크롤러가 읽는 정적 안내 콘텐츠 */
@@ -167,7 +167,7 @@
         <nav class="qn-bar qn-bar-home" id="saju-quick-nav" aria-label="사주매치 메뉴 이동">
             <div class="qn-scroll">
                 <a class="qn-chip is-active" href="/" data-qn="home" data-saju-nav="home" aria-current="page"><span class="qn-ico" aria-hidden="true">🏠</span>홈</a>
-                <a class="qn-chip" href="/#fortune" data-qn="fortune" data-saju-nav="fortune"><span class="qn-ico" aria-hidden="true">☀️</span>오늘의 운세</a>
+                <a class="qn-chip" href="/#fortune" data-qn="fortune" data-saju-nav="fortune"><span class="qn-ico" aria-hidden="true">☀️</span>내 사주 보기·오늘 운세</a>
                 <a class="qn-chip" href="/#appearance" data-qn="appearance" data-saju-nav="appearance"><span class="qn-ico" aria-hidden="true">🔮</span>외모·이상형</a>
                 <a class="qn-chip" href="/matching/" data-qn="matching"><span class="qn-ico" aria-hidden="true">💞</span>운명의 사랑 매칭</a>
                 <a class="qn-chip" href="/saju/" data-qn="saju"><span class="qn-ico" aria-hidden="true">📖</span>사주 기초</a>
@@ -225,15 +225,15 @@
 
                 <div class="entry-actions">
                     <button type="submit" class="btn-primary entry-btn" id="btn-submit-appearance"><span class="entry-ico" aria-hidden="true">🔮</span><span>사주 외모 이상형 찾기</span></button>
-                    <button type="button" class="btn-primary entry-btn" id="btn-open-consulting"><span class="entry-ico" aria-hidden="true">✨</span><span>오늘의 운세 분석하기</span></button>
+                    <button type="button" class="btn-primary entry-btn" id="btn-open-consulting"><span class="entry-ico" aria-hidden="true">✨</span><span>내 사주 보기·오늘 운세</span></button>
                     <a class="btn-primary entry-btn" href="/matching/"><span class="entry-ico" aria-hidden="true">💞</span><span>운명의 사랑 매칭 시작하기</span></a>
                 </div>
             </form>
 
             <!-- 검색엔진 크롤러용 정적 안내 콘텐츠 (JS 실행 없이도 읽히는 본문) -->
             <article class="landing-info">
-                <h2>사주 매치에서 볼 수 있는 것 — 오늘의 운세부터 투자 방향·보험·카드 안내까지</h2>
-                <p>사주 매치는 태어난 연·월·일·시로 사주 명식(四柱)을 세우고 오행·십성·신살을 풀어 보는 <strong>무료 사주·운세 사이트</strong>입니다. 이름과 생년월일, 태어난 시간을 넣고 <strong>오늘의 운세 분석하기</strong>를 누르면 오늘의 일진(日辰)과 별자리를 함께 놓고 본 종합 운세와 함께, 아래 세 가지 재물·생활 안내를 같은 화면에서 보여 줍니다. 사주 풀이·오늘의 운세는 로그인 없이 무료이고, <a href="/matching/"><strong>운명의 사랑 매칭</strong></a>은 별도 화면에서 시작합니다.</p>
+                <h2>사주 매치에서 볼 수 있는 것 — 내 사주 보기·오늘 운세부터 투자 방향·보험·카드 안내까지</h2>
+                <p>사주 매치는 태어난 연·월·일·시로 사주 명식(四柱)을 세우고 오행·십성·신살을 풀어 보는 <strong>무료 사주·운세 사이트</strong>입니다. 이름과 생년월일, 태어난 시간을 넣고 <strong>내 사주 보기·오늘 운세</strong>를 누르면 오늘의 일진(日辰)과 별자리를 함께 놓고 본 종합 운세와 함께, 아래 세 가지 재물·생활 안내를 같은 화면에서 보여 줍니다. 사주 풀이·오늘의 운세는 로그인 없이 무료이고, <a href="/matching/"><strong>운명의 사랑 매칭</strong></a>은 별도 화면에서 시작합니다.</p>
 
                 <h3>💰 오늘의 투자 방향과 재물운</h3>
                 <p>사주 원국의 <strong>오행 분포</strong>와 오늘 일진의 <strong>십신</strong>(비견·겁재·식신·상관·편재·정재·편관·정관·편인·정인)을 조합해 오늘의 재물 흐름과 자산·재테크 성향을 정리합니다. 적립식 ETF, 배당주, 예적금·채권, 파킹통장·CMA, 금·달러 환테크, ISA·연금저축, 분산투자·리스크 관리 가운데 내 사주에 어울리는 자산 유형과 오늘 지켜야 할 행동 지침, 피해야 할 소비·투자 습관을 문장으로 안내합니다.</p>
@@ -255,7 +255,7 @@
                 <h3>이용 방법</h3>
                 <ol>
                     <li>이름·성별·생년월일·태어난 시간을 입력합니다.</li>
-                    <li><strong>오늘의 운세 분석하기</strong>를 누르면 오늘의 일진과 별자리, 사주 명식을 교차 검증한 종합 운세가 나옵니다.</li>
+                    <li><strong>내 사주 보기·오늘 운세</strong>를 누르면 오늘의 일진과 별자리, 사주 명식을 교차 검증한 종합 운세와 내 사주 분석(귀격 등급·고전 세부 해석·비밀 해석)이 나옵니다.</li>
                     <li>결과 아래에서 오늘의 투자 방향, 사주 맞춤 보험 유형, 보충 오행 컬러 카드 추천을 확인하고 이미지로 저장하거나 공유할 수 있습니다.</li>
                 </ol>
 
@@ -467,7 +467,7 @@
                 <div class="related-menus-grid">
                     <a class="related-menu-card" href="/#fortune" data-saju-nav="fortune">
                         <span class="rm-ico" aria-hidden="true">☀️</span>
-                        <span class="rm-body"><strong>오늘의 운세 보기</strong><small>같은 사주로 오늘 흐름과 투자 방향까지</small></span>
+                        <span class="rm-body"><strong>내 사주 보기·오늘 운세</strong><small>같은 사주로 오늘 흐름과 투자 방향까지</small></span>
                         <span class="rm-arrow" aria-hidden="true">→</span>
                     </a>
                     <a class="related-menu-card" href="/matching/">
@@ -536,7 +536,7 @@
             <div class="result-header">
                 <button id="consulting-back-btn" class="btn-icon">←</button>
                 <div style="text-align: center;">
-                    <h2 style="margin: 0; font-size: 1.4rem;">오늘을 위한 종합 컨설팅</h2>
+                    <h2 style="margin: 0; font-size: 1.4rem;">내 사주 보기·오늘 운세</h2>
                     <p style="font-size: 0.75rem; color: #888; margin-top: 0.3rem;">※ 별자리 차트는 한국(서울) 기준으로 계산되었습니다.</p>
                 </div>
                 <div style="width: 24px;"></div>
@@ -594,6 +594,15 @@
                 <div class="remedy-box" style="margin-top: 1rem; background: #fffbeb; border-left: 4px solid #fbbf24; padding: 1.2rem; border-radius: 8px;">
                     <h4 style="color: #b45309; margin-top: 0; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">🍀 오늘의 개운법</h4>
                     <p id="c-remedy" style="font-size: 0.9rem; color: #92400e; margin-bottom: 0; line-height: 1.5;"></p>
+                </div>
+
+                <!-- 내 사주 분석 — 사주 귀격 등급 · 고전 세부 해석 · 비밀 해석 (초기 접힘 · 버튼으로 펼치기) -->
+                <div id="fortune-noble-wrap" class="fortune-noble-wrap">
+                    <div class="fortune-noble-head">
+                        <span class="fortune-noble-kicker">🔎 내 사주 분석</span>
+                        <span class="fortune-noble-sub">사주 귀격 등급 · 고전 세부 해석 · 비밀 해석</span>
+                    </div>
+                    <section id="fortune-noble-section" class="noble-section" aria-label="내 사주 분석 — 사주 귀격 등급과 심층·비밀 해석"></section>
                 </div>
 
                 <!-- 💰 오늘의 투자 방향 + 🛡 사주 맞춤 보험 제안 -->
@@ -681,6 +690,6 @@
         </section>
 
     </div>
-    <script type="module" src="app.js?v=47"></script>
+    <script type="module" src="app.js?v=48"></script>
 </body>
 </html>

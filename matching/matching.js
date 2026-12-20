@@ -21,10 +21,11 @@ import {
   query, where, limit, serverTimestamp, Timestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 import {
-  SAJU_MONETIZATION, SHOW_PAID_UI,
+  SAJU_MONETIZATION, SHOW_PAID_UI, getSectionMode, isNobleUnlocked,
   evaluateNobleSaju, evaluateNobleFromSummary,
-  renderNobleBlock, nobleFreeCardHtml, nobleMiniHtml, nobleMeCardHtml, requestAdUnlock
-} from "../saju-noble.js?v=1";
+  renderNobleBlock, nobleFreeCardHtml, nobleMiniHtml, nobleMeCardHtml,
+  requestNobleUnlock, makeNobleSpecs
+} from "../saju-noble.js?v=2";
 
 /* ------------------------------------------------------------
  * Firebase 설정 (기존 app.js / admin/index.html 과 동일한 tellmescret)
@@ -742,12 +743,86 @@ function myNobleHtml(basis) {
   if (!n) return "";
   return nobleMeCardHtml(n, { palja: myNoblePalja(basis || getSampleBasis()) });
 }
-/* 매칭 상세: 귀격 무료 카드 + 잠금(고전 세부 해석 / 비밀 성적 기질·속궁합 심층) 블록 */
-function mountNobleDetail(containerId, { target, targetNoble, myNoble, myName, keyPrefix = "match" }) {
+/* 매칭 상세 아코디언 스펙 본문들 — 궁합 리포트·관계 조언·프로필 */
+function matchReportBodyHtml(report, barMe, barOther) {
+  if (!report) return "";
+  return `
+    <div class="match-acc-body">
+      <div class="match-sub">사주 궁합 리포트</div>
+      <div class="card">
+        <div class="pcard-top" style="justify-content:flex-start; gap:12px;">
+          <div class="ring" style="--p:${report.compat.overall};"><span class="ring-in">${report.compat.overall}<small>%</small></span></div>
+          <div style="flex:1; min-width:0;">
+            <h2>${esc(report.headline)}</h2>
+            <p class="hint mt6">${esc(report.sentence)}</p>
+          </div>
+        </div>
+        <div class="stat-grid mt14">
+          <div class="stat-box main"><span>종합 궁합</span><b>${report.compat.overall}%</b></div>
+          <div class="stat-box"><span>성격 궁합</span><b>${report.compat.personality}</b></div>
+          <div class="stat-box"><span>재물 시너지</span><b>${report.compat.wealth}</b></div>
+          <div class="stat-box"><span>속궁합</span><b>${report.compat.sexual}</b></div>
+        </div>
+      </div>
+      <div class="match-sub">왜 잘 맞을까요 — 오행 밸런스</div>
+      <div class="card">
+        <div class="two-bars">${barMe}${barOther}</div>
+        <hr class="card-divider">
+        <p style="font-size:0.8rem; line-height:1.65; color:var(--text-light);">${report.balance}</p>
+      </div>
+      <div class="match-sub">성격·재물·속궁합 사주 해석</div>
+      ${insightCardsHtml(report)}
+    </div>`;
+}
+
+function matchAdviceBodyHtml(report) {
+  if (!report) return "";
+  return `
+    <div class="match-acc-body">
+      <div class="match-sub">상대 성향 분석</div>
+      <div class="card">
+        <h3>${esc(report.personaTitle)}</h3>
+        <p class="hint mt6" style="font-size:0.79rem; color:var(--text-light); line-height:1.65;">${esc(report.personaText)}</p>
+        <div class="chips mt10">${report.personaChips.map(k => `<span class="chip">${esc(k)}</span>`).join("")}</div>
+      </div>
+      <div class="match-sub">관계 조언</div>
+      <div class="card">
+        <ul class="advice-list">${report.advice.map(a => `<li><b>${esc(a.label)}</b> — ${esc(a.text)}</li>`).join("")}</ul>
+      </div>
+      <div class="match-sub">대화 주제 · 첫 데이트</div>
+      <div class="card">
+        <div class="topic-list">${report.topics.map((t, i) => `<div class="topic-item"><span class="num">${i + 1}</span><span>${esc(t)}</span></div>`).join("")}</div>
+        <div class="note note-soft mt10"><span>☕</span><span><b>첫 데이트 제안</b> — ${esc(report.dateTip)}</span></div>
+      </div>
+      <div class="match-sub">주의할 점</div>
+      <div class="card">
+        <ul class="advice-list">${report.cautions.map(c => `<li>${esc(c)}</li>`).join("")}</ul>
+      </div>
+    </div>`;
+}
+
+function matchProfileBodyHtml(detail, opts = {}) {
+  const d = detail || {};
+  const introLabel = opts.introLabel || "자기소개";
+  const fallback = opts.fallback || "아직 자기소개를 작성하지 않았어요.";
+  const valuesLabel = opts.valuesLabel || "가치관";
+  return `
+    <div class="match-acc-body">
+      <h3 style="font-size:0.82rem;">${esc(introLabel)}</h3>
+      <p class="hint mt6 pre-wrap" style="font-size:0.79rem; color:var(--text-light); line-height:1.65;">${esc(d.introLong || fallback)}</p>
+      ${(d.values && d.values.length) ? `<hr class="card-divider"><h3 style="font-size:0.82rem;">${esc(valuesLabel)}</h3><div class="chips mt6">${d.values.map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>` : ""}
+      ${d.datingStyle ? `<h3 class="mt14" style="font-size:0.82rem;">데이트 스타일</h3><p class="hint mt6" style="font-size:0.79rem; color:var(--text-light);">${esc(d.datingStyle)}</p>` : ""}
+      ${(d.interests && d.interests.length) ? `<h3 class="mt14" style="font-size:0.82rem;">관심사</h3><div class="chips mt6">${d.interests.map(t => `<span class="chip">#${esc(t)}</span>`).join("")}</div>` : ""}
+      ${d.sajuNote ? `<h3 class="mt14" style="font-size:0.82rem;">사주 단자</h3><p class="hint mt6" style="font-size:0.79rem; color:var(--text-light);">"${esc(d.sajuNote)}"</p>` : ""}
+    </div>`;
+}
+
+/* 매칭 상세: 요약 카드 아래에 ①~⑦ 아코디언(모두 초기 접힘 · 섹션별 정책 SAJU_MONETIZATION.sections) */
+function mountNobleDetail(containerId, { target, targetNoble, myNoble, myName, keyPrefix = "match", myCharm = null, report = null, barMe = "", barOther = "", profileHtml = "" }) {
   const el = document.getElementById(containerId);
   if (!el || !targetNoble) return;
   const pair = (myNoble && target) ? { me: myNoble, myName: myName || "나", otherName: target.nickname || "상대" } : null;
-  renderNobleBlock(el, {
+  const ctx = {
     keyPrefix,
     noble: targetNoble,
     palja: target && target.palja ? target.palja : null,
@@ -757,7 +832,66 @@ function mountNobleDetail(containerId, { target, targetNoble, myNoble, myName, k
     showClassic: true,
     showSecret: true,
     pair
-  });
+  };
+  const specs = [];
+  const charmInner = myCharm ? charmDetailInnerHtml(target, myCharm) : "";
+  if (charmInner) {
+    specs.push({
+      id: "compat",
+      section: "matchingCompat",
+      key: `${keyPrefix}:compat`,
+      cardClass: "nob-card nob-acc-compat",
+      icon: "✨",
+      kicker: "궁합 · 외모·인기 비교",
+      summary: "외모·인기 등급과 나와의 체감 비교",
+      teaser: "상대의 외모·인기 등급과 매력 타입, 나와 비교했을 때의 체감 포인트를 펼쳐서 확인해 보세요.",
+      label: "궁합·외모·인기 비교",
+      bodyHtml: `<div class="match-acc-body">${charmInner}</div>`
+    });
+  }
+  specs.push(...makeNobleSpecs(ctx));
+  if (report) {
+    specs.push({
+      id: "report",
+      section: "matchingReport",
+      key: `${keyPrefix}:report`,
+      cardClass: "nob-card nob-acc-report",
+      icon: "📊",
+      kicker: "사주 궁합 리포트",
+      summary: "오행 밸런스 · 성격·재물·속궁합 해석",
+      teaser: "종합 궁합 점수와 오행 밸런스, 성격·재물·속궁합 해석을 펼쳐서 확인해 보세요.",
+      label: "사주 궁합 리포트",
+      bodyHtml: matchReportBodyHtml(report, barMe, barOther)
+    });
+    specs.push({
+      id: "advice",
+      section: "matchingAdvice",
+      key: `${keyPrefix}:advice`,
+      cardClass: "nob-card nob-acc-advice",
+      icon: "💡",
+      kicker: "관계 조언 · 대화 주제",
+      summary: "성향 분석 · 관계 조언 · 주의할 점",
+      teaser: "상대 성향 분석과 관계 조언, 첫 데이트 대화 주제, 주의할 점을 펼쳐서 확인해 보세요.",
+      label: "관계 조언 · 대화 주제",
+      bodyHtml: matchAdviceBodyHtml(report)
+    });
+  }
+  if (profileHtml) {
+    specs.push({
+      id: "profile",
+      section: "matchingProfile",
+      key: `${keyPrefix}:profile`,
+      cardClass: "nob-card nob-acc-profile",
+      icon: "👤",
+      kicker: "상대 프로필",
+      summary: "자기소개 · 가치관 · 관심사 · 사주 단자",
+      teaser: "자기소개 전문과 가치관, 데이트 스타일, 관심사, 사주 단자를 펼쳐서 확인해 보세요.",
+      label: "상대 프로필",
+      bodyHtml: profileHtml
+    });
+  }
+  ctx.specs = specs;
+  renderNobleBlock(el, ctx);
 }
 
 /* 상세 비교표 — 나 vs 상대: 절대 등급은 유지하고 타고난 인상·표현·인기 매력을 나눠 보여 준다 */
@@ -784,7 +918,7 @@ function charmFitHtml(myCharm, targetSummary, targetCharm) {
   }
   return `<p class="charm-fit mt8">💡 <b>내 사주 기준 체감 매력</b> — 내 사주에 부족한 ${esc(lacking)}(${esc(han)}) 오행은 상대 원국에 ${n}개로 옅어요. 체감 보정보다는 상대 고유의 ${esc(targetCharm.lookGrade)} 외모·${esc(targetCharm.popGrade)} 인기를 그대로 봐 주세요.</p>`;
 }
-function charmDetailSectionHtml(target, myCharm) {
+function charmDetailInnerHtml(target, myCharm) {
   const c = charmForProfile(target);
   if (!c) return "";
   const tags = c.tags.slice(0, 6).map(t => `<span class="chip charm-tag">${esc(t)}</span>`).join("");
@@ -795,8 +929,6 @@ function charmDetailSectionHtml(target, myCharm) {
       </div>` : "";
   const fit = charmFitHtml(myCharm, target.sajuSummary, c);
   return `
-    <div class="section-title">사주 외모 · 인기 수준</div>
-    <div class="card charm-card">
       <div class="charm-grid">
         <div class="charm-box look"><span>외모 수준</span><b>${esc(c.lookGrade)}</b><small>${c.look}점 · 상위 ${c.lookTop}%</small></div>
         <div class="charm-box pop"><span>인기 수준</span><b>${esc(c.popGrade)}</b><small>${c.pop}점 · 상위 ${c.popTop}%</small></div>
@@ -806,7 +938,14 @@ function charmDetailSectionHtml(target, myCharm) {
       ${vs}
       ${fit}
       <ul class="advice-list mt10">${reasons}</ul>
-      <p class="hint mt10">도화살(子·午·卯·酉)을 핵심 축으로, 금수쌍청·목화통명 조화·식상 발달·홍염살·월지 첫인상·오행 균형을 가감점해 사주에서 읽은 참고용 재미 콘텐츠예요.</p>
+      <p class="hint mt10">도화살(子·午·卯·酉)을 핵심 축으로, 금수쌍청·목화통명 조화·식상 발달·홍염살·월지 첫인상·오행 균형을 가감점해 사주에서 읽은 참고용 재미 콘텐츠예요.</p>`;
+}
+function charmDetailSectionHtml(target, myCharm) {
+  const inner = charmDetailInnerHtml(target, myCharm);
+  if (!inner) return "";
+  return `
+    <div class="section-title">사주 외모 · 인기 수준</div>
+    <div class="card charm-card">${inner}
     </div>`;
 }
 /* ------------------------------------------------------------
@@ -3205,10 +3344,11 @@ async function renderDetail(uid, opts = {}) {
   paintDetailFull(target, detail, compat, opts);
 }
 
-function detailHeaderCardHtml(target, compat) {
+function detailHeaderCardHtml(target, compat, headline = "") {
   return `
     <div class="card mt10">
       ${appearanceFigureHtml(target.sajuSummary, target.gender, target.nickname, { cls: "face-detail", eager: true })}
+      ${headline ? `<p class="detail-headline">${esc(headline)}</p>` : ""}
       <div class="pcard-top">
         ${avatarHtml(target.sajuSummary?.primaryElement, "avatar-lg")}
         <div class="pcard-id">
@@ -3269,7 +3409,7 @@ function paintDetailPreView(target, compat) {
       <button type="button" class="link-btn" data-action="go-tab" data-tab="list">← 목록</button>
       <span class="state-flag">열람 전 · 미리보기</span>
     </div>
-    ${detailHeaderCardHtml(target, compat)}
+    ${detailHeaderCardHtml(target, compat, compat ? headerScoreLabel(compat.overall) : "")}
 
     <div class="card mt14">
       <h3>궁합 리포트에서 볼 수 있는 내용</h3>
@@ -3335,6 +3475,10 @@ function paintDetailFull(target, detail, compat, opts) {
     actionHtml = `<div class="note note-soft mt10"><span>ℹ️</span><span>${esc(elig.reason)}</span></div>`;
   }
 
+  const myNick = S.myProfile?.nickname || "나";
+  const barMe = elementBarsHtml(`나 · ${myNick}`, S.myProfile.sajuSummary.elementCounts, true);
+  const barOther = elementBarsHtml(target.nickname, target.sajuSummary.elementCounts, false);
+
   screenEl.innerHTML = `
     <div class="card-head" style="margin-bottom:0;">
       <button type="button" class="link-btn" data-action="go-tab" data-tab="list">← 목록</button>
@@ -3343,80 +3487,10 @@ function paintDetailFull(target, detail, compat, opts) {
 
     ${justSpent ? (SHOW_PAID_UI ? `<div class="toast mt10"><span>✓</span><span>열람권 1장을 사용했어요 · 남은 열람권 ${balance}장</span></div>` : `<div class="toast mt10"><span>✓</span><span>사주 궁합 리포트를 열었어요</span></div>`) : `<div class="note note-soft mt10"><span>♻️</span><span>이미 본 상대라 <b>다시 보기는 무료</b>예요. (~${esc(fmtKst(S.views[target.uid]?.reViewUntil, false))}까지)</span></div>`}
 
-    ${detailHeaderCardHtml(target, report.compat)}
+    ${detailHeaderCardHtml(target, report.compat, report.headline)}
 
-    ${charmDetailSectionHtml(target, myCharmResult())}
-
+    <!-- 상세 정보는 모두 초기 접힘 상태의 버튼형 아코디언(①~⑦) — 버튼을 눌러 하나씩 펼쳐 본다 -->
     <div id="noble-detail" class="noble-detail-block"></div>
-
-    <div class="section-title">사주 궁합 리포트</div>
-    <div class="card">
-      <div class="pcard-top" style="justify-content:flex-start; gap:12px;">
-        <div class="ring" style="--p:${report.compat.overall};"><span class="ring-in">${report.compat.overall}<small>%</small></span></div>
-        <div style="flex:1; min-width:0;">
-          <h2>${esc(report.headline)}</h2>
-          <p class="hint mt6">${esc(report.sentence)}</p>
-        </div>
-      </div>
-      <div class="stat-grid mt14">
-        <div class="stat-box main"><span>종합 궁합</span><b>${report.compat.overall}%</b></div>
-        <div class="stat-box"><span>성격 궁합</span><b>${report.compat.personality}</b></div>
-        <div class="stat-box"><span>재물 시너지</span><b>${report.compat.wealth}</b></div>
-        <div class="stat-box"><span>속궁합</span><b>${report.compat.sexual}</b></div>
-      </div>
-    </div>
-
-    <div class="section-title">왜 잘 맞을까요 — 오행 밸런스</div>
-    <div class="card">
-      <div class="two-bars">
-        ${elementBarsHtml(`나 · ${S.myProfile.nickname}`, S.myProfile.sajuSummary.elementCounts, true)}
-        ${elementBarsHtml(target.nickname, target.sajuSummary.elementCounts, false)}
-      </div>
-      <hr class="card-divider">
-      <p style="font-size:0.8rem; line-height:1.65; color:var(--text-light);">${report.balance}</p>
-    </div>
-
-    <div class="section-title">성격·재물·속궁합 사주 해석</div>
-    ${insightCardsHtml(report)}
-
-    <div class="section-title">상대 성향 분석</div>
-    <div class="card">
-      <h3>${esc(report.personaTitle)}</h3>
-      <p class="hint mt6" style="font-size:0.79rem; color:var(--text-light); line-height:1.65;">${esc(report.personaText)}</p>
-      <div class="chips mt10">${report.personaChips.map(k => `<span class="chip">${esc(k)}</span>`).join("")}</div>
-    </div>
-
-    <div class="section-title">관계 조언</div>
-    <div class="card">
-      <ul class="advice-list">
-        ${report.advice.map(a => `<li><b>${esc(a.label)}</b> — ${esc(a.text)}</li>`).join("")}
-      </ul>
-    </div>
-
-    <div class="section-title">대화 주제 · 첫 데이트</div>
-    <div class="card">
-      <div class="topic-list">
-        ${report.topics.map((t, i) => `<div class="topic-item"><span class="num">${i + 1}</span><span>${esc(t)}</span></div>`).join("")}
-      </div>
-      <div class="note note-soft mt10"><span>☕</span><span><b>첫 데이트 제안</b> — ${esc(report.dateTip)}</span></div>
-    </div>
-
-    <div class="section-title">주의할 점</div>
-    <div class="card">
-      <ul class="advice-list">
-        ${report.cautions.map(c => `<li>${esc(c)}</li>`).join("")}
-      </ul>
-    </div>
-
-    <div class="section-title">${esc(target.nickname)} 님이 공개한 정보</div>
-    <div class="card">
-      <h3 style="font-size:0.82rem;">자기소개</h3>
-      <p class="hint mt6 pre-wrap" style="font-size:0.79rem; color:var(--text-light); line-height:1.65;">${esc(detail.introLong || "아직 자기소개를 작성하지 않았어요.")}</p>
-      ${(detail.values && detail.values.length) ? `<hr class="card-divider"><h3 style="font-size:0.82rem;">가치관</h3><div class="chips mt6">${detail.values.map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>` : ""}
-      ${detail.datingStyle ? `<h3 class="mt14" style="font-size:0.82rem;">데이트 스타일</h3><p class="hint mt6" style="font-size:0.79rem; color:var(--text-light);">${esc(detail.datingStyle)}</p>` : ""}
-      ${(detail.interests && detail.interests.length) ? `<h3 class="mt14" style="font-size:0.82rem;">관심사</h3><div class="chips mt6">${detail.interests.map(t => `<span class="chip">#${esc(t)}</span>`).join("")}</div>` : ""}
-      ${detail.sajuNote ? `<h3 class="mt14" style="font-size:0.82rem;">사주 단자</h3><p class="hint mt6" style="font-size:0.79rem; color:var(--text-light);">"${esc(detail.sajuNote)}"</p>` : ""}
-    </div>
 
     <div class="note note-lock mt14">
       <span>🔒</span>
@@ -3438,7 +3512,12 @@ function paintDetailFull(target, detail, compat, opts) {
     target,
     targetNoble: nobleForProfile(target),
     myNoble: nobleForBasis(getSampleBasis()),
-    myName: S.myProfile?.nickname || "나"
+    myName: myNick,
+    myCharm: myCharmResult(),
+    report,
+    barMe,
+    barOther,
+    profileHtml: matchProfileBodyHtml(detail, { introLabel: "자기소개", fallback: "아직 자기소개를 작성하지 않았어요." })
   });
 }
 
@@ -3574,8 +3653,8 @@ function getSampleBasis() {
  *  - 이메일 인증 전 후보라 매칭 요청 불가 · 열람권 차감 없음(match_* 문서를 건드리지 않음)
  *  - 후보 카드에서는 예상 외모 이미지·닉네임·배지·궁합 %만, 상세는 무료 참고용 해석
  * ------------------------------------------------------------ */
-/* 유료 매칭(열람권·충전) UI 스위치 — ../saju-noble.js 의 SAJU_MONETIZATION 설정을 따른다.
- *  (SAJU_MONETIZATION.mode: 'free' | 'ad_preview' | 'ad' | 'paid' — 한 줄로 전환) */
+/* 유료 매칭(열람권·충전) UI 스위치 — ../saju-noble.js 의 SAJU_MONETIZATION.sections 를 따른다.
+ *  (섹션별 'free' | 'ad_preview' | 'ad' | 'paid' — 한 줄로 전환) */
 const POOL_VERSION = 7;
 const POOL_URL = new URL(`partner-saju-pool.json?v=${POOL_VERSION}`, import.meta.url).href;
 const POOL = { loaded: false, profiles: [] };
@@ -3856,19 +3935,38 @@ function poolDeckCardHtml(item, basis, idx) {
       <button type="button" class="btn mt10 deck-cta" data-action="open-pool" data-uid="${esc(p.uid)}">상세 정보·궁합 해석 보기 <span class="sub">· 무료</span></button>
     </article>`;
 }
-/* 덱 끝 '더보기' 카드 — 누르면 광고(또는 스폰서 안내) 뒤에 다음 후보가 열린다. 남은(전체) 인원 수는 표시하지 않는다. */
+/* 덱 끝 '더보기' 카드 — 섹션별 정책(SAJU_MONETIZATION.sections.matchingMore)을 따른다.
+ *  - 'free'(현재): 버튼을 누르면 광고 없이 바로 다음 인연이 열린다.
+ *  - 'ad'/'ad_preview'/'paid': 잠금 안내 문구와 광고·결제 게이트를 보여 준다. */
 function moreCandidatesCardHtml(deckId) {
+  const key = `more:${deckId}`;
+  const mode = getSectionMode("matchingMore");
+  const locked = !isNobleUnlocked(key, "matchingMore");
+  let hint, sub, note;
+  if (!locked) {
+    hint = "궁합 점수가 높은 다음 인연을 이어서 보여 드려요.";
+    sub = mode === "free" ? "무료 · 다음 인연 열기" : "다음 인연 열기";
+    note = "누르면 바로 다음 인연이 열려요.";
+  } else if (mode === "paid") {
+    hint = "궁합 점수가 높은 다음 인연을 이어서 보여 드려요.";
+    sub = `프리미엄으로 열기 · ${SAJU_MONETIZATION.premiumPriceLabel || ""}`.trim();
+    note = "결제가 완료되면 다음 인연이 이어서 열려요.";
+  } else {
+    hint = "궁합 점수가 높은 다음 인연을 이어서 보여 드려요.<br>짧은 광고를 보고 더 만나 보세요.";
+    sub = "광고 보기 · 다음 인연 열기";
+    note = "광고가 준비 중이면 잠시 안내 화면 뒤에 열려요.";
+  }
   return `
     <article class="card deck-card more-card" data-more-card="${esc(deckId)}">
       <div class="more-ico" aria-hidden="true">✨</div>
       <span class="badge badge-more">궁합 좋은 인연 더보기</span>
       <h3>더 많은 인연이 기다리고 있어요</h3>
-      <p class="hint">궁합 점수가 높은 다음 인연을 이어서 보여 드려요.<br>짧은 광고를 보고 더 만나 보세요.</p>
+      <p class="hint">${hint}</p>
       <button type="button" class="btn mt10 deck-cta" data-action="more-unlock" data-deck="${esc(deckId)}">
         <span>추천 인연 더보기</span>
-        <span class="sub">광고 보기 · 다음 인연 열기</span>
+        <span class="sub">${esc(sub)}</span>
       </button>
-      <p class="hint more-note">광고가 준비 중이면 잠시 안내 화면 뒤에 열려요.</p>
+      <p class="hint more-note">${esc(note)}</p>
     </article>`;
 }
 
@@ -3986,10 +4084,10 @@ function grantMoreCandidates(deckId) {
   return true;
 }
 
-/* '더보기' 광고 해금 — saju-noble.js 의 공통 해금 모듈(requestAdUnlock)을 공유한다.
- *  - SAJU_MONETIZATION.mode: 'free' → 광고 없이 바로 / 'ad_preview' → adBreak 보상형 우선 +
- *    미승인·미응답 시 3초 스폰서 안내 후 해금 / 'ad' → 보상형 광고 시청(adViewed) 시에만 해금 /
- *    'paid' → 프리미엄 결제 후 해금
+/* '더보기' 해금 — saju-noble.js 의 공통 해금 모듈(requestNobleUnlock)을 섹션별 정책으로 쓴다.
+ *  - SAJU_MONETIZATION.sections.matchingMore: 'free'(현재) → 광고 없이 바로 /
+ *    'ad_preview' → adBreak 보상형 우선 + 미승인·미응답 시 3초 스폰서 안내 후 해금 /
+ *    'ad' → 보상형 광고 시청(adViewed) 시에만 해금 / 'paid' → 프리미엄 결제 후 해금
  *  - 사용자가 광고·안내를 닫으면 해금하지 않는다.
  */
 async function requestMoreCandidatesAdUnlock(deckId) {
@@ -4001,7 +4099,7 @@ async function requestMoreCandidatesAdUnlock(deckId) {
   }
   S.moreAdInFlight = true;
   try {
-    const res = await requestAdUnlock(null, {
+    const res = await requestNobleUnlock("matchingMore", `more:${deckId}`, {
       adEnabled: AD_MORE_CONFIG.enabled,
       adProvider: AD_MORE_CONFIG.provider,
       adBreakType: AD_MORE_CONFIG.adBreakType,
@@ -4032,11 +4130,12 @@ async function requestMoreCandidatesAdUnlock(deckId) {
   }
 }
 
-function sampleDetailHeaderHtml(target, compat, basis) {
+function sampleDetailHeaderHtml(target, compat, basis, headline = "") {
   return `
     <div class="card mt10 sample-card featured">
       ${sampleFigureHtml(target, { cls: "face-detail", eager: true })}
       <p class="image-saju-note">${SAJU_IMAGE_NOTE}</p>
+      ${headline ? `<p class="detail-headline">${esc(headline)}</p>` : ""}
       <div class="pcard-top">
         ${avatarHtml(target.sajuSummary?.primaryElement, "avatar-lg")}
         <div class="pcard-id">
@@ -4096,80 +4195,10 @@ function renderSampleDetail(uid) {
     </div>
     ${isDefault ? `<button type="button" class="btn btn-ghost btn-sm mt10" data-action="sample-recalc">내 생년월일로 다시 계산하기</button>` : ""}
 
-    ${sampleDetailHeaderHtml(target, compat, basis)}
+    ${sampleDetailHeaderHtml(target, compat, basis, report.headline)}
 
-    ${charmDetailSectionHtml(target, myCharmResult(basis))}
-
+    <!-- 상세 정보는 모두 초기 접힘 상태의 버튼형 아코디언(①~⑦) — 버튼을 눌러 하나씩 펼쳐 본다 -->
     <div id="noble-detail" class="noble-detail-block"></div>
-
-    <div class="section-title">사주 궁합 리포트</div>
-    <div class="card">
-      <div class="pcard-top" style="justify-content:flex-start; gap:12px;">
-        <div class="ring" style="--p:${report.compat.overall};"><span class="ring-in">${report.compat.overall}<small>%</small></span></div>
-        <div style="flex:1; min-width:0;">
-          <h2>${esc(report.headline)}</h2>
-          <p class="hint mt6">${esc(report.sentence)}</p>
-        </div>
-      </div>
-      <div class="stat-grid mt14">
-        <div class="stat-box main"><span>종합 궁합</span><b>${report.compat.overall}%</b></div>
-        <div class="stat-box"><span>성격 궁합</span><b>${report.compat.personality}</b></div>
-        <div class="stat-box"><span>재물 시너지</span><b>${report.compat.wealth}</b></div>
-        <div class="stat-box"><span>속궁합</span><b>${report.compat.sexual}</b></div>
-      </div>
-    </div>
-
-    <div class="section-title">왜 잘 맞을까요 — 오행 밸런스</div>
-    <div class="card">
-      <div class="two-bars">
-        ${barMe}
-        ${barOther}
-      </div>
-      <hr class="card-divider">
-      <p style="font-size:0.8rem; line-height:1.65; color:var(--text-light);">${report.balance}</p>
-    </div>
-
-    <div class="section-title">성격·재물·속궁합 사주 해석</div>
-    ${insightCardsHtml(report)}
-
-    <div class="section-title">상대 성향 분석</div>
-    <div class="card">
-      <h3>${esc(report.personaTitle)}</h3>
-      <p class="hint mt6" style="font-size:0.79rem; color:var(--text-light); line-height:1.65;">${esc(report.personaText)}</p>
-      <div class="chips mt10">${report.personaChips.map(k => `<span class="chip">${esc(k)}</span>`).join("")}</div>
-    </div>
-
-    <div class="section-title">관계 조언</div>
-    <div class="card">
-      <ul class="advice-list">
-        ${report.advice.map(a => `<li><b>${esc(a.label)}</b> — ${esc(a.text)}</li>`).join("")}
-      </ul>
-    </div>
-
-    <div class="section-title">대화 주제 · 첫 데이트</div>
-    <div class="card">
-      <div class="topic-list">
-        ${report.topics.map((t, i) => `<div class="topic-item"><span class="num">${i + 1}</span><span>${esc(t)}</span></div>`).join("")}
-      </div>
-      <div class="note note-soft mt10"><span>☕</span><span><b>첫 데이트 제안</b> — ${esc(report.dateTip)}</span></div>
-    </div>
-
-    <div class="section-title">주의할 점</div>
-    <div class="card">
-      <ul class="advice-list">
-        ${report.cautions.map(c => `<li>${esc(c)}</li>`).join("")}
-      </ul>
-    </div>
-
-    <div class="section-title">${esc(target.nickname)} 님의 예시 프로필</div>
-    <div class="card">
-      <h3 style="font-size:0.82rem;">예시 자기소개</h3>
-      <p class="hint mt6 pre-wrap" style="font-size:0.79rem; color:var(--text-light); line-height:1.65;">${esc(detail.introLong || "예시 자기소개입니다.")}</p>
-      ${(detail.values && detail.values.length) ? `<hr class="card-divider"><h3 style="font-size:0.82rem;">가치관</h3><div class="chips mt6">${detail.values.map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>` : ""}
-      ${detail.datingStyle ? `<h3 class="mt14" style="font-size:0.82rem;">데이트 스타일</h3><p class="hint mt6" style="font-size:0.79rem; color:var(--text-light);">${esc(detail.datingStyle)}</p>` : ""}
-      ${(detail.interests && detail.interests.length) ? `<h3 class="mt14" style="font-size:0.82rem;">관심사</h3><div class="chips mt6">${detail.interests.map(t => `<span class="chip">#${esc(t)}</span>`).join("")}</div>` : ""}
-      ${detail.sajuNote ? `<h3 class="mt14" style="font-size:0.82rem;">사주 단자</h3><p class="hint mt6" style="font-size:0.79rem; color:var(--text-light);">"${esc(detail.sajuNote)}"</p>` : ""}
-    </div>
 
     <div class="note note-lock mt14">
       <span>🔒</span>
@@ -4185,7 +4214,12 @@ function renderSampleDetail(uid) {
     target,
     targetNoble: nobleForProfile(target),
     myNoble: nobleForBasis(basis),
-    myName: member ? (S.myProfile.nickname || "나") : "나"
+    myName: myNick,
+    myCharm: myCharmResult(basis),
+    report,
+    barMe,
+    barOther,
+    profileHtml: matchProfileBodyHtml(detail, { introLabel: "예시 자기소개", fallback: "예시 자기소개입니다." })
   });
 }
 
@@ -4194,12 +4228,13 @@ function renderSampleDetail(uid) {
  *  - 열람권 차감 없음: match_credits / match_views 문서를 건드리지 않는다.
  *  - 연락처 항목은 "미인증 (매칭 요청 불가)" 으로 표시하고 매칭 요청 버튼은 비활성.
  * ------------------------------------------------------------ */
-function poolDetailHeaderHtml(target, compat, basis) {
+function poolDetailHeaderHtml(target, compat, basis, headline = "") {
   const s = target.sajuSummary || {};
   return `
     <div class="card mt10 pool-card featured">
       ${appearanceFigureHtml(target.sajuSummary, target.gender, target.nickname, { cls: "face-detail", eager: true })}
       <p class="image-saju-note">${SAJU_IMAGE_NOTE}</p>
+      ${headline ? `<p class="detail-headline">${esc(headline)}</p>` : ""}
       <div class="pcard-top">
         ${avatarHtml(s.primaryElement, "avatar-lg")}
         <div class="pcard-id">
@@ -4253,80 +4288,10 @@ function renderPoolDetail(uid) {
     </div>
     ${isDefault ? `<button type="button" class="btn btn-ghost btn-sm mt10" data-action="sample-recalc">내 생년월일로 다시 계산하기</button>` : ""}
 
-    ${poolDetailHeaderHtml(target, report.compat, basis)}
+    ${poolDetailHeaderHtml(target, report.compat, basis, report.headline)}
 
-    ${charmDetailSectionHtml(target, myCharmResult(basis))}
-
+    <!-- 상세 정보는 모두 초기 접힘 상태의 버튼형 아코디언(①~⑦) — 버튼을 눌러 하나씩 펼쳐 본다 -->
     <div id="noble-detail" class="noble-detail-block"></div>
-
-    <div class="section-title">사주 궁합 리포트</div>
-    <div class="card">
-      <div class="pcard-top" style="justify-content:flex-start; gap:12px;">
-        <div class="ring" style="--p:${report.compat.overall};"><span class="ring-in">${report.compat.overall}<small>%</small></span></div>
-        <div style="flex:1; min-width:0;">
-          <h2>${esc(report.headline)}</h2>
-          <p class="hint mt6">${esc(report.sentence)}</p>
-        </div>
-      </div>
-      <div class="stat-grid mt14">
-        <div class="stat-box main"><span>종합 궁합</span><b>${report.compat.overall}%</b></div>
-        <div class="stat-box"><span>성격 궁합</span><b>${report.compat.personality}</b></div>
-        <div class="stat-box"><span>재물 시너지</span><b>${report.compat.wealth}</b></div>
-        <div class="stat-box"><span>속궁합</span><b>${report.compat.sexual}</b></div>
-      </div>
-    </div>
-
-    <div class="section-title">왜 잘 맞을까요 — 오행 밸런스</div>
-    <div class="card">
-      <div class="two-bars">
-        ${barMe}
-        ${barOther}
-      </div>
-      <hr class="card-divider">
-      <p style="font-size:0.8rem; line-height:1.65; color:var(--text-light);">${report.balance}</p>
-    </div>
-
-    <div class="section-title">성격·재물·속궁합 사주 해석</div>
-    ${insightCardsHtml(report)}
-
-    <div class="section-title">상대 성향 분석</div>
-    <div class="card">
-      <h3>${esc(report.personaTitle)}</h3>
-      <p class="hint mt6" style="font-size:0.79rem; color:var(--text-light); line-height:1.65;">${esc(report.personaText)}</p>
-      <div class="chips mt10">${report.personaChips.map(k => `<span class="chip">${esc(k)}</span>`).join("")}</div>
-    </div>
-
-    <div class="section-title">관계 조언</div>
-    <div class="card">
-      <ul class="advice-list">
-        ${report.advice.map(a => `<li><b>${esc(a.label)}</b> — ${esc(a.text)}</li>`).join("")}
-      </ul>
-    </div>
-
-    <div class="section-title">대화 주제 · 첫 데이트</div>
-    <div class="card">
-      <div class="topic-list">
-        ${report.topics.map((t, i) => `<div class="topic-item"><span class="num">${i + 1}</span><span>${esc(t)}</span></div>`).join("")}
-      </div>
-      <div class="note note-soft mt10"><span>☕</span><span><b>첫 데이트 제안</b> — ${esc(report.dateTip)}</span></div>
-    </div>
-
-    <div class="section-title">주의할 점</div>
-    <div class="card">
-      <ul class="advice-list">
-        ${report.cautions.map(c => `<li>${esc(c)}</li>`).join("")}
-      </ul>
-    </div>
-
-    <div class="section-title">${esc(target.nickname)} 님의 프로필</div>
-    <div class="card">
-      <h3 style="font-size:0.82rem;">자기소개</h3>
-      <p class="hint mt6 pre-wrap" style="font-size:0.79rem; color:var(--text-light); line-height:1.65;">${esc(detail.introLong || "소개가 아직 없어요.")}</p>
-      ${(detail.values && detail.values.length) ? `<hr class="card-divider"><h3 style="font-size:0.82rem;">가치관</h3><div class="chips mt6">${detail.values.map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>` : ""}
-      ${detail.datingStyle ? `<h3 class="mt14" style="font-size:0.82rem;">데이트 스타일</h3><p class="hint mt6" style="font-size:0.79rem; color:var(--text-light);">${esc(detail.datingStyle)}</p>` : ""}
-      ${(detail.interests && detail.interests.length) ? `<h3 class="mt14" style="font-size:0.82rem;">관심사</h3><div class="chips mt6">${detail.interests.map(t => `<span class="chip">#${esc(t)}</span>`).join("")}</div>` : ""}
-      ${detail.sajuNote ? `<h3 class="mt14" style="font-size:0.82rem;">사주 단자</h3><p class="hint mt6" style="font-size:0.79rem; color:var(--text-light);">"${esc(detail.sajuNote)}"</p>` : ""}
-    </div>
 
     <div class="section-title">연락처 · 매칭 요청</div>
     <div class="card pool-contact">
@@ -4355,7 +4320,12 @@ function renderPoolDetail(uid) {
     target,
     targetNoble: nobleForProfile(target),
     myNoble: nobleForBasis(basis),
-    myName: member ? (S.myProfile.nickname || "나") : "나"
+    myName: myNick,
+    myCharm: myCharmResult(basis),
+    report,
+    barMe,
+    barOther,
+    profileHtml: matchProfileBodyHtml(detail, { introLabel: "자기소개", fallback: "소개가 아직 없어요." })
   });
 }
 
