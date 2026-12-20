@@ -1,11 +1,14 @@
 import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
 import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, where } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
-import { evaluateNobleSaju, renderNobleBlock } from "./saju-noble.js?v=5";
+import { evaluateNobleSaju, renderNobleBlock } from "./saju-noble.js?v=6";
+import { evaluateTendency, setTendencyCard, tendencyShareUrl, tendencyCardHtml, decodeTendencyCode, tendencyCodeOf } from "./saju-tendency.js?v=1";
+import { shareElement, prepareShareImage, initShareActions } from "./saju-share.js?v=1";
+import { pickHook, FORTUNE_HOOKS, APPEARANCE_HOOKS } from "./saju-hook-data.js?v=1";
 import {
     initAccount, onAccountChange, getCurrentUser, loadSavedProfile, saveSavedProfile,
     signInWithGoogle, googleAuthErrorMessage
 } from "./account.js?v=1";
-import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=5";
+import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=6";
 
 // Firebase configuration (reused from Todac)
 const firebaseConfig = {
@@ -777,6 +780,7 @@ function renderNobleSection(name, sajuResult) {
             palja: sajuResult.palja,
             name,
             freeTitle: '👑 사주 귀격(희소성) 등급',
+            shareUrl: location.origin + '/#appearance',
             showClassic: true,
             showSecret: true,
             showWealth: true
@@ -803,6 +807,7 @@ function renderFortuneNobleSection(name, palja, today) {
             name,
             today: today || null,
             freeTitle: '👑 사주 귀격(희소성) 등급',
+            shareUrl: location.origin + '/#fortune',
             showClassic: true,
             showSecret: true,
             showWealth: true
@@ -812,6 +817,119 @@ function renderFortuneNobleSection(name, palja, today) {
         root.innerHTML = '';
         if (wrap) wrap.classList.add('hidden');
     }
+}
+
+/* 🌗 낮사밤사 — 반전 성향 점수 카드 (오늘의 운세 결과 맨 위 / 외모 결과 / 독립 #tendency 화면 공용) */
+function renderFortuneTendency(name, palja) {
+    const host = document.getElementById('tendency-card-fortune');
+    if (!host) return;
+    if (!palja) { host.innerHTML = ''; return; }
+    try {
+        const t = evaluateTendency(palja);
+        if (!t) { host.innerHTML = ''; return; }
+        setTendencyCard(host, t, { key: 'fortune', name, variant: 'full' });
+        const card = host.querySelector('.tend-card');
+        if (card) prepareShareImage('tend-fortune', { element: card, filename: 'saju-match-namsa.png', backgroundColor: '#fffdf9', delay: 1300 });
+    } catch (e) {
+        console.warn('[tendency] fortune render failed:', e && e.message || e);
+        host.innerHTML = '';
+    }
+}
+
+function renderAppearanceTendency(name, palja) {
+    const host = document.getElementById('tendency-card-appearance');
+    if (!host) return;
+    if (!palja) { host.innerHTML = ''; return; }
+    try {
+        const t = evaluateTendency(palja);
+        if (!t) { host.innerHTML = ''; return; }
+        setTendencyCard(host, t, { key: 'appearance', name, variant: 'full' });
+        const card = host.querySelector('.tend-card');
+        if (card) prepareShareImage('tend-appearance', { element: card, filename: 'saju-match-namsa.png', backgroundColor: '#fffdf9', delay: 1300 });
+    } catch (e) {
+        console.warn('[tendency] appearance render failed:', e && e.message || e);
+        host.innerHTML = '';
+    }
+}
+
+/* 오늘의 운세 결과 — 탭별 해석 카드마다 쌍따옴표 후킹 한마디 + 섹션 공유 버튼 */
+function decorateFortuneAnalysisCards(palja, today) {
+    if (!palja) return;
+    const seedBase = `${palja.dS}${palja.dB}|${today && today.stem || ''}${today && today.branch || ''}|${today && today.tenGod || ''}`;
+    const defs = [
+        { sel: '#c-tab-overall .analysis-box', id: 'c-box-overall', key: 'overall', label: '오늘의 종합 운세' },
+        { sel: '#c-tab-work .analysis-box', id: 'c-box-work', key: 'work', label: '직장·학업 운세' },
+        { sel: '#c-tab-romance .analysis-box', id: 'c-box-romance', key: 'romance', label: '연애·대인 운세' },
+        { sel: '#c-tab-wealth .analysis-box', id: 'c-box-wealth', key: 'wealth', label: '재물·투자 운세' },
+        { sel: '#c-tab-health .analysis-box', id: 'c-box-health', key: 'health', label: '건강·심리 운세' }
+    ];
+    defs.forEach(d => {
+        const box = document.querySelector(d.sel);
+        if (!box) return;
+        box.id = d.id;
+        box.setAttribute('data-share-scope', '1');
+        const hook = pickHook(FORTUNE_HOOKS[d.key], `${seedBase}|${d.key}`);
+        const oldQ = box.querySelector('.hook-quote'); if (oldQ) oldQ.remove();
+        box.insertAdjacentHTML('afterbegin', `<p class="hook-quote">“${escHook(hook)}”</p>`);
+        const oldRow = box.querySelector('.sec-share-row'); if (oldRow) oldRow.remove();
+        box.insertAdjacentHTML('beforeend', shareBtnHtml({
+            target: '#' + d.id,
+            title: `오늘의 ${d.label} — 사주 매치`,
+            text: `“${hook}” 오늘의 ${d.label}${today && today.tenGod ? ` [${today.tenGod}]` : ''} — 너는 오늘 몇 점?`,
+            url: location.origin + '/#fortune',
+            filename: `saju-match-fortune-${d.key}.png`,
+            bg: '#ffffff',
+            cache: `fortune-${d.key}`
+        }));
+    });
+    const remedyBox = document.querySelector('#consulting-result-section .remedy-box');
+    if (remedyBox) {
+        remedyBox.id = 'c-box-remedy';
+        remedyBox.setAttribute('data-share-scope', '1');
+        const hookR = pickHook(FORTUNE_HOOKS.remedy, `${seedBase}|remedy`);
+        const oldRQ = remedyBox.querySelector('.hook-quote'); if (oldRQ) oldRQ.remove();
+        const h4 = remedyBox.querySelector('h4');
+        if (h4) h4.insertAdjacentHTML('afterend', `<p class="hook-quote small">“${escHook(hookR)}”</p>`);
+        const oldRRow = remedyBox.querySelector('.sec-share-row'); if (oldRRow) oldRRow.remove();
+        remedyBox.insertAdjacentHTML('beforeend', shareBtnHtml({
+            target: '#c-box-remedy',
+            title: '오늘의 개운법 — 사주 매치',
+            text: `“${hookR}” 오늘의 개운법 — 너에게도 통할까?`,
+            url: location.origin + '/#fortune',
+            filename: 'saju-match-remedy.png',
+            bg: '#fffbeb',
+            cache: 'fortune-remedy'
+        }));
+    }
+}
+
+/* 외모·이상형 결과 — 두 해석 카드에 섹션 공유 버튼 */
+function decorateAppearanceBoxes(name, sajuResult) {
+    if (!sajuResult || !sajuResult.palja) return;
+    const palja = sajuResult.palja;
+    const seed = `${palja.dS}${palja.dB}|${name || ''}`;
+    const defs = [
+        { id: 'a-box-look', key: 'vibe', label: '퍼스널 체형 & 분위기 분석', file: 'saju-match-appearance-look.png' },
+        { id: 'a-box-personality', key: 'personality', label: '성향 및 연애 팁', file: 'saju-match-appearance-personality.png' }
+    ];
+    defs.forEach(d => {
+        const box = document.getElementById(d.id);
+        if (!box) return;
+        box.setAttribute('data-share-scope', '1');
+        const hook = pickHook(APPEARANCE_HOOKS[d.key], `${seed}|${d.key}`);
+        const oldQ = box.querySelector(':scope > .hook-quote'); if (oldQ) oldQ.remove();
+        box.insertAdjacentHTML('afterbegin', `<p class="hook-quote">“${escHook(hook)}”</p>`);
+        const oldRow = box.querySelector('.sec-share-row'); if (oldRow) oldRow.remove();
+        box.insertAdjacentHTML('beforeend', shareBtnHtml({
+            target: '#' + d.id,
+            title: `${d.label} — 사주 매치`,
+            text: `“${hook}” ${name ? name + '님' : '나'}의 ${d.label} — 너는 어떤 타입?`,
+            url: location.origin + '/#appearance',
+            filename: d.file,
+            bg: '#ffffff',
+            cache: `appearance-${d.key}`
+        }));
+    });
 }
 
 function renderManseGrid(sajuResult) {
@@ -1042,6 +1160,8 @@ async function startAppearanceAnalysis(opts = {}) {
             if (navToken !== sajuNavToken) return;
             renderResult(name, sajuResult, analysis, loadedSrcs.main, finalFilters.main, gender);
             renderManseGrid(sajuResult); // Add Manse Grid rendering
+            renderAppearanceTendency(name, sajuResult.palja); // 🌗 낮사밤사 반전 성향 점수
+            decorateAppearanceBoxes(name, sajuResult);
             renderNobleSection(name, sajuResult); // 사주 귀격 등급 · 심층/비밀 잠금 섹션
             renderPartnerResult(partnerData, loadedSrcs.partner, finalFilters.partner, gender);
             renderWealthDirection('wd-section', sajuResult);
@@ -1106,16 +1226,23 @@ function renderResult(name, sajuResult, analysis, imgSrc, filter, gender) {
     document.getElementById('sinsal-tag').textContent = `분위기: ${sajuResult.dominantSinsal} - ${SINSAL_DATA[sajuResult.dominantSinsal].label}`;
     document.getElementById('element-tag').textContent = `체형: ${sajuResult.primaryElement} - ${elShortDesc[sajuResult.primaryElement]}`;
 
+    const _hookSeed = `${sajuResult.palja.dS}${sajuResult.palja.dB}|${name || ''}`;
+    const _hBody = pickHook(APPEARANCE_HOOKS.body, _hookSeed + '|body');
+    const _hFace = pickHook(APPEARANCE_HOOKS.face, _hookSeed + '|face');
+    const _hVibe = pickHook(APPEARANCE_HOOKS.vibe, _hookSeed + '|vibe');
     document.getElementById('combined-analysis').innerHTML = `
         <div style="margin-bottom: 1.2rem; line-height: 1.6;">
+            <p class="hook-quote small">“${escHook(_hBody)}”</p>
             <strong style="color:var(--primary); font-size:1.1rem; display:block; margin-bottom: 0.5rem;">[체형 특징]</strong>
             ${analysis.body}
         </div>
         <div style="margin-bottom: 1.2rem; line-height: 1.6;">
+            <p class="hook-quote small">“${escHook(_hFace)}”</p>
             <strong style="color:var(--primary); font-size:1.1rem; display:block; margin-bottom: 0.5rem;">[외모 및 이목구비]</strong>
             ${analysis.face}
         </div>
         <div style="line-height: 1.6;">
+            <p class="hook-quote small">“${escHook(_hVibe)}”</p>
             <strong style="color:var(--primary); font-size:1.1rem; display:block; margin-bottom: 0.5rem;">[아우라 & 분위기]</strong>
             ${analysis.vibe}
         </div>
@@ -1123,16 +1250,22 @@ function renderResult(name, sajuResult, analysis, imgSrc, filter, gender) {
 
     const pTips = PERSONALITY_TIPS[gender] && PERSONALITY_TIPS[gender][sajuResult.palja.dS];
     if (pTips) {
+        const _hPers = pickHook(APPEARANCE_HOOKS.personality, _hookSeed + '|personality');
+        const _hAttr = pickHook(APPEARANCE_HOOKS.attraction, _hookSeed + '|attraction');
+        const _hSpouse = pickHook(APPEARANCE_HOOKS.spouse, _hookSeed + '|spouse');
         document.getElementById('personality-analysis').innerHTML = `
             <div style="margin-bottom: 0.8rem;">
+                <p class="hook-quote small">“${escHook(_hPers)}”</p>
                 <strong style="color:var(--primary); font-size:1rem; display:block;">[나의 성향 및 특징]</strong>
                 ${pTips.traits}
             </div>
             <div style="margin-bottom: 0.8rem;">
+                <p class="hook-quote small">“${escHook(_hAttr)}”</p>
                 <strong style="color:var(--primary); font-size:1rem; display:block;">[끌리는 이상형 & 연애 팁]</strong>
                 ${pTips.attraction}
             </div>
             <div style="padding-top: 0.8rem; border-top: 1px dashed #e2e8f0;">
+                <p class="hook-quote small">“${escHook(_hSpouse)}”</p>
                 <strong style="color:var(--primary); font-size:1rem; display:block; margin-bottom: 0.2rem;">[${gender === 'male' ? '미래의 내 아내는?' : '미래의 내 남편은?'}] (일지 ${sajuResult.spouseTenGod})</strong>
                 ${SPOUSE_TIPS[gender][sajuResult.spouseTenGod] || "아직 데이터가 준비되지 않았습니다."}
             </div>
@@ -1241,16 +1374,8 @@ document.getElementById('download-btn').addEventListener('click', () => {
     });
 });
 
-// --- 결과 이미지 저장 / SNS 공유 ---
+// --- 결과 이미지 저장 / SNS 공유 (공통 섹션 공유 프레임워크 saju-share.js 를 공용 사용) ---
 const SHARE_URL = 'https://saju-match.com/';
-
-function captureToCanvas(element, backgroundColor) {
-    return html2canvas(element, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: (backgroundColor === undefined) ? null : backgroundColor
-    });
-}
 
 function downloadCanvasAsImage(canvas, filename) {
     const link = document.createElement('a');
@@ -1259,174 +1384,40 @@ function downloadCanvasAsImage(canvas, filename) {
     link.click();
 }
 
-function canvasToShareFile(canvas, filename) {
-    return new Promise((resolve, reject) => {
-        if (!canvas.toBlob) {
-            reject(new Error('toBlob을 지원하지 않습니다.'));
-            return;
-        }
-        canvas.toBlob(blob => {
-            if (!blob) {
-                reject(new Error('이미지 변환에 실패했습니다.'));
-                return;
-            }
-            try {
-                resolve(new File([blob], filename, { type: 'image/png' }));
-            } catch (err) {
-                reject(err);
-            }
-        }, 'image/png');
-    });
+/* 기존 큰 공유 버튼(외모·오늘의 운세)과 섹션 공유가 같은 프레임워크를 쓴다 */
+async function shareCaptureResult({ element, filename, title, text, button, backgroundColor, cacheKey, url }) {
+    return shareElement({ element, filename, title, text, button, backgroundColor, cacheKey, url: url || SHARE_URL });
 }
 
-function copyTextSafely(payload) {
-    // 클립보드 API → execCommand → prompt 순서로 안전하게 복사
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        return navigator.clipboard.writeText(payload)
-            .then(() => true)
-            .catch(() => copyTextWithExecCommand(payload));
-    }
-    return Promise.resolve(copyTextWithExecCommand(payload));
+function escHook(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-function copyTextWithExecCommand(payload) {
-    try {
-        const area = document.createElement('textarea');
-        area.value = payload;
-        area.setAttribute('readonly', '');
-        area.style.position = 'fixed';
-        area.style.top = '-1000px';
-        area.style.opacity = '0';
-        document.body.appendChild(area);
-        area.select();
-        area.setSelectionRange(0, payload.length);
-        const ok = document.execCommand('copy');
-        document.body.removeChild(area);
-        if (ok) return true;
-    } catch (err) {
-        console.warn('클립보드 복사 실패:', err);
-    }
-    try {
-        window.prompt('아래 내용을 복사해 공유해 주세요.', payload);
-    } catch (err) {
-        console.warn('prompt 표시 실패:', err);
-    }
-    return false;
-}
-
-/**
- * 공유용 결과 이미지를 미리 만들어 두는 저장소.
- * html2canvas 캡처는 1초 이상 걸릴 수 있고, 그 사이에 클릭의 transient activation이
- * 끝나면 navigator.share가 거부되므로 결과 화면이 그려질 때 미리 준비해 둔다.
- */
-const shareImageCache = {};
-
-function prepareShareImage(key, { element, filename, backgroundColor, delay }) {
-    if (!element) return;
-    const entry = { file: null, pending: null };
-    shareImageCache[key] = entry;
-    const wait = (delay === undefined) ? 800 : delay;
-    entry.pending = new Promise(resolve => setTimeout(resolve, wait))
-        .then(() => captureToCanvas(element, backgroundColor))
-        .then(canvas => canvasToShareFile(canvas, filename || 'saju-match.png'))
-        .then(file => {
-            entry.file = file;
-            entry.pending = null;
-            return file;
-        })
-        .catch(err => {
-            console.warn('공유 이미지 준비 실패:', err);
-            entry.pending = null;
-            return null;
-        });
-}
-
-async function getShareFile({ key, element, filename, backgroundColor }) {
-    const entry = key ? shareImageCache[key] : null;
-    if (entry) {
-        if (entry.file) return entry.file;
-        if (entry.pending) {
-            // 거의 다 끝난 경우에만 기다리고, 늦어지면 링크 공유로 넘어간다.
-            const settled = await Promise.race([
-                entry.pending,
-                new Promise(resolve => setTimeout(() => resolve(null), 800))
-            ]);
-            if (settled) return settled;
-            if (entry.file) return entry.file;
-        }
-    }
-    try {
-        const canvas = await captureToCanvas(element, backgroundColor);
-        return await canvasToShareFile(canvas, filename || 'saju-match.png');
-    } catch (err) {
-        console.warn('결과 이미지 캡처 실패:', err);
-        return null;
-    }
-}
-
-/**
- * 결과 영역을 이미지로 캡처해 카톡·SNS 공유를 시도하는 공통 헬퍼.
- * navigator.share(파일) → navigator.share(링크) → 링크 복사 순서로 폴백한다.
- */
-async function shareCaptureResult({ element, filename, title, text, button, backgroundColor, cacheKey }) {
-    if (!element) return;
-
-    const originalHtml = button ? button.innerHTML : '';
-    const shareText = (text || title || '사주 매치').trim();
-    const shareTitle = title || '사주 매치';
-
-    if (button) button.disabled = true;
-
-    try {
-        if (navigator.share) {
-            const file = await getShareFile({
-                key: cacheKey,
-                element: element,
-                filename: filename,
-                backgroundColor: backgroundColor
-            });
-
-            if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-                try {
-                    await navigator.share({ files: [file], title: shareTitle, text: shareText, url: SHARE_URL });
-                    return;
-                } catch (err) {
-                    if (err && err.name === 'AbortError') return;
-                    console.warn('이미지 공유 실패, 링크 공유로 재시도합니다:', err);
-                }
-            }
-
-            try {
-                await navigator.share({ title: shareTitle, text: shareText, url: SHARE_URL });
-                return;
-            } catch (err) {
-                if (err && err.name === 'AbortError') return;
-                console.warn('공유 실패, 링크 복사로 전환합니다:', err);
-            }
-        }
-
-        const copied = await copyTextSafely(`${shareText}\n${SHARE_URL}`);
-        if (button) {
-            button.textContent = copied ? '링크 복사됨!' : '공유하기';
-            setTimeout(() => { button.innerHTML = originalHtml; }, 2000);
-        }
-    } finally {
-        if (button) button.disabled = false;
-    }
+function shareBtnHtml({ target, title, text, url, filename, bg, cache }) {
+    return `<p class="share-card-brand">saju-match.com · 사주매치</p>` +
+        `<div class="sec-share-row" data-html2canvas-ignore="true"><button type="button" class="sec-share-btn" data-share-btn` +
+        (target ? ` data-share-target="${escHook(target)}"` : '') +
+        ` data-share-title="${escHook(title)}" data-share-text="${escHook(text)}" data-share-url="${escHook(url)}"` +
+        ` data-share-file="${escHook(filename || 'saju-match-section.png')}" data-share-bg="${escHook(bg || '#ffffff')}"` +
+        (cache ? ` data-share-cache="${escHook(cache)}"` : '') +
+        `>📤 이 섹션만 공유 — 친구 결과와 비교</button></div>`;
 }
 
 document.getElementById('share-appearance-btn').addEventListener('click', () => {
     const name = (document.getElementById('result-name').textContent || '').trim();
     const elementLabel = (document.getElementById('primary-element').textContent || '').replace(/\s+/g, ' ').trim();
-    const summary = `${name ? name + '님' : '나'}의 사주 외모 분석 결과`;
+    const hook = pickHook(APPEARANCE_HOOKS.vibe, `${name}|${elementLabel}`);
+    const summary = `${name ? name + '님' : '나'}의 사주 외모·이상형 분석`;
+    const shareUrl = location.origin + '/#appearance';
 
     shareCaptureResult({
         element: document.getElementById('capture-area'),
-        filename: 'saju-match-result.png',
-        title: '사주 외모 분석 결과 - 사주 매치',
-        text: elementLabel ? `${summary}: ${elementLabel}. 지금 확인해보세요!` : `${summary}를 확인해보세요!`,
+        filename: 'saju-match-appearance.png',
+        title: '사주 외모·이상형 분석 - 사주 매치',
+        text: `“${hook}” ${summary}${elementLabel ? `: ${elementLabel}` : ''} — 너는 몇 점?`,
         button: document.getElementById('share-appearance-btn'),
-        cacheKey: 'appearance'
+        cacheKey: 'appearance',
+        url: shareUrl
     });
 });
 
@@ -1448,14 +1439,16 @@ document.getElementById('consulting-download-btn').addEventListener('click', asy
 
 document.getElementById('consulting-share-btn').addEventListener('click', () => {
     const title = (document.getElementById('c-title').textContent || '').replace(/\s+/g, ' ').replace(/,\s*(?=\S)/g, ', ').trim();
+    const hook = pickHook(FORTUNE_HOOKS.overall, title || '오늘의 운세');
     shareCaptureResult({
         element: document.querySelector('#consulting-result-section .consulting-cards'),
         filename: 'saju-match-daily.png',
         title: '내 사주 보기·오늘 운세 - 사주 매치',
-        text: title ? `${title} 내 사주 보기·오늘 운세를 확인해보세요!` : '내 사주 보기·오늘 운세(사주×별자리)를 확인해보세요!',
+        text: `“${hook}” ${title ? `${title} ` : ''}내 사주 보기·오늘 운세 — 너는 오늘 몇 점?`,
         button: document.getElementById('consulting-share-btn'),
         backgroundColor: '#ffffff',
-        cacheKey: 'consulting'
+        cacheKey: 'consulting',
+        url: location.origin + '/#fortune'
     });
 });
 
@@ -2399,6 +2392,11 @@ async function startConsultingAnalysis(opts = {}) {
     //    (기존 '오늘의 투자 방향 / 자산·재테크 성향' 카드는 아래 재물복·투자 아코디언으로 통합)
     renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod);
 
+    // 🌗 낮사밤사 — 반전 성향 점수 카드 (결과 맨 위, 공유 카드 포함)
+    renderFortuneTendency(name, fortunePalja);
+    // 탭별 해석 카드마다 쌍따옴표 후킹 한마디 + 섹션 공유 버튼
+    decorateFortuneAnalysisCards(fortunePalja, { stem: todayStem, branch: todayBranch, tenGod: todayTenGod });
+
     // 🔎 내 사주 분석(사주 귀격 등급 · 고전 세부 해석 · 비밀 해석 · 재물복·투자 대상 및 전략) — 4개 토글 아코디언
     renderFortuneNobleSection(name, fortunePalja, { stem: todayStem, branch: todayBranch, tenGod: todayTenGod });
 
@@ -2582,17 +2580,46 @@ let sajuIdx = 0;
 let sajuNavToken = 0;
 let sajuPendingView = null;
 let sajuCurrentView = 'home';
-const sajuViewRendered = { appearance: false, fortune: false };
+const sajuViewRendered = { appearance: false, fortune: false, tendency: false };
 let sajuHintTimer = null;
+let tendencySharedView = null;
 
 function viewUrl(view) {
-    if (view === 'home') return location.pathname + location.search;
+    if (view === 'home') {
+        let clean = location.pathname;
+        try {
+            const u = new URL(location.href);
+            u.searchParams.delete('card');
+            clean = u.pathname + u.search;
+        } catch (_) { /* ignore */ }
+        return clean;
+    }
     return '#' + view;
 }
 function viewFromHash() {
     const h = (location.hash || '').replace(/^#/, '').toLowerCase();
-    if (h === 'appearance' || h === 'fortune' || h === 'pair') return h;
+    if (h === 'appearance' || h === 'fortune' || h === 'pair' || h === 'tendency') return h;
     return 'home';
+}
+function isViewRendered(view) {
+    if (view === 'appearance') return sajuViewRendered.appearance;
+    if (view === 'tendency') return sajuViewRendered.tendency;
+    return sajuViewRendered.fortune;
+}
+function screenIdForView(view) {
+    if (view === 'appearance') return 'result-section';
+    if (view === 'tendency') return 'tendency-section';
+    return 'consulting-result-section';
+}
+function hintForView(view) {
+    if (view === 'fortune') return '이름·생년월일·태어난 시간을 입력하면 내 사주 보기·오늘 운세가 바로 열려요.';
+    if (view === 'tendency') return '이름·생년월일·태어난 시간을 입력하면 낮사밤사 — 내 반전형이 바로 열려요.';
+    return '이름·생년월일·태어난 시간을 입력하면 외모·이상형 결과가 바로 열려요.';
+}
+function startViewAnalysis(view, opts) {
+    if (view === 'appearance') return startAppearanceAnalysis(opts);
+    if (view === 'tendency') return startTendencyAnalysis(opts);
+    return startConsultingAnalysis(opts);
 }
 function readSajuSession() {
     try {
@@ -2665,12 +2692,12 @@ function showOnlySajuScreen(id) {
         sec.classList.remove('hidden');
         sec.classList.add('active');
     }
-    if (id === 'input-section' || id === 'result-section' || id === 'consulting-result-section' || id === 'pair-section' || id === 'pair-result-section') {
+    if (id === 'input-section' || id === 'result-section' || id === 'consulting-result-section' || id === 'pair-section' || id === 'pair-result-section' || id === 'tendency-section' || id === 'tendency-shared-section') {
         window.scrollTo(0, 0);
     }
 }
 function updateQuickNavActive(view) {
-    const key = (view === 'fortune' || view === 'appearance' || view === 'pair') ? view : 'home';
+    const key = (view === 'fortune' || view === 'appearance' || view === 'pair') ? view : (view === 'tendency' ? '__tendency' : 'home');
     document.querySelectorAll('.qn-chip[data-qn]').forEach(a => {
         const on = a.dataset.qn === key;
         a.classList.toggle('is-active', on);
@@ -2755,11 +2782,11 @@ function goSajuView(view) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
     }
-    const rendered = view === 'appearance' ? sajuViewRendered.appearance : sajuViewRendered.fortune;
+    const rendered = isViewRendered(view);
     if (rendered) {
         beginSajuView(view, true);
         sajuPendingView = null;
-        showOnlySajuScreen(view === 'appearance' ? 'result-section' : 'consulting-result-section');
+        showOnlySajuScreen(screenIdForView(view));
         return;
     }
     if (!ensureFormHasInput()) {
@@ -2780,18 +2807,21 @@ function goSajuView(view) {
             showOnlySajuScreen('input-section');
             updateQuickNavActive('home');
         }
-        showFormHint(view === 'fortune'
-            ? '이름·생년월일·태어난 시간을 입력하면 내 사주 보기·오늘 운세가 바로 열려요.'
-            : '이름·생년월일·태어난 시간을 입력하면 외모·이상형 결과가 바로 열려요.');
+        showFormHint(hintForView(view));
         return;
     }
-    if (view === 'appearance') startAppearanceAnalysis({ push: true, save: true });
-    else startConsultingAnalysis({ push: true });
+    startViewAnalysis(view, { push: true, save: true });
 }
 function handleSajuRouteEvent() {
     const view = viewFromHash();
     const st = history.state;
     if (st && typeof st.sajuIdx === 'number') sajuIdx = st.sajuIdx;
+
+    // 친구 카드(?card=) 화면을 보는 중에는 로그인 상태 변화가 화면을 홈으로 되돌리지 않게 한다
+    if (tendencySharedView && view === 'home') {
+        showTendencySharedView(tendencySharedView);
+        return;
+    }
 
     if (view === 'home') {
         waitingAuthView = null;
@@ -2816,13 +2846,13 @@ function handleSajuRouteEvent() {
         return;
     }
     if (sajuPendingView === view) return; // 이미 같은 결과를 준비 중
-    const rendered = view === 'appearance' ? sajuViewRendered.appearance : sajuViewRendered.fortune;
+    const rendered = isViewRendered(view);
     if (rendered) {
         waitingAuthView = null;
         sajuCurrentView = view;
         sajuPendingView = null;
         updateQuickNavActive(view);
-        showOnlySajuScreen(view === 'appearance' ? 'result-section' : 'consulting-result-section');
+        showOnlySajuScreen(screenIdForView(view));
         return;
     }
     if (!ensureFormHasInput() && !authSettled) {
@@ -2835,8 +2865,7 @@ function handleSajuRouteEvent() {
         sajuCurrentView = view;
         history.replaceState({ sajuIdx: sajuIdx, sajuView: view }, '', '#' + view);
         updateQuickNavActive(view);
-        if (view === 'appearance') startAppearanceAnalysis({ push: false, save: false });
-        else startConsultingAnalysis({ push: false });
+        startViewAnalysis(view, { push: false, save: false });
         return;
     }
     // 직접 #hash로 들어왔는데 보여 줄 결과가 없으면 홈 입력 화면으로 안내
@@ -2847,10 +2876,79 @@ function handleSajuRouteEvent() {
     history.replaceState({ sajuIdx: 0, sajuView: 'home' }, '', viewUrl('home'));
     showOnlySajuScreen('input-section');
     updateQuickNavActive('home');
-    showFormHint(view === 'fortune'
-        ? '이름·생년월일·태어난 시간을 입력하면 내 사주 보기·오늘 운세가 바로 열려요.'
-        : '이름·생년월일·태어난 시간을 입력하면 외모·이상형 결과가 바로 열려요.');
+    showFormHint(hintForView(view));
 }
+
+/* 🌗 낮사밤사 — 독립 화면(#tendency) : 입력값으로 바로 반전형 카드를 계산·렌더 */
+async function startTendencyAnalysis(opts = {}) {
+    const name = (document.getElementById('user-name').value || '').trim();
+    const dob = document.getElementById('user-dob').value;
+    const time = (document.getElementById('user-time').value || '').trim();
+    const cleanTime = time.replace(/[^0-9]/g, '');
+    if (!name || !isValidDobStr(dob) || cleanTime.length < 4) {
+        alert('이름, 생년월일, 태어난 시간을 정확히 입력해주세요.');
+        return false;
+    }
+    const hh = Number(cleanTime.substring(0, 2)), mi = Number(cleanTime.substring(2, 4));
+    if (hh > 23 || mi > 59) {
+        alert('태어난 시간을 24시간 형식(HHMM)으로 정확히 입력해주세요.');
+        return false;
+    }
+    const genderEl = document.querySelector('input[name="gender"]:checked');
+    const gender = genderEl ? genderEl.value : 'male';
+    saveSajuSession({ name, gender, dob, time: cleanTime.substring(0, 2) + ':' + cleanTime.substring(2, 4) });
+    rememberMyProfileForGoogle();
+
+    const [year, month, day] = dob.split('-').map(Number);
+    let solar = Solar.fromYmdHms(year, month, day, hh, mi, 0);
+    let bz = solar.getLunar().getEightChar();
+    const palja = {
+        yS: bz.getYearGan(), yB: bz.getYearZhi(), mS: bz.getMonthGan(), mB: bz.getMonthZhi(),
+        dS: bz.getDayGan(), dB: bz.getDayZhi(), hS: bz.getTimeGan(), hB: bz.getTimeZhi()
+    };
+    const t = evaluateTendency(palja);
+    const host = document.getElementById('tendency-card-standalone');
+    if (!t || !host) { alert('낮사밤사 계산에 실패했어요. 잠시 후 다시 시도해 주세요.'); return false; }
+
+    beginSajuView('tendency', opts.push !== false);
+    setTendencyCard(host, t, { key: 'standalone', name, variant: 'full' });
+    sajuViewRendered.tendency = true;
+    sajuPendingView = null;
+    showOnlySajuScreen('tendency-section');
+    prepareShareImage('tend-standalone', { element: document.getElementById('tend-card-standalone'), filename: 'saju-match-namsa.png', backgroundColor: '#fffdf9', delay: 1100 });
+    return true;
+}
+
+/* 🌗 낮사밤사 — 친구가 보낸 카드(?card=코드) 랜딩 화면. 받은 사람은 내 카드를 보고 ‘나도 해 보기’로 이어진다 */
+function showTendencySharedView(t) {
+    if (!t) return;
+    tendencySharedView = t;
+    document.querySelectorAll('.screen').forEach(el => {
+        el.classList.remove('active');
+        if (el.id !== 'tendency-shared-section') el.classList.add('hidden');
+    });
+    const sec = document.getElementById('tendency-shared-section');
+    const body = document.getElementById('tendency-shared-body');
+    if (!sec || !body) return;
+    sec.classList.remove('hidden');
+    sec.classList.add('active');
+    body.innerHTML = `<div class="tend-shared-banner">🌗 친구가 보낸 낮사밤사 반전 카드 — “${escHook(t.type.headline)}”</div>` +
+        tendencyCardHtml(t, { key: 'shared', variant: 'friend', url: location.href });
+    window.scrollTo(0, 0);
+}
+
+/* ‘나도 내 낮사밤사 보기’ CTA — 친구 카드 화면을 닫고 홈 입력폼으로 */
+document.addEventListener('click', (e) => {
+    const a = e.target && e.target.closest ? e.target.closest('[data-tend-self]') : null;
+    if (!a) return;
+    e.preventDefault();
+    tendencySharedView = null;
+    try { history.replaceState({ sajuIdx: 0, sajuView: 'home' }, '', '/'); } catch (_) { location.href = '/'; }
+    sajuCurrentView = 'home';
+    showOnlySajuScreen('input-section');
+    updateQuickNavActive('home');
+    showFormHint('이름·생년월일·태어난 시간을 넣으면 너의 낮사밤사 반전형이 바로 나와요.');
+});
 function initSajuRouting() {
     window.addEventListener('popstate', handleSajuRouteEvent);
     window.addEventListener('hashchange', handleSajuRouteEvent);
@@ -2860,12 +2958,17 @@ function initSajuRouting() {
         const link = e.target.closest ? e.target.closest('a[data-saju-nav]') : null;
         if (!link) return;
         e.preventDefault();
+        tendencySharedView = null;
         goSajuView(link.dataset.sajuNav);
     });
 
-    // 홈 진입 버튼: 나와 상대방 궁합 보기
+    // 홈 진입 버튼: 나와 상대방 궁합 보기 / 낮사밤사
     const pairBtn = document.getElementById('btn-open-pair');
     if (pairBtn) pairBtn.addEventListener('click', () => goSajuView('pair'));
+    const tendencyBtn = document.getElementById('btn-open-tendency');
+    if (tendencyBtn) tendencyBtn.addEventListener('click', () => goSajuView('tendency'));
+    const tendencyBack = document.getElementById('tendency-back-btn');
+    if (tendencyBack) tendencyBack.addEventListener('click', () => goSajuHome());
 
     // '기존 로그인 정보로 조회' — 입력창 내용과 상관없이 저장된 내 로그인 사주로 바로 조회(내 사주 보기·오늘 운세)
     const savedUseBtn = document.getElementById('saved-saju-use-btn');
@@ -2913,6 +3016,12 @@ function initSajuRouting() {
     onAccountChange(onSajuAccountChanged);
     applySavedProfileUI();
 
+    // 🌗 친구가 보낸 낮사밤사 카드 링크(?card=코드) — 카드 랜딩 화면을 먼저 보여 준다
+    let sharedCode = '';
+    try { sharedCode = new URLSearchParams(location.search).get('card') || ''; } catch (_) { sharedCode = ''; }
+    const sharedT = sharedCode ? decodeTendencyCode(sharedCode) : null;
+    if (sharedT) { showTendencySharedView(sharedT); return; }
+
     const initialView = viewFromHash();
     const st = history.state;
     sajuIdx = (st && typeof st.sajuIdx === 'number') ? st.sajuIdx : 0;
@@ -2942,16 +3051,14 @@ function initSajuRouting() {
         sajuCurrentView = initialView;
         history.replaceState({ sajuIdx: 0, sajuView: initialView }, '', '#' + initialView);
         updateQuickNavActive(initialView);
-        if (initialView === 'appearance') startAppearanceAnalysis({ push: false, save: false });
-        else startConsultingAnalysis({ push: false });
+        startViewAnalysis(initialView, { push: false, save: false });
         return;
     }
     sajuCurrentView = 'home';
     history.replaceState({ sajuIdx: 0, sajuView: 'home' }, '', viewUrl('home'));
     showOnlySajuScreen('input-section');
     updateQuickNavActive('home');
-    showFormHint(initialView === 'fortune'
-        ? '이름·생년월일·태어난 시간을 입력하면 내 사주 보기·오늘 운세가 바로 열려요.'
-        : '이름·생년월일·태어난 시간을 입력하면 외모·이상형 결과가 바로 열려요.');
+    showFormHint(hintForView(initialView));
 }
+initShareActions();
 initSajuRouting();

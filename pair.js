@@ -18,7 +18,10 @@ import {
   charmDetailInnerHtml, matchReportBodyHtml, matchAdviceBodyHtml, elementBarsHtml,
   elementLineHtml, esc
 } from "./compat-engine.js?v=3";
-import { evaluateNobleSaju, makeNobleSpecs, renderNobleBlock } from "./saju-noble.js?v=5";
+import { evaluateNobleSaju, makeNobleSpecs, renderNobleBlock } from "./saju-noble.js?v=6";
+import { evaluateTendency, pairTendencyHtml, tendencyShareUrl } from "./saju-tendency.js?v=1";
+import { prepareShareImage } from "./saju-share.js?v=1";
+import { pickHook, PAIR_HOOKS } from "./saju-hook-data.js?v=1";
 
 const LAST_INPUT_KEY = "sajuMatchLastInput";
 const DRAFT_KEY = "sajuMatchPairDraft";
@@ -371,6 +374,7 @@ function mountPairAccordions(elId, { myNoble, targetNoble, myName, otherName, ta
     noble: targetNoble,
     palja: target.palja || null,
     name: target.nickname,
+    shareUrl: location.origin + "/#pair",
     freeTitle: `👑 ${target.nickname} 님의 사주 귀격(희소성) 등급`,
     secretHeading: "상대 비밀 해석(성적 기질·속궁합 심층) & 추가 정보 보기",
     showClassic: true,
@@ -462,8 +466,20 @@ export function renderPairResult(data) {
 
     const body = $("pair-result-body");
     if (!body) return;
+    const myTend = evaluateTendency(my.palja);
+    const otherTend = evaluateTendency(partner.palja);
+    const pairHook = pickHook(
+      PAIR_HOOKS[compat.overall >= 80 ? "high" : compat.overall >= 60 ? "mid" : "low"],
+      `${my.summary && my.summary.dS}${partner.summary && partner.summary.dS}|${compat.overall}`
+    );
+    const pairShareUrl = location.origin + "/#pair";
+    const pairShareText = `“${pairHook}” ${data.me.name} × ${data.partner.name} 궁합 총점 ${compat.overall}점 — 너는 몇 %?`;
+    const pairTendHtml = (myTend && otherTend) ? pairTendencyHtml(myTend, otherTend, {
+      myName: data.me.name, otherName: data.partner.name, url: pairShareUrl, invite: "우리 반전형은?"
+    }) : "";
     body.innerHTML = `
-      <div class="card pair-summary-card">
+      <div class="card pair-summary-card" id="pair-summary-card" data-share-scope="1">
+        <p class="nob-quote">“${esc(pairHook)}”</p>
         <div class="pair-vs-head">
           <div class="pair-person me">
             <span class="pair-pill">나</span>
@@ -491,11 +507,29 @@ export function renderPairResult(data) {
         </div>
         ${elementLineHtml(my.summary, partner.summary)}
         <p class="hint mt10">아래 버튼을 눌러 <b>외모·인기 비교 · 귀격 등급 · 고전 세부 해석 · 비밀 해석(속궁합) · 궁합 리포트 · 조언</b>을 항목별로 펼쳐 보세요.</p>
+        <p class="share-card-brand">saju-match.com · 사주매치</p>
+        <div class="sec-share-row" data-html2canvas-ignore="true">
+          <button type="button" class="sec-share-btn" data-share-btn data-share-target="#pair-summary-card"
+            data-share-title="궁합 총점 ${compat.overall}점 — 사주 매치"
+            data-share-text="${esc(pairShareText)}"
+            data-share-url="${esc(pairShareUrl)}"
+            data-share-file="saju-match-pair-summary.png"
+            data-share-bg="#ffffff"
+            data-share-cache="pair-summary">📤 이 궁합 카드만 공유 — “너는 몇 %?”</button>
+        </div>
       </div>
+      ${pairTendHtml ? `<div id="tendency-card-pair-wrap" class="tendency-wrap">${pairTendHtml}</div>` : ""}
       <div id="pair-noble-detail" class="noble-detail-block"></div>
       <div class="pair-result-actions">
         <button type="button" class="btn btn-ghost" data-pair-action="edit">← 입력 수정하기</button>
         <a class="btn" href="/matching/">운명의 사랑 매칭 보기</a>
+        <button type="button" class="btn share-cta" data-share-btn data-share-target="#pair-summary-card"
+          data-share-title="궁합 총점 ${compat.overall}점 — 사주 매치"
+          data-share-text="${esc(pairShareText)}"
+          data-share-url="${esc(pairShareUrl)}"
+          data-share-file="saju-match-pair-summary.png"
+          data-share-bg="#ffffff"
+          data-share-cache="pair-summary">📤 친구에게 궁합 자랑하기 — “너는 몇 %?”</button>
       </div>
       <p class="hint center mt14">이 리포트는 사주·오행 풀이를 바탕으로 한 참고용 콘텐츠이며, 실제 관계의 결과를 보장하지 않아요.</p>`;
 
@@ -509,6 +543,12 @@ export function renderPairResult(data) {
     if (backBtn) backBtn.setAttribute("aria-label", "궁합 입력으로 돌아가기");
     HOST.showScreen("pair-result-section");
     window.scrollTo(0, 0);
+    prepareShareImage("pair-summary", {
+      element: $("pair-summary-card"),
+      filename: "saju-match-pair-summary.png",
+      backgroundColor: "#ffffff",
+      delay: 1300
+    });
 
     // Google 로그인 회원이면 입력한 내 정보를 '저장된 내 사주'로 자동 저장
     const u = getCurrentUser();

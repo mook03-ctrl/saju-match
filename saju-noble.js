@@ -26,6 +26,7 @@ import {
   WEALTH_TYPE_INFO, WEALTH_ASSET_DEFS, WEALTH_ILJIN, EL_SEASON, ELEMENT_STORE,
   NOBLE_STRUCTURE_INFO, NOBLE_COMBO_PM, NOBLE_CALIBRATION
 } from "./saju-noble-data.js?v=4";
+import { pickHook, NOBLE_GRADE_HOOKS, CLASSIC_HOOKS, WEALTH_HOOKS, SECRET_HOOKS } from "./saju-hook-data.js?v=1";
 
 /* ------------------------------------------------------------
  * 1) 수익화 설정 — 버튼(섹션)별 독립 정책 스위치
@@ -1970,6 +1971,65 @@ function unlockBtnHtml(section, key) {
   return `<button type="button" class="nob-unlock-btn" data-noble-unlock="${escHtml(section)}" data-noble-key="${escHtml(key || "")}"><span class="nob-unlock-main">${escHtml(main)}</span><span class="nob-unlock-sub">${escHtml(sub)}</span></button>`;
 }
 
+/* ------------------------------------------------------------
+ * 후킹 한마디(쌍따옴표) — hook_library 에서 사주 구조에 맞는 문구를 결정적으로 고른다
+ * ------------------------------------------------------------ */
+function _nobSeed(n, extra) {
+  return `${(n && n.dayStem) || ""}${(n && n.dB) || ""}|${(n && n.score) || ""}|${extra || ""}`;
+}
+function nobleFreeQuote(n) {
+  const arr = (NOBLE_GRADE_HOOKS && (NOBLE_GRADE_HOOKS[n.gradeKey] || NOBLE_GRADE_HOOKS.B)) || [];
+  return pickHook(arr, _nobSeed(n, "free"));
+}
+function classicQuoteFor(n, heading, idx) {
+  return pickHook((CLASSIC_HOOKS && CLASSIC_HOOKS[heading]) || [], _nobSeed(n, `classic|${idx}|${heading}`));
+}
+function secretQuoteFor(n, idx) {
+  const arr = (SECRET_HOOKS && (SECRET_HOOKS[idx] || SECRET_HOOKS[0])) || [];
+  return pickHook(arr, _nobSeed(n, `secret|${idx}`));
+}
+function wealthQuoteFor(n, idx) {
+  const arr = (WEALTH_HOOKS && (WEALTH_HOOKS[idx] || WEALTH_HOOKS[0])) || [];
+  return pickHook(arr, _nobSeed(n, `wealth|${idx}`));
+}
+function nobleShareMeta(id, n, ctx, prefix) {
+  if (!n) return null;
+  if (id === "noble") {
+    return {
+      title: `사주 귀격 등급 ${n.grade || ""}`.trim(), headline: nobleFreeQuote(n),
+      metrics: `귀격 ${n.grade || "-"} · 상위 ${n.topPct || "-"}% · ${n.score || "-"}점 · “${n.alias || ""}”`,
+      file: "saju-match-noble.png"
+    };
+  }
+  if (id === "classic") {
+    const head = classicQuoteFor(n, (n.classic && n.classic[0] && n.classic[0].h) || "", 0);
+    const guiinTxt = (n.guiin || []).slice(0, 2).map(g => g.name).join("·") || "귀인 없음";
+    return {
+      title: "고전 세부 해석", headline: head,
+      metrics: `격국 ${n.gk ? n.gk.name : "-"} · 납음 ${n.nap && n.nap.day ? n.nap.day.name : "-"} · 귀인 ${guiinTxt}`,
+      file: "saju-match-classic.png"
+    };
+  }
+  if (id === "secret") {
+    const head = secretQuoteFor(n, 0);
+    return {
+      title: "비밀 해석 19+", headline: head,
+      metrics: `도화 ${(n.features && n.features.dohwaCount) || 0} · 홍염 ${(n.features && n.features.hongyeomCount) || 0} · 일지 ${n.dB || "-"}`,
+      file: "saju-match-secret.png"
+    };
+  }
+  if (id === "wealth" && n.wealth) {
+    const w = n.wealth;
+    const head = wealthQuoteFor(n, 0);
+    return {
+      title: "재물복 · 투자 대상 및 전략", headline: head,
+      metrics: `${w.typeKey} · 재물복 ${w.score}점(${w.grade}) · 창고 ${w.storeCount}개 · 1순위 ${(w.topAssets && w.topAssets[0] && w.topAssets[0].name) || "-"}`,
+      file: "saju-match-wealth.png"
+    };
+  }
+  return null;
+}
+
 function nobleFreeBodyHtml(n, opts = {}) {
   if (!n || !n.grade) return "";
   const palja = opts.palja || null;
@@ -2000,7 +2060,9 @@ function nobleFreeBodyHtml(n, opts = {}) {
   const tagHtml = tags.map(t => `<span class="nob-tag">${escHtml(t)}</span>`).join("");
   const plainHtml = plainLines.map(l => `<li><b>${escHtml(l.k)}</b><span>${escHtml(l.t)}</span></li>`).join("");
   const advHtml = advices.map((a, i) => `<li><span class="nob-num">${i + 1}</span><span>${escHtml(a)}</span></li>`).join("");
+  const freeQuote = nobleFreeQuote(n);
   return `<div class="nob-free-body">
+    ${freeQuote ? `<p class="nob-quote">“${escHtml(freeQuote)}”</p>` : ""}
     <div class="nob-grade-row">
       <div class="nob-grade-box">
         <span class="nob-grade">${escHtml(n.grade)}</span>
@@ -2025,7 +2087,7 @@ function nobleFreeBodyHtml(n, opts = {}) {
 }
 
 function classicDetailHtml(n) {
-  return (n.classic || []).map(s => `<div class="nob-sec"><h4>${escHtml(s.h)}</h4><div class="nob-sec-body">${s.b}</div></div>`).join("")
+  return (n.classic || []).map((s, idx) => `<div class="nob-sec"><h4>${escHtml(s.h)}</h4><p class="nob-quote small">“${escHtml(classicQuoteFor(n, s.h, idx))}”</p><div class="nob-sec-body">${s.b}</div></div>`).join("")
     + `<p class="nob-note">격국·용신·납음·귀인·신살·합충형파해를 전통 명리 규칙으로 풀어낸 참고용 콘텐츠예요.</p>`;
 }
 
@@ -2045,18 +2107,18 @@ function wealthBodyHtml(n, ctx) {
   if (!w) return "";
   let html = `<div class="nob-wealth-body">`;
   if (ctx && ctx.today && ctx.today.tenGod) html += wealthTodayHtml(ctx.today);
-  html += (w.sections || []).map(s => `<div class="nob-w-card"><h4>${escHtml(s.h)}</h4><div class="nob-sec-body">${s.b}</div></div>`).join("");
+  html += (w.sections || []).map((s, idx) => `<div class="nob-w-card"><h4>${escHtml(s.h)}</h4><p class="nob-quote small">“${escHtml(wealthQuoteFor(n, idx))}”</p><div class="nob-sec-body">${s.b}</div></div>`).join("");
   html += `<p class="nob-note">전통 명리의 십성·오행·용신·재고(辰戌丑未)를 사이트 규칙으로 풀어낸 참고용 성향 분석이에요. 실제 투자 판단이나 금융 상품 가입의 근거가 될 수 없어요.</p></div>`;
   return html;
 }
 function secretDetailHtml(n, ctx) {
   if (ctx.pair && ctx.pair.me) {
     const ps = buildPairSecret(ctx.pair.me, n, { myName: ctx.pair.myName, otherName: ctx.pair.otherName });
-    const secs = ps.sections.map(s => `<div class="nob-sec"><h4>${escHtml(s.h)}</h4><div class="nob-sec-body">${s.html ? s.b : escHtml(s.b)}</div></div>`).join("");
+    const secs = ps.sections.map((s, idx) => `<div class="nob-sec"><h4>${escHtml(s.h)}</h4><p class="nob-quote small">“${escHtml(secretQuoteFor(n, idx))}”</p><div class="nob-sec-body">${s.html ? s.b : escHtml(s.b)}</div></div>`).join("");
     return `<p class="nob-secret-headline">${escHtml(ps.headline)}</p>${secs}<p class="nob-note">19세 이상 성인 참고 콘텐츠 — 사주 오행·도화·홍염·일지와 두 사람의 일지 관계를 근거로 풀어낸 재미 해석이며, 실제 관계를 단정하지 않아요.</p>`;
   }
   const sec = n.secret || { sections: [] };
-  const secs = (sec.sections || []).map(s => `<div class="nob-sec"><h4>${escHtml(s.h)}</h4><div class="nob-sec-body">${escHtml(s.b)}</div></div>`).join("");
+  const secs = (sec.sections || []).map((s, idx) => `<div class="nob-sec"><h4>${escHtml(s.h)}</h4><p class="nob-quote small">“${escHtml(secretQuoteFor(n, idx))}”</p><div class="nob-sec-body">${escHtml(s.b)}</div></div>`).join("");
   return `<p class="nob-secret-headline">${escHtml(sec.headline || "")}</p>${secs}<p class="nob-note">19세 이상 성인 참고 콘텐츠 — 사주 오행·도화·홍염·일지를 근거로 풀어낸 재미 해석이며, 실제 관계를 단정하지 않아요.</p>`;
 }
 
@@ -2164,7 +2226,23 @@ function buildAccordionHtml(spec, ctx, prefix, openMap, extraAttrs = "") {
   const classes = ["nob-acc", `nob-acc-${id}`, spec.cardClass || "nob-card"];
   if (locked) classes.push("is-locked");
   if (open) classes.push("is-open");
-  return `<section class="${classes.join(" ")}" data-noble-acc="${escHtml(id)}" data-noble-card="${escHtml(id)}" aria-label="${escHtml(spec.label || kicker)}"${extraAttrs}>
+
+  /* 섹션 카드 하나만 캡처해 공유하는 버튼 — 쌍따옴표 헤드라인·점수 지표·사이트 주소가 카드 안에 함께 보인다 */
+  let shareRowHtml = "";
+  if (!locked) {
+    const meta = nobleShareMeta(id, ctx.noble, ctx, prefix) || {
+      title: kicker || spec.label || id, headline: "", metrics: "", file: `saju-match-${id}.png`
+    };
+    const shareUrl = ctx.shareUrl || "";
+    const invite = id === "secret" ? "너의 밤 이야기는?" : "너는 몇 점?";
+    const shareHead = meta.headline || spec.label || kicker;
+    const shareText = `“${shareHead}” ${meta.title}${meta.metrics ? ` — ${meta.metrics}` : ""} · ${invite}`;
+    shareRowHtml = `<p class="nob-share-brand">saju-match.com · 사주매치</p>` +
+      `<div class="nob-share-row" data-html2canvas-ignore="true"><button type="button" class="sec-share-btn" data-share-btn` +
+      ` data-share-title="${escHtml(meta.title)}" data-share-text="${escHtml(shareText)}" data-share-url="${escHtml(shareUrl)}"` +
+      ` data-share-file="${escHtml(meta.file)}" data-share-bg="#fffdf9" data-share-cache="nob-${escHtml(prefix)}-${escHtml(id)}">📤 이 섹션만 공유 — ${escHtml(invite)}</button></div>`;
+  }
+  return `<section class="${classes.join(" ")}" data-noble-acc="${escHtml(id)}" data-noble-card="${escHtml(id)}" data-share-scope="1" aria-label="${escHtml(spec.label || kicker)}"${extraAttrs}>
     <button type="button" class="nob-acc-head" data-noble-toggle="${escHtml(id)}" aria-expanded="${open ? "true" : "false"}" aria-controls="${bodyId}">
       <span class="nob-acc-icon" aria-hidden="true">${icon}</span>
       <span class="nob-acc-text">
@@ -2174,7 +2252,7 @@ function buildAccordionHtml(spec, ctx, prefix, openMap, extraAttrs = "") {
       <span class="nob-acc-action"><span class="nob-acc-btn-txt" data-noble-toggle-label>${open ? "접기" : "펼쳐보기"}</span><span class="nob-acc-chev" aria-hidden="true">▾</span></span>
     </button>
     <div class="nob-acc-body" id="${bodyId}" aria-hidden="${open ? "false" : "true"}">
-      <div class="nob-acc-clip"><div class="nob-acc-pad">${bodyHtml}</div></div>
+      <div class="nob-acc-clip"><div class="nob-acc-pad">${bodyHtml}${shareRowHtml}</div></div>
     </div>
   </section>`;
 }

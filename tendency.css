@@ -1,0 +1,249 @@
+/* ============================================================
+ * 사주매치 · 낮사밤사(겉바속촉 · 낮사주 밤사주 반전 성향) + 섹션 공유 버튼 + 후킹 한마디 공통 스타일 (v1)
+ *  - 기존 밝은 카드 톤(#fffdf9·#fff, #e6dfd8 테두리, 로즈/골드 포인트)과 통일
+ *  - 모바일 375px 기준으로 모든 그리드·막대가 가로 넘침 없이 접히도록 설계
+ * ============================================================ */
+
+/* ── 놓이는 자리 ── */
+.tendency-wrap { margin: 1.1rem 0 0; min-width: 0; }
+#tendency-fortune-wrap { margin: 0 0 1.35rem; }
+#tendency-appearance-wrap { margin: 1.6rem 1rem 0; }
+#tendency-card-pair-wrap { margin-top: 1rem; }
+#tendency-shared-body { max-width: 560px; margin: 0 auto; padding: 0.5rem 1rem 2.5rem; }
+.tendency-shared-screen { min-height: 60vh; }
+.tendency-standalone-wrap { max-width: 560px; margin: 0 auto; padding: 0.75rem 1rem 2rem; }
+.tendency-standalone-wrap .result-header { margin-bottom: 0.6rem; }
+.tendency-standalone-wrap .result-header h2 { font-size: 1.15rem; margin: 0; }
+
+/* ── 낮사밤사 카드 ── */
+.tend-card {
+  position: relative;
+  background: linear-gradient(180deg, #fffdf9 0%, #ffffff 100%);
+  border: 1px solid #e6dfd8;
+  border-radius: 18px;
+  box-shadow: 0 14px 30px -24px rgba(120, 72, 60, 0.5);
+  padding: 16px 14px 14px;
+  color: #241c19;
+  font-family: 'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+  text-align: left;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tend-card *, .tend-card *::before, .tend-card *::after { box-sizing: border-box; }
+.tend-top { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; margin-bottom: 6px; }
+.tend-brand {
+  display: inline-flex; align-items: center;
+  padding: 4px 10px; border-radius: 999px;
+  background: linear-gradient(135deg, #9f1239, #b45309);
+  color: #fff; font-weight: 800; font-size: 0.8rem; letter-spacing: -0.01em;
+}
+.tend-brand-sub { font-size: 0.68rem; color: #7d6e67; font-weight: 600; }
+.tend-name { margin: 2px 0 0; font-size: 0.76rem; color: #7d6e67; font-weight: 600; }
+.tend-headline {
+  margin: 6px 0 8px;
+  font-size: 1.38rem;
+  line-height: 1.3;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: #9f1239;
+  word-break: keep-all;
+}
+.tend-type-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 6px; }
+.tend-type-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 10px; border-radius: 999px;
+  background: #fdf5e3; border: 1px solid #f0dcae; color: #92400e;
+  font-weight: 800; font-size: 0.78rem;
+}
+.tend-type-extra { font-size: 0.76rem; color: #7d6e67; font-weight: 600; }
+.tend-quip {
+  margin: 0 0 10px; padding: 8px 11px;
+  border-left: 3px solid #fb7185; border-radius: 8px;
+  background: #fff7f5; color: #4a3d37;
+  font-size: 0.84rem; font-weight: 700; line-height: 1.5;
+}
+
+/* 4개 게이지: 겉바삭 · 속촉촉 · 낮사주 · 밤사주 */
+.tend-gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 0 0 6px; }
+.tend-gauge {
+  display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 6px;
+  background: #fbf6ee; border: 1px solid #f0e9e2; border-radius: 11px; padding: 7px 9px 8px;
+  min-width: 0;
+}
+.tend-gauge span { font-size: 0.7rem; color: #7d6e67; font-weight: 700; }
+.tend-gauge b { font-size: 1.06rem; font-weight: 900; letter-spacing: -0.02em; color: #241c19; }
+.tend-gauge i { grid-column: 1 / -1; display: block; height: 6px; border-radius: 99px; background: #efe7de; overflow: hidden; }
+.tend-gauge i em { display: block; height: 100%; border-radius: 99px; }
+.tend-gauge.g-crisp b { color: #b45309; }
+.tend-gauge.g-crisp i em { background: linear-gradient(90deg, #f59e0b, #b45309); }
+.tend-gauge.g-soft b { color: #e11d48; }
+.tend-gauge.g-soft i em { background: linear-gradient(90deg, #fb7185, #e11d48); }
+.tend-gauge.g-day b { color: #c2410c; }
+.tend-gauge.g-day i em { background: linear-gradient(90deg, #fdba74, #f97316); }
+.tend-gauge.g-night b { color: #4338ca; }
+.tend-gauge.g-night i em { background: linear-gradient(90deg, #a5b4fc, #4f46e5); }
+.tend-axis-note { margin: 0 0 10px; font-size: 0.65rem; line-height: 1.5; color: #a3958d; }
+
+/* 8개 성향 지표 (낮 vs 밤 막대 + 쌍따옴표 한마디) */
+.tend-traits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.tend-trait { background: #fffdf9; border: 1px solid #f0e9e2; border-radius: 12px; padding: 8px 10px 9px; min-width: 0; }
+.tend-trait-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+.tend-trait-name { font-size: 0.82rem; font-weight: 800; color: #241c19; }
+.tend-gap {
+  flex: 0 0 auto; padding: 2px 7px; border-radius: 999px;
+  font-size: 0.66rem; font-weight: 800; letter-spacing: -0.01em;
+  background: #f1f5f9; color: #475569;
+}
+.tend-gap.mid { background: #fff1f2; color: #be123c; }
+.tend-gap.big { background: #e11d48; color: #fff; }
+.tend-bar-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.tend-bar-tag {
+  flex: 0 0 auto; width: 21px; height: 18px; line-height: 18px; text-align: center;
+  border-radius: 5px; font-size: 0.65rem; font-weight: 800;
+}
+.tend-bar-tag.day { background: #fff7e6; color: #b45309; }
+.tend-bar-tag.night { background: #eef2ff; color: #4338ca; }
+.tend-bar { flex: 1 1 auto; height: 7px; border-radius: 99px; background: #f1ece5; overflow: hidden; min-width: 0; }
+.tend-bar i { display: block; height: 100%; border-radius: 99px; }
+.tend-bar i.day { background: linear-gradient(90deg, #fdba74, #f59e0b); }
+.tend-bar i.night { background: linear-gradient(90deg, #a5b4fc, #4f46e5); }
+.tend-bar-num { flex: 0 0 auto; width: 24px; text-align: right; font-size: 0.78rem; font-weight: 800; color: #241c19; }
+.tend-trait-quip { margin: 5px 0 0; font-size: 0.74rem; font-weight: 600; line-height: 1.45; color: #4a3d37; }
+
+.tend-basis {
+  margin: 10px 0 4px; padding: 8px 10px; border-radius: 10px;
+  background: #f8fafc; border: 1px solid #e2e8f0;
+  font-size: 0.74rem; line-height: 1.55; color: #4a3d37;
+}
+.tend-basis-k { font-weight: 800; color: #0f172a; }
+.tend-secret-note { margin: 4px 0 2px; font-size: 0.73rem; color: #6d28d9; font-weight: 600; }
+.tend-foot { margin: 9px 0 0; text-align: center; font-size: 0.64rem; color: #a3958d; }
+
+/* 버튼 */
+.tend-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 11px; }
+.tend-share-btn.sec-share-btn, .tend-share-btn {
+  flex: 1 1 210px; min-height: 46px; padding: 12px 14px;
+  border: none; border-radius: 30px; cursor: pointer;
+  background: linear-gradient(135deg, #e11d48 0%, #f97316 100%);
+  color: #fff; font-family: inherit; font-size: 0.87rem; font-weight: 800; line-height: 1.35;
+  box-shadow: 0 10px 20px -10px rgba(225, 29, 72, 0.65);
+  transition: transform 0.15s, box-shadow 0.2s;
+}
+.tend-share-btn:active { transform: scale(0.98); }
+.tend-copy-btn {
+  flex: 0 1 auto; min-height: 46px; padding: 10px 14px;
+  border: 1px solid #e6dfd8; border-radius: 30px; background: #fff; color: #4a3d37;
+  font-family: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+}
+.tend-standalone-links { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+.tend-link-btn {
+  flex: 1 1 140px; display: block; text-align: center; padding: 11px 12px;
+  border: 1px solid #e6dfd8; border-radius: 30px; background: #fff;
+  color: #4a3d37; font-size: 0.8rem; font-weight: 700; text-decoration: none;
+}
+.tend-link-btn:hover { background: #fff9f1; }
+
+/* 친구가 보낸 카드 하단 CTA */
+.tend-friend-cta {
+  margin-top: 11px; padding: 12px; text-align: center;
+  background: linear-gradient(135deg, #fff1f2, #fff7ed); border: 1px solid #fecdd3; border-radius: 14px;
+}
+.tend-friend-line { margin: 0 0 8px; font-size: 0.88rem; font-weight: 800; color: #9f1239; line-height: 1.45; }
+.tend-cta-btn {
+  display: block; padding: 13px 14px; border-radius: 30px;
+  background: linear-gradient(135deg, #be123c, #ea580c); color: #fff;
+  font-size: 0.9rem; font-weight: 800; text-decoration: none;
+  box-shadow: 0 10px 20px -10px rgba(190, 18, 60, 0.6);
+}
+.tend-friend-sub { margin: 8px 0 0; font-size: 0.7rem; color: #7d6e67; line-height: 1.45; }
+
+/* 궁합 화면 두 사람 반전 대결 */
+.tend-duel-card {
+  background: linear-gradient(180deg, #fffdf9 0%, #ffffff 100%);
+  border: 1px solid #e6dfd8; border-radius: 16px; padding: 14px 12px 12px;
+  box-shadow: 0 12px 26px -22px rgba(120, 72, 60, 0.45);
+  text-align: left; color: #241c19; overflow-wrap: anywhere;
+}
+.tend-duel-card *, .tend-duel-card *::before { box-sizing: border-box; }
+.tend-duel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 4px; }
+.tend-duel-side { background: #fbf6ee; border: 1px solid #f0e9e2; border-radius: 12px; padding: 9px 9px 8px; min-width: 0; }
+.tend-duel-who { display: block; font-size: 0.66rem; color: #7d6e67; font-weight: 700; }
+.tend-duel-type { display: block; margin-top: 2px; font-size: 0.82rem; color: #9f1239; font-weight: 800; line-height: 1.3; }
+.tend-duel-headline { margin: 4px 0 6px; font-size: 0.78rem; line-height: 1.4; font-weight: 700; color: #241c19; }
+.tend-duel-bars { display: flex; flex-wrap: wrap; gap: 3px 6px; font-size: 0.64rem; color: #7d6e67; font-weight: 600; }
+
+/* ── 섹션 공유 공통 버튼 (아코디언 카드·해석 카드 하단) ── */
+.sec-share-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  max-width: 100%; min-height: 38px; padding: 8px 14px;
+  border-radius: 999px; border: 1px solid #fecdd3;
+  background: linear-gradient(135deg, #fff1f2, #fff7ed);
+  color: #9f1239; font-family: 'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font-size: 0.78rem; font-weight: 800; line-height: 1.3; cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.2s;
+}
+.sec-share-btn:hover { box-shadow: 0 8px 16px -10px rgba(225, 29, 72, 0.5); }
+.sec-share-btn:active { transform: scale(0.98); }
+.sec-share-btn:disabled { opacity: 0.65; }
+
+.nob-share-row { margin-top: 13px; padding-top: 11px; border-top: 1px dashed #efe7de; display: flex; justify-content: flex-end; }
+.nob-share-row .sec-share-btn { width: 100%; }
+
+/* 해석 카드(오늘의 운세·외모 분석) 안의 쌍따옴표 한마디 + 공유 줄 */
+.hook-quote {
+  display: block; margin: 0 0 10px; padding: 9px 11px;
+  border-left: 3px solid #fb7185; border-radius: 8px;
+  background: #fff7f5; color: #9f1239;
+  font-size: 0.88rem; font-weight: 800; line-height: 1.45; letter-spacing: -0.01em;
+}
+.hook-quote.small { font-size: 0.82rem; padding: 7px 10px; margin-bottom: 8px; }
+.sec-share-row { display: flex; justify-content: flex-end; margin-top: 10px; }
+.sec-share-row .sec-share-btn { width: 100%; }
+
+/* ── 기존 큰 공유 버튼 강조(더 잘 보이고 눌리고 싶게) ── */
+.share-cta.btn-primary {
+  background: linear-gradient(135deg, #e11d48 0%, #f97316 100%) !important;
+  color: #fff !important;
+  font-family: 'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.01em !important;
+  text-transform: none !important;
+  box-shadow: 0 10px 22px -10px rgba(225, 29, 72, 0.65), 0 2px 6px rgba(0, 0, 0, 0.08) !important;
+}
+.share-cta.btn-primary:hover {
+  transform: translateY(-2px) scale(1.01) !important;
+  background: linear-gradient(135deg, #be123c 0%, #ea580c 100%) !important;
+  box-shadow: 0 14px 26px -10px rgba(190, 18, 60, 0.7) !important;
+}
+.share-cta .share-cta-sub { font-size: 0.68rem; font-weight: 600; opacity: 0.92; margin-left: 2px; }
+
+/* 친구가 보낸 카드 링크로 들어왔을 때 상단 안내 */
+.tend-shared-banner {
+  text-align: center; margin: 0 0 12px; padding: 10px 12px;
+  border-radius: 12px; background: linear-gradient(135deg, #fff1f2, #fff7ed);
+  border: 1px solid #fecdd3; color: #9f1239; font-size: 0.8rem; font-weight: 800;
+}
+
+/* 좁은 화면 보정 */
+@media (max-width: 380px) {
+  .tend-card { padding: 14px 11px 12px; border-radius: 16px; }
+  .tend-headline { font-size: 1.25rem; }
+  .tend-gauges { gap: 6px; }
+  .tend-gauge { padding: 6px 8px 7px; }
+  .tend-share-btn.sec-share-btn, .tend-share-btn { flex-basis: 100%; font-size: 0.83rem; }
+  .tend-copy-btn { flex: 1 1 100%; }
+  .tend-duel-grid { grid-template-columns: 1fr; }
+}
+
+/* ── 아코디언 카드 안 쌍따옴표 한마디 + 공유 카드 브랜드 ── */
+.nob-quote {
+  margin: 0 0 10px; padding: 9px 11px;
+  border-left: 3px solid #fb7185; border-radius: 8px;
+  background: #fff7f5; color: #9f1239;
+  font-size: 0.9rem; font-weight: 800; line-height: 1.45; letter-spacing: -0.01em;
+}
+.nob-quote.small { font-size: 0.82rem; padding: 7px 10px; margin: 4px 0 8px; }
+.nob-sec .nob-quote { margin: 4px 0 8px; }
+.nob-w-card .nob-quote { margin: 4px 0 8px; }
+.nob-share-brand { margin: 12px 0 0; text-align: right; font-size: 0.62rem; color: #a3958d; letter-spacing: 0.02em; }
+.share-card-brand { margin: 9px 0 0; text-align: right; font-size: 0.62rem; color: #a3958d; letter-spacing: 0.02em; }
