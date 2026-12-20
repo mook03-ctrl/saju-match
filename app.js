@@ -1,5 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
 import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, where } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+import { evaluateNobleSaju, renderNobleBlock } from "./saju-noble.js?v=1";
 
 // Firebase configuration (reused from Todac)
 const firebaseConfig = {
@@ -758,6 +759,28 @@ function getSecretLoveComment(sajuResult, gender) {
     return ""; // 조건(남자 편재, 여자 편관)에 해당하지 않으면 코멘트 없음
 }
 
+// 사주 귀격(희소성) 등급 + 잠금 심층(고전 세부 해석)·비밀(성적 기질·속궁합) 섹션 — 홈 사주 결과에 붙인다
+function renderNobleSection(name, sajuResult) {
+    const root = document.getElementById('noble-section');
+    if (!root || !sajuResult || !sajuResult.palja) return;
+    try {
+        const noble = evaluateNobleSaju(sajuResult.palja);
+        if (!noble) { root.innerHTML = ''; return; }
+        renderNobleBlock(root, {
+            keyPrefix: 'home',
+            noble,
+            palja: sajuResult.palja,
+            name,
+            freeTitle: '👑 사주 귀격(희소성) 등급',
+            showClassic: true,
+            showSecret: true
+        });
+    } catch (e) {
+        console.warn('[noble] render failed:', e && e.message || e);
+        root.innerHTML = '';
+    }
+}
+
 function renderManseGrid(sajuResult) {
     const grid = document.getElementById('manse-grid');
     grid.innerHTML = '';
@@ -982,6 +1005,7 @@ async function startAppearanceAnalysis(opts = {}) {
             if (navToken !== sajuNavToken) return;
             renderResult(name, sajuResult, analysis, loadedSrcs.main, finalFilters.main, gender);
             renderManseGrid(sajuResult); // Add Manse Grid rendering
+            renderNobleSection(name, sajuResult); // 사주 귀격 등급 · 심층/비밀 잠금 섹션
             renderPartnerResult(partnerData, loadedSrcs.partner, finalFilters.partner, gender);
             renderWealthDirection('wd-section', sajuResult);
             sajuViewRendered.appearance = true;

@@ -20,6 +20,11 @@ import {
   getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc,
   query, where, limit, serverTimestamp, Timestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+import {
+  SAJU_MONETIZATION, SHOW_PAID_UI,
+  evaluateNobleSaju, evaluateNobleFromSummary,
+  renderNobleBlock, nobleFreeCardHtml, nobleMiniHtml, nobleMeCardHtml, requestAdUnlock
+} from "../saju-noble.js?v=1";
 
 /* ------------------------------------------------------------
  * Firebase 설정 (기존 app.js / admin/index.html 과 동일한 tellmescret)
@@ -706,6 +711,55 @@ function myCharmCardHtml(basis) {
       <p class="hint mt6">사주 원국에서 읽은 근거: <b>${esc(c.headline)}</b></p>
     </div>`;
 }
+/* ------------------------------------------------------------
+ * 사주 귀격(희소성) 등급 — ../saju-noble.js 공통 엔진
+ *  - 샘플: palja(원국 8글자) 있음 → 전체 원국 평가
+ *  - 풀(pool): partner-saju-pool.json 의 미리 계산한 noble 사용
+ *  - 실제 회원: 프로필에 공개된 sajuSummary 만 있어 요약 기준 근사 평가
+ *  - 내 사주: 비공개 생년월일·시간으로 원국을 다시 계산해 전체 평가
+ * ------------------------------------------------------------ */
+function nobleForProfile(p) {
+  if (!p) return null;
+  if (p.noble && p.noble.grade) return p.noble;
+  if (p.palja && p.palja.mB) { try { const n = evaluateNobleSaju(p.palja); if (n) return n; } catch (_) { /* ignore */ } }
+  return evaluateNobleFromSummary(p.sajuSummary);
+}
+function nobleForBasis(basis) {
+  if (S.user && S.user.emailVerified && S.myProfile?.sajuSummary) {
+    const palja = myPaljaFromBirth();
+    if (palja) { try { const n = evaluateNobleSaju(palja); if (n) return n; } catch (_) { /* ignore */ } }
+    return evaluateNobleFromSummary(S.myProfile.sajuSummary);
+  }
+  if (basis && basis.palja) { try { const n = evaluateNobleSaju(basis.palja); if (n) return n; } catch (_) { /* ignore */ } }
+  return basis ? evaluateNobleFromSummary(basis.summary) : null;
+}
+function myNoblePalja(basis) {
+  if (S.user && S.user.emailVerified && S.myProfile) return myPaljaFromBirth();
+  return basis && basis.palja ? basis.palja : null;
+}
+function myNobleHtml(basis) {
+  const n = nobleForBasis(basis || getSampleBasis());
+  if (!n) return "";
+  return nobleMeCardHtml(n, { palja: myNoblePalja(basis || getSampleBasis()) });
+}
+/* 매칭 상세: 귀격 무료 카드 + 잠금(고전 세부 해석 / 비밀 성적 기질·속궁합 심층) 블록 */
+function mountNobleDetail(containerId, { target, targetNoble, myNoble, myName, keyPrefix = "match" }) {
+  const el = document.getElementById(containerId);
+  if (!el || !targetNoble) return;
+  const pair = (myNoble && target) ? { me: myNoble, myName: myName || "나", otherName: target.nickname || "상대" } : null;
+  renderNobleBlock(el, {
+    keyPrefix,
+    noble: targetNoble,
+    palja: target && target.palja ? target.palja : null,
+    name: target ? target.nickname : "",
+    freeTitle: target ? `👑 ${target.nickname} 님의 사주 귀격(희소성) 등급` : "👑 사주 귀격(희소성) 등급",
+    secretHeading: "상대 비밀 해석(성적 기질·속궁합 심층) & 추가 정보 보기",
+    showClassic: true,
+    showSecret: true,
+    pair
+  });
+}
+
 /* 상세 비교표 — 나 vs 상대: 절대 등급은 유지하고 타고난 인상·표현·인기 매력을 나눠 보여 준다 */
 function charmVsBlockHtml(who, charm, cls) {
   return `
@@ -3018,6 +3072,7 @@ function listDeckCardHtml(c, idx) {
         ${activeBadge}${reqBadges}
       </div>
       ${charmChipsHtml(charmForProfile(p))}
+      ${nobleMiniHtml(nobleForProfile(p))}
       <div class="deck-scores" aria-label="궁합 요약">
         <div class="ds-cell main"><span>전체</span><b>${compat.overall}<small>%</small></b></div>
         <div class="ds-cell"><span>성격</span><b>${compat.personality}<small>%</small></b></div>
@@ -3086,6 +3141,7 @@ function paintList() {
     <h1 class="mt18">오늘 나와 잘 맞는 인연</h1>
     <p class="lead">궁합 점수가 높은 인연부터 차례대로 보여 드려요. 마음에 드는 인연을 찾아 보세요.</p>
     ${myCharmCardHtml(basis)}
+    ${myNobleHtml(basis)}
     ${receivedBanner}
     <div class="section-title">오늘의 추천 인연 <span class="cnt">${countNote}</span></div>
     ${deck || `<div class="empty-box"><span class="big">💞</span>지금 보여 드릴 인연을 준비하고 있어요. 잠시 후 다시 확인해 주세요.</div>`}
@@ -3291,6 +3347,8 @@ function paintDetailFull(target, detail, compat, opts) {
 
     ${charmDetailSectionHtml(target, myCharmResult())}
 
+    <div id="noble-detail" class="noble-detail-block"></div>
+
     <div class="section-title">사주 궁합 리포트</div>
     <div class="card">
       <div class="pcard-top" style="justify-content:flex-start; gap:12px;">
@@ -3375,6 +3433,13 @@ function paintDetailFull(target, detail, compat, opts) {
 
     <p class="hint center mt14">이 리포트는 사주·오행 풀이를 바탕으로 한 참고용 콘텐츠이며, 실제 만남과 관계의 결과를 보장하지 않아요.</p>
   `;
+
+  mountNobleDetail("noble-detail", {
+    target,
+    targetNoble: nobleForProfile(target),
+    myNoble: nobleForBasis(getSampleBasis()),
+    myName: S.myProfile?.nickname || "나"
+  });
 }
 
 async function spendAndOpenDetail(uid) {
@@ -3509,10 +3574,9 @@ function getSampleBasis() {
  *  - 이메일 인증 전 후보라 매칭 요청 불가 · 열람권 차감 없음(match_* 문서를 건드리지 않음)
  *  - 후보 카드에서는 예상 외모 이미지·닉네임·배지·궁합 %만, 상세는 무료 참고용 해석
  * ------------------------------------------------------------ */
-/* 유료 매칭(열람권·충전) UI 스위치 — 회원이 많아지면 true 로 켜면 됩니다. (로직은 그대로 유지) */
-const SHOW_PAID_UI = false;
-
-const POOL_VERSION = 6;
+/* 유료 매칭(열람권·충전) UI 스위치 — ../saju-noble.js 의 SAJU_MONETIZATION 설정을 따른다.
+ *  (SAJU_MONETIZATION.mode: 'free' | 'ad_preview' | 'ad' | 'paid' — 한 줄로 전환) */
+const POOL_VERSION = 7;
 const POOL_URL = new URL(`partner-saju-pool.json?v=${POOL_VERSION}`, import.meta.url).href;
 const POOL = { loaded: false, profiles: [] };
 let poolLoadPromise = null;
@@ -3746,6 +3810,7 @@ function sampleDeckCardHtml(item, basis, idx) {
         <span class="badge badge-sample">샘플 체험</span>
       </div>
       ${charmChipsHtml(charmForProfile(p))}
+      ${nobleMiniHtml(nobleForProfile(p))}
       <div class="deck-scores" aria-label="궁합 요약">
         <div class="ds-cell main"><span>전체</span><b>${compat.overall}<small>%</small></b></div>
         <div class="ds-cell"><span>성격</span><b>${compat.personality}<small>%</small></b></div>
@@ -3775,6 +3840,7 @@ function poolDeckCardHtml(item, basis, idx) {
         <span class="badge badge-pool">${esc(POOL_BADGE)}</span>
       </div>
       ${charmChipsHtml(charmForProfile(p))}
+      ${nobleMiniHtml(nobleForProfile(p))}
       <div class="deck-scores" aria-label="궁합 요약">
         <div class="ds-cell main"><span>전체</span><b>${compat.overall}<small>%</small></b></div>
         <div class="ds-cell"><span>성격</span><b>${compat.personality}<small>%</small></b></div>
@@ -3877,6 +3943,7 @@ function samplePreviewHtml(opts = {}) {
         <span class="hint">${esc(basis.basisText)}</span>
       </div>
       ${myCharmCardHtml(basis)}
+      ${myNobleHtml(basis)}
       ${deck}
       <div class="note note-lock mt10 sample-real-note">
         <span>🔒</span>
@@ -3919,104 +3986,12 @@ function grantMoreCandidates(deckId) {
   return true;
 }
 
-function playMoreCandidatesAd(deckId) {
-  return new Promise((resolve) => {
-    let settled = false;
-    let timer = null;
-    const finish = (viewed) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      resolve(viewed);
-    };
-    const fallback = () => {
-      if (settled) return;
-      openMoreSponsorFallback(deckId).then(v => finish(v));
-    };
-    const canAdBreak = AD_MORE_CONFIG.enabled
-      && AD_MORE_CONFIG.provider === "adsense_adbreak"
-      && typeof window.adBreak === "function";
-    if (!canAdBreak) { fallback(); return; }
-    const armTimeout = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => { if (!settled) fallback(); }, Math.max(1000, Number(AD_MORE_CONFIG.adResponseTimeoutMs) || 8000));
-    };
-    try {
-      window.adBreak({
-        type: AD_MORE_CONFIG.adBreakType, // 'reward' — 보상형
-        name: AD_MORE_CONFIG.adBreakName,
-        beforeAd: () => { clearTimeout(timer); },
-        afterAd: () => {},
-        // 보상형: 광고를 보여 줄 준비가 되면 showAdFn 을 호출해 재생한다.
-        beforeReward: (showAdFn) => {
-          clearTimeout(timer);
-          try { showAdFn(); } catch (_) { fallback(); }
-        },
-        adViewed: () => finish(true),
-        adDismissed: () => finish(false),
-        adBreakDone: (info) => {
-          if (settled) return;
-          const status = String((info && info.breakStatus) || "");
-          if (status === "viewed") return finish(true);
-          if (status === "dismissed") return finish(false);
-          // not-ready · unavailable · unfilled · network-error · timeout · frequency-capped 등
-          console.info("[ad-more] adBreak not shown:", status || "unknown");
-          fallback();
-        }
-      });
-      armTimeout();
-    } catch (err) {
-      console.warn("[ad-more] adBreak failed:", err);
-      fallback();
-    }
-  });
-}
-
-function openMoreSponsorFallback(deckId) {
-  return new Promise((resolve) => {
-    const sec = Math.max(1, Number(AD_MORE_CONFIG.fallbackCountdownSec) || 3);
-    let remain = sec;
-    let timer = null;
-    const finish = (ok) => {
-      if (S.moreAdCancel !== finish) return;
-      S.moreAdCancel = null;
-      clearInterval(timer);
-      closeModal();
-      resolve(!!ok);
-    };
-    S.moreAdCancel = finish;
-    const paint = () => {
-      const s = document.getElementById("more-ad-sec");
-      if (s) s.textContent = String(Math.max(0, remain));
-      const b = document.getElementById("more-ad-bar");
-      if (b) b.style.width = `${Math.round(((sec - Math.max(0, remain)) / sec) * 100)}%`;
-    };
-    openModal(`
-      <div class="modal-head">
-        <h3>잠시만요</h3>
-        <button type="button" class="modal-close" data-action="more-ad-cancel" aria-label="닫기">✕</button>
-      </div>
-      <div class="more-ad-box">
-        <div class="more-ad-spinner" aria-hidden="true"></div>
-        <span class="badge badge-more">스폰서 안내</span>
-        <h3>다음 인연을 준비하고 있어요</h3>
-        <p class="hint">잠시만 기다리면 궁합이 높은 다음 인연이 이어서 열려요.</p>
-        <div class="more-ad-progress"><span id="more-ad-bar"></span></div>
-        <p class="hint"><b id="more-ad-sec">${sec}</b>초 후 열려요</p>
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-ghost" data-action="more-ad-cancel">나중에 보기</button>
-      </div>`);
-    paint();
-    timer = setInterval(() => {
-      remain -= 1;
-      paint();
-      if (remain <= 0) finish(true);
-    }, 1000);
-  });
-}
-
-/* '더보기' 버튼 → 광고(또는 스폰서 안내) → 다음 후보 batchSize명 해금 */
+/* '더보기' 광고 해금 — saju-noble.js 의 공통 해금 모듈(requestAdUnlock)을 공유한다.
+ *  - SAJU_MONETIZATION.mode: 'free' → 광고 없이 바로 / 'ad_preview' → adBreak 보상형 우선 +
+ *    미승인·미응답 시 3초 스폰서 안내 후 해금 / 'ad' → 보상형 광고 시청(adViewed) 시에만 해금 /
+ *    'paid' → 프리미엄 결제 후 해금
+ *  - 사용자가 광고·안내를 닫으면 해금하지 않는다.
+ */
 async function requestMoreCandidatesAdUnlock(deckId) {
   if (deckId !== "sample" && deckId !== "list") return { unlocked: false, reason: "unknown-deck" };
   if (S.moreAdInFlight) return { unlocked: false, reason: "busy" };
@@ -4026,14 +4001,23 @@ async function requestMoreCandidatesAdUnlock(deckId) {
   }
   S.moreAdInFlight = true;
   try {
-    if (!AD_MORE_CONFIG.enabled) {
-      // 테스트용 우회: 광고 없이 바로 다음 후보를 연다.
-      const ok = grantMoreCandidates(deckId);
-      if (ok) { refreshDeckInPlace(deckId); showToast("다음 인연이 열렸어요"); }
-      return { unlocked: ok, reason: ok ? "bypass" : "exhausted" };
+    const res = await requestAdUnlock(null, {
+      adEnabled: AD_MORE_CONFIG.enabled,
+      adProvider: AD_MORE_CONFIG.provider,
+      adBreakType: AD_MORE_CONFIG.adBreakType,
+      adBreakName: AD_MORE_CONFIG.adBreakName,
+      timeoutMs: AD_MORE_CONFIG.adResponseTimeoutMs,
+      fallbackSec: AD_MORE_CONFIG.fallbackCountdownSec,
+      title: "잠시만요",
+      heading: "다음 인연을 준비하고 있어요",
+      desc: "잠시만 기다리면 궁합이 높은 다음 인연이 이어서 열려요.",
+      paidTitle: "추천 인연 더보기"
+    });
+    if (!res.ok) {
+      if (res.reason === "ad-unavailable") showToast("지금은 광고를 불러올 수 없어요. 잠시 후 다시 시도해 주세요.");
+      else if (res.reason === "ad-dismissed") showToast("광고를 끝까지 보면 다음 인연이 열려요.");
+      return { unlocked: false, reason: res.reason || "ad-dismissed" };
     }
-    const viewed = await playMoreCandidatesAd(deckId);
-    if (!viewed) return { unlocked: false, reason: "ad-dismissed" };
     const ok = grantMoreCandidates(deckId);
     if (ok) {
       refreshDeckInPlace(deckId);
@@ -4041,7 +4025,8 @@ async function requestMoreCandidatesAdUnlock(deckId) {
     } else {
       showToast("궁합이 높은 인연을 모두 봤어요");
     }
-    return { unlocked: ok, reason: ok ? "ad-viewed" : "exhausted" };
+    const why = (res.via === "free" || res.via === "bypass") ? "bypass" : (res.via === "premium" ? "premium" : "ad-viewed");
+    return { unlocked: ok, reason: ok ? why : "exhausted" };
   } finally {
     S.moreAdInFlight = false;
   }
@@ -4114,6 +4099,8 @@ function renderSampleDetail(uid) {
     ${sampleDetailHeaderHtml(target, compat, basis)}
 
     ${charmDetailSectionHtml(target, myCharmResult(basis))}
+
+    <div id="noble-detail" class="noble-detail-block"></div>
 
     <div class="section-title">사주 궁합 리포트</div>
     <div class="card">
@@ -4193,6 +4180,13 @@ function renderSampleDetail(uid) {
 
     <p class="hint center mt14">이 리포트는 사주·오행 풀이를 바탕으로 한 참고용 콘텐츠이며, 실제 만남과 관계의 결과를 보장하지 않아요.</p>
   `;
+
+  mountNobleDetail("noble-detail", {
+    target,
+    targetNoble: nobleForProfile(target),
+    myNoble: nobleForBasis(basis),
+    myName: member ? (S.myProfile.nickname || "나") : "나"
+  });
 }
 
 /* ------------------------------------------------------------
@@ -4262,6 +4256,8 @@ function renderPoolDetail(uid) {
     ${poolDetailHeaderHtml(target, report.compat, basis)}
 
     ${charmDetailSectionHtml(target, myCharmResult(basis))}
+
+    <div id="noble-detail" class="noble-detail-block"></div>
 
     <div class="section-title">사주 궁합 리포트</div>
     <div class="card">
@@ -4354,6 +4350,13 @@ function renderPoolDetail(uid) {
 
     <p class="hint center mt14">이 리포트는 사주·오행 풀이를 바탕으로 한 참고용 콘텐츠이며, 실제 만남과 관계의 결과를 보장하지 않아요.</p>
   `;
+
+  mountNobleDetail("noble-detail", {
+    target,
+    targetNoble: nobleForProfile(target),
+    myNoble: nobleForBasis(basis),
+    myName: member ? (S.myProfile.nickname || "나") : "나"
+  });
 }
 
 /* ------------------------------------------------------------
@@ -4689,6 +4692,7 @@ function renderProfile() {
     </div>
 
     ${myCharmCardHtml()}
+    ${myNobleHtml()}
 
     ${isPublic
       ? `<button type="button" class="btn btn-outline-danger mt10" data-action="confirm-private">비공개로 전환</button>
