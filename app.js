@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
 import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, where } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
-import { evaluateNobleSaju, renderNobleBlock } from "./saju-noble.js?v=2";
+import { evaluateNobleSaju, renderNobleBlock } from "./saju-noble.js?v=3";
 
 // Firebase configuration (reused from Todac)
 const firebaseConfig = {
@@ -759,7 +759,7 @@ function getSecretLoveComment(sajuResult, gender) {
     return ""; // 조건(남자 편재, 여자 편관)에 해당하지 않으면 코멘트 없음
 }
 
-// 사주 귀격(희소성) 등급 + 잠금 심층(고전 세부 해석)·비밀(성적 기질·속궁합) 섹션 — 홈 사주 결과에 붙인다
+// 사주 귀격(희소성) 등급 + 심층(고전 세부 해석)·비밀(성적 기질·속궁합)·재물복·투자 섹션 — 홈 사주 결과에 붙인다
 function renderNobleSection(name, sajuResult) {
     const root = document.getElementById('noble-section');
     if (!root || !sajuResult || !sajuResult.palja) return;
@@ -773,7 +773,8 @@ function renderNobleSection(name, sajuResult) {
             name,
             freeTitle: '👑 사주 귀격(희소성) 등급',
             showClassic: true,
-            showSecret: true
+            showSecret: true,
+            showWealth: true
         });
     } catch (e) {
         console.warn('[noble] render failed:', e && e.message || e);
@@ -781,8 +782,8 @@ function renderNobleSection(name, sajuResult) {
     }
 }
 
-// 내 사주 보기·오늘 운세(#fortune) 결과에도 같은 내 사주 분석(귀격 등급·고전 세부 해석·비밀 해석) 3개 아코디언을 붙인다
-function renderFortuneNobleSection(name, palja) {
+// 내 사주 보기·오늘 운세(#fortune) 결과에도 같은 내 사주 분석(귀격 등급·고전 세부 해석·비밀 해석·재물복·투자) 4개 아코디언을 붙인다
+function renderFortuneNobleSection(name, palja, today) {
     const root = document.getElementById('fortune-noble-section');
     const wrap = document.getElementById('fortune-noble-wrap');
     if (!root || !palja) return;
@@ -795,9 +796,11 @@ function renderFortuneNobleSection(name, palja) {
             noble,
             palja,
             name,
+            today: today || null,
             freeTitle: '👑 사주 귀격(희소성) 등급',
             showClassic: true,
-            showSecret: true
+            showSecret: true,
+            showWealth: true
         });
     } catch (e) {
         console.warn('[noble] fortune render failed:', e && e.message || e);
@@ -2017,12 +2020,20 @@ function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod) {
         const shapeLine = `<strong>오늘의 십신 ${todayTenGod}(${finData.key})</strong> — ${finData.line}`;
         const checkLine = `<strong>오늘 확인할 것</strong> — ${activeList.join(" · ")}의 비중과 자동이체·납입일.`;
 
-        document.getElementById('fin-summary').innerHTML = elSummary;
-        document.getElementById('fin-tags').innerHTML = FIN_ASSET_CHIPS
-            .map(ch => `<span class="finance-tag${active.has(ch) ? " on" : ""}">${ch}</span>`).join("");
-        document.getElementById('fin-actions').innerHTML = [weakLine, shapeLine, checkLine]
-            .map(t => `<li>${t}</li>`).join("");
-        document.getElementById('fin-caution').innerHTML = `<strong>오늘의 금기</strong> — ${finData.caution}`;
+        // 첫 카드(오늘의 투자 방향 / 자산·재테크 성향)는 재물복·투자 아코디언으로 통합돼
+        // 요소가 남아 있을 때만 갱신한다 (오늘의 일진 한 줄은 아코디언 본문 상단에 표시).
+        const finSummaryEl = document.getElementById('fin-summary');
+        if (finSummaryEl) {
+            finSummaryEl.innerHTML = elSummary;
+            const finTagsEl = document.getElementById('fin-tags');
+            if (finTagsEl) finTagsEl.innerHTML = FIN_ASSET_CHIPS
+                .map(ch => `<span class="finance-tag${active.has(ch) ? " on" : ""}">${ch}</span>`).join("");
+            const finActionsEl = document.getElementById('fin-actions');
+            if (finActionsEl) finActionsEl.innerHTML = [weakLine, shapeLine, checkLine]
+                .map(t => `<li>${t}</li>`).join("");
+            const finCautionEl = document.getElementById('fin-caution');
+            if (finCautionEl) finCautionEl.innerHTML = `<strong>오늘의 금기</strong> — ${finData.caution}`;
+        }
 
         // --- 사주 구조: 역마·충·재성 ---
         const branches = [palja.yB, palja.mB, palja.dB, palja.hB].filter(Boolean);
@@ -2370,11 +2381,12 @@ async function startConsultingAnalysis(opts = {}) {
     
     document.getElementById('c-remedy').innerHTML = `${astroData.remedy} 특히 오늘은 <strong>[${todayTenGod}]</strong>의 영향으로 ${sajuData.health.split(' ')[0]} 측면이 부각되니 의식적으로 주의하세요.`;
 
-    // 💰 오늘의 투자 방향 + 🛡 사주 맞춤 보험 제안 (사주 원국·오늘 일진 기반)
+    // 🛡 사주 맞춤 보험 제안 · 💳 보충 오행 컬러 카드 (사주 원국·오늘 일진 기반)
+    //    (기존 '오늘의 투자 방향 / 자산·재테크 성향' 카드는 아래 재물복·투자 아코디언으로 통합)
     renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod);
 
-    // 🔎 내 사주 분석(사주 귀격 등급 · 고전 세부 해석 · 비밀 해석) — 3개 토글 아코디언
-    renderFortuneNobleSection(name, fortunePalja);
+    // 🔎 내 사주 분석(사주 귀격 등급 · 고전 세부 해석 · 비밀 해석 · 재물복·투자 대상 및 전략) — 4개 토글 아코디언
+    renderFortuneNobleSection(name, fortunePalja, { stem: todayStem, branch: todayBranch, tenGod: todayTenGod });
 
     if (navToken !== sajuNavToken) return false;
 

@@ -1,8 +1,8 @@
 /* ============================================================
- * 사주매치 · 사주 귀격(희소성) 엔진 + 심층/비밀 해석 + 잠금 해제 공통 모듈 (v2)
+ * 사주매치 · 사주 귀격(희소성) 엔진 + 심층/비밀/재물복·투자 해석 + 잠금 해제 공통 모듈 (v3)
  *  - 홈(app.js) · 내 사주 보기·오늘 운세(#fortune) · 운명의 사랑 매칭(matching/matching.js)이 함께 불러 쓴다.
  *  - 격국(格局) · 납음오행(納音) · 귀인(貴人) · 12신살·특수 신살 → 귀격 등급·상위 %·원국 별칭
- *  - 3개 섹션(① 사주 귀격 등급 · ② 고전 세부 해석 · ③ 비밀 해석)을
+ *  - 4개 섹션(① 사주 귀격 등급 · ② 고전 세부 해석 · ③ 비밀 해석 · ④ 재물복·투자 대상 및 전략)을
  *    헤더 핵심 요약 + [펼쳐보기/접기] 버튼 아코디언으로 열고 닫는다.
  *  - SAJU_MONETIZATION.sections 로 버튼(섹션)별 독립 정책 ('free' | 'ad' | 'ad_preview' | 'paid')
  * ============================================================ */
@@ -18,8 +18,9 @@ import {
   CHEONGAN_HAP, CHEONGAN_HAP_EL, CHEONGAN_CHUNG,
   SEASON_JOHU, EL_SUPPLEMENT,
   EL_SEX_BASE, EL_SEX_TEASER, DB_PREF, DB_PREF_SHORT, EL_SKIN, DOHWA_SEX, HONGYEOM_SEX, SECRET_POINT, SECRET_CAUTION,
-  ADVICE_MOVES
-} from "./saju-noble-data.js?v=1";
+  ADVICE_MOVES,
+  WEALTH_TYPE_INFO, WEALTH_ASSET_DEFS, WEALTH_ILJIN, EL_SEASON, ELEMENT_STORE
+} from "./saju-noble-data.js?v=2";
 
 /* ------------------------------------------------------------
  * 1) 수익화 설정 — 버튼(섹션)별 독립 정책 스위치
@@ -33,6 +34,7 @@ import {
  *      noble          : ① 사주 귀격 등급
  *      classic        : ② 고전 세부 해석
  *      secret         : ③ 비밀 해석(성적 기질·연애 취향 / 상대 속궁합 심층)
+ *      wealth         : ④ 재물복 · 투자 대상 및 전략 (홈·#fortune — 사주 원국 기반)
  *      matchingCompat : 매칭 상대 상세 ① 궁합·외모/인기 비교
  *      matchingReport : 매칭 상대 상세 ⑤ 사주 궁합 리포트
  *      matchingAdvice : 매칭 상대 상세 ⑥ 관계 조언·대화 주제
@@ -44,6 +46,7 @@ export const SAJU_MONETIZATION = {
     noble: "free",          // ① 사주 귀격 등급
     classic: "free",        // ② 고전 세부 해석
     secret: "free",         // ③ 비밀 해석(성적 기질·연애 취향 / 속궁합)
+    wealth: "free",         // ④ 재물복 · 투자 대상 및 전략 (홈·#fortune)
     matchingCompat: "free", // 매칭 상대 상세 ① 궁합·외모/인기 비교
     matchingReport: "free", // 매칭 상대 상세 ⑤ 사주 궁합 리포트
     matchingAdvice: "free", // 매칭 상대 상세 ⑥ 관계 조언·대화 주제
@@ -65,6 +68,7 @@ const SECTION_LABELS = {
   noble: "사주 귀격 등급",
   classic: "고전 세부 해석",
   secret: "비밀 성적 기질·속궁합 심층",
+  wealth: "재물복 · 투자 대상 및 전략",
   matchingCompat: "궁합·외모·인기 비교",
   matchingReport: "사주 궁합 리포트",
   matchingAdvice: "관계 조언·대화 주제",
@@ -230,6 +234,7 @@ function paidSheetItemsHtml(section) {
   if (locked("noble")) items.push(`<li><b>사주 귀격 등급</b> — 격국·납음·귀인·신살로 읽은 희소성 등급과 원국 별칭, 현실 조언</li>`);
   if (locked("classic")) items.push(`<li><b>고전 세부 해석</b> — 격국 성패 · 용신 작동 원리 · 납음오행 심화 · 귀인·12신살 발현 시기 · 합충형파해</li>`);
   if (locked("secret")) items.push(`<li><b>비밀 해석</b> — 타고난 성적 기질 · 끌리는 분위기와 스킨십 취향 · 주도와 반응의 온도 · 속궁합</li>`);
+  if (locked("wealth")) items.push(`<li><b>재물복 · 투자 대상 및 전략</b> — 타고난 재물복과 돈의 그릇 · 사주에 맞는 추천 투자 대상 · 매매 호흡 · 주의 패턴과 부자 루틴</li>`);
   if (locked("matchingCompat")) items.push(`<li><b>궁합·외모·인기 비교</b> — 상대의 외모·인기 등급과 나와 비교한 체감 포인트</li>`);
   if (locked("matchingReport")) items.push(`<li><b>사주 궁합 리포트</b> — 종합 궁합 점수 · 오행 밸런스 · 성격·재물·속궁합 해석</li>`);
   if (locked("matchingAdvice")) items.push(`<li><b>관계 조언·대화 주제</b> — 상대 성향 분석 · 관계 조언 · 첫 데이트 · 주의할 점</li>`);
@@ -896,6 +901,405 @@ function buildSecretSingle(f) {
   };
 }
 
+/* ------------------------------------------------------------
+ * 8-B) 재물복 · 투자 대상 및 전략 (wealth) — 사주 원국 기반 심층 성향 분석
+ *  - 십성(정재·편재·식신·상관·비견·겁재·인성·관성) · 오행 균형 · 용신 · 재고(辰戌丑未) · 합충 · 오늘의 일진(선택)
+ *  - 4개 하위 카드: ① 타고난 재물복과 돈의 그릇 ② 추천 투자 대상 ③ 투자 방법·매매 호흡 ④ 주의 패턴 & 부자 루틴 3
+ * ------------------------------------------------------------ */
+function wClamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function wJosaIga(word) {
+  const c = String(word || "").trim().slice(-1);
+  if (!c) return "가";
+  const code = c.charCodeAt(0);
+  if (code < 0xAC00 || code > 0xD7A3) return "가";
+  return (code - 0xAC00) % 28 > 0 ? "이" : "가";
+}
+function wRound5(v) { return Math.round(v / 5) * 5; }
+
+function buildWealth(parts) {
+  const { palja, counts, dayEl, gk, features, twelve, special, scope } = parts;
+  const dS = features.dS;
+  const isFull = !!palja && scope === "full" && !!palja.yS && !!palja.mS && !!palja.hS;
+
+  /* 1) 십성 지도 (천간 4자 + 지지 정기 4자 = 8글자, 지장간의 숨은 재성·식상 별도 수집) */
+  const tg = { "비견": 0, "겁재": 0, "식신": 0, "상관": 0, "편재": 0, "정재": 0, "편관": 0, "정관": 0, "편인": 0, "정인": 0 };
+  const pillarGods = [];
+  const hiddenJae = [];
+  const hiddenFood = [];
+  if (isFull) {
+    PILLAR_META.forEach(p => {
+      const sGod = getExactTenGod(dS, palja[p.s]);
+      const hidden = JIJANGGAN[palja[p.b]] || [];
+      const jeonggi = hidden[hidden.length - 1] || "";
+      const bGod = getExactTenGod(dS, jeonggi);
+      if (tg[sGod] != null) tg[sGod] += 1;
+      if (tg[bGod] != null) tg[bGod] += 1;
+      pillarGods.push({
+        name: p.name, short: p.short,
+        s: palja[p.s], sGod, sEl: ELEMENTS_KR[palja[p.s]],
+        b: palja[p.b], bGod, bEl: ELEMENTS_KR[palja[p.b]]
+      });
+      hidden.forEach((hc, idx) => {
+        if (idx === hidden.length - 1) return; // 정기는 위에서 이미 셈
+        const hGod = getExactTenGod(dS, hc);
+        if (hGod === "정재" || hGod === "편재") hiddenJae.push({ pillar: p.name, short: p.short, char: hc, god: hGod });
+        if (hGod === "식신" || hGod === "상관") hiddenFood.push({ pillar: p.name, short: p.short, char: hc, god: hGod });
+      });
+    });
+  } else {
+    if (tg["비견"] != null) tg["비견"] += 1;
+    if (features.dB) {
+      const hidden = JIJANGGAN[features.dB] || [];
+      const bGod = getExactTenGod(dS, hidden[hidden.length - 1] || "");
+      if (tg[bGod] != null) tg[bGod] += 1;
+    }
+  }
+  const g = {
+    jeongjae: tg["정재"], pyeonjae: tg["편재"], jae: tg["정재"] + tg["편재"],
+    sing: tg["식신"], sang: tg["상관"], food: tg["식신"] + tg["상관"],
+    bi: tg["비견"] + tg["겁재"], gwan: tg["정관"] + tg["편관"], in: tg["정인"] + tg["편인"]
+  };
+  if (!isFull) {
+    // 공개 요약(매칭) 기준 근사 — 화면에는 홈·#fortune 원국 기준만 노출된다
+    g.jae = features.jaeCount || 0;
+    g.food = features.foodCount || 0;
+    g.gwan = features.gwanCount || 0;
+    g.in = features.inCount || 0;
+    g.bi = features.biCount || 0;
+  }
+
+  /* 2) 오행 균형 · 용신 · 조후 */
+  const elSorted = [...ELEMENTS].sort((a, b) => (counts[a] || 0) - (counts[b] || 0));
+  const yongEl = features.weakestEl || elSorted[0];
+  const secondEl = elSorted.find(e => e !== yongEl) || yongEl;
+  const jaeEl = CTRL_NEXT[dayEl];
+  const foodEl = GEN_NEXT[dayEl];
+  const inEl = elementOfTenGod(dayEl, "인성");
+  const gwanEl = elementOfTenGod(dayEl, "관성");
+  const mB = isFull ? palja.mB : "";
+  const johu = mB ? SEASON_JOHU[mB] : null;
+  const johuEl = johu ? johu.el : "";
+  const johuNeed = johuEl && (counts[johuEl] || 0) <= 1 ? johuEl : "";
+  const singang = !!(gk.seongpae && gk.seongpae.singang);
+
+  /* 3) 재고(창고) — 辰戌丑未 · 재성의 庫 · 충·합 */
+  const STORE_CHARS = ["辰", "戌", "丑", "未"];
+  const jaeStoreBranches = jaeEl === "토" ? STORE_CHARS : [ELEMENT_STORE[jaeEl]].filter(Boolean);
+  const storeHits = [];
+  if (isFull) {
+    PILLAR_META.forEach(p => {
+      const b = palja[p.b];
+      if (STORE_CHARS.includes(b)) storeHits.push({ b, pillar: p.name, short: p.short, isJaeStore: jaeStoreBranches.includes(b) });
+    });
+  } else if (features.dB && STORE_CHARS.includes(features.dB)) {
+    storeHits.push({ b: features.dB, pillar: "일주", short: "일", isJaeStore: jaeStoreBranches.includes(features.dB) });
+  }
+  const storeCount = storeHits.length;
+  const storeCountJae = storeHits.filter(s => s.isJaeStore).length;
+  let storeOpen = null;
+  let storeHap = null;
+  if (isFull) {
+    const brs = PILLAR_META.map(p => palja[p.b]);
+    for (const s of storeHits) {
+      const ch = CHUNG_PAIRS.find(pr => pr.includes(s.b));
+      const other = ch ? (ch[0] === s.b ? ch[1] : ch[0]) : null;
+      if (other && brs.includes(other)) { storeOpen = { b: s.b, other, pair: s.b + other }; break; }
+    }
+    for (const s of storeHits) {
+      for (const pr of YUKHAP_PAIRS) {
+        if (!pr.includes(s.b)) continue;
+        const other = pr[0] === s.b ? pr[1] : pr[0];
+        if (brs.includes(other)) { storeHap = { b: s.b, other, pair: s.b + other }; break; }
+      }
+      if (storeHap) break;
+    }
+  }
+
+  /* 4) 재물 유형 — 정재형 / 편재형 / 정재·편재형 / 무재형 */
+  let typeKey;
+  if (g.jae === 0) typeKey = "무재형";
+  else if (g.jeongjae >= 1 && g.pyeonjae >= 1) typeKey = "정재·편재형";
+  else if (g.pyeonjae >= 1) typeKey = "편재형";
+  else typeKey = "정재형";
+  if (!isFull && g.jae > 0) typeKey = "정재형"; // 요약 근사
+  const typeInfo = WEALTH_TYPE_INFO[typeKey] || WEALTH_TYPE_INFO["정재형"];
+  const foodSaengJae = g.food >= 1 && g.jae >= 1;
+  const jaeSaengGwan = g.jae >= 1 && g.gwan >= 1;
+
+  /* 5) 돈의 그릇 점수 */
+  let wScore = 50;
+  wScore += Math.min(16, g.jae * 5);
+  if (g.jeongjae >= 1) wScore += 4;
+  if (g.pyeonjae >= 1) wScore += 4;
+  if (foodSaengJae) wScore += 8;
+  if (hiddenJae.length) wScore += 3;
+  wScore += Math.min(12, storeCount * 5 + (storeCountJae > 0 ? 3 : 0));
+  wScore += singang ? 4 : -2;
+  if (g.bi >= 3) wScore -= 8; else if (g.bi >= 2) wScore -= 2;
+  if (g.in >= 3) wScore -= 4;
+  if (g.jae >= 3) wScore += 4;
+  wScore = wClamp(Math.round(wScore), 18, 96);
+  const wGrade = wScore >= 82 ? "넉넉한 저장형" : wScore >= 68 ? "단단한 성장형" : wScore >= 52 ? "균형 성장형" : wScore >= 38 ? "보완형" : "인공 창고 필요형";
+
+  /* 6) 추천 투자 대상 — 오행·십성·용신·재고로 점수화 */
+  const tgCountOf = (t) => t === "인성" ? g.in : t === "관성" ? g.gwan : t === "식상" ? g.food : t === "비겁" ? g.bi : t === "재성" ? g.jae : (tg[t] || 0);
+  const assets = WEALTH_ASSET_DEFS.map(def => {
+    let sc = 0;
+    const whyEl = [];
+    const whyTg = [];
+    if (def.el === yongEl) {
+      sc += 32;
+      whyEl.push(`원국에서 ${yongEl}(${ELEMENT_HAN[yongEl]}) 기운이 ${counts[yongEl] || 0}개로 가장 얇아, ${yongEl} 기운의 자산이 사주의 빈칸을 채워요.`);
+      if (yongEl === foodEl) whyEl.push(`부족한 식상(${yongEl}) 기운이 재성(${jaeEl}) 기운을 낳는 씨앗이라 수익의 통로가 열려요.`);
+      else if (yongEl === gwanEl) whyEl.push(`관성(${yongEl}) 기운이 살아나 명예·직급·신뢰로 이어져요.`);
+    } else if (def.el === secondEl) {
+      sc += 18;
+      whyEl.push(`두 번째로 얇은 ${secondEl}(${ELEMENT_HAN[secondEl]}) 기운(${counts[secondEl] || 0}개)을 채워 주는 자산이라 균형이 잡혀요.`);
+    }
+    if (johuNeed && def.el === johuNeed) { sc += 10; whyEl.push(`${mB}(${BRANCH_KO[mB] || mB})월생 조후에 필요한 ${johuNeed} 기운과도 맞아요.`); }
+    if (def.el === jaeEl) { sc += 6; whyEl.push(`재성 오행 ${jaeEl}(${ELEMENT_HAN[jaeEl]}) 기운을 직접 살리는 자산이에요.`); }
+    if (def.el === dayEl) sc += 4;
+    def.tg.forEach(t => {
+      const c = tgCountOf(t);
+      if (c >= 1) {
+        sc += 8 + Math.min(8, c * 3);
+        whyTg.push(`일간 기준 ${t}${wJosaIga(t)} ${c}개 있어 ‘${def.traits[0]}’ 결이 잘 맞아요.`);
+      }
+    });
+    if (storeCount > 0 && (def.traits.includes("저장") || def.traits.includes("장기"))) {
+      sc += 8 + (storeCountJae > 0 ? 4 : 0);
+      whyTg.push(`창고 ${storeCount}개로 묶어 둔 자산을 지키는 힘이 있어요.`);
+    }
+    if (typeKey === "정재형" && (def.traits.includes("현금흐름") || def.traits.includes("확정") || def.traits.includes("장기"))) sc += 6;
+    if (typeKey === "편재형" && (def.traits.includes("성장") || def.traits.includes("변동") || def.traits.includes("분산") || def.traits.includes("실물"))) sc += 8;
+    if (typeKey === "정재·편재형" && (def.traits.includes("현금흐름") || def.traits.includes("장기") || def.traits.includes("성장"))) sc += 5;
+    if (typeKey === "무재형" && (def.traits.includes("장기잠금") || def.traits.includes("현금흐름") || def.traits.includes("분산"))) {
+      sc += 8;
+      whyTg.push("재성이 없어 돈이 머물 통로를 대신 만들어 줄 자산이에요.");
+    }
+    if (g.bi >= 2 && def.traits.includes("분산")) { sc += 8; whyTg.push(`비겁 ${g.bi}개의 경쟁심을 분산으로 다스려요.`); }
+    if (g.bi >= 2 && def.id === "parking") { sc += 5; whyTg.push("충동 지출을 막아 줄 현금 분리 통장이에요."); }
+    if (g.in >= 3 && (def.traits.includes("확정") || def.traits.includes("현금") || def.traits.includes("장기잠금"))) {
+      sc += 8;
+      whyTg.push(`인성 ${g.in}개의 생각 과잉을 실행으로 바꿔 줄 안정 자산이에요.`);
+    }
+    if (g.sang >= 1 && def.traits.includes("성장")) { sc += 6; whyTg.push(`상관 ${g.sang}개의 재주가 성장 자산과 만나요.`); }
+    if (g.gwan >= 2 && (def.traits.includes("장기잠금") || def.traits.includes("확정"))) { sc += 6; whyTg.push(`관성 ${g.gwan}개의 규율이 절세·방어 자산과 맞아요.`); }
+    if (singang) { if (def.traits.includes("성장")) sc += 5; }
+    else if (def.traits.includes("방어") || def.traits.includes("확정") || def.traits.includes("현금")) sc += 8;
+    if (g.pyeonjae >= 1 && (def.traits.includes("성장") || def.traits.includes("실물") || def.traits.includes("분산"))) sc += 6;
+    if (g.jeongjae >= 1 && (def.traits.includes("현금흐름") || def.traits.includes("확정"))) sc += 6;
+    const uniq = (arr) => { const out = []; arr.forEach(w => { if (w && !out.includes(w)) out.push(w); }); return out; };
+    const e1 = uniq(whyEl), t1 = uniq(whyTg);
+    const finalWhy = [];
+    if (e1.length) finalWhy.push(e1[0]);
+    if (t1.length) finalWhy.push(t1[0]);
+    if (finalWhy.length < 2 && e1.length > 1) finalWhy.push(e1[1]);
+    if (finalWhy.length < 2 && t1.length > 1) finalWhy.push(t1[1]);
+    if (!finalWhy.length) finalWhy.push("사주 오행의 균형을 해치지 않는 무난한 선택이에요.");
+    return { ...def, sc, why: finalWhy.slice(0, 2), fit: wClamp(Math.round(64 + sc * 0.36), 62, 97) };
+  });
+  assets.sort((a, b) => (b.sc - a.sc) || (WEALTH_ASSET_DEFS.findIndex(x => x.id === a.id) - WEALTH_ASSET_DEFS.findIndex(x => x.id === b.id)));
+  const topAssets = assets.slice(0, 4);
+  const topKw = topAssets.slice(0, 2).map(a => a.kw);
+
+  /* 7) 네 개 하위 카드 문장 */
+  /* ① 타고난 재물복과 돈의 그릇 */
+  const domGods = Object.keys(tg).filter(k => tg[k] > 0).sort((a, b) => tg[b] - tg[a]).map(k => `${k} ${tg[k]}`);
+  let s1 = `<div class="nob-w-kpi">
+      <div class="nob-w-kpi-main">
+        <span class="nob-w-kpi-han">${escHtml(typeInfo.han)}</span>
+        <b class="nob-w-kpi-type">${escHtml(typeKey)}</b>
+        <span class="nob-w-kpi-line">${escHtml(typeInfo.short)}</span>
+      </div>
+      <div class="nob-w-kpi-score"><small>돈의 그릇</small><b>${wScore}점</b><em>${escHtml(wGrade)}</em></div>
+    </div>`;
+  s1 += `<p class="nob-w-lead">${escHtml(typeInfo.line)}</p>`;
+  if (isFull) {
+    s1 += `<div class="nob-w-tg-grid" aria-label="원국 8글자 십성 지도">` + pillarGods.map(p => `
+        <div class="nob-w-tg-col">
+          <span class="nob-w-tg-name">${escHtml(p.short)}주</span>
+          <span class="nob-w-tg-row"><b style="color:${ELEMENT_COLOR[p.sEl]}">${escHtml(p.s)}</b><small>${escHtml(p.sGod)}</small></span>
+          <span class="nob-w-tg-row"><b style="color:${ELEMENT_COLOR[p.bEl]}">${escHtml(p.b)}</b><small>${escHtml(p.bGod)}</small></span>
+        </div>`).join("") + `</div>`;
+    s1 += `<p class="nob-w-tg-sum">십성 분포 — ${escHtml(domGods.join(" · ") || "—")}</p>`;
+  }
+  const s1b = [];
+  s1b.push(`<b>${escHtml(typeKey)} 근거</b> — 정재 ${g.jeongjae}개 · 편재 ${g.pyeonjae}개${g.jae === 0 ? " (겉으로 드러난 재성이 없음)" : ""}. 일간 ${escHtml(dS)}(${escHtml(dayEl)}) 기준.`);
+  if (hiddenJae.length) {
+    s1b.push(`<b>지장간에 숨은 재성</b> — ${hiddenJae.map(h => `${h.pillar} ${h.char}(${h.god})`).join(" · ")}. 겉으로 드러나지 않아도 기회가 들어오는 숨은 통로예요.`);
+  }
+  if (foodSaengJae) s1b.push(`<b>식상생재(食傷生財) 구조</b> — 식상 ${g.food}개가 재성 ${g.jae}개를 낳아, 재능·콘텐츠·기획·기술이 돈으로 바뀌는 힘이 있어요.`);
+  else if (g.food >= 1) s1b.push(`<b>식상 ${g.food}개 · 재성 ${g.jae}개</b> — 재능은 있으나 재성이 받쳐 주지 않아, 재능이 수익으로 이어지는 통로(계약·플랫폼·상품)를 의식적으로 만들어야 해요.`);
+  else if (g.jae >= 1) s1b.push(`<b>식상이 옅은 구조</b> — 재능의 수익화보다 근로·계약·관리처럼 정해진 결실이 안정적이에요.`);
+  if (storeCount > 0) {
+    const stTxt = storeHits.map(s => `${s.pillar} ${s.b}${s.isJaeStore ? "(재고)" : ""}`).join(" · ");
+    s1b.push(`<b>재물 창고 ${storeCount}개</b> — ${stTxt}. ${storeCountJae > 0 ? "재성의 庫가 원국에 있어 돈을 묶어 두는 저장력이 있어요." : "辰戌丑未 창고가 있어 저장력의 바탕은 있지만 재성의 庫는 아니어서, 저축의 그릇을 의식적으로 키워야 해요."}${storeOpen ? ` 다만 ${storeOpen.b}${storeOpen.other} 충으로 창고가 열리는 배열이라 큰 지출·투자 결정이 몰릴 때가 있어요.` : storeHap ? ` ${storeHap.b}${storeHap.other} 육합으로 묶여 저장력이 한층 단단해요.` : ""}`);
+  } else {
+    s1b.push(`<b>창고(辰戌丑未) 없음</b> — 돈이 들어와도 머무는 힘이 약한 구조예요. 자동이체·청약·연금처럼 손대기 어려운 ‘인공 창고’를 세워 두세요.`);
+  }
+  if (g.bi >= 2) s1b.push(`<b>비겁 ${g.bi}개</b> — 자존심과 경쟁심의 기운이 있어 사람·경쟁에 돈이 새는지 늘 점검해야 해요.`);
+  if (g.in >= 3) s1b.push(`<b>인성 ${g.in}개</b> — 배움과 생각의 기운이 두터워 공부는 잘하지만 행동이 늦어지기 쉬워요. 결정을 자동이체 같은 규칙에 맡기세요.`);
+  if (jaeSaengGwan) s1b.push(`<b>재생관(財生官)</b> — 재성 ${g.jae}개가 관성 ${g.gwan}개를 살려, 돈이 명예·직급·신뢰로 이어지는 구조예요.`);
+  if (gk && gk.name) s1b.push(`<b>격국 ${gk.name}</b> — ${gk.line}`);
+  s1b.push(`<b>용신</b> — ${yongEl}(${ELEMENT_HAN[yongEl]}) 기운이 ${counts[yongEl] || 0}개로 가장 얇아 ${singang ? "넘치는 기운을 덜어 주는" : "부족한 일간을 받쳐 주는"} 자리예요.${johu ? ` ${mB}(${BRANCH_KO[mB] || mB})월생 조후로는 ${johuEl}(${ELEMENT_HAN[johuEl]}) 기운이 ${johu.why} 역할을 해요.` : ""}`);
+  s1 += `<ul class="nob-ul nob-w-ul">${s1b.map(t => `<li>${t}</li>`).join("")}</ul>`;
+
+  /* ② 내 사주에 맞는 추천 투자 대상 */
+  const top1 = topAssets[0], top2 = topAssets[1];
+  const assetLead = typeKey === "무재형"
+    ? `재성이 없어 돈이 머물 통로를 만들어 줄 자산을 우선순위로 매겼어요 — 1순위는 <b>${escHtml(top1.name)}</b>.`
+    : `용신 ${yongEl}(${ELEMENT_HAN[yongEl]}) 기운과 ${escHtml(typeKey)} 성향에 맞춰 우선순위를 매겼어요 — 1순위는 <b>${escHtml(top1.name)}</b>.`;
+  let s2 = `<p class="nob-w-lead">${assetLead}</p>
+    <ol class="nob-w-assets">` + topAssets.map((a, i) => `
+      <li class="nob-w-asset${i === 0 ? " is-top" : ""}">
+        <div class="nob-w-asset-head">
+          <span class="nob-w-rank">${i + 1}순위</span>
+          <span class="nob-w-asset-name">${escHtml(a.name)}</span>
+          <span class="nob-w-fit">궁합 ${a.fit}</span>
+        </div>
+        <p class="nob-w-asset-desc">${escHtml(a.desc)}</p>
+        <p class="nob-w-asset-why"><b>사주 이유</b> ${escHtml(a.why.join(" "))}</p>
+        <p class="nob-w-asset-how"><b>시작 방법</b> ${escHtml(a.how)}</p>
+      </li>`).join("") + `</ol>
+    <p class="nob-w-disc">※ 이 추천은 사주 오행·십성 성향을 바탕으로 한 참고용 성향 분석이며, 실제 투자 권유·자문이 아니에요. 투자 판단과 책임은 본인에게 있습니다.</p>`;
+
+  /* ③ 나에게 맞는 투자 방법과 매매 호흡 */
+  let drip = 50, split = 40, cashPose = 40;
+  drip += typeKey === "정재형" ? 28 : typeKey === "정재·편재형" ? 20 : typeKey === "편재형" ? 0 : 12;
+  drip += Math.min(10, g.gwan * 5) + Math.min(8, g.in * 2) + (foodSaengJae ? 4 : 0);
+  split += typeKey === "편재형" ? 36 : typeKey === "정재·편재형" ? 22 : typeKey === "정재형" ? 6 : 4;
+  split += Math.min(12, g.sang * 6) + (singang ? 10 : -8) + Math.min(8, g.food * 2);
+  cashPose += (singang ? -8 : 12) + Math.min(15, g.in * 4) + (typeKey === "무재형" ? 10 : 0) + Math.min(10, g.bi * 4);
+  drip = wClamp(Math.round(drip), 20, 95);
+  split = wClamp(Math.round(split), 20, 95);
+  cashPose = wClamp(Math.round(cashPose), 20, 95);
+  const poseLabel = (v) => v >= 75 ? "높음" : v >= 55 ? "보통" : "낮음";
+  const poses = [
+    { key: "drip", name: "장기 적립식", v: drip, desc: "매달 같은 날 자동이체로 쌓기" },
+    { key: "split", name: "분할 저점 매수", v: split, desc: "하락 구간을 나눠 들어가기" },
+    { key: "cash", name: "현금 비중 유지", v: cashPose, desc: "파킹통장·단기 자산으로 대기" }
+  ].sort((a, b) => b.v - a.v);
+  const mainPose = poses[0];
+  const poseSentence = mainPose.key === "drip"
+    ? `기본 호흡은 <b>장기 적립식</b> — 매달 같은 금액을 기계적으로 쌓는 쪽이 가장 잘 맞아요. ${escHtml(typeInfo.invest)}`
+    : mainPose.key === "split"
+      ? `기본 호흡은 <b>분할 저점 매수</b> — 한 번에 넣지 말고 3~6회로 나눠 들어가세요. ${escHtml(typeInfo.invest)}`
+      : `기본 호흡은 <b>현금 비중 유지</b> — 기회가 와도 현금 바구니가 없으면 못 잡아요. ${escHtml(typeInfo.invest)}`;
+
+  let cashPct = 20 + (singang ? 0 : 10) + (g.bi >= 2 ? 5 : 0) + (g.in >= 3 ? 5 : 0) + (typeKey === "무재형" ? 5 : 0) - (singang && typeKey === "편재형" ? 5 : 0);
+  cashPct = wRound5(wClamp(cashPct, 15, 40));
+  let growthPct = 10 + (typeKey === "편재형" ? 10 : typeKey === "정재·편재형" ? 7 : 0) + (singang ? 5 : 0) + (g.sang >= 1 ? 3 : 0) + (g.food >= 2 ? 3 : 0) - (g.bi >= 3 ? 5 : 0);
+  growthPct = wRound5(wClamp(growthPct, 5, 30));
+  const corePct = 100 - cashPct - growthPct;
+
+  const specialNames = (special || []).map(s => s.name);
+  const hasYangin = specialNames.includes("양인살");
+  const hasYeokma = specialNames.includes("역마살") || (twelve || []).some(t => t.name === "역마살");
+  let lev = 35 + (singang ? 15 : -8) + Math.min(16, g.sang * 8) + Math.min(12, g.pyeonjae * 6) + (hasYangin ? 10 : 0) - Math.min(16, g.in * 4) - (g.bi >= 3 ? 8 : 0);
+  let scalp = 35 + (singang ? 10 : -5) + Math.min(20, g.sang * 10) + Math.min(15, g.pyeonjae * 5) + (hasYeokma ? 8 : 0) + (hasYangin ? 8 : 0) - Math.min(16, g.in * 4) - Math.min(10, g.jeongjae * 5) - (g.bi >= 3 ? 6 : 0);
+  lev = wClamp(Math.round(lev), 5, 95);
+  scalp = wClamp(Math.round(scalp), 5, 95);
+  const levLabel = lev >= 70 ? "제한적 가능" : lev >= 45 ? "주의" : "부적합";
+  const scalpLabel = scalp >= 70 ? "제한적 가능" : scalp >= 45 ? "주의" : "부적합";
+  const levText = lev >= 70
+    ? "승부 기질이 있어 소액은 가능하지만, 전체의 10% 이내·손절선 문서화가 조건이에요."
+    : lev >= 45
+      ? "소액·제한적만 가능해요. 신용·미수는 반대매매 조건을 먼저 확인하고 한도를 지키세요."
+      : "신용·미수·레버리지 ETF는 부적합해요. 빚 없는 범위에서만 굴리세요.";
+  const scalpText = scalp >= 70
+    ? "판단이 빠른 편이라 짧은 매매도 가능하지만, 승부욕이 앞서면 한도·쿨다운 규칙이 필수예요."
+    : scalp >= 45
+      ? "짧게 쳐도 손절선·매매 일지 없는 단타는 금물이에요."
+      : "단타·스캘핑은 수수료와 감정 소모가 커요. 길게 들고 가는 쪽이 유리해요.";
+
+  const flow = [];
+  if (g.jae >= 1) flow.push({ k: "큰 돈이 드나드는 시기", t: `재성 ${jaeEl}(${ELEMENT_HAN[jaeEl]}) 기운은 ${EL_SEASON[jaeEl]}에 힘이 실려요 — 수입·계약·보너스가 이 시기에 몰리기 쉬워요.` });
+  else {
+    flow.push({ k: "돈이 드는 통로", t: "재성이 원국에 없어 특정 계절에 돈이 몰리기보다, 통로(월급·계약·부업)를 직접 만들어야 하는 구조예요." });
+    flow.push({ k: "수익의 문이 열리는 시기", t: `식상 ${foodEl}(${ELEMENT_HAN[foodEl]}) 기운이 들어오는 ${EL_SEASON[foodEl]}에 아이디어·부업의 문이 열리고, 인성 ${inEl}(${ELEMENT_HAN[inEl]}) 기운이 겹치는 ${EL_SEASON[inEl]}에는 지출 점검이 필요해요.` });
+  }
+  if (g.jae >= 2) flow.push({ k: "여러 통로", t: `재성이 ${g.jae}개로 여러 통로가 있어 한 곳이 막혀도 다른 곳에서 들어오는 구조예요.` });
+  if (storeCount > 0) flow.push({ k: "창고의 저장력", t: `창고(${storeHits.map(s => s.b).join("·")})가 있어 큰 돈이 한 번에 들어오면 묶어 둘 수 있어요.${storeOpen ? ` 다만 ${storeOpen.b}${storeOpen.other} 충이 창고를 열어 그 해·달에 큰 지출·투자 결정이 몰리기 쉬워요.` : storeHap ? ` ${storeHap.b}${storeHap.other} 합으로 창고가 단단히 닫혀 있어요.` : ""}` });
+  else flow.push({ k: "창고 없음의 대비", t: "창고가 없어 큰 돈이 들어오면 그 달에 바로 나가기 쉬워요 — 들어온 날 절반을 파킹통장·연금저축으로 자동 이동하세요." });
+  if (g.pyeonjae >= 1) flow.push({ k: "들고 나는 속도", t: "편재가 있어 기회가 눈에 보이는 순간 큰돈이 들어오지만 나가는 속도도 같은 것이 특징이에요." });
+  if (hiddenJae.length) flow.push({ k: "숨은 기회", t: `지장간의 숨은 재성(${hiddenJae.slice(0, 2).map(h => `${h.short} ${h.char} ${h.god}`).join(" · ")})이 드러나는 해·달에 기회가 들어와요.` });
+
+  let s3 = `<p class="nob-w-lead">${poseSentence}</p>
+    <div class="nob-w-poses">` + poses.map(p => `
+      <div class="nob-w-pose-row">
+        <span class="nob-w-pose-name">${escHtml(p.name)}<small>${escHtml(p.desc)}</small></span>
+        <span class="nob-w-pose-bar"><i style="width:${p.v}%"></i></span>
+        <b class="nob-w-pose-val">${poseLabel(p.v)}</b>
+      </div>`).join("") + `</div>
+    <div class="nob-w-alloc">
+      <span class="nob-w-alloc-chip"><small>코어</small><b>${corePct}%</b><em>지수·배당·채권</em></span>
+      <span class="nob-w-alloc-chip"><small>위성</small><b>${growthPct}%</b><em>성장·테마</em></span>
+      <span class="nob-w-alloc-chip"><small>현금</small><b>${cashPct}%</b><em>파킹·단기</em></span>
+    </div>
+    <p class="nob-w-alloc-note">예시 비중은 사주 성향에 맞춘 출발점이에요 — 소득·지출·투자 기간에 맞춰 조정하세요.</p>
+    <ul class="nob-ul nob-w-ul">
+      <li><b>레버리지·신용 적합도 — ${levLabel}</b> · ${escHtml(levText)}</li>
+      <li><b>단타·스윙 적합도 — ${scalpLabel}</b> · ${escHtml(scalpText)}</li>
+      ${flow.map(f => `<li><b>${escHtml(f.k)}</b> — ${escHtml(f.t)}</li>`).join("")}
+    </ul>`;
+
+  /* ④ 재물 손실 주의 패턴 & 부자 루틴 3가지 */
+  const leakCands = [];
+  const pushLeak = (pts, title, text) => leakCands.push({ pts, title, text });
+  if (g.bi >= 2) pushLeak(92, "비겁 탈재 — 사람과 경쟁에 돈이 샘", `비견·겁재가 ${g.bi}개로 힘이 있어 친구·동료와의 동업, 보증, ‘같이 하자’는 제안, 경쟁심에 따른 과시 소비로 돈이 새기 쉬워요. 돈 거래는 문서로, 보증은 거절이 기본값이에요.`);
+  if (g.jae === 0) pushLeak(86, "무재(無財) — 돈이 머물 통로가 좁음", "겉으로 드러난 재성이 없어 수입과 지출이 같은 통장에서 오가기 쉬워요. 월급·계약 같은 정해진 통로를 넓히고, 통장 분리로 머물 자리를 만들어야 해요.");
+  if (g.in >= 3) pushLeak(80, "생각 과잉·실행 지연 — 인성의 그늘", `인성이 ${g.in}개로 두터워 공부와 정보 수집만 하다 결정이 늦고, 유튜브·커뮤니티의 ‘확실한 정보’에 흔들리기 쉬워요. 소액 자동매수로 행동을 대신하게 하세요.`);
+  pushLeak(g.sang >= 1 || g.pyeonjae >= 2 ? 84 + g.sang * 4 : 79, "충동 매매 — 알림과 분위기에 지갑이 열리는 순간",
+    g.sang >= 1 || g.pyeonjae >= 2
+      ? `상관 ${g.sang}개·편재 ${g.pyeonjae}개가 만나 ‘내가 알면 된다’는 확신이 단타·테마 추격으로 이어지기 쉬워요. 매수 전 24시간 규칙, 한 종목 10% 한도를 지키세요.`
+      : "시세 알림·커뮤니티 글에 지갑이 열리기 쉬운 날이 있어요. 매수 전 24시간 규칙과 한 종목 10% 한도만 지켜도 큰 손실을 막아요.");
+  pushLeak(g.gwan >= 1 ? 78 : 72, "과도한 보증·빚 — 책임이 재물을 압박함",
+    g.gwan >= 1
+      ? `관성(정관·편관)이 ${g.gwan}개 있어 책임과 신용이 곧 재물과 연결돼요. 대출·보증·명의 대여·카드 할부는 서명 전 하루 묵혀 확인하고, 부채 상환액을 수입의 30% 이내로 묶으세요.`
+      : "관성이 옅어 규율의 틀이 약할 수 있어요. 보증·명의 대여·과한 할부는 서명 전 하루 묵혀 확인하고, 부채 상환액을 수입의 30% 이내로 묶으세요.");
+  if (storeCount === 0) pushLeak(76, "창고 없음 — 들어온 돈이 곧장 나감", "원국에 辰戌丑未 창고가 없어 저장력이 약해요. 자동이체·청약·연금처럼 손대기 어려운 ‘인공 창고’를 세워 두세요.");
+  if (storeOpen) pushLeak(82, "창고가 충으로 열리는 때 — 큰 지출·투자 결정이 몰림", `${storeOpen.b}${storeOpen.other} 충으로 창고가 열리는 배열이에요. 이사·큰 지출·투자 결정이 몰리기 쉬우니 미리 3분할·현금 바구니를 마련해 두세요.`);
+  if (g.pyeonjae >= 2) pushLeak(75, "편재의 과속 — 한 곳에 몰아넣기", "편재의 큰 흐름을 좇다 한 종목·한 곳에 몰아넣기 쉬워요. 기회가 보여도 3분할 원칙을 지키세요.");
+  leakCands.sort((a, b) => b.pts - a.pts);
+  const leaks = leakCands.slice(0, 5);
+
+  const routineCands = [];
+  const pushRoutine = (pts, title, text) => routineCands.push({ pts, title, text });
+  pushRoutine(96, "월급날 1순위 자동이체 — ‘인공 창고’ 만들기", `월급이 들어오는 날 바로 1순위 ${top1.name}${top2 ? `, 2순위 ${top2.name}` : ""} 쪽으로 자동이체하세요. 손에 들어오기 전에 묶어 두면 의지력 없이도 쌓여요.`);
+  pushRoutine((typeKey === "무재형" || storeCount === 0 || g.bi >= 2) ? 90 : 58, "통장 3분할 — 생활비 / 비상금 / 투자", "생활비 통장, 비상금 파킹통장(3~6개월치), 투자 계좌를 따로 두고 쓰는 통장에만 체크카드를 연결하세요.");
+  pushRoutine((g.sang >= 1 || g.pyeonjae >= 1) ? 88 : 60, "매수 전 24시간 룰 + 월 1회 결산", "충동이 오르면 종목을 장바구니에만 담고 하루 뒤 다시 확인하세요. 매달 말일 30분, 수익률보다 ‘지킨 규칙’을 기록하면 돈이 새는 구멍이 보여요.");
+  pushRoutine(((g.jae >= 1 && g.gwan >= 1) || g.in >= 3) ? 80 : 54, "연 1회 포트폴리오 점검 — 수수료·세제·리밸런싱", "1년에 한 번 ISA·연금저축 한도와 수수료·세금을 확인하고, 비중이 틀어진 자산만 되돌리세요.");
+  pushRoutine(g.food >= 1 ? 84 : 40, "식상 재능 수익화 — 별도 수입 계좌", "좋아하는 콘텐츠·기술·기획을 매달 한 번씩 작게 시험하고, 부수입은 생활비와 섞지 말고 투자·저축 계좌로 보내세요.");
+  pushRoutine(56, "큰돈은 3분할 입금 — 한 번에 넣지 않기", "목돈이 생기면 한 번에 넣지 말고 3~6개월로 나눠 넣으세요. 고점 매수를 피하고 마음도 편해져요.");
+  routineCands.sort((a, b) => b.pts - a.pts);
+  const routines = routineCands.slice(0, 3);
+
+  const s4 = `<p class="nob-p-sub"><b>💸 돈이 새는 지점 — 주의 패턴</b></p>
+    <ul class="nob-ul nob-w-leak">${leaks.map(l => `<li><b>${escHtml(l.title)}</b><br>${escHtml(l.text)}</li>`).join("")}</ul>
+    <div class="nob-w-routine">
+      <p class="nob-w-routine-head">🏦 돈을 묶어 두는 부자 루틴 3가지</p>
+      <ol class="nob-w-routine-list">${routines.map((r, i) => `<li><span class="nob-num">${i + 1}</span><span><b>${escHtml(r.title)}</b> ${escHtml(r.text)}</span></li>`).join("")}</ol>
+    </div>`;
+
+  const headline = `${typeKey} · 창고 ${storeCount}개 · ${topKw.join("·")}`;
+  return {
+    typeKey, typeHan: typeInfo.han, typeShort: typeInfo.short,
+    score: wScore, grade: wGrade, singang, yongEl, secondEl, johuEl, johuNeed,
+    counts: { ...g }, visibleJae: g.jae, hiddenJae, storeCount, storeCountJae, storeOpen, storeHap,
+    topAssets: topAssets.map(a => ({ id: a.id, name: a.name, kw: a.kw, fit: a.fit })),
+    topKw,
+    headline,
+    teaser: `${typeKey}(${typeInfo.han}) — ${typeInfo.short}. 추천 1순위 ${top1.name}, 투자 호흡과 매매 호흡, 주의 패턴·부자 루틴 3가지를 펼쳐서 확인해 보세요.`,
+    sections: [
+      { h: "① 타고난 재물복과 돈의 그릇", b: s1 },
+      { h: "② 내 사주에 맞는 추천 투자 대상", b: s2 },
+      { h: "③ 나에게 맞는 투자 방법과 매매 호흡", b: s3 },
+      { h: "④ 재물 손실 주의 패턴 & 부자 루틴 3가지", b: s4 }
+    ]
+  };
+}
+
 /* 나 vs 상대 속궁합 심층 (매칭 상세 비밀 섹션) */
 export function buildPairSecret(me, other, meta = {}) {
   const myName = escHtml(meta.myName || "나");
@@ -1029,6 +1433,7 @@ function finalizeNoble(parts) {
   const free = buildFree({ gk, nap, guiin, twelve, special, features, counts, advices });
   const classic = buildClassic({ gk, nap, guiin, twelve, special, features, counts, dayEl, palja });
   const secret = buildSecretSingle(features);
+  const wealth = buildWealth({ palja, counts, dayEl, gk, features, twelve, special, scope });
 
   return {
     v: 1, scope,
@@ -1038,7 +1443,7 @@ function finalizeNoble(parts) {
     coreKeys, coreRoles, coreCount: coreKeys.length,
     counts, dayEl, dayStem: features.dS, dB: features.dB, dbEl: features.dbEl,
     singang: !!(gk.seongpae && gk.seongpae.singang),
-    free, classic, secret, breakdown: { gyeokguk: A, guiin: B, harmony: C, sinsal: D }
+    free, classic, secret, wealth, breakdown: { gyeokguk: A, guiin: B, harmony: C, sinsal: D }
   };
 }
 
@@ -1205,6 +1610,27 @@ function classicDetailHtml(n) {
   return (n.classic || []).map(s => `<div class="nob-sec"><h4>${escHtml(s.h)}</h4><div class="nob-sec-body">${s.b}</div></div>`).join("")
     + `<p class="nob-note">격국·용신·납음·귀인·신살·합충형파해를 전통 명리 규칙으로 풀어낸 참고용 콘텐츠예요.</p>`;
 }
+
+/* ④ 재물복 · 투자 대상 및 전략 — 헤더 요약 + 4개 하위 카드 본문 */
+function wealthSummaryHtml(n, locked) {
+  if (locked) return `<span class="nob-sum-muted">재물복 · 추천 투자 대상 · 투자 호흡</span>`;
+  const w = n && n.wealth;
+  if (!w) return `<span class="nob-sum-muted">재물복 · 추천 투자 대상 · 투자 호흡</span>`;
+  return `<b class="nob-w-sum-type">${escHtml(w.typeKey)}</b><span class="nob-sum-sep">·</span>창고 ${w.storeCount}개<span class="nob-sum-sep">·</span><span class="nob-w-sum-assets">${escHtml((w.topKw || []).join("·"))}</span>`;
+}
+function wealthTodayHtml(t) {
+  const line = WEALTH_ILJIN[t.tenGod] || "오늘은 정해 둔 원칙만 지켜도 충분한 날이에요.";
+  return `<div class="nob-w-today"><span class="nob-w-today-k">📅 오늘의 일진 투자 한 줄</span><p><b>${escHtml(String(t.stem || "") + String(t.branch || ""))}일 · [${escHtml(t.tenGod || "")}]</b> ${escHtml(line)}</p></div>`;
+}
+function wealthBodyHtml(n, ctx) {
+  const w = n && n.wealth;
+  if (!w) return "";
+  let html = `<div class="nob-wealth-body">`;
+  if (ctx && ctx.today && ctx.today.tenGod) html += wealthTodayHtml(ctx.today);
+  html += (w.sections || []).map(s => `<div class="nob-w-card"><h4>${escHtml(s.h)}</h4><div class="nob-sec-body">${s.b}</div></div>`).join("");
+  html += `<p class="nob-note">전통 명리의 십성·오행·용신·재고(辰戌丑未)를 사이트 규칙으로 풀어낸 참고용 성향 분석이에요. 실제 투자 판단이나 금융 상품 가입의 근거가 될 수 없어요.</p></div>`;
+  return html;
+}
 function secretDetailHtml(n, ctx) {
   if (ctx.pair && ctx.pair.me) {
     const ps = buildPairSecret(ctx.pair.me, n, { myName: ctx.pair.myName, otherName: ctx.pair.otherName });
@@ -1276,6 +1702,20 @@ export function makeNobleSpecs(ctx) {
       teaser: secretTeaserText(n, ctx),
       adultNote: "19세 이상 성인을 위한 참고 콘텐츠예요. 사주 오행·도화·홍염·일지를 근거로 한 재미 해석이며, 관계를 단정하지 않아요.",
       label: ctx.secretHeading || "비밀 해석 — 성적 기질 · 연애 취향 · 속궁합"
+    });
+  }
+  if (ctx.showWealth && n && n.wealth) {
+    specs.push({
+      id: "wealth",
+      section: "wealth",
+      key: `${prefix}:wealth`,
+      cardClass: "nob-card nob-acc-wealth",
+      icon: "💰",
+      kicker: "재물복 · 투자 대상 및 전략",
+      summary: (locked) => wealthSummaryHtml(n, locked),
+      bodyHtml: (c) => wealthBodyHtml(n, c),
+      teaser: (n.wealth && n.wealth.teaser) || "재물복과 추천 투자 대상, 매매 호흡, 주의 패턴·부자 루틴을 펼쳐서 확인해 보세요.",
+      label: "💰 재물복 · 투자 대상 및 전략"
     });
   }
   return specs;
@@ -1372,6 +1812,7 @@ function unlockOptsFor(ctx, section) {
   if (section === "classic") return { ...base, heading: "고전 세부 해석을 준비하고 있어요", desc: "잠시만 기다리면 격국·용신·납음·신살 심층 풀이가 열려요." };
   if (section === "secret") return { ...base, heading: "비밀 해석을 준비하고 있어요", desc: "잠시만 기다리면 성적 기질·속궁합 심층 해석이 열려요." };
   if (section === "noble") return { ...base, heading: "사주 귀격 등급을 준비하고 있어요", desc: "잠시만 기다리면 귀격 등급과 원국 별칭이 열려요." };
+  if (section === "wealth") return { ...base, heading: "재물복 · 투자 분석을 준비하고 있어요", desc: "잠시만 기다리면 재물복과 추천 투자 대상·전략이 열려요." };
   return { ...base, heading: "해석을 준비하고 있어요", desc: "잠시만 기다리면 잠긴 내용이 열려요." };
 }
 

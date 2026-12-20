@@ -1,8 +1,8 @@
 /* ============================================================
- * 사주매치 · 사주 귀격(희소성) · 고전 세부 해석 · 비밀 해석 공통 스타일 (v2)
+ * 사주매치 · 사주 귀격(희소성) · 고전 세부 해석 · 비밀 해석 · 재물복·투자 공통 스타일 (v3)
  *  - 사이트의 밝은 카드 UI(흰색·연아이보리 배경, #e6dfd8 계열 테두리,
  *    진한 가독성 텍스트, 로즈/코랄·골드 포인트)와 통일
- *  - 3개 섹션 모두 헤더 핵심 요약 + [펼쳐보기/접기] 버튼 아코디언 카드
+ *  - 모든 섹션(귀격·고전·비밀·재물복·투자 / 매칭 상세) 공통: 헤더 핵심 요약 + [펼쳐보기/접기] 버튼 아코디언 카드
  *  - 홈(#noble-section) · 내 사주 보기·오늘 운세(#fortune-noble-section) · 매칭(/matching/) 공통
  * ============================================================ */
 
@@ -556,4 +556,174 @@
   .nob-grid { gap: 4px; }
   .nob-pillar { padding: 5px 1px 5px; }
   .nob-ch { width: 22px; height: 27px; line-height: 25px; font-size: 0.92rem; }
+}
+
+/* ── ④ 재물복 · 투자 대상 및 전략 (wealth) ── */
+.nob-acc-wealth .nob-acc-icon { background: #ecfdf5; border-color: #a7f3d0; }
+.nob-acc-wealth .nob-acc-kicker { color: #047857; }
+.nob-w-sum-type { color: #047857; font-weight: 800; font-size: 0.84rem; }
+.nob-w-sum-assets { color: var(--nob-ink); font-weight: 700; }
+.nob-wealth-body { min-width: 0; }
+.nob-w-card {
+  margin-top: 10px;
+  padding: 10px 11px 11px;
+  background: var(--nob-paper-3);
+  border: 1px solid var(--nob-line-soft);
+  border-radius: 12px;
+  min-width: 0;
+}
+.nob-wealth-body > .nob-w-card:first-child { margin-top: 0; }
+.nob-w-card > h4 {
+  margin: 0 0 7px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  line-height: 1.45;
+  color: #065f46;
+  font-family: inherit;
+  letter-spacing: -0.01em;
+}
+.nob-w-lead { margin: 0 0 8px; font-size: 0.78rem; line-height: 1.62; color: var(--nob-ink-2); word-break: keep-all; }
+.nob-w-lead b { color: var(--nob-ink); font-weight: 700; }
+
+/* 오늘의 일진 투자 한 줄 */
+.nob-w-today {
+  margin-bottom: 10px;
+  padding: 9px 11px 10px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #f0fdf4 0%, #ecfdf5 100%);
+  border: 1px solid #a7f3d0;
+}
+.nob-w-today-k { display: block; font-size: 0.66rem; font-weight: 800; color: #047857; letter-spacing: 0.01em; }
+.nob-w-today p { margin: 3px 0 0; font-size: 0.77rem; line-height: 1.58; color: #14532d; word-break: keep-all; }
+.nob-w-today p b { color: #065f46; font-weight: 800; }
+
+/* ① 돈의 그릇 KPI + 십성 지도 */
+.nob-w-kpi {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: #ffffff;
+  border: 1px solid var(--nob-line-soft);
+}
+.nob-w-kpi-main { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.nob-w-kpi-han { font-size: 0.64rem; font-weight: 700; color: #047857; letter-spacing: 0.02em; line-height: 1.3; }
+.nob-w-kpi-type { font-size: 1rem; font-weight: 800; color: var(--nob-ink); line-height: 1.25; word-break: keep-all; }
+.nob-w-kpi-line { font-size: 0.68rem; color: var(--nob-muted); line-height: 1.4; word-break: keep-all; }
+.nob-w-kpi-score {
+  flex: 0 0 auto;
+  min-width: 76px;
+  max-width: 96px;
+  text-align: center;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--nob-gold-bg-2);
+  border: 1px solid var(--nob-gold-line);
+}
+.nob-w-kpi-score small { display: block; font-size: 0.58rem; color: #8b6d3f; line-height: 1.3; }
+.nob-w-kpi-score b { display: block; font-size: 0.98rem; font-weight: 800; color: var(--nob-gold); line-height: 1.25; }
+.nob-w-kpi-score em { display: block; font-style: normal; font-size: 0.58rem; font-weight: 700; color: #8b6d3f; line-height: 1.35; word-break: keep-all; }
+
+.nob-w-tg-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 9px; }
+.nob-w-tg-col {
+  background: #ffffff;
+  border: 1px solid var(--nob-line-soft);
+  border-radius: 9px;
+  padding: 5px 2px 6px;
+  text-align: center;
+  min-width: 0;
+}
+.nob-w-tg-name { display: block; font-size: 0.58rem; color: var(--nob-muted); line-height: 1.25; margin-bottom: 2px; }
+.nob-w-tg-row { display: flex; flex-direction: column; align-items: center; gap: 0; line-height: 1.2; margin-top: 2px; }
+.nob-w-tg-row b { font-size: 0.92rem; font-weight: 800; line-height: 1.25; }
+.nob-w-tg-row small { display: block; font-size: 0.58rem; color: var(--nob-ink-2); line-height: 1.3; }
+.nob-w-tg-sum { margin: 6px 0 0; font-size: 0.66rem; color: var(--nob-muted); line-height: 1.45; word-break: keep-all; }
+.nob-w-ul { margin-top: 8px; }
+.nob-w-ul li { font-size: 0.77rem; line-height: 1.62; }
+
+/* ② 추천 투자 대상 순위 */
+.nob-w-assets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.nob-w-asset {
+  background: #ffffff;
+  border: 1px solid var(--nob-line-soft);
+  border-radius: 11px;
+  padding: 8px 9px 9px;
+  min-width: 0;
+}
+.nob-w-asset.is-top { border-color: #a7f3d0; background: linear-gradient(180deg, #f6fef9 0%, #ffffff 100%); }
+.nob-w-asset-head { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.nob-w-rank {
+  flex: 0 0 auto;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.4;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #047857;
+  white-space: nowrap;
+}
+.nob-w-asset.is-top .nob-w-rank { background: #047857; border-color: #047857; color: #ffffff; }
+.nob-w-asset-name { flex: 1 1 0; min-width: 0; font-size: 0.8rem; font-weight: 800; color: var(--nob-ink); line-height: 1.4; word-break: keep-all; }
+.nob-w-fit {
+  flex: 0 0 auto;
+  font-size: 0.64rem;
+  font-weight: 800;
+  line-height: 1.4;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--nob-gold-bg);
+  border: 1px solid var(--nob-gold-line);
+  color: #92400e;
+  white-space: nowrap;
+}
+.nob-w-asset-desc { margin: 5px 0 0; font-size: 0.71rem; line-height: 1.55; color: var(--nob-muted); word-break: keep-all; }
+.nob-w-asset-why, .nob-w-asset-how { margin: 4px 0 0; font-size: 0.75rem; line-height: 1.6; color: var(--nob-ink-2); word-break: keep-all; }
+.nob-w-asset-why b, .nob-w-asset-how b { display: inline-block; margin-right: 3px; font-size: 0.64rem; font-weight: 800; color: #047857; }
+.nob-w-asset-how b { color: var(--nob-gold); }
+.nob-w-disc { margin: 8px 0 0; font-size: 0.65rem; line-height: 1.55; color: var(--nob-faint); word-break: keep-all; }
+
+/* ③ 투자 방법 · 매매 호흡 */
+.nob-w-poses { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.nob-w-pose-row { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.nob-w-pose-name { flex: 0 0 84px; min-width: 0; font-size: 0.73rem; font-weight: 700; color: var(--nob-ink); line-height: 1.3; }
+.nob-w-pose-name small { display: block; font-size: 0.56rem; font-weight: 500; color: var(--nob-faint); line-height: 1.3; white-space: normal; word-break: keep-all; }
+.nob-w-pose-bar { flex: 1 1 0; min-width: 0; height: 7px; border-radius: 999px; background: #efe7df; overflow: hidden; }
+.nob-w-pose-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #34d399 0%, #059669 100%); }
+.nob-w-pose-val { flex: 0 0 30px; text-align: right; font-size: 0.68rem; font-weight: 800; color: #047857; }
+.nob-w-alloc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-top: 9px; }
+.nob-w-alloc-chip {
+  display: flex; flex-direction: column; align-items: center; gap: 0;
+  background: #ffffff; border: 1px solid var(--nob-line-soft); border-radius: 10px;
+  padding: 6px 3px 7px; min-width: 0;
+}
+.nob-w-alloc-chip small { font-size: 0.6rem; color: var(--nob-muted); line-height: 1.3; }
+.nob-w-alloc-chip b { font-size: 1rem; font-weight: 800; color: #065f46; line-height: 1.3; }
+.nob-w-alloc-chip em { font-style: normal; font-size: 0.55rem; color: var(--nob-faint); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.nob-w-alloc-note { margin: 5px 0 0; font-size: 0.64rem; line-height: 1.5; color: var(--nob-faint); word-break: keep-all; }
+
+/* ④ 주의 패턴 & 부자 루틴 */
+.nob-w-leak { margin-top: 5px; }
+.nob-w-leak li { font-size: 0.76rem; }
+.nob-w-leak li b { color: #9f1239; font-weight: 800; }
+.nob-w-routine { margin-top: 11px; padding: 9px 10px 10px; border-radius: 11px; background: #ffffff; border: 1px solid #a7f3d0; }
+.nob-w-routine-head { margin: 0 0 7px; font-size: 0.78rem; font-weight: 800; color: #065f46; }
+.nob-w-routine-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.nob-w-routine-list li { display: flex; gap: 7px; align-items: flex-start; min-width: 0; }
+.nob-w-routine-list li > span:last-child { font-size: 0.76rem; line-height: 1.6; color: var(--nob-ink-2); word-break: keep-all; }
+.nob-w-routine-list li b { color: var(--nob-ink); font-weight: 800; }
+
+@media (max-width: 400px) {
+  .nob-w-kpi { padding: 8px 8px; gap: 6px; }
+  .nob-w-kpi-type { font-size: 0.94rem; }
+  .nob-w-kpi-score { min-width: 70px; padding: 5px 6px; }
+  .nob-w-tg-grid { gap: 3px; }
+  .nob-w-tg-row b { font-size: 0.86rem; }
+  .nob-w-tg-row small { font-size: 0.55rem; }
+  .nob-w-pose-name { flex-basis: 76px; font-size: 0.7rem; }
+  .nob-w-pose-name small { font-size: 0.54rem; }
+  .nob-w-alloc-chip em { font-size: 0.52rem; }
 }

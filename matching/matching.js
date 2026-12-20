@@ -25,7 +25,7 @@ import {
   evaluateNobleSaju, evaluateNobleFromSummary,
   renderNobleBlock, nobleFreeCardHtml, nobleMiniHtml, nobleMeCardHtml,
   requestNobleUnlock, makeNobleSpecs
-} from "../saju-noble.js?v=2";
+} from "../saju-noble.js?v=3";
 
 /* ------------------------------------------------------------
  * Firebase 설정 (기존 app.js / admin/index.html 과 동일한 tellmescret)
