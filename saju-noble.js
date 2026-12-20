@@ -18,10 +18,14 @@ import {
   CHEONGAN_HAP, CHEONGAN_HAP_EL, CHEONGAN_CHUNG,
   SEASON_JOHU, EL_SUPPLEMENT,
   EL_SEX_BASE, EL_SEX_TEASER, DB_PREF, DB_PREF_SHORT, EL_SKIN, DOHWA_SEX, HONGYEOM_SEX, SECRET_POINT, SECRET_CAUTION,
+  STEM_SEX, TEN_GOD_SEX, SEX_TAG, EL_OVER_SEX, GOD_EL_SEX, TOUCH_TYPE, TOUCH_LABEL, POWER_SEX, HANDLING_SEX,
+  TEMPO_SEX, MOOD_SEX, STAGE_SEX, SINSAL_SEX, EL_STAMINA, EL_STAMINA_TIP,
+  EL_PAIR_SEX, TG_PAIR_SEX, TOUCH_PAIR_SEX,
+  SEDUCE_TEMPO, SEDUCE_TG, SEDUCE_TOUCH, SEDUCE_EL, SEDUCE_LEAD, SEDUCE_TALK, SEDUCE_AVOID,
   ADVICE_MOVES,
   WEALTH_TYPE_INFO, WEALTH_ASSET_DEFS, WEALTH_ILJIN, EL_SEASON, ELEMENT_STORE,
   NOBLE_STRUCTURE_INFO, NOBLE_COMBO_PM, NOBLE_CALIBRATION
-} from "./saju-noble-data.js?v=3";
+} from "./saju-noble-data.js?v=4";
 
 /* ------------------------------------------------------------
  * 1) 수익화 설정 — 버튼(섹션)별 독립 정책 스위치
@@ -767,6 +771,7 @@ function buildFeatures(o) {
     jaeEl, jaeCount: counts[jaeEl] || 0,
     inEl, inCount: inEl ? (counts[inEl] || 0) : 0,
     biCount: counts[dayEl] || 0,
+    counts: { ...counts },
     weakestEl, strongestEl
   };
 }
@@ -979,41 +984,216 @@ function computeLead(f) {
   lead -= (f.inCount >= 2 ? 6 : f.inCount === 1 ? 2 : 0);
   return Math.max(20, Math.min(80, Math.round(lead / 5) * 5));
 }
-function buildSecretSingle(f) {
+/* ------------------------------------------------------------
+ * 8-A) 비밀 해석 v2 — 성향 프로필 분석
+ *  - 십성(정확 10/묶음 5) · 오행 분포 · 일지 12운성 · 신살을 밤의 축으로 번역한다.
+ *    축: 주도/수용(lead) · 굵은형/세밀형(touch) · 즉흥/예열(tempo) · 장난/진중(mood) · 핸들링(handling)
+ * ------------------------------------------------------------ */
+const SEX_STAGES = ["장생", "목욕", "관대", "건록", "제왕", "쇠", "병", "사", "묘", "절", "태", "양"];
+const SEX_STAGE_START = { "甲": "亥", "乙": "午", "丙": "寅", "丁": "酉", "戊": "寅", "己": "酉", "庚": "巳", "辛": "子", "壬": "申", "癸": "卯" };
+const SEX_TG_EXACT = ["비견", "겁재", "식신", "상관", "편재", "정재", "편관", "정관", "편인", "정인"];
+const SEX_TG_GROUP = { "비견": "비겁", "겁재": "비겁", "식신": "식상", "상관": "식상", "편재": "재성", "정재": "재성", "편관": "관성", "정관": "관성", "편인": "인성", "정인": "인성" };
+const SEX_TG_ORDER = ["비겁", "식상", "재성", "관성", "인성"];
+const SEX_ROLE_LABEL = { lead: "주도형", follow: "수용형", swap: "교대형" };
+
+function sexStageOf(dS, dB) {
+  const start = SEX_STAGE_START[dS];
+  if (!start || !dB) return "";
+  const si = BRANCHES_ORDER.indexOf(start), bi = BRANCHES_ORDER.indexOf(dB);
+  if (si < 0 || bi < 0) return "";
+  const idx = YIN_YANG_STEM[dS] === "양" ? (bi - si + 12) % 12 : (si - bi + 12) % 12;
+  return SEX_STAGES[idx] || "";
+}
+function sexCountsOf(f) {
+  if (f && f.counts && typeof f.counts["수"] === "number" && ELEMENTS.some(e => (f.counts[e] || 0) > 0)) return f.counts;
+  const c = { "목": 0, "화": 0, "토": 0, "금": 0, "수": 0 };
+  if (!f) return c;
+  const put = (e, n) => { if (e != null && c[e] != null) c[e] = Math.max(c[e], Number(n) || 0); };
+  put(f.dayEl, f.biCount);
+  put(f.foodEl, f.foodCount);
+  put(f.jaeEl, f.jaeCount);
+  put(f.gwanEl, f.gwanCount);
+  put(f.inEl, f.inCount);
+  return c;
+}
+function sexPairKey(a, b, order) {
+  const ia = order.indexOf(a), ib = order.indexOf(b);
+  return ia <= ib ? `${a}|${b}` : `${b}|${a}`;
+}
+function analyzeSecret(f, opts = {}) {
+  if (!f) return null;
+  const dS = f.dS || "";
+  const dB = f.dB || "";
+  const dayEl = f.dayEl || ELEMENTS_KR[dS] || "토";
+  const counts = sexCountsOf(f);
+  const palja = opts.palja || null;
+
+  /* 정확 십성 집계 — 천간 4자 + 지지의 정기·중기 (원국 full 일 때만) */
+  const exactTally = {};
+  SEX_TG_EXACT.forEach(g => { exactTally[g] = 0; });
+  const addChar = (ch) => { if (!ch) return; const g = getExactTenGod(dS, ch); if (g && exactTally[g] != null) exactTally[g]++; };
+  if (palja) {
+    ["yS", "mS", "dS", "hS"].forEach(k => addChar(palja[k]));
+    ["yB", "mB", "dB", "hB"].forEach(k => {
+      const jj = JIJANGGAN[palja[k]] || [];
+      if (jj.length) addChar(jj[jj.length - 1]);
+      if (jj.length >= 3) addChar(jj[1]);
+    });
+  } else if (dB) {
+    const jj = JIJANGGAN[dB] || [];
+    if (jj.length) addChar(jj[jj.length - 1]);
+  }
+  const byGroup = {
+    "비겁": Number(f.biCount != null ? f.biCount : (counts[dayEl] || 0)),
+    "식상": Number(f.foodCount != null ? f.foodCount : (counts[GEN_NEXT[dayEl]] || 0)),
+    "재성": Number(f.jaeCount != null ? f.jaeCount : (counts[CTRL_NEXT[dayEl]] || 0)),
+    "관성": Number(f.gwanCount != null ? f.gwanCount : 0),
+    "인성": Number(f.inCount != null ? f.inCount : 0)
+  };
+  let godGroup = "비겁", gTop = -1;
+  SEX_TG_ORDER.forEach(g => { if (byGroup[g] > gTop) { gTop = byGroup[g]; godGroup = g; } });
+  /* 주된 묶음 안에서 가장 많이 드러난 정확 십성 (정인/편인 등)을 대표로 삼는다 */
+  let godExact = "", exactN = 0;
+  SEX_TG_EXACT.forEach(g => { if (SEX_TG_GROUP[g] === godGroup && exactTally[g] > exactN) { exactN = exactTally[g]; godExact = g; } });
+
+  const sortedEls = [...ELEMENTS].sort((a, b) => (counts[b] || 0) - (counts[a] || 0));
+  const strongEl = sortedEls[0] || dayEl;
+  const strongN = counts[strongEl] || 0;
+  const weakEl = sortedEls[sortedEls.length - 1] || "";
+  const weakN = counts[weakEl] || 0;
+  const stage = sexStageOf(dS, dB);
+
+  const spSet = new Set();
+  (opts.special || []).forEach(s => { if (s && s.name) spSet.add(s.name); });
+  (opts.twelve || []).forEach(s => { if (s && s.name) spSet.add(s.name); });
+  const spNames = [...spSet];
+
+  const lead = computeLead(f);
+  const leadKind = lead >= 60 ? "lead" : lead <= 40 ? "follow" : "swap";
+
+  /* 굵은형 vs 세밀형 — 金·水·인성·정재 = 세밀 / 土·火·양간·겁재·편재·편관 = 굵음 */
+  let detailPts = 0, boldPts = 0;
+  const elPts = (e, v) => ((counts[e] || 0) >= 3 ? v + 1 : (counts[e] || 0) === 2 ? v : 0);
+  detailPts += elPts("금", 2) + elPts("수", 2);
+  if (byGroup["인성"] >= 2) detailPts += 2; else if (byGroup["인성"] === 1) detailPts += 1;
+  if (["정재", "정인", "편인"].includes(godExact)) detailPts += 2;
+  if (["辛", "癸", "乙", "丁"].includes(dS)) detailPts += 1;
+  if (["목욕", "병", "묘", "장생"].includes(stage)) detailPts += 1;
+  if ((f.dohwaBranches || []).some(b => b === "子" || b === "酉")) detailPts += 1;
+  if ((f.hongyeomCount || 0) >= 1) detailPts += 1;
+  boldPts += elPts("토", 2) + elPts("화", 2);
+  if (YIN_YANG_STEM[dS] === "양") boldPts += 1;
+  if (["겁재", "편재", "편관"].includes(godExact)) boldPts += 2;
+  if (godGroup === "비겁" || godGroup === "재성") boldPts += 1;
+  if (byGroup["비겁"] >= 2) boldPts += 1;
+  if (["제왕", "건록", "관대"].includes(stage)) boldPts += 1;
+  if ((f.dohwaBranches || []).includes("午")) boldPts += 1;
+  if (spSet.has("양인살") || spSet.has("괴강살") || spSet.has("백호살")) boldPts += 2;
+  const touch = detailPts >= boldPts + 2 ? "detail" : boldPts >= detailPts + 2 ? "bold" : "mixed";
+
+  /* 즉흥(화·양간) vs 예열(수·토·인성·음간) */
+  let spontPts = 0, warmPts = 0;
+  if ((counts["화"] || 0) >= 2) spontPts += 1;
+  if ((counts["화"] || 0) >= 3) spontPts += 1;
+  if (YIN_YANG_STEM[dS] === "양") spontPts += 1;
+  if (["편재", "편관", "겁재", "상관"].includes(godExact)) spontPts += 2;
+  if (["제왕", "관대", "건록"].includes(stage)) spontPts += 1;
+  if ((f.dohwaBranches || []).includes("午")) spontPts += 1;
+  if (byGroup["식상"] >= 2) spontPts += 1;
+  if ((counts["수"] || 0) >= 2) warmPts += 1;
+  if ((counts["수"] || 0) >= 3) warmPts += 1;
+  if ((counts["토"] || 0) >= 2) warmPts += 1;
+  if (byGroup["인성"] >= 2) warmPts += 2; else if (byGroup["인성"] === 1) warmPts += 1;
+  if (YIN_YANG_STEM[dS] === "음") warmPts += 1;
+  if (["정관", "정인", "정재"].includes(godExact)) warmPts += 2;
+  if (["목욕", "묘", "태", "양"].includes(stage)) warmPts += 1;
+  const tempo = spontPts >= warmPts + 2 ? "spontaneous" : warmPts >= spontPts + 2 ? "warmup" : "mixed";
+
+  /* 장난(상관·식상·도화 묘오) vs 진중(관성·인성·정관) */
+  let playPts = 0, earnPts = 0;
+  if (["상관", "식신", "편재", "겁재"].includes(godExact)) playPts += 2;
+  if ((f.dohwaBranches || []).some(b => b === "卯" || b === "午")) playPts += 1;
+  if ((f.hongyeomCount || 0) >= 1) playPts += 1;
+  if (byGroup["식상"] >= 2) playPts += 1;
+  if (byGroup["관성"] >= 2) earnPts += 2; else if (byGroup["관성"] === 1) earnPts += 1;
+  if (byGroup["인성"] >= 2) earnPts += 1;
+  if (["정관", "정인", "정재"].includes(godExact)) earnPts += 2;
+  if (["戊", "己", "庚", "辛"].includes(dS)) earnPts += 1;
+  const mood = playPts >= earnPts + 2 ? "playful" : earnPts >= playPts + 2 ? "earnest" : "adaptive";
+
+  /* 핸들링 — 관성·양인·괴강·편관이면 강약 조절(control), 수용 성향이면 맡기기(surrender), 그 외 챙기기(care) */
+  let handling = "care";
+  if (byGroup["관성"] >= 2 || spSet.has("양인살") || spSet.has("괴강살") || godExact === "편관") handling = "control";
+  else if (leadKind === "follow" || byGroup["인성"] >= 2 || byGroup["식상"] >= 2) handling = "surrender";
+
+  return {
+    v: 2, dS, dB, dayEl, counts, byGroup, exactTally, godExact, godGroup,
+    godLine: TEN_GOD_SEX[godExact] || TEN_GOD_SEX[godGroup] || "",
+    tag: SEX_TAG[godGroup] || "",
+    sortedEls, strongEl, strongN, weakEl, weakN, stage, spNames,
+    lead, leadKind, touch, tempo, mood, handling
+  };
+}
+function buildSecretSingle(f, opts = {}) {
   const dayEl = f.dayEl;
+  const p = analyzeSecret(f, opts) || analyzeSecret(f, {});
   const dohwaText = f.dohwaBranches.length
     ? f.dohwaBranches.map(b => DOHWA_SEX[b]).filter(Boolean).join(" ")
     : "도화지(子·午·卯·酉)가 원국에 없어 자극적인 끌림보다 차분한 매력으로 스며드는 편이에요.";
   const hongText = f.hongyeomCount >= 1 ? HONGYEOM_SEX : "홍염살이 원국에 없어 첫눈보다 가까워질수록 진가가 드러나는 스타일이에요.";
-  const temper = [];
-  if (f.foodCount >= 2) temper.push("식상이 살아 있어 표현·스킨십·분위기 연출에 능하고 상대의 반응을 즐기는 표현형이에요.");
-  if (f.gwanCount >= 2) temper.push("관성 기운이 있어 절제와 규율, 허락된 틀 안에서의 긴장에 끌리는 면이 있어요.");
-  if (f.jaeCount >= 2) temper.push("재성이 있어 주도권을 잡고 챙기는 역할에서 흥분을 느껴요.");
-  if (f.biCount >= 2) temper.push("비겁이 있어 자존심과 주도권을 중시하고 서로 밀고 당기는 기싸움에 설레요.");
-  if (f.inCount >= 2) temper.push("인성이 있어 분위기·감정의 여운과 상대의 배려에서 깊은 만족을 느껴요.");
-  const temperText = temper.slice(0, 2).join(" ") || "오행이 고르게 섞여 있어 그날의 분위기와 상대에 따라 온도가 유연하게 바뀌는 타입이에요.";
   const dbEl = f.dbEl || dayEl;
   const dbDohwa = DOHWA_BRANCHES.includes(f.dB);
-  const sec1 = `${EL_SEX_BASE[dayEl]} ${dohwaText} ${hongText} ${temperText}`;
-  const sec2 = `일지 ${f.dB}(${BRANCH_KO[f.dB] || f.dB}·${dbEl}) — 배우자궁이자 친밀감의 자리예요. ${DB_PREF[dbEl] || ""} ${dbDohwa ? "일지에 도화가 자리해 가까운 관계일수록 끌림이 배가되고 스킨십의 온도가 빠르게 올라가요." : "일지에 도화가 없어 자극보다 편안함과 신뢰에서 애정이 깊어지는 편이에요."} ${EL_SKIN[dayEl] || ""}`;
-  const lead = computeLead(f);
+  const sec1 = `${EL_SEX_BASE[dayEl]} ${STEM_SEX[f.dS] || ""} ${dohwaText} ${hongText}`.replace(/\s+/g, " ").trim();
+
+  const stageLine = (p.stage && STAGE_SEX[p.stage]) ? `일지 ${f.dB}(${BRANCH_KO[f.dB] || f.dB})의 12운성은 ${p.stage} — ${STAGE_SEX[p.stage]}` : "";
+  const sinsalLines = ["역마살", "화개살", "양인살", "괴강살", "백호살"].filter(nm => p.spNames.includes(nm)).map(nm => SINSAL_SEX[nm]).filter(Boolean).join(" ");
+  const sec2 = `일지 ${f.dB}(${BRANCH_KO[f.dB] || f.dB}·${dbEl}) — 배우자궁이자 친밀감의 자리예요. ${DB_PREF[dbEl] || ""} ${dbDohwa ? "일지에 도화가 자리해 가까운 관계일수록 끌림이 배가되고 스킨십의 온도가 빠르게 올라가요." : "일지에 도화가 없어 자극보다 편안함과 신뢰에서 애정이 깊어지는 편이에요."} ${stageLine} ${EL_SKIN[dayEl] || ""} ${sinsalLines}`.replace(/\s+/g, " ").trim();
+
+  const lead = p.lead;
   const leadText = lead >= 60
     ? "주도형 — 먼저 분위기를 잡고 리드할 때 흥분이 커요. 다만 상대가 따라올 틈을 주는 '멈춤'이 리듬을 살려요."
     : lead <= 40
       ? "반응형 — 상대가 분위기를 이끌 때 긴장과 설렘이 커지고, 허락된 순간에 폭발하는 타입이에요."
       : "교대형 — 주도와 반응을 번갈아 가며 흐름을 주고받을 때 가장 깊게 몰입해요.";
-  const sec3 = `일간 ${f.dS}(${YIN_YANG_STEM[f.dS]}간) 기준 주도 ${lead} : 반응 ${100 - lead}. ${leadText}`;
-  const sec4 = `${SECRET_POINT[dayEl] || ""} ${SECRET_CAUTION}`;
+  const sec3 = `일간 ${f.dS}(${YIN_YANG_STEM[f.dS]}간) 기준 주도 ${lead} : 반응 ${100 - lead}. ${leadText} ${POWER_SEX[p.leadKind]} ${HANDLING_SEX[p.handling]} ${TEMPO_SEX[p.tempo]} ${MOOD_SEX[p.mood]}`.replace(/\s+/g, " ").trim();
+
+  const gel = (GOD_EL_SEX[p.godGroup] || {})[p.strongEl] || "";
+  const overLines = p.sortedEls.filter(e => (p.counts[e] || 0) >= 2).slice(0, 2).map(e => EL_OVER_SEX[e]).filter(Boolean).join(" ");
+  const sec4 = `주된 십성은 ${p.godExact ? `${p.godExact}(${p.godGroup})` : p.godGroup} — ${p.godLine} ${gel} ${overLines}`.replace(/\s+/g, " ").trim();
+
+  const touchWhy = p.touch === "detail"
+    ? "사주에 金·水와 인성·정재의 결이 살아 있어 미세한 것을 읽어 내는 감각이 좋아요."
+    : p.touch === "bold"
+      ? "사주에 土·火와 양간·겁재·편재·편관의 기세가 살아 있어 큰 스케일로 밀어붙이는 힘이 있어요."
+      : "세밀한 결(金·水·인성)과 굵은 기세(土·火·양간)가 함께 있어 한쪽으로 치우치지 않아요.";
+  const sec5 = `${TOUCH_TYPE[p.touch] || ""} ${touchWhy}`.replace(/\s+/g, " ").trim();
+
+  const strongStam = p.sortedEls.filter(e => (p.counts[e] || 0) >= 1).slice(0, 2).map(e => EL_STAMINA[e]).filter(Boolean).join(" ");
+  const weakNote = (p.weakN <= 1 && p.weakEl)
+    ? `반면 ${p.weakEl}(${ELEMENT_HAN[p.weakEl]}) 기운이 ${p.weakN}개로 옅어요 — ${EL_STAMINA_TIP[p.weakEl]}`
+    : "오행이 고루 받쳐 줘서 어느 하나에 기대지 않고 꾸준히 밤의 리듬을 이어 갈 수 있어요.";
+  const sec6 = `밤의 강도는 체력에서 나와요. ${strongStam} ${weakNote}`.replace(/\s+/g, " ").trim();
+
+  const sec7 = `${SECRET_POINT[dayEl] || ""} ${SECRET_CAUTION}`.replace(/\s+/g, " ").trim();
   const flavor = f.dohwaBranches.length ? f.dohwaBranches.map(b => BRANCH_KO[b]).join("·") : "없음";
   return {
-    headline: `도화 ${flavor} · 홍염 ${f.hongyeomCount}개 · 일지 ${f.dB}(${dbEl})`,
+    headline: `도화 ${flavor} · 홍염 ${f.hongyeomCount}개 · 일지 ${f.dB}(${dbEl}) · ${TOUCH_LABEL[p.touch] || ""}`,
     teaser: `도화 ${flavor} · 홍염 ${f.hongyeomCount}개 · 일지 ${f.dB}(${dbEl}) — ${EL_SEX_TEASER[dayEl]}`,
     lead,
+    profile: {
+      v: 2, dS: p.dS, dB: p.dB, dayEl: p.dayEl, counts: p.counts, byGroup: p.byGroup,
+      godExact: p.godExact, godGroup: p.godGroup, strongEl: p.strongEl, weakEl: p.weakEl, weakN: p.weakN,
+      stage: p.stage, spNames: p.spNames, touch: p.touch, tempo: p.tempo, mood: p.mood,
+      leadKind: p.leadKind, handling: p.handling
+    },
     sections: [
       { h: "타고난 성적 기질", b: sec1 },
       { h: "끌리는 분위기와 스킨십 취향", b: sec2 },
       { h: "주도와 반응의 온도", b: sec3 },
-      { h: "은밀한 포인트 & 조심할 선", b: sec4 }
+      { h: "침대 위의 습관과 반응 — 십성 × 오행", b: sec4 },
+      { h: "굵은 손길, 세밀한 손길", b: sec5 },
+      { h: "체력과 밤의 강도", b: sec6 },
+      { h: "은밀한 포인트 & 조심할 선", b: sec7 }
     ]
   };
 }
@@ -1417,23 +1597,100 @@ function buildWealth(parts) {
   };
 }
 
-/* 나 vs 상대 속궁합 심층 (매칭 상세 비밀 섹션) */
+/* 나 vs 상대 속궁합 심층 (매칭 상세 · #pair 비밀 섹션) */
+function secretProfileOf(n) {
+  if (!n || !n.features) return null;
+  const p = n.secret && n.secret.profile;
+  if (p) {
+    const extra = [];
+    (n.special || []).forEach(s => { if (s && s.name) extra.push(s.name); });
+    (n.twelve || []).forEach(s => { if (s && s.name) extra.push(s.name); });
+    const counts = p.counts || sexCountsOf(n.features);
+    const sortedEls = p.sortedEls || [...ELEMENTS].sort((a, b) => (counts[b] || 0) - (counts[a] || 0));
+    return { ...p, counts, sortedEls, spNames: [...new Set([...(p.spNames || []), ...extra])] };
+  }
+  return analyzeSecret(n.features, { palja: null, special: n.special, twelve: n.twelve });
+}
+
+/* 유혹하는 법 — 대상의 취향(근거) → 행동 지침 5단계 (이름은 섹션 제목에만 쓴다) */
+function buildSeduceSteps(p) {
+  if (!p) return [];
+  const tempo = SEDUCE_TEMPO[p.tempo] || SEDUCE_TEMPO.mixed;
+  const tg = SEDUCE_TG[p.godExact] || SEDUCE_TG[p.godGroup] || SEDUCE_TG["인성"];
+  const touch = SEDUCE_TOUCH[p.touch] || SEDUCE_TOUCH.mixed;
+  const el = SEDUCE_EL[p.strongEl] || SEDUCE_EL["토"];
+  const lead = SEDUCE_LEAD[p.leadKind] || SEDUCE_LEAD.swap;
+  const talk = SEDUCE_TALK[p.mood] || SEDUCE_TALK.adaptive;
+  const avoid = SEDUCE_AVOID[p.godGroup] || SEDUCE_AVOID["인성"];
+  const sp = p.spNames || [];
+  let spBonus = "";
+  if (sp.includes("홍염살")) spBonus = " 홍염살이 있어 눈웃음과 다정한 말투에 특히 약하니, 웃으며 눈을 맞춰 주세요.";
+  else if (sp.includes("화개살")) spBonus = " 화개살이 있어 은밀한 판타지와 예술적인 분위기에 약하니, 말로 장면을 은근히 그려 주세요.";
+  else if (sp.includes("역마살")) spBonus = " 역마살이 있어 낯선 장소에서 설렘이 커지니, 새로운 공간으로 데려가 보세요.";
+  else if (sp.includes("도화살")) spBonus = " 도화가 살아 있어 밀고 당기는 눈빛과 거리감에 약하니, 한 번은 시선을 피하듯 밀당해 보세요.";
+  else if (sp.includes("양인살") || sp.includes("괴강살")) spBonus = " 양인·괴강의 기세가 있어 주도권과 합의된 역할극에 끌리니, 한계를 먼저 물어보고 이끌어 주세요.";
+  return [
+    { k: "① 첫 행동", t: `이 사람이 좋아하는 것 — ${tg.like}. ${tempo.line} 그래서 ${tg.how}` },
+    { k: "② 데우는 속도", t: `이 사람이 편해하는 구도 — ${lead.like}. ${tempo.pace} 그래서 ${lead.how}` },
+    { k: "③ 결정적 키워드", t: `이 사람이 약한 자극 — ${touch.like} · ${el.like}.${spBonus} 그래서 ${touch.how} ${el.how}` },
+    { k: "④ 말 한마디", t: `이 사람이 좋아하는 말 — ${talk.like}. 그래서 ${talk.how}` },
+    { k: "⑤ 조심할 선", t: `피해야 할 것 — ${avoid} 어떤 유혹이든 서로의 한계를 말로 확인한 합의 위에서 움직일 때 가장 짜릿해요.` }
+  ];
+}
+
+/* 두 사람 체력·밤의 강도 — 오행의 水·火·木·金·土 근거 */
+function staminaPairLine(mp, op) {
+  const strongOf = (p) => p.sortedEls.filter(e => (p.counts[e] || 0) >= 2).slice(0, 2);
+  const engine = (els) => els.includes("수") || els.includes("화");
+  const mS = strongOf(mp), oS = strongOf(op);
+  if (engine(mS) && engine(oS)) {
+    const shared = mS.filter(e => oS.includes(e));
+    return `${shared.length ? `${shared.join("·")} 기운이 둘 다 넉넉해` : "水·火 기운이 서로의 빈자리를 채워 줘서"} 밤이 길어도 쉽게 지치지 않는 지구력 커플이에요. 한쪽이 화력 담당이면 다른 쪽이 회복 담당을 맡아요.`;
+  }
+  if (engine(mS) || engine(oS)) {
+    const els = engine(mS) ? mS : oS;
+    return `${els.join("·")} 기운이 강한 쪽이 밤의 화력과 회복력을 받쳐 주고, 다른 쪽은 분위기와 감각으로 그것을 채우는 구도예요. 긴 밤보다 리듬을 나눠 쉬어 가는 게 잘 맞아요.`;
+  }
+  return "한쪽이 확 타오르는 화력형은 아니어도 서로의 오행을 나눠 채우며 적당한 템포로 오래 가는 조합이에요. 중간중간 물을 마시고 숨을 고르세요.";
+}
+
+function koNameJosa(rawName, withBatchim, withoutBatchim) {
+  const s = String(rawName || "").trim();
+  const c = s.slice(-1);
+  if (!c) return withoutBatchim;
+  const code = c.charCodeAt(0);
+  if (code < 0xAC00 || code > 0xD7A3) return withoutBatchim;
+  return (code - 0xAC00) % 28 > 0 ? withBatchim : withoutBatchim;
+}
 export function buildPairSecret(me, other, meta = {}) {
-  const myName = escHtml(meta.myName || "나");
-  const otherName = escHtml(meta.otherName || "상대");
+  const rawMy = meta.myName || "나", rawOther = meta.otherName || "상대";
+  const myName = escHtml(rawMy);
+  const otherName = escHtml(rawOther);
+  const myGa = koNameJosa(rawMy, "이", "가"), otGa = koNameJosa(rawOther, "이", "가");
+  const myNeun = koNameJosa(rawMy, "은", "는"), otNeun = koNameJosa(rawOther, "은", "는");
   if (!me || !me.features || !other || !other.features) return { headline: "", sections: [] };
   const mf = me.features, of = other.features;
-  const myLead = (me.secret && typeof me.secret.lead === "number") ? me.secret.lead : computeLead(mf);
-  const otLead = (other.secret && typeof other.secret.lead === "number") ? other.secret.lead : computeLead(of);
-  const shortSex = (n) => {
+  const mp = secretProfileOf(me), op = secretProfileOf(other);
+  const myLead = (me.secret && typeof me.secret.lead === "number") ? me.secret.lead : (mp ? mp.lead : computeLead(mf));
+  const otLead = (other.secret && typeof other.secret.lead === "number") ? other.secret.lead : (op ? op.lead : computeLead(of));
+  const shortSex = (n, p) => {
     const f = n.features;
     const doBits = f.dohwaBranches.length ? ` 도화의 결: ${f.dohwaBranches.map(b => DOHWA_FLAVOR[b].short).filter(Boolean).join(", ")}.` : "";
-    return `${EL_SEX_BASE[f.dayEl] || ""}${doBits}${f.hongyeomCount >= 1 ? ` ${HONGYEOM_SEX}` : ""}`;
+    const tag = p ? ` 한 줄 요약 — ${SEX_ROLE_LABEL[p.leadKind] || ""} · ${TOUCH_LABEL[p.touch] || ""} · ${SEX_TAG[p.godGroup] || ""}.` : "";
+    return `${EL_SEX_BASE[f.dayEl] || ""} ${STEM_SEX[f.dS] || ""} ${p && p.godLine ? p.godLine : ""}${doBits}${f.hongyeomCount >= 1 ? ` ${HONGYEOM_SEX}` : ""}${tag}`.replace(/\s+/g, " ").trim();
   };
   const sections = [
-    { h: `${myName}의 성적 기질`, b: `${shortSex(me)} 배우자궁(${mf.dB}·${mf.dbEl})은 ${DB_PREF[mf.dbEl] || ""} 주도 ${myLead} : 반응 ${100 - myLead}.` },
-    { h: `${otherName} 님의 성적 기질`, b: `${shortSex(other)} 배우자궁(${of.dB}·${of.dbEl})은 ${DB_PREF[of.dbEl] || ""} 주도 ${otLead} : 반응 ${100 - otLead}.` }
+    { h: `${myName}의 성적 기질`, b: `${shortSex(me, mp)} 배우자궁(${mf.dB}·${mf.dbEl})은 ${DB_PREF[mf.dbEl] || ""} 주도 ${myLead} : 반응 ${100 - myLead}.` },
+    { h: `${otherName} 님의 성적 기질`, b: `${shortSex(other, op)} 배우자궁(${of.dB}·${of.dbEl})은 ${DB_PREF[of.dbEl] || ""} 주도 ${otLead} : 반응 ${100 - otLead}.` }
   ];
+  const steps = buildSeduceSteps(op);
+  if (steps.length) {
+    sections.push({
+      h: `${otherName} 님을 유혹하는 법 — 취향으로 읽는 5단계`,
+      b: `<ul class="nob-ul nob-seduce">${steps.map(x => `<li><b>${escHtml(x.k)}</b> — ${escHtml(x.t)}</li>`).join("")}</ul>`,
+      html: true
+    });
+  }
   const points = [];
   const b1 = mf.dB, b2 = of.dB;
   const yuk = YUKHAP_EL[`${b1}${b2}`] || YUKHAP_EL[`${b2}${b1}`];
@@ -1463,16 +1720,35 @@ export function buildPairSecret(me, other, meta = {}) {
   if (mf.hongyeomCount >= 1 || of.hongyeomCount >= 1) {
     points.push(`${mf.hongyeomCount >= 1 ? myName : otherName}의 홍염살 — 가까이 있을수록 무장해제되는 눈웃음·말투·다정함이 관계의 온도를 은근히 올려요.`);
   }
-  const bothLead = myLead >= otLead
-    ? `${myName}가 한 걸음 앞에서 리드하고 ${otherName}가 호흡을 맞추는 구도`
-    : `${otherName}가 한 걸음 앞에서 리드하고 ${myName}가 호흡을 맞추는 구도`;
-  points.push(`주도 성향 — ${myName} ${myLead} : ${100 - myLead} · ${otherName} ${otLead} : ${100 - otLead}. ${bothLead}가 자연스러워요.`);
-  if (mf.foodEl === of.gwanEl && mf.foodEl) points.push(`${myName}의 식상(${mf.foodEl})이 ${otherName}의 관성(${of.gwanEl})을 자극해요 — 표현이 상대의 규율을 부드럽게 풀어 주는 조합이에요.`);
-  else if (of.foodEl === mf.gwanEl && of.foodEl) points.push(`${otherName}의 식상(${of.foodEl})이 ${myName}의 관성(${mf.gwanEl})을 자극해요 — 상대의 표현이 내 절제를 녹여 주는 조합이에요.`);
+  /* 일간 × 일간 */
+  const elPairText = EL_PAIR_SEX[`${mf.dayEl}|${of.dayEl}`];
+  if (elPairText) points.push(`<b>일간 ${mf.dS}(${mf.dayEl}) × ${of.dS}(${of.dayEl})</b> — ${elPairText}`);
+  /* 십성 × 십성 · 손길의 결 */
+  if (mp && op) {
+    const tgKey = sexPairKey(mp.godGroup, op.godGroup, SEX_TG_ORDER);
+    if (TG_PAIR_SEX[tgKey]) points.push(`<b>주된 십성 ${mp.godGroup} × ${op.godGroup}</b> — ${TG_PAIR_SEX[tgKey]}`);
+    const touchKey = sexPairKey(mp.touch, op.touch, ["bold", "detail", "mixed"]);
+    if (TOUCH_PAIR_SEX[touchKey]) points.push(`<b>손길의 결 ${TOUCH_LABEL[mp.touch]} × ${TOUCH_LABEL[op.touch]}</b> — ${TOUCH_PAIR_SEX[touchKey]}`);
+  }
+  /* 주도 성향 — 수치는 그대로 두고 구도를 설명한다 */
+  let leadDyn = "";
+  if (myLead >= 60 && otLead >= 60) leadDyn = "둘 다 주도형 — 번갈아 주도권을 쥐는 승부형이에요. 서로 지지 않고 밀어붙이다 한쪽이 잠깐 물러서는 순간이 오히려 더 뜨거워요.";
+  else if (myLead <= 40 && otLead <= 40) leadDyn = "둘 다 수용형 — 서로 눈치를 보다가 한쪽이 용기를 내 이끌면 그때부터 깊어져요. 누가 먼저 분위기를 꺼내는지가 열쇠예요.";
+  else if (myLead >= 60 && otLead <= 40) leadDyn = `${myName}${myGa} 쥐는 쪽, ${otherName}${otGa} 끌려가는 쪽 — 역할이 선명해 조화롭고, 합의된 신호만 지키면 서로의 몫이 분명한 조합이에요.`;
+  else if (otLead >= 60 && myLead <= 40) leadDyn = `${otherName}${otGa} 쥐는 쪽, ${myName}${myGa} 끌려가는 쪽 — 역할이 선명해 조화롭고, 합의된 신호만 지키면 서로의 몫이 분명한 조합이에요.`;
+  else if (myLead >= 60) leadDyn = `${myName}${myGa} 한 걸음 앞에서 리드하고 ${otherName}${otGa} 호흡을 맞추는 구도 — ${otherName}${otNeun} 끌려가면서도 은근한 만족을 느껴요.`;
+  else if (otLead >= 60) leadDyn = `${otherName}${otGa} 한 걸음 앞에서 리드하고 ${myName}${myGa} 호흡을 맞추는 구도 — ${myName}${myNeun} 맡기는 쪽에서 설렘을 느껴요.`;
+  else leadDyn = "주도권을 번갈아 쥐는 교대형 — 누가 쥘 때와 맡길 때의 온도 차이가 있어 지루할 틈이 없어요.";
+  points.push(`<b>주도 성향</b> — ${myName} ${myLead} : ${100 - myLead} · ${otherName} ${otLead} : ${100 - otLead}. ${leadDyn}`);
+  if (mf.foodEl === of.gwanEl && mf.foodEl && mf.foodCount >= 1 && of.gwanCount >= 1) points.push(`${myName}의 식상(${mf.foodEl})이 ${otherName}의 관성(${of.gwanEl})을 자극해요 — 표현이 상대의 규율을 부드럽게 풀어 주는 조합이에요.`);
+  else if (of.foodEl === mf.gwanEl && of.foodEl && of.foodCount >= 1 && mf.gwanCount >= 1) points.push(`${otherName}의 식상(${of.foodEl})이 ${myName}의 관성(${mf.gwanEl})을 자극해요 — 상대의 표현이 내 절제를 녹여 주는 조합이에요.`);
+  if (mp && op) points.push(`<b>체력과 밤의 강도</b> — ${staminaPairLine(mp, op)}`);
   sections.push({ h: "맞물리는 속궁합 포인트", b: `<ul class="nob-ul">${points.map(p => `<li>${p}</li>`).join("")}</ul>`, html: true });
   const tips = [
     `분위기 — ${EL_SKIN[mf.dayEl] || ""} ${EL_SKIN[of.dayEl] || ""}`,
-    "조율 — 서로의 '멈춤' 신호를 정해 두면 리듬이 깨지지 않아요. 한 단계씩, 확인하며."
+    "조율 — 서로의 '멈춤' 신호를 정해 두면 리듬이 깨지지 않아요. 한 단계씩, 확인하며.",
+    "합의 — 어떤 역할극과 핸들링도 서로의 한계를 미리 말로 확인한 합의 위에서 움직일 때 가장 짜릿해요.",
+    "오늘의 온도 — 컨디션이나 기분이 다를 때는 시작 전에 한마디로 맞춰 보세요."
   ];
   sections.push({ h: "분위기 · 리듬 · 조율 팁", b: `<ul class="nob-ul">${tips.map(p => `<li>${escHtml(p)}</li>`).join("")}</ul>`, html: true });
   return { headline: `${myName} · ${otherName} — 성적 기질과 속궁합 심층`, sections };
@@ -1571,7 +1847,7 @@ function finalizeNoble(parts) {
   const advices = buildAdvices({ gk, guiin, twelve, special, features, counts, scope });
   const free = buildFree({ gk, nap, guiin, twelve, special, features, counts, advices, structures });
   const classic = buildClassic({ gk, nap, guiin, twelve, special, features, counts, dayEl, palja, structures });
-  const secret = buildSecretSingle(features);
+  const secret = buildSecretSingle(features, { palja, counts, twelve, special });
   const wealth = buildWealth({ palja, counts, dayEl, gk, features, twelve, special, scope });
 
   return {
@@ -1791,7 +2067,7 @@ function classicTeaserText(n) {
 }
 function secretTeaserText(n, ctx) {
   const isPair = !!(ctx.pair && ctx.pair.me);
-  const base = (n.secret && n.secret.teaser) || "타고난 끌림의 온도와 스킨십 취향, 주도·반응 비율까지 — 은밀한 4개 장.";
+  const base = (n.secret && n.secret.teaser) || "타고난 성적 기질·침대 위 습관과 반응·굵은 손길과 세밀한 손길·체력과 밤의 강도까지 — 은밀한 7개 장.";
   if (!isPair || !ctx.secretHeading) return base;
   return `${ctx.secretHeading} — ${base}`;
 }

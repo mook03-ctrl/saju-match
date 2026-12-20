@@ -25,7 +25,11 @@ import {
   evaluateNobleSaju, evaluateNobleFromSummary,
   renderNobleBlock, nobleFreeCardHtml, nobleMiniHtml, nobleMeCardHtml,
   requestNobleUnlock, makeNobleSpecs
-} from "../saju-noble.js?v=4";
+} from "../saju-noble.js?v=5";
+import {
+  TEN_GOD_SEX, SEX_TAG, EL_OVER_SEX, TOUCH_LABEL, TOUCH_PAIR_SEX, EL_STAMINA,
+  SEDUCE_TEMPO, SEDUCE_TG, SEDUCE_TOUCH, SEDUCE_EL
+} from "../saju-noble-data.js?v=4";
 
 /* ------------------------------------------------------------
  * Firebase 설정 (기존 app.js / admin/index.html 과 동일한 tellmescret)
@@ -2189,6 +2193,54 @@ function buildWealthInsight(my, other, compat) {
   return { key: "wealth", label: "재물 궁합", score: compat.wealth, title, basis, body: `${body} ${statLine} ${strengthLine} ${compLine} ${styleLine} ${scoreLine}`.replace(/\s+/g, " ") };
 }
 
+function sexualFirstSent(t) {
+  const s = String(t || "");
+  const i = s.indexOf(". ");
+  return i >= 0 ? s.slice(0, i + 1) : s;
+}
+/* 궁합 리포트의 속궁합 카드용 — 요약(일간·일지·오행 분포·주된 십성)으로 밤의 성향을 근사한다 */
+function sexualMiniProfile(s) {
+  const dS = s.dS || "";
+  const st = STEM_ATTR[dS] || { el: s.primaryElement || "토", yy: "양" };
+  const el = s.primaryElement || st.el || "토";
+  const counts = s.elementCounts || {};
+  const g = {
+    "비겁": Number(counts[el] || 0),
+    "식상": Number(counts[GEN_NEXT[el]] || 0),
+    "재성": Number(counts[CTRL_NEXT[el]] || 0),
+    "관성": Number(counts[tenGodElementFor(el, "관성")] || 0),
+    "인성": Number(counts[tenGodElementFor(el, "인성")] || 0)
+  };
+  const order = ["비겁", "식상", "재성", "관성", "인성"];
+  let group = order[0], top = -1;
+  order.forEach(k => { if (g[k] > top) { top = g[k]; group = k; } });
+  if (s.dominantTenGod && g[s.dominantTenGod] != null && g[s.dominantTenGod] >= top) group = s.dominantTenGod;
+  const sorted = [...ELEMENTS].sort((a, b) => (counts[b] || 0) - (counts[a] || 0));
+  const strongEl = sorted[0] || el;
+
+  let detailPts = 0, boldPts = 0;
+  const cp = (e, v) => ((counts[e] || 0) >= 3 ? v + 1 : (counts[e] || 0) === 2 ? v : 0);
+  detailPts += cp("금", 2) + cp("수", 2) + (g["인성"] >= 2 ? 2 : g["인성"] === 1 ? 1 : 0);
+  boldPts += cp("토", 2) + cp("화", 2) + (st.yy === "양" ? 1 : 0) + ((group === "비겁" || group === "재성") ? 1 : 0);
+  const touch = detailPts >= boldPts + 2 ? "detail" : boldPts >= detailPts + 2 ? "bold" : "mixed";
+
+  let fastPts = 0, slowPts = 0;
+  if ((counts["화"] || 0) >= 2) fastPts += 1;
+  if ((counts["화"] || 0) >= 3) fastPts += 1;
+  if (st.yy === "양") fastPts += 1;
+  if (g["식상"] >= 2) fastPts += 1;
+  if ((counts["수"] || 0) >= 2) slowPts += 1;
+  if ((counts["수"] || 0) >= 3) slowPts += 1;
+  if ((counts["토"] || 0) >= 2) slowPts += 1;
+  if (g["인성"] >= 2) slowPts += 2; else if (g["인성"] === 1) slowPts += 1;
+  if (st.yy === "음") slowPts += 1;
+  const tempo = fastPts >= slowPts + 2 ? "spontaneous" : slowPts >= fastPts + 2 ? "warmup" : "mixed";
+  const leadPts = (st.yy === "양" ? 1 : 0) + (g["비겁"] >= 2 ? 1 : 0) + (g["재성"] >= 2 ? 1 : 0);
+  const followPts = (st.yy === "음" ? 1 : 0) + (g["관성"] >= 2 ? 1 : 0) + (g["인성"] >= 2 ? 1 : 0);
+  const leadKind = leadPts >= followPts + 1 ? "lead" : followPts >= leadPts + 1 ? "follow" : "swap";
+  return { el, g, group, strongEl, touch, tempo, leadKind };
+}
+
 function buildSexualInsight(my, other, compat) {
   const b1 = my.dB || "", b2 = other.dB || "";
   const bi1 = BRANCH_ATTR[b1] || { el: ELEMENTS_KR[b1] || "토", yy: "양" };
@@ -2249,8 +2301,17 @@ function buildSexualInsight(my, other, compat) {
     else title = `일지 ${el1}·${el2} 상극 — 긴장이 끌림으로 바뀌는 결`;
     body = `일지(日支)는 배우자궁이자 친밀감·속궁합을 보는 자리예요. 내 일지 ${B1}${elJosa(el1, "과", "와")} 상대 일지 ${B2}${elJosa(el2, "은", "는")} ${relText}이에요.${extra} ${dohwaLine} ${yyLine} 서로의 감정을 말로 확인해 주는 만큼 친밀감의 온도가 안정적으로 올라가요.`;
   }
+  /* 밤의 성향 — 십성·오행·손길의 결·주도/수용·체력으로 상대를 상상하게 한다 */
+  const p1 = sexualMiniProfile(my), p2 = sexualMiniProfile(other);
+  const touchKey = p1.touch <= p2.touch ? `${p1.touch}|${p2.touch}` : `${p2.touch}|${p1.touch}`;
+  const sceneLine = `침대 위에서 나는 ${SEX_TAG[p1.group]}이고, 상대는 ${SEX_TAG[p2.group]}이에요. 손길의 결은 나 ${TOUCH_LABEL[p1.touch]}, 상대 ${TOUCH_LABEL[p2.touch]}이에요. ${TOUCH_PAIR_SEX[touchKey] || ""} 밤의 강도는 나 — ${sexualFirstSent(EL_STAMINA[p1.strongEl])} 상대 — ${sexualFirstSent(EL_STAMINA[p2.strongEl])}`;
+  const sedTempo = SEDUCE_TEMPO[p2.tempo] || SEDUCE_TEMPO.mixed;
+  const sedTg = SEDUCE_TG[p2.group] || SEDUCE_TG["인성"];
+  const sedTouch = SEDUCE_TOUCH[p2.touch] || SEDUCE_TOUCH.mixed;
+  const sedEl = SEDUCE_EL[p2.strongEl] || SEDUCE_EL["토"];
+  const seduceLine = `유혹하는 법 — 상대는 ${sedTempo.line} 이 사람이 좋아하는 것: ${sedTg.like}. ${sedTg.how} 결정적 키워드는 ${sedTouch.like} · ${sedEl.like} — ${sedTouch.how}`;
   const scoreLine = `속궁합은 <b>${compat.sexual}%</b>로, ${sexualScoreLabel(compat.sexual)}.`;
-  return { key: "sexual", label: "속궁합", score: compat.sexual, title, basis: relLabel, body: `${body} ${scoreLine}`.replace(/\s+/g, " ") };
+  return { key: "sexual", label: "속궁합", score: compat.sexual, title, basis: relLabel, body: `${body} ${sceneLine} ${seduceLine} ${scoreLine}`.replace(/\s+/g, " ") };
 }
 
 function buildSajuInsights(my, other, compat) {
