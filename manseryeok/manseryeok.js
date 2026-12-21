@@ -604,9 +604,13 @@ function renderResultHead(result) {
 function renderPalja(result) {
   const box = $("ms-palja-card");
   const p = result.pillars;
-  const pillarKeys = ["pillarYear", "pillarMonth", "pillarDay", "pillarTime"];
-  const cellsHtml = p.map((pillar, idx) => {
-    const headLabel = T(pillarKeys[idx]);
+  const pillarLabels = { year: "pillarYear", month: "pillarMonth", day: "pillarDay", time: "pillarTime" };
+  const pillarsByKey = {};
+  p.forEach((x) => { pillarsByKey[x.key] = x; });
+  // 원국표 네 기둥은 왼쪽부터 시주 · 일주 · 월주 · 년주 순으로 보여 준다.
+  const PILLAR_ORDER = ["time", "day", "month", "year"];
+  const cellsHtml = PILLAR_ORDER.map((key) => pillarsByKey[key]).filter(Boolean).map((pillar) => {
+    const headLabel = T(pillarLabels[pillar.key]);
     if (pillar.empty) {
       return `<div class="ms-pillar is-empty">
         <div class="ms-pillar-head">${esc(headLabel)}</div>
@@ -637,7 +641,7 @@ function renderPalja(result) {
     </div>`;
   }).join("");
 
-  const dayPillar = p[2];
+  const dayPillar = pillarsByKey.day;
   const dayGz = dayPillar.stem + dayPillar.branch;
   const kong = result.dayXunKong.join("");
   const bars = ELEMENTS.map((e) => {
@@ -875,10 +879,12 @@ async function copyText(text, okMsg) {
 
 function resultText(result) {
   const p = result.pillars;
-  const gz = (x) => x.empty ? T("lblUnknown") : x.stem + x.branch;
+  const byKey = {};
+  p.forEach((x) => { byKey[x.key] = x; });
+  const gz = (x) => !x || x.empty ? T("lblUnknown") : x.stem + x.branch;
   const lines = [];
   lines.push(`📜 ${resultTitle(result.meta.name)}`);
-  lines.push(`${T("pillarYear")} ${gz(p[0])} · ${T("pillarMonth")} ${gz(p[1])} · ${T("pillarDay")} ${gz(p[2])} · ${T("pillarTime")} ${gz(p[3])}`);
+  lines.push(`${T("pillarTime")} ${gz(byKey.time)} · ${T("pillarDay")} ${gz(byKey.day)} · ${T("pillarMonth")} ${gz(byKey.month)} · ${T("pillarYear")} ${gz(byKey.year)}`);
   const isStrong = result.strength.label === "신강";
   const verdict = LANG === "ja" ? (isStrong ? T("verdictStrongJa") : T("verdictWeakJa")) : (isStrong ? T("verdictStrong") : T("verdictWeak"));
   lines.push(`${T("strengthTitle")}: ${verdict} (${result.strength.ratioPct}%)`);
