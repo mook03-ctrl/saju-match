@@ -510,7 +510,7 @@ export function tendencyCardHtml(t, opts = {}) {
           data-share-url="${esc(url)}"
           data-share-file="saju-match-namsa.png"
           data-share-bg="#fffdf9"
-          data-share-cache="tend-${esc(key)}"><span class="tend-share-main">📤 친구에게 자랑하기</span><span class="tend-share-sub">“${esc(invite)}”</span></button>
+          data-share-cache="tend-${esc(key)}"><span class="tend-share-main">📤 친구에게 공유하기</span><span class="tend-share-sub">“${esc(invite)}”</span></button>
         <button type="button" class="tend-copy-btn" data-copy-btn data-copy-text="${esc(shareText + "\n" + url)}">🔗 링크만 복사</button>
       </div>`
     : "";
@@ -579,7 +579,7 @@ export function pairTendencyHtml(myT, otherT, meta = {}) {
         data-share-text="${esc(text)}"
         data-share-url="${esc(meta.url || "")}"
         data-share-file="saju-match-pair-tendency.png"
-        data-share-bg="#fffdf9"><span class="tend-share-main">📤 우리 반전형 자랑하기</span></button>
+        data-share-bg="#fffdf9"><span class="tend-share-main">📤 우리 반전형 공유하기</span></button>
     </div>
   </article>`;
 }

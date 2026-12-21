@@ -19,7 +19,7 @@ import {
   elementLineHtml, esc
 } from "./compat-engine.js?v=3";
 import { evaluateNobleSaju, makeNobleSpecs, renderNobleBlock } from "./saju-noble.js?v=7";
-import { evaluateTendency, pairTendencyHtml, tendencyShareUrl } from "./saju-tendency.js?v=3";
+import { evaluateTendency, pairTendencyHtml, tendencyShareUrl } from "./saju-tendency.js?v=4";
 import { prepareShareImage } from "./saju-share.js?v=1";
 import { pickHook, PAIR_HOOKS } from "./saju-hook-data.js?v=1";
 
@@ -585,7 +585,7 @@ export function renderPairResult(data) {
           data-share-url="${esc(pairShareUrl)}"
           data-share-file="saju-match-pair-summary.png"
           data-share-bg="#ffffff"
-          data-share-cache="pair-summary"><span class="pair-share-main">📤 친구에게 궁합 자랑하기</span><span class="pair-share-sub">“너는 몇 %?”</span></button>
+          data-share-cache="pair-summary"><span class="pair-share-main">📤 친구에게 궁합 공유하기</span><span class="pair-share-sub">“너는 몇 %?”</span></button>
       </div>
       <p class="hint center mt14">이 리포트는 사주·오행 풀이를 바탕으로 한 참고용 콘텐츠이며, 실제 관계의 결과를 보장하지 않아요.</p>`;
 
