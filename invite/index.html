@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>궁합 청첩장 — 마음이 닿는 사람과의 인연 | 사주매치</title>
+    <meta name="description" content="내 생일만 넣어 만드는 궁합 청첩장. 링크를 받은 사람이 생일을 넣고 확인하는 순간, 두 사람만의 궁합 카드가 둘에게 열려요. Google 로그인 없이도 확인할 수 있어요.">
+    <meta name="keywords" content="궁합 청첩장, 궁합, 무료 궁합, 사주 궁합, 인연, 청첩장 링크, 사주매치, 相性の招待状, 相性">
+    <meta name="author" content="saju-match.com">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://saju-match.com/invite/">
+    <link rel="alternate" hreflang="ko" href="https://saju-match.com/invite/?lang=ko">
+    <link rel="alternate" hreflang="ja" href="https://saju-match.com/invite/?lang=ja">
+    <link rel="alternate" hreflang="x-default" href="https://saju-match.com/invite/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="사주 매치">
+    <meta property="og:title" content="궁합 청첩장 — 마음이 닿는 사람과의 인연 | 사주매치">
+    <meta property="og:description" content="내 생일만 넣어 만드는 궁합 청첩장. 링크를 받은 사람이 생일을 넣고 확인하면, 두 사람만의 궁합 카드가 둘에게 열려요.">
+    <meta property="og:url" content="https://saju-match.com/invite/">
+    <meta property="og:image" content="https://saju-match.com/og-image.jpg?v=2">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="궁합 청첩장 — 사주매치">
+    <meta name="twitter:description" content="내 생일만 넣어 만드는 궁합 청첩장. 상대가 생일만 넣고 확인하면 둘에게 궁합 카드가 열려요.">
+    <meta name="twitter:image" content="https://saju-match.com/og-image.jpg?v=2">
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/content.css">
+    <link rel="stylesheet" href="/invite/invite.css?v=1">
+    <!-- Google Analytics 4 (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-EBN14CPTZB"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-EBN14CPTZB');
+    </script>
+    <!-- 만세력 계산 라이브러리 (기존 사이트와 동일) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lunar-javascript/1.7.4/lunar.min.js"></script>
+    <!-- 카드 이미지 캡처 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body class="inv-body">
+    <header class="site-nav inv-nav">
+        <a class="site-brand" id="inv-brand" href="/">사주매치<span>saju-match.com</span></a>
+        <nav class="lang-switch" aria-label="언어 선택">
+            <a href="?lang=ko" hreflang="ko" lang="ko" data-lang-link="ko">한국어</a>
+            <a href="?lang=ja" hreflang="ja" lang="ja" data-lang-link="ja">日本語</a>
+        </nav>
+    </header>
+
+    <main class="doc inv-doc">
+        <!-- 히어로 -->
+        <section class="inv-hero" aria-labelledby="inv-title">
+            <p class="inv-kicker" data-i18n="kicker">💌 궁합 청첩장</p>
+            <h1 id="inv-title" data-i18n="h1">마음이 닿는 사람에게, 궁합 청첩장</h1>
+            <p class="inv-lead" data-i18n="lead">내 생일만 알려 주면, 링크를 받은 그 사람이 자기 생일을 넣고 확인하는 순간 — 두 사람의 궁합 카드가 둘에게 열려요.</p>
+        </section>
+
+        <!-- 불러오는 중 -->
+        <section id="inv-screen-loading" class="inv-screen" hidden aria-live="polite">
+            <div class="inv-card inv-loading">
+                <span class="inv-spinner" aria-hidden="true"></span>
+                <p data-i18n="loading">청첩장을 여는 중…</p>
+            </div>
+        </section>
+
+        <!-- 초대 만들기 -->
+        <section id="inv-screen-create" class="inv-screen" hidden>
+            <div class="inv-card">
+                <h2 class="inv-h2" data-i18n="createTitle">청첩장 만들기</h2>
+                <p class="inv-sub" data-i18n="createSub">내 생일을 알려 주세요. 상대 화면에는 생년월일이 그대로 보이지 않고, 궁합에 필요한 사주 정보만 담겨요.</p>
+
+                <div id="create-account-bar" class="inv-account-bar"></div>
+
+                <div id="create-saved-box" class="inv-saved-box" hidden>
+                    <span class="inv-saved-tag" data-i18n="savedLabel">Google에 저장된 내 사주</span>
+                    <b id="create-saved-info" class="inv-saved-info"></b>
+                    <button type="button" id="create-manual-toggle" class="inv-text-btn" data-i18n="manualToggle">다른 생일로 만들기</button>
+                </div>
+
+                <form id="create-form" novalidate>
+                    <div id="create-fields">
+                        <div class="inv-field">
+                            <label for="create-dob-y" data-i18n="dobLabel">생년월일</label>
+                            <div class="inv-dob-row">
+                                <input type="text" id="create-dob-y" class="inv-dob-year" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="YYYY" autocomplete="bday-year" aria-label="출생 연도 4자리">
+                                <select id="create-dob-m" class="inv-dob-month" aria-label="출생 월">
+                                    <option value="" data-i18n="monthPh">월</option>
+                                </select>
+                                <select id="create-dob-d" class="inv-dob-day" aria-label="출생 일"></select>
+                            </div>
+                        </div>
+                        <div class="inv-field">
+                            <label for="create-time" data-i18n="timeLabel">태어난 시각 (모르면 비워 두세요)</label>
+                            <div class="inv-time-row">
+                                <input type="time" id="create-time" step="60" autocomplete="off">
+                                <label class="inv-check" for="create-time-unknown"><input type="checkbox" id="create-time-unknown"><span data-i18n="timeUnknown">시간 모름</span></label>
+                            </div>
+                            <p class="inv-hint" data-i18n="timeHint">시간을 모르시면 비워 두셔도 괜찮아요. 연·월·일 세 기둥으로 봐 드려요.</p>
+                        </div>
+                    </div>
+
+                    <div class="inv-field">
+                        <label for="create-alias" data-i18n="aliasLabel">청첩장에 보일 이름 (선택)</label>
+                        <input type="text" id="create-alias" maxlength="20" placeholder="비워 두면 '별빛' 같은 익명 별칭으로 보여요" data-i18n-ph="aliasPh" autocomplete="off">
+                        <p class="inv-hint" data-i18n="aliasHint">본명이 아니어도 괜찮아요. 상대에게는 이 이름으로 청첩장이 도착해요.</p>
+                    </div>
+
+                    <p id="create-error" class="inv-error" role="alert" hidden></p>
+                    <button type="submit" id="create-submit" class="inv-btn inv-btn-primary inv-btn-block">💌 <span data-i18n="createSubmit">청첩장 링크 만들기</span></button>
+                    <p class="inv-note" data-i18n="privacyNote">🔒 생년월일은 상대 화면에 그대로 보이지 않아요.</p>
+                </form>
+            </div>
+
+            <div id="sent-wrap" class="inv-card" hidden>
+                <h2 class="inv-h2" data-i18n="sentTitle">내가 보낸 청첩장</h2>
+                <div id="sent-list" class="inv-sent-list"></div>
+            </div>
+
+            <div class="inv-card inv-how">
+                <h2 class="inv-h2" data-i18n="howTitle">이렇게 진행돼요</h2>
+                <ol class="inv-steps">
+                    <li><strong data-i18n="how1t">① 생일 넣고 링크 만들기</strong><span data-i18n="how1d">내 사주로 청첩장 링크가 만들어져요. 길게 설명하지 않아도 돼요.</span></li>
+                    <li><strong data-i18n="how2t">② 문자·DM으로 링크 보내기</strong><span data-i18n="how2d">복사한 링크를 그 사람에게 전하면 돼요.</span></li>
+                    <li><strong data-i18n="how3t">③ 상대가 생일만 넣고 확인</strong><span data-i18n="how3d">둘 다 확인하면 궁합 카드가 둘에게 열려요. 상대는 로그인 없이도 확인할 수 있어요.</span></li>
+                </ol>
+            </div>
+        </section>
+
+        <!-- 링크 준비 완료(초대한 사람) -->
+        <section id="inv-screen-link" class="inv-screen" hidden>
+            <div class="inv-card">
+                <h2 class="inv-h2" data-i18n="linkTitle">청첩장 링크가 준비됐어요 💌</h2>
+                <p class="inv-sub" id="link-desc" data-i18n="linkDesc">이 링크를 상대에게 보내 보세요. 상대가 생일을 넣고 확인하면, 여기에서 궁합 카드가 열려요.</p>
+
+                <div class="inv-link-box">
+                    <input type="text" id="link-input" class="inv-link-input" readonly aria-label="청첩장 링크">
+                </div>
+                <div class="inv-btn-row">
+                    <button type="button" id="link-copy-btn" class="inv-btn inv-btn-primary">🔗 <span data-i18n="linkCopy">링크 복사</span></button>
+                    <button type="button" id="link-share-btn" class="inv-btn inv-btn-soft">📱 <span data-i18n="linkShare">문자·DM 보내기</span></button>
+                </div>
+
+                <p id="link-fallback-note" class="inv-note inv-warn" hidden data-i18n="linkFallbackNote">서버에 연결되지 않아 사주 정보를 담은 긴 링크로 만들었어요. 그대로 보내시면 돼요. 상대가 확인한 뒤 '결과 링크'를 돌려보내면 카드가 열려요.</p>
+
+                <div id="link-status-box" class="inv-status-box">
+                    <p id="link-status-text" class="inv-status-text" data-i18n="linkStatusPending">아직 상대가 확인하지 않았어요. 확인하면 여기에서 궁합 카드가 열려요.</p>
+                    <button type="button" id="link-refresh-btn" class="inv-text-btn" data-i18n="linkStatusRefresh">🔄 확인 상태 새로고침</button>
+                </div>
+
+                <button type="button" id="link-new-btn" class="inv-btn inv-btn-ghost inv-btn-block" data-i18n="linkNew">＋ 다른 청첩장 만들기</button>
+            </div>
+        </section>
+
+        <!-- 상대가 링크를 연 화면 -->
+        <section id="inv-screen-invite" class="inv-screen" hidden>
+            <div class="inv-card inv-envelope">
+                <p class="inv-kicker" data-i18n="inviteKicker">💌 궁합 청첩장이 도착했어요</p>
+                <p id="invite-from" class="inv-from"></p>
+                <h2 class="inv-h2 inv-invite-title" data-i18n="inviteTitle">이 사람과의 인연을 볼까요?</h2>
+                <p class="inv-sub" data-i18n="inviteLead">생일만 알려 주세요. 태어난 시각은 몰라도 괜찮아요. 확인하면 두 사람의 궁합 카드가 열려요.</p>
+
+                <div id="invite-saved-bar" class="inv-saved-box" hidden>
+                    <span class="inv-saved-tag" data-i18n="savedLabel">Google에 저장된 내 사주</span>
+                    <b id="invite-saved-info" class="inv-saved-info"></b>
+                    <button type="button" id="invite-saved-use" class="inv-text-btn" data-i18n="invSavedUse">저장된 내 사주로 채우기</button>
+                </div>
+
+                <form id="invite-form" novalidate>
+                    <div class="inv-field">
+                        <label for="inv-dob-y" data-i18n="dobLabel">생년월일</label>
+                        <div class="inv-dob-row">
+                            <input type="text" id="inv-dob-y" class="inv-dob-year" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="YYYY" autocomplete="bday-year" aria-label="출생 연도 4자리">
+                            <select id="inv-dob-m" class="inv-dob-month" aria-label="출생 월">
+                                <option value="" data-i18n="monthPh">월</option>
+                            </select>
+                            <select id="inv-dob-d" class="inv-dob-day" aria-label="출생 일"></select>
+                        </div>
+                    </div>
+                    <div class="inv-field">
+                        <label for="inv-time" data-i18n="timeLabel">태어난 시각 (모르면 비워 두세요)</label>
+                        <div class="inv-time-row">
+                            <input type="time" id="inv-time" step="60" autocomplete="off">
+                            <label class="inv-check" for="inv-time-unknown"><input type="checkbox" id="inv-time-unknown"><span data-i18n="timeUnknown">시간 모름</span></label>
+                        </div>
+                        <p class="inv-hint" data-i18n="timeHint">시간을 모르시면 비워 두셔도 괜찮아요. 연·월·일 세 기둥으로 봐 드려요.</p>
+                    </div>
+
+                    <p id="invite-error" class="inv-error" role="alert" hidden></p>
+                    <button type="submit" id="invite-submit" class="inv-btn inv-btn-primary inv-btn-block">💌 <span data-i18n="invSubmit">우리의 인연 보기</span></button>
+                    <p class="inv-note" data-i18n="invNote">🔒 내 생년월일은 상대에게 그대로 보이지 않아요. 로그인 없이도 확인할 수 있어요.</p>
+                </form>
+            </div>
+        </section>
+
+        <!-- 결과 -->
+        <section id="inv-screen-result" class="inv-screen" hidden>
+            <p id="result-banner" class="inv-banner" role="status"></p>
+            <div id="result-root"></div>
+        </section>
+
+        <!-- 이미 확인된 청첩장 — 본인 확인 -->
+        <section id="inv-screen-locked" class="inv-screen" hidden>
+            <div class="inv-card">
+                <h2 class="inv-h2" data-i18n="lockedTitle">이 청첩장은 두 사람만 열 수 있어요</h2>
+                <p class="inv-sub" data-i18n="lockedDesc">청첩장을 보낸 분이거나, 생일을 넣어 확인한 분만 카드를 볼 수 있어요. 본인이라면 생일을 넣어 확인해 주세요.</p>
+                <form id="lock-form" novalidate>
+                    <div class="inv-field">
+                        <label for="lock-dob-y" data-i18n="dobLabel">생년월일</label>
+                        <div class="inv-dob-row">
+                            <input type="text" id="lock-dob-y" class="inv-dob-year" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="YYYY" autocomplete="bday-year" aria-label="출생 연도 4자리">
+                            <select id="lock-dob-m" class="inv-dob-month" aria-label="출생 월">
+                                <option value="" data-i18n="monthPh">월</option>
+                            </select>
+                            <select id="lock-dob-d" class="inv-dob-day" aria-label="출생 일"></select>
+                        </div>
+                    </div>
+                    <div class="inv-field">
+                        <label for="lock-time" data-i18n="timeLabel">태어난 시각 (모르면 비워 두세요)</label>
+                        <div class="inv-time-row">
+                            <input type="time" id="lock-time" step="60" autocomplete="off">
+                            <label class="inv-check" for="lock-time-unknown"><input type="checkbox" id="lock-time-unknown"><span data-i18n="timeUnknown">시간 모름</span></label>
+                        </div>
+                    </div>
+                    <p id="lock-error" class="inv-error" role="alert" hidden></p>
+                    <button type="submit" id="lock-submit" class="inv-btn inv-btn-primary inv-btn-block">💌 <span data-i18n="lockedSubmit">확인하기</span></button>
+                </form>
+                <div class="inv-btn-row inv-mt12">
+                    <a class="inv-btn inv-btn-ghost" href="/invite/" data-i18n="lockedCta">나도 청첩장 만들기</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- 청첩장을 찾지 못함 -->
+        <section id="inv-screen-missing" class="inv-screen" hidden>
+            <div class="inv-card inv-center">
+                <p class="inv-big" aria-hidden="true">💌</p>
+                <h2 class="inv-h2" data-i18n="missingTitle">청첩장을 찾지 못했어요</h2>
+                <p class="inv-sub" id="missing-detail" data-i18n="missingDesc">링크가 잘못되었거나 만료되었을 수 있어요. 새 청첩장을 만들어 보세요.</p>
+                <div class="inv-btn-row">
+                    <a class="inv-btn inv-btn-primary" id="missing-create-btn" href="/invite/" data-i18n="missingCta">💌 청첩장 만들기</a>
+                    <a class="inv-btn inv-btn-ghost" id="missing-home-btn" href="/" data-i18n="missingBack">사주매치 홈</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- 하단: 다른 메뉴 -->
+        <section class="inv-cta">
+            <p data-i18n="ctaText">두 사람의 궁합이 궁금하다면, 사주매치에서 더 깊은 궁합과 인연도 무료로 확인해 보세요.</p>
+            <div class="inv-cta-btns">
+                <a class="inv-btn inv-btn-ghost" id="inv-cta-pair" href="/#pair" data-i18n="ctaPair">💘 나와 상대방 궁합 보기</a>
+                <a class="inv-btn inv-btn-ghost" id="inv-cta-match" href="/matching/" data-i18n="ctaMatch">💞 운명의 사랑 매칭</a>
+                <a class="inv-btn inv-btn-ghost" id="inv-cta-home" href="/" data-i18n="ctaHome">사주매치 홈</a>
+            </div>
+        </section>
+
+        <footer class="inv-footer">
+            <nav class="inv-foot-links" aria-label="안내">
+                <a id="inv-foot-pair" href="/#pair" data-i18n="footPair">무료 궁합</a>
+                <a id="inv-foot-questions" href="/questions/" data-i18n="footQuestions">운명의 질문</a>
+                <a id="inv-foot-ja" href="/ja/" data-i18n="footJa">日本語ページ</a>
+                <a id="inv-foot-privacy" href="/privacy/" data-i18n="footPrivacy">개인정보처리방침</a>
+                <a id="inv-foot-terms" href="/terms/" data-i18n="footTerms">이용약관</a>
+            </nav>
+            <p class="inv-foot-note" data-i18n="footNote">궁합 청첩장은 사주·오행 풀이를 바탕으로 한 참고·재미 콘텐츠이며, 전문 상담이나 실제 관계의 결과를 보장하지 않아요.</p>
+            <p class="inv-copy">Copyright 2026 saju-match.com (v0.9 by mook)</p>
+        </footer>
+    </main>
+
+    <div id="inv-toast" class="inv-toast" role="status" hidden></div>
+
+    <script type="module" src="/invite/invite.js?v=1"></script>
+</body>
+</html>

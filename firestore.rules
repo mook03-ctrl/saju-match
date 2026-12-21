@@ -906,5 +906,49 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+    // -----------------------------------------------------------------
+    // 4부) 「궁합 청첩장」 초대 규칙 (compat_invites) — 2026-12-21
+    //   * compat_invites/{token} : token 은 8~12자 영문·숫자 (짧은 링크 식별자)
+    //       - get  : 링크(토큰)를 아는 사람만 · list : 관리자만
+    //       - create : 누구나(로그인 없이도 초대 생성 가능). 생년월일 원문 키 금지 —
+    //                  사주 카드(inviterCard: 팔자·오행 분포·띠·연령대의 파생 요약)와 익명 별칭만 저장.
+    //                  status='pending', createdAt==request.time
+    //       - update : pending 일 때만 1회, 상대(inviteeCard) 정보를 넣어 accepted 로 바꾸는 것만 허용.
+    //                  inviterCard 등 다른 필드는 바꿀 수 없음.
+    //       - delete : 관리자만
+    //   * 생년월일 원문은 저장하지 않는다.
+    // -----------------------------------------------------------------
+
+    function validCompatInviteCreate(d, tokenId) {
+      return d.keys().hasOnly(['v', 'token', 'alias', 'aliasKey', 'inviterCard', 'status', 'createdAt'])
+        && d.v == 1
+        && d.token == tokenId
+        && d.alias is string && d.alias.size() <= 60
+        && d.aliasKey is string && d.aliasKey.size() <= 12
+        && validSajuCard(d.inviterCard)
+        && d.inviterCard != null
+        && d.status == 'pending'
+        && d.createdAt == request.time;
+    }
+
+    function validCompatInviteAccept(d, prev) {
+      return prev.status == 'pending'
+        && d.diff(prev).affectedKeys().hasOnly(['status', 'inviteeCard', 'acceptedAt'])
+        && d.status == 'accepted'
+        && validSajuCard(d.inviteeCard)
+        && d.inviteeCard != null
+        && d.acceptedAt == request.time;
+    }
+
+    match /compat_invites/{tokenId} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if tokenId.matches('^[A-Za-z0-9]{8,12}$')
+        && validCompatInviteCreate(request.resource.data, tokenId);
+      allow update: if tokenId.matches('^[A-Za-z0-9]{8,12}$')
+        && validCompatInviteAccept(request.resource.data, resource.data);
+      allow delete: if isAdmin();
+    }
+
   }
 }
