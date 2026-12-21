@@ -1,0 +1,1012 @@
+/* ============================================================
+   사주매치 · 「상세 만세력」 페이지 (manseryeok.css v1)
+   - /content.css 의 디자인 토큰(--line·--accent·--wood 등)을 그대로 쓰고,
+     이 페이지 전용 입력·원국표·용신·운 카드 스타일만 더한다.
+   - 360 / 375px 모바일 우선. 가로 넘침 없이 접히도록 설계.
+   ============================================================ */
+
+:root {
+    --border: #e5e7eb;
+    --rose: #be185d;
+    --rose-soft: #db2777;
+    --rose-bg: #fff5fa;
+    --rose-line: #f9a8d4;
+    --ms-soft: #64748b;
+    --ms-sub: #475569;
+    --ms-card-line: #e8edf5;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+
+body.ms-body {
+    padding: 0 0.6rem 3rem;
+    line-height: 1.65;
+    background:
+        radial-gradient(120% 60% at 50% 0%, #fff1f7 0%, rgba(255, 241, 247, 0) 60%),
+        var(--bg-soft);
+}
+
+html[lang="ja"] .ms-doc {
+    word-break: normal;
+    line-break: strict;
+    letter-spacing: 0.01em;
+    font-family: 'Inter', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif;
+}
+
+.ms-nav { max-width: 680px; }
+
+.lang-switch {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #ffffff;
+    overflow: hidden;
+    font-size: 0.76rem;
+    line-height: 1.2;
+}
+.lang-switch a,
+.lang-switch span {
+    display: inline-block;
+    padding: 0.36rem 0.72rem;
+    color: var(--text-light);
+    text-decoration: none;
+    white-space: nowrap;
+}
+.lang-switch a:hover { background: var(--bg-soft); color: var(--accent); }
+.lang-switch [aria-current="page"] { background: var(--accent); color: #ffffff; font-weight: 600; }
+
+.doc.ms-doc {
+    max-width: 680px;
+    padding: 1.05rem 0.8rem 1.8rem;
+}
+@media (min-width: 640px) {
+    .doc.ms-doc { padding: 2rem 2.2rem 2.4rem; }
+}
+
+.hidden { display: none !important; }
+
+/* ── 히어로 ─────────────────────────────────────────── */
+.ms-hero { padding: 0.2rem 0.15rem 0.4rem; }
+.ms-kicker {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--rose);
+    background: #fce7f3;
+    border-radius: 999px;
+    padding: 0.2rem 0.62rem;
+    margin-bottom: 0.55rem;
+}
+.ms-hero h1 {
+    font-size: clamp(1.42rem, 6.2vw, 1.95rem);
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    font-weight: 800;
+    color: #0f172a;
+    word-break: keep-all;
+}
+.ms-hero h1 em { font-style: normal; color: var(--rose); }
+html[lang="ja"] .ms-hero h1 { font-size: clamp(1.3rem, 5.6vw, 1.8rem); }
+.ms-lead {
+    margin: 0.75rem 0 0;
+    font-size: 0.9rem;
+    line-height: 1.75;
+    color: #1f2937;
+    background: #ffffff;
+    border: 1px solid #f3e8ee;
+    border-radius: 14px;
+    padding: 0.85rem 0.95rem;
+}
+.ms-hero-sub {
+    margin: 0.55rem 0 0;
+    font-size: 0.74rem;
+    color: var(--text-soft);
+    text-align: center;
+}
+
+/* ── 프로필 배너 (게시판 작성자 만세력) ──────────────── */
+.ms-profile {
+    margin-top: 0.95rem;
+    background: #ffffff;
+    border: 1px solid var(--ms-card-line);
+    border-radius: 16px;
+    padding: 0.85rem 0.85rem 0.8rem;
+    box-shadow: 0 10px 28px -18px rgba(15, 23, 42, 0.22);
+}
+.ms-profile-head { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.ms-profile-flag { font-size: 1.15rem; line-height: 1; }
+.ms-profile-name { font-size: 0.98rem; font-weight: 800; color: #0f172a; }
+.ms-profile-badge {
+    font-size: 0.66rem;
+    font-weight: 700;
+    color: #9d174d;
+    background: #fce7f3;
+    border-radius: 999px;
+    padding: 0.14rem 0.5rem;
+}
+.ms-profile-sub { margin: 0.4rem 0 0; font-size: 0.78rem; color: #475569; line-height: 1.6; }
+.ms-profile-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-top: 0.55rem;
+    min-height: 38px;
+    padding: 0.4rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: #f8fafc;
+    color: #0f172a;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.ms-profile-btn:hover { background: #eef2f7; }
+
+/* ── 카드 공통 ───────────────────────────────────────── */
+.ms-card {
+    margin-top: 1.05rem;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 0.95rem 0.8rem 0.9rem;
+    box-shadow: 0 10px 28px -18px rgba(15, 23, 42, 0.22);
+    min-width: 0;
+}
+.ms-card-title {
+    margin: 0 0 0.7rem;
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 0.32rem;
+    flex-wrap: wrap;
+}
+.ms-card-sub {
+    margin: 0 0 0.65rem;
+    font-size: 0.74rem;
+    color: var(--text-soft);
+    line-height: 1.55;
+}
+.ms-h3 {
+    margin: 0 0 0.55rem;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex-wrap: wrap;
+}
+.ms-h4 {
+    margin: 0 0 0.4rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #334155;
+    display: flex;
+    align-items: center;
+    gap: 0.28rem;
+    flex-wrap: wrap;
+}
+.ms-note {
+    margin: 0.7rem 0 0;
+    font-size: 0.72rem;
+    line-height: 1.6;
+    color: var(--text-soft);
+}
+
+/* ── 입력 폼 ─────────────────────────────────────────── */
+.ms-form { display: flex; flex-direction: column; gap: 0.7rem; }
+.ms-field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.ms-field > label,
+.ms-field > label:first-child {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #334155;
+}
+.ms-field input[type="text"],
+.ms-field select {
+    width: 100%;
+    min-width: 0;
+    height: 46px;
+    padding: 0 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 0.95rem;
+    color: var(--text-main);
+    background: #fdfdfd;
+}
+.ms-field input[type="text"]:focus,
+.ms-field select:focus { outline: none; border-color: var(--rose-soft); }
+.ms-field input[type="text"]:disabled { background: #f1f5f9; color: #94a3b8; }
+
+.ms-doc .dob-row {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr 1fr;
+    gap: 0.45rem;
+    min-width: 0;
+}
+.ms-doc .dob-row input,
+.ms-doc .dob-row select {
+    width: 100%;
+    min-width: 0;
+    height: 46px;
+    padding: 0 0.4rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 0.95rem;
+    color: var(--text-main);
+    background: #fdfdfd;
+}
+.ms-doc .dob-row input:focus,
+.ms-doc .dob-row select:focus { outline: none; border-color: var(--rose-soft); }
+.ms-doc .dob-row .dob-year { text-align: center; letter-spacing: 0.05em; }
+.ms-doc .dob-row .dob-month,
+.ms-doc .dob-row .dob-day { text-align: center; text-align-last: center; padding-right: 0.1rem; }
+
+.gender-toggle { display: flex; gap: 0.55rem; }
+.gender-toggle input[type="radio"] { display: none; }
+.gender-toggle label {
+    flex: 1;
+    padding: 0.68rem 0.5rem;
+    text-align: center;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    background: #fdfdfd;
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-main);
+}
+.gender-toggle input[type="radio"]:checked + label {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+}
+
+.ms-time-row { display: flex; align-items: center; gap: 0.55rem; }
+.ms-time-row > input[type="text"] { flex: 1 1 auto; }
+.ms-unknown {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #334155;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0.4rem 0.62rem;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.ms-unknown input { margin: 0; }
+
+/* 태양시 보정 박스 */
+.ms-solar {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 0.6rem 0.65rem 0.55rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+    min-width: 0;
+}
+.ms-solar-top { display: flex; align-items: center; gap: 0.28rem; min-width: 0; }
+.ms-check-row {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 0.36rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #334155;
+    line-height: 1.4;
+    cursor: pointer;
+    min-width: 0;
+}
+.ms-check-row input { margin: 0; flex: 0 0 auto; }
+.ms-solar-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+}
+.ms-solar-row > label {
+    flex: 0 0 auto;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #475569;
+}
+.ms-solar-row select {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 38px;
+    padding: 0 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 0.8rem;
+    color: var(--text-main);
+    background: #ffffff;
+}
+.ms-solar .ms-note { margin: 0; font-size: 0.68rem; }
+.ms-solar-preview {
+    margin: 0;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #9d174d;
+    background: #fff1f7;
+    border: 1px solid #fbcfe8;
+    border-radius: 9px;
+    padding: 0.36rem 0.5rem;
+    line-height: 1.5;
+}
+.ms-solar-preview.is-raw { color: #475569; background: #ffffff; border-color: #e2e8f0; font-weight: 600; }
+
+.ms-error {
+    margin: 0;
+    font-size: 0.8rem;
+    color: #b91c1c;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+    padding: 0.5rem 0.65rem;
+}
+
+/* ── 버튼 ───────────────────────────────────────────── */
+.ms-btn-primary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    width: 100%;
+    min-height: 50px;
+    margin-top: 0.15rem;
+    border: 0;
+    border-radius: 13px;
+    font-family: inherit;
+    font-size: 0.98rem;
+    font-weight: 800;
+    line-height: 1.3;
+    text-align: center;
+    cursor: pointer;
+    background: linear-gradient(135deg, #be185d 0%, #db2777 55%, #ec4899 100%);
+    color: #ffffff;
+    box-shadow: 0 8px 18px -8px rgba(219, 39, 119, 0.55);
+    transition: transform 0.15s, background 0.2s;
+    -webkit-tap-highlight-color: transparent;
+}
+.ms-btn-primary:hover { transform: translateY(-1px); }
+.ms-btn-primary:active { transform: translateY(0); }
+.ms-btn-primary:disabled { opacity: 0.65; cursor: wait; }
+
+/* ── 결과 헤더 ──────────────────────────────────────── */
+.ms-result { margin-top: 1.05rem; }
+.ms-result-head {
+    background: linear-gradient(180deg, #fff7fb 0%, #ffffff 100%);
+    border: 1px solid #f3d3e2;
+    border-radius: 16px;
+    padding: 0.9rem 0.85rem 0.8rem;
+    box-shadow: 0 14px 34px -22px rgba(190, 24, 93, 0.38);
+    text-align: center;
+}
+.ms-result-kicker {
+    margin: 0;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--rose);
+}
+.ms-result-name {
+    margin: 0.2rem 0 0;
+    font-size: clamp(1.12rem, 5vw, 1.38rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #0f172a;
+    line-height: 1.35;
+    word-break: keep-all;
+}
+.ms-result-meta {
+    margin: 0.4rem 0 0;
+    font-size: 0.76rem;
+    color: #475569;
+    line-height: 1.6;
+    display: flex;
+    flex-direction: column;
+    gap: 0.14rem;
+    align-items: center;
+}
+.ms-result-meta b { color: #9d174d; font-weight: 800; }
+.ms-meta-pill {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #9d174d;
+    background: #fff1f7;
+    border: 1px solid #fbcfe8;
+    border-radius: 999px;
+    padding: 0.16rem 0.55rem;
+    line-height: 1.5;
+}
+.ms-meta-pill.is-muted { color: #475569; background: #f8fafc; border-color: #e2e8f0; }
+
+/* ── 원국표 ─────────────────────────────────────────── */
+.ms-palja-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.28rem;
+    margin-top: 0.35rem;
+}
+.ms-pillar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.16rem;
+    text-align: center;
+    padding: 0.34rem 0.14rem 0.4rem;
+    border: 1px solid var(--ms-card-line);
+    border-radius: 11px;
+    background: #fbfdff;
+    min-width: 0;
+}
+.ms-pillar.is-day {
+    border: 1.5px solid var(--rose-line);
+    background: linear-gradient(180deg, #fff5fa 0%, #ffffff 85%);
+}
+.ms-pillar.is-empty { background: #f8fafc; border-style: dashed; }
+.ms-pillar-head {
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: #64748b;
+}
+.ms-pillar.is-day .ms-pillar-head { color: var(--rose); }
+.ms-cap {
+    display: block;
+    font-size: 0.52rem;
+    line-height: 1.35;
+    color: #94a3b8;
+    letter-spacing: 0.01em;
+}
+.ms-cell { min-width: 0; line-height: 1.35; }
+.ms-cell + .ms-cell { margin-top: 0.1rem; }
+.ms-hanja {
+    font-family: 'Noto Serif JP', 'Nanum Myeongjo', Georgia, serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.28;
+    letter-spacing: 0.02em;
+}
+.ms-hanja.is-stem { margin-top: 0.05rem; }
+.ms-hanja.is-empty { color: #cbd5e1; font-weight: 500; font-size: 1.2rem; }
+.ms-hiddens {
+    display: flex;
+    flex-direction: column;
+    gap: 0.06rem;
+    font-size: 0.6rem;
+    line-height: 1.45;
+    color: #334155;
+}
+.ms-hidden-row { display: inline-flex; align-items: center; justify-content: center; gap: 0.1rem; flex-wrap: wrap; }
+.ms-hidden-row .ms-h-char { font-weight: 700; color: #475569; }
+.ms-sinsals {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.14rem;
+    margin-top: 0.1rem;
+    line-height: 1.35;
+}
+.ms-sinsal-chip {
+    font-size: 0.58rem;
+    padding: 0.05rem 0.2rem;
+    border-radius: 6px;
+    background: #fff1f7;
+    border: 1px solid #fbcfe8 !important;
+    color: #9d174d !important;
+    white-space: nowrap;
+}
+.ms-pillar .ms-none { color: #cbd5e1; font-size: 0.64rem; }
+.ms-gongmang-dot { font-size: 0.72rem; font-weight: 800; color: var(--rose); line-height: 1.5; }
+.ms-gongmang-dash { color: #cbd5e1; font-size: 0.72rem; line-height: 1.5; }
+.ms-nayin { font-size: 0.62rem; font-weight: 700; color: #334155; line-height: 1.45; word-break: keep-all; }
+
+/* 용어(돋보기) 버튼 */
+.ms-term {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.04rem;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    color: inherit;
+    line-height: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    text-decoration: underline dotted #cbd5e1;
+    text-underline-offset: 2px;
+    max-width: 100%;
+}
+.ms-term:hover { color: var(--rose); }
+.ms-term .ms-q { font-size: 0.82em; line-height: 1; text-decoration: none; opacity: 0.85; }
+.ms-gloss {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: none;
+    font-size: 0.82em;
+    line-height: 1;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.ms-gloss-inline { font-size: 0.95em; }
+
+/* 오행 색 */
+.el-wood { color: var(--wood); }
+.el-fire { color: var(--fire); }
+.el-earth { color: var(--earth); }
+.el-metal { color: var(--metal); }
+.el-water { color: var(--water); }
+
+/* 오행 세력 */
+.ms-el-bars { margin-top: 0.75rem; }
+.ms-el-row {
+    display: grid;
+    grid-template-columns: 1.45rem minmax(0, 1fr) 2.2rem;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.22rem;
+}
+.ms-el-name { font-size: 0.74rem; font-weight: 800; text-align: center; }
+.ms-el-bg {
+    display: block;
+    height: 8px;
+    border-radius: 999px;
+    background: #eef2f7;
+    overflow: hidden;
+}
+.ms-el-fill { display: block; height: 100%; border-radius: 999px; }
+.ms-el-num {
+    font-size: 0.68rem;
+    color: #64748b;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.ms-zero-note {
+    margin: 0.4rem 0 0;
+    font-size: 0.72rem;
+    color: #64748b;
+    line-height: 1.55;
+}
+
+/* ── 신강·신약 ──────────────────────────────────────── */
+.ms-strength-head {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+}
+.ms-verdict {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.2rem;
+    padding: 0.24rem 0.68rem;
+    border-radius: 999px;
+    font-size: 0.98rem;
+    font-weight: 800;
+    line-height: 1.3;
+}
+.ms-verdict.is-strong { background: #fff1f7; color: #9d174d; border: 1px solid #f9a8d4; }
+.ms-verdict.is-weak { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+.ms-verdict small { font-size: 0.7rem; font-weight: 700; opacity: 0.8; }
+.ms-strength-ratio { font-size: 0.76rem; color: #475569; }
+.ms-strength-ratio b { color: #0f172a; font-size: 0.95rem; }
+.ms-strength-bar {
+    height: 11px;
+    border-radius: 999px;
+    background: #eef2f7;
+    overflow: hidden;
+    margin: 0.45rem 0 0.25rem;
+    position: relative;
+}
+.ms-strength-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #f472b6 0%, #be185d 100%);
+}
+.ms-strength-bar.is-weak > span { background: linear-gradient(90deg, #93c5fd 0%, #1d4ed8 100%); }
+.ms-strength-scale {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.6rem;
+    color: #94a3b8;
+    margin-bottom: 0.45rem;
+}
+.ms-reason-list {
+    list-style: none;
+    margin: 0.35rem 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+.ms-reason-list li {
+    position: relative;
+    padding-left: 0.72rem;
+    font-size: 0.78rem;
+    line-height: 1.65;
+    color: #334155;
+}
+.ms-reason-list li::before {
+    content: "";
+    position: absolute;
+    left: 0.12rem;
+    top: 0.58em;
+    width: 0.28rem;
+    height: 0.28rem;
+    border-radius: 999px;
+    background: var(--rose-line);
+}
+.ms-reason-list b { color: #0f172a; }
+
+/* ── 용신 ───────────────────────────────────────────── */
+.ms-yong-main {
+    border: 1.5px solid var(--rose-line);
+    background: linear-gradient(180deg, #fff5fa 0%, #ffffff 80%);
+    border-radius: 13px;
+    padding: 0.65rem 0.65rem 0.6rem;
+}
+.ms-yong-tag {
+    display: inline-block;
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #ffffff;
+    background: var(--rose);
+    border-radius: 999px;
+    padding: 0.12rem 0.46rem;
+    line-height: 1.4;
+    margin-bottom: 0.22rem;
+}
+.ms-yong-el {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    margin: 0.15rem 0 0.1rem;
+    flex-wrap: wrap;
+}
+.ms-yong-han {
+    font-family: 'Noto Serif JP', 'Nanum Myeongjo', Georgia, serif;
+    font-size: 1.9rem;
+    font-weight: 700;
+    line-height: 1.15;
+}
+.ms-yong-name { font-size: 0.8rem; font-weight: 700; color: #334155; }
+.ms-yong-why { margin: 0.28rem 0 0; font-size: 0.78rem; line-height: 1.65; color: #1f2937; }
+
+.ms-yong-sub-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+    margin-top: 0.45rem;
+}
+.ms-yong-box {
+    border: 1px solid var(--ms-card-line);
+    background: #fbfdff;
+    border-radius: 12px;
+    padding: 0.55rem 0.55rem 0.5rem;
+    min-width: 0;
+}
+.ms-yong-box h4 {
+    margin: 0;
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+    flex-wrap: wrap;
+}
+.ms-yong-box .ms-yong-el { margin: 0.18rem 0 0.1rem; }
+.ms-yong-box .ms-yong-han { font-size: 1.35rem; }
+.ms-yong-box .ms-yong-name { font-size: 0.68rem; }
+.ms-yong-box .ms-yong-why { font-size: 0.7rem; line-height: 1.6; color: #475569; margin-top: 0.15rem; }
+.ms-yong-box.is-empty .ms-yong-han { color: #cbd5e1; font-size: 1.2rem; }
+.ms-yong-count {
+    display: inline-block;
+    margin-left: 0.2rem;
+    font-size: 0.62rem;
+    font-weight: 700;
+    color: #64748b;
+    background: #f1f5f9;
+    border-radius: 999px;
+    padding: 0.05rem 0.4rem;
+    white-space: nowrap;
+}
+
+.ms-hee-gi {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+    margin-top: 0.45rem;
+}
+.ms-hee-gi-item {
+    border: 1px solid var(--ms-card-line);
+    border-radius: 11px;
+    padding: 0.45rem 0.5rem;
+    background: #ffffff;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+}
+.ms-hee-gi-label {
+    font-size: 0.66rem;
+    font-weight: 700;
+    color: #64748b;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+}
+.ms-hee-gi-val { font-size: 0.86rem; font-weight: 800; color: #0f172a; }
+.ms-hee-gi-reason { margin: 0.4rem 0 0; font-size: 0.72rem; line-height: 1.6; color: #64748b; }
+
+/* ── 대운·세운·월운 ──────────────────────────────────── */
+.ms-luck-start {
+    margin: 0 0 0.55rem;
+    font-size: 0.74rem;
+    line-height: 1.6;
+    color: #475569;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 0.45rem 0.55rem;
+}
+.ms-luck-block + .ms-luck-block { margin-top: 0.7rem; }
+.ms-luck-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.28rem;
+}
+.ms-luck-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.04rem;
+    width: 100%;
+    min-width: 0;
+    padding: 0.36rem 0.1rem 0.34rem;
+    border: 1px solid var(--ms-card-line);
+    border-radius: 10px;
+    background: #ffffff;
+    color: #334155;
+    font-family: inherit;
+    cursor: pointer;
+    line-height: 1.3;
+    text-align: center;
+    transition: border-color 0.15s, background 0.15s;
+    -webkit-tap-highlight-color: transparent;
+    position: relative;
+}
+.ms-luck-chip:hover { background: #f8fafc; border-color: #cbd5e1; }
+.ms-luck-chip.is-current { border-color: #f9a8d4; background: #fff5fa; }
+.ms-luck-chip.is-selected {
+    border-color: var(--rose);
+    background: #fff1f7;
+    box-shadow: 0 4px 10px -8px rgba(190, 24, 93, 0.6);
+}
+.ms-luck-age { font-size: 0.58rem; color: #64748b; line-height: 1.35; white-space: nowrap; }
+.ms-luck-gz {
+    font-family: 'Noto Serif JP', 'Nanum Myeongjo', Georgia, serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.25;
+    letter-spacing: 0.02em;
+}
+.ms-luck-chip.is-current .ms-luck-gz { color: #9d174d; }
+.ms-luck-yr { font-size: 0.56rem; color: #64748b; line-height: 1.35; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ms-luck-tg { font-size: 0.56rem; color: #475569; line-height: 1.35; white-space: nowrap; overflow-wrap: anywhere; max-width: 100%; }
+.ms-luck-now {
+    position: absolute;
+    top: -0.34rem;
+    right: 0.16rem;
+    font-size: 0.5rem;
+    font-weight: 800;
+    color: #ffffff;
+    background: var(--rose);
+    border-radius: 999px;
+    padding: 0.02rem 0.28rem;
+    line-height: 1.45;
+}
+.ms-luck-note {
+    margin: 0.55rem 0 0;
+    font-size: 0.7rem;
+    line-height: 1.6;
+    color: #64748b;
+}
+.ms-luck-unavailable {
+    font-size: 0.8rem;
+    line-height: 1.65;
+    color: #475569;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 11px;
+    padding: 0.6rem 0.65rem;
+}
+
+/* ── 결과 아래 버튼·관련 메뉴 ────────────────────────── */
+.ms-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.35rem;
+    margin-top: 1rem;
+}
+.ms-share-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.24rem;
+    min-height: 44px;
+    padding: 0.4rem 0.24rem;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    background: #ffffff;
+    color: #334155;
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.ms-share-btn:hover { background: #f8fafc; border-color: #cbd5e1; }
+.ms-share-ghost { color: #64748b; }
+.ms-share-msg { margin: 0.45rem 0 0; font-size: 0.74rem; color: #475569; min-height: 0; line-height: 1.5; }
+
+.ms-related { margin-top: 1.1rem; display: flex; flex-direction: column; gap: 0.4rem; }
+.ms-related-title { margin: 0 0 0.15rem; font-size: 0.86rem; font-weight: 800; color: #0f172a; }
+.ms-related-card {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.62rem 0.68rem;
+    border: 1px solid var(--ms-card-line);
+    border-radius: 13px;
+    background: #ffffff;
+    text-decoration: none;
+    color: #0f172a;
+    transition: border-color 0.15s, transform 0.15s;
+}
+.ms-related-card:hover { border-color: #f3d3e2; transform: translateY(-1px); }
+.ms-rm-ico { flex: 0 0 auto; font-size: 1.2rem; line-height: 1; }
+.ms-rm-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.05rem; text-align: left; }
+.ms-rm-body strong { font-size: 0.82rem; font-weight: 800; color: #0f172a; line-height: 1.35; }
+.ms-rm-body small { font-size: 0.68rem; color: #64748b; line-height: 1.4; }
+.ms-rm-arrow { flex: 0 0 auto; font-size: 0.9rem; font-weight: 700; color: var(--rose); }
+
+/* ── 안내·푸터 ──────────────────────────────────────── */
+.ms-about { margin-top: 1.35rem; padding: 0.9rem 0.85rem 0.85rem; background: #ffffff; border: 1px solid var(--line); border-radius: 16px; }
+.ms-about h2 { font-size: 0.92rem; font-weight: 800; color: #0f172a; margin-bottom: 0.5rem; }
+.ms-about-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.42rem; }
+.ms-about-list li { position: relative; padding-left: 0.76rem; font-size: 0.78rem; line-height: 1.7; color: #334155; }
+.ms-about-list li::before { content: ""; position: absolute; left: 0.12rem; top: 0.62em; width: 0.28rem; height: 0.28rem; border-radius: 999px; background: var(--rose-line); }
+.ms-about-list b { color: #0f172a; }
+.ms-disclaimer { margin: 0.7rem 0 0; font-size: 0.68rem; line-height: 1.6; color: #94a3b8; }
+
+.ms-footer { margin-top: 1.3rem; text-align: center; font-size: 0.72rem; color: #94a3b8; }
+.ms-foot-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem 0.75rem; margin-bottom: 0.4rem; }
+.ms-foot-links a { color: #64748b; text-decoration: underline; }
+.ms-copy { margin: 0; }
+
+/* ── 용어 돋보기 시트 ────────────────────────────────── */
+.ms-gloss-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.42);
+    z-index: 90;
+}
+.ms-gloss-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 91;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 520px;
+    background: #ffffff;
+    border-radius: 18px 18px 0 0;
+    padding: 1rem 1.05rem calc(1.05rem + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -12px 34px -18px rgba(15, 23, 42, 0.45);
+    animation: ms-sheet-up 0.18s ease-out;
+}
+@keyframes ms-sheet-up {
+    from { transform: translateY(18px); opacity: 0.4; }
+    to { transform: translateY(0); opacity: 1; }
+}
+.ms-gloss-close {
+    position: absolute;
+    top: 0.65rem;
+    right: 0.7rem;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 0.85rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.ms-gloss-kicker {
+    margin: 0;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--rose);
+}
+.ms-gloss-term {
+    margin: 0.15rem 0 0;
+    padding-right: 2.2rem;
+    font-size: 1.08rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.35;
+}
+.ms-gloss-body {
+    margin: 0.5rem 0 0;
+    font-size: 0.86rem;
+    line-height: 1.75;
+    color: #334155;
+}
+
+.ms-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 1.2rem;
+    transform: translateX(-50%);
+    z-index: 95;
+    max-width: calc(100vw - 2rem);
+    background: rgba(15, 23, 42, 0.92);
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.5;
+    padding: 0.55rem 0.85rem;
+    border-radius: 999px;
+    text-align: center;
+    box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.6);
+}
+
+/* ── 360px 이하 미세 조정 ───────────────────────────── */
+@media (max-width: 380px) {
+    .ms-card { padding-left: 0.65rem; padding-right: 0.65rem; }
+    .ms-palja-grid { gap: 0.2rem; }
+    .ms-pillar { padding-left: 0.08rem; padding-right: 0.08rem; }
+    .ms-hanja { font-size: 1.38rem; }
+    .ms-hidden-row { font-size: 0.55rem; }
+    .ms-sinsal-chip { font-size: 0.54rem; padding: 0.04rem 0.16rem; }
+    .ms-luck-grid { gap: 0.22rem; }
+    .ms-luck-gz { font-size: 0.92rem; }
+    .ms-share-btn { font-size: 0.68rem; }
+}

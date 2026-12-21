@@ -343,6 +343,18 @@ input:focus {
     max-width: 100%;
     white-space: nowrap;
 }
+/* 보조 3열 아래 한 줄 — '나의 만세력 보기' (3열 배치 유지) */
+.entry-sub-actions .entry-sub-wide {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    gap: 0.32rem;
+    min-height: 40px;
+    padding: 0.42rem 0.5rem;
+    font-size: clamp(0.72rem, 3.1vw, 0.8rem);
+    letter-spacing: -0.02em;
+    color: #475569;
+}
+.entry-sub-actions .entry-sub-wide .entry-sub-ico { font-size: 0.92rem; }
 @media (max-width: 340px) {
     .entry-sub-btn {
         padding-left: 0;
