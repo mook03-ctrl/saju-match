@@ -1,5 +1,7 @@
 /* ============================================================
-   サジュマッチ · 日本語 紹介ページ (ja.css v1)
+   四柱推命マッチ · 日本語 紹介ページ (ja.css v3)
+   - v3 (2026-12-22): 6つの機能カード (.ja-feature)・ほかのメニュー (.ja-subcards)・
+     無料/ご利用案内 (.ja-free) を追加。表示名を「四柱推命」に統一。
    - /content.css のデザイントークン（色・カード・フッター）を読み込んだ上で、
      日本語ページ用の文字組み・ヒーロー・ボタンだけを足します。
    - スマホ 360 / 375px 基準。既存の韓国語ページのトークンをそのまま使います。
@@ -452,5 +454,118 @@ article ol.ja-steps > li:last-child::after {
     }
     .ja-quick-links a {
         font-size: 0.76rem;
+    }
+}
+
+/* ── 機能カード (v3) ─────────────────────────────────── */
+article h3.ja-feature-head {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--text-soft);
+    letter-spacing: 0.08em;
+    margin: 1.25rem 0 0.1rem;
+}
+
+article a.ja-feature {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: inherit;
+    text-decoration: none;
+    background: #ffffff;
+}
+
+article a.ja-feature .card-title {
+    padding-right: 0;
+}
+
+article a.ja-feature .card-desc {
+    display: block;
+    margin-bottom: 0;
+}
+
+.ja-feature-link {
+    display: inline-block;
+    margin-top: auto;
+    padding-top: 0.65rem;
+    font-size: 0.82rem;
+    font-weight: 700;
+    line-height: 1.5;
+    color: #1d4ed8;
+}
+
+.ja-feature-note {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.7rem;
+    line-height: 1.6;
+    color: var(--text-soft);
+}
+
+article a.ja-feature-sm .card-title {
+    font-size: 0.9rem;
+    margin-bottom: 0.3rem;
+}
+
+/* ── 無料・ご利用にあたって (v3) ─────────────────────── */
+article ul.ja-free-list {
+    list-style: none;
+    margin: 0.8rem 0 0.5rem;
+    padding: 0;
+}
+
+article ul.ja-free-list > li {
+    position: relative;
+    margin: 0;
+    padding: 0.6rem 0 0.6rem 1.1rem;
+    border-bottom: 1px dashed var(--line);
+    font-size: 0.88rem;
+    line-height: 1.75;
+    color: var(--text-light);
+}
+
+article ul.ja-free-list > li:last-child {
+    border-bottom: none;
+}
+
+article ul.ja-free-list > li::before {
+    content: "";
+    position: absolute;
+    left: 0.15rem;
+    top: 1.28rem;
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: #94a3b8;
+}
+
+article ul.ja-free-list strong {
+    color: #0f172a;
+    font-weight: 700;
+}
+
+article .ja-free-note {
+    margin: 0.35rem 0 0;
+    font-size: 0.78rem;
+    line-height: 1.7;
+    color: var(--text-soft);
+}
+
+/* 360px 幅でもヘッダー（ブランド＋言語切替）を 1 行に収める */
+@media (max-width: 420px) {
+    .site-nav.ja-nav .site-brand {
+        font-size: 0.9rem;
+    }
+    .site-nav.ja-nav .site-brand span {
+        font-size: 0.64rem;
+        margin-left: 0.28rem;
+        letter-spacing: 0.03em;
+    }
+    .lang-switch {
+        font-size: 0.72rem;
+    }
+    .lang-switch a,
+    .lang-switch span {
+        padding: 0.34rem 0.62rem;
     }
 }

@@ -94,7 +94,7 @@ const I18N = {
     monthPh: "월", dayPh: "일", monthUnit: "월", dayUnit: "일"
   },
   ja: {
-    pageTitle: "前世のご縁 — 前世の二人はどんな間柄だった？ | サジュマッチ",
+    pageTitle: "前世のご縁 — 前世の二人はどんな間柄だった？ | 四柱推命マッチ",
     kicker: "前世へさかのぼるご縁",
     h1: "前世のご縁",
     lead: "二人の生年月日を入れるだけで、前世にどんな間柄だったかを3秒で読み解きます。生まれた日の二文字（日柱）だけで見るお楽しみカード — 結果リンクで友だちにそのまま見せられます。",
@@ -151,7 +151,7 @@ const I18N = {
     aboutL2: "日支の関係 — 六合は夫婦・恋人、三合は同じ舟に乗る仲間、沖は愛憎の宿敵、刑は互いに困らせ合った間柄、それ以外はすれ違ったご縁や同じ舟に乗った旅人になります。",
     aboutL3: "同じ名前・誕生日でいつも同じ結果になり、結果リンクを開き直しても同じカードが表示されます。前世の関係は生まれた日付だけで決まるので、時刻は伺いません。",
     disclaimer: "前世のご縁は伝統的な象徴体系にもとづく娯楽・共有用のコンテンツです。人や関係を決めつけるものではなく、実際のご縁は今の二人の気持ちで育てていくものです。",
-    footHome: "サジュマッチ トップ", footPrivacy: "プライバシーポリシー", footTerms: "利用規約",
+    footHome: "四柱推命マッチ トップ", footPrivacy: "プライバシーポリシー", footTerms: "利用規約",
     monthPh: "月", dayPh: "日", monthUnit: "月", dayUnit: "日"
   }
 };
@@ -294,7 +294,7 @@ function updateLangLinks() {
 function resultDocTitle() {
   if (!state.result) return T("pageTitle");
   const roleTitle = (ROLES[state.result.roleKey] && ROLES[state.result.roleKey].title[LANG]) || "";
-  if (LANG === "ja") return `前世の二人は${roleTitle} — 前世のご縁 | サジュマッチ`;
+  if (LANG === "ja") return `前世の二人は${roleTitle} — 前世のご縁 | 四柱推命マッチ`;
   return `전생의 우리는 ${roleTitle} — 전생 인연 풀이 | 사주 매치`;
 }
 function applyI18n() {

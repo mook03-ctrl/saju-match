@@ -104,7 +104,7 @@ const I18N = {
     scoreTitle: "사주매치가 원국과 월운을 비추어 계산한 인연운 지수(100점 만점 기준의 참고값)"
   },
   ja: {
-    pageTitle: "運命が導く旅 — ご縁の月 × 旅先 | サジュマッチ",
+    pageTitle: "運命が導く旅 — ご縁の月 × 旅先 | 四柱推命マッチ",
     pageDesc: "あなたの四柱がいちばん明るく輝く月と、その月に旅したくなる日本・韓国の街。これから十二か月のうちご縁の気配がいちばん明るい三つの月と街を四柱から選んで、カードでお見せします。ログイン不要・無料。",
     kicker: "四柱が指し示す、月と街",
     h1: "運命が導く旅",
@@ -155,7 +155,7 @@ const I18N = {
     relQuestions: "運命の質問", relQuestionsSub: "旅行仲間を探せる短いQ&A掲示板",
     relMatching: "運命の恋マッチング", relMatchingSub: "相性のいいご縁をカードで見る",
     relIlju: "私と相性ぴったりの四柱 TOP 5", relIljuSub: "あなたの四柱と最も相性のいい日柱5選",
-    footHome: "サジュマッチ トップ", footJa: "한국어ページ", footPrivacy: "プライバシーポリシー", footTerms: "利用規約", footQuestions: "運命の質問",
+    footHome: "四柱推命マッチ トップ", footJa: "한국어ページ", footPrivacy: "プライバシーポリシー", footTerms: "利用規約", footQuestions: "運命の質問",
     copiedLink: "リンクをコピーしました。友だちに送ってみてください。",
     copyFail: "コピーできませんでした。アドレス欄のURLを長押ししてコピーしてください。",
     imgSaving: "カード画像を作成中…",
@@ -167,7 +167,7 @@ const I18N = {
     loginFail: "Googleログインに失敗しました。しばらくしてからもう一度お試しください。",
     flightAria: "新しいタブでSkyscannerの航空券検索を開く",
     companionAria: "運命の質問掲示板の旅行仲間カテゴリに、この月と街を書いて投稿する",
-    scoreTitle: "サジュマッチが四柱と月運を照らし合わせて計算したご縁運指数（100点満点の参考値）"
+    scoreTitle: "四柱推命マッチが四柱と月運を照らし合わせて計算したご縁運指数（100点満点の参考値）"
   }
 };
 const T = (k) => (I18N[LANG] && I18N[LANG][k] != null ? I18N[LANG][k] : (I18N.ko[k] != null ? I18N.ko[k] : ""));

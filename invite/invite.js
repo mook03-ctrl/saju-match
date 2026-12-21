@@ -215,9 +215,9 @@ const I18N = {
     footNote: "궁합 초대장은 사주·오행 풀이를 바탕으로 한 참고·재미 콘텐츠이며, 전문 상담이나 실제 관계의 결과를 보장하지 않아요."
   },
   ja: {
-    pageTitle: "相性の招待状 — 気になるあの人とのご縁 | サジュマッチ",
+    pageTitle: "相性の招待状 — 気になるあの人とのご縁 | 四柱推命マッチ",
     pageDesc: "生年月日を入れるだけで作れる相性の招待状。リンクを受け取った人が誕生日を入れて確認すると、二人だけの相性カードが開きます。Googleログイン不要で確認できます。",
-    brand: "サジュマッチ",
+    brand: "四柱推命マッチ",
     kicker: "💌 相性の招待状",
     h1: "気になるあの人へ、相性の招待状",
     lead: "自分の誕生日だけで招待状がつくれます。リンクを受け取った人が自分の誕生日を入れて確認した瞬間、二人だけの相性カードが開きます。",
@@ -292,12 +292,12 @@ const I18N = {
     bannerInviter: "💌 お相手が確認しました — 二人の相性カードが開きました",
     bannerInviterReturn: "💌 お相手から届いた結果リンクです — 二人の相性カードが開きました",
     icKicker: "💌 相性の招待状",
-    icBrand: "saju-match.com · サジュマッチ",
+    icBrand: "saju-match.com · 四柱推命マッチ",
     scoreSentence: "性格・財運・親密さを合わせた総合スコアです。",
     axisPersonality: "性格の相性",
     axisWealth: "財運シナジー",
     axisSexual: "親密さの相性",
-    shareTitle: (n) => `相性の招待状 · 相性 ${n}% — サジュマッチ`,
+    shareTitle: (n) => `相性の招待状 · 相性 ${n}% — 四柱推命マッチ`,
     btnShare: "このカードをシェア",
     btnDownload: "画像として保存",
     shareToast: "カードをシェアしました！",
@@ -321,11 +321,11 @@ const I18N = {
     missingDesc: "リンクが正しくないか、期限が切れた可能性があります。自分で新しい招待状をつくってみましょう。",
     missingLoad: "今サーバーに接続できませんでした。少し時間をおいてもう一度お試しください。",
     missingCta: "💌 招待状をつくる",
-    missingBack: "サジュマッチ ホーム",
-    ctaText: "二人の相性が気になったら、サジュマッチでもっと深い相性とご縁も無料で見てみましょう。",
+    missingBack: "四柱推命マッチ ホーム",
+    ctaText: "二人の相性が気になったら、四柱推命マッチでもっと深い相性とご縁も無料で見てみましょう。",
     ctaPair: "💘 お相手との相性を見る",
     ctaMatch: "💞 運命の恋マッチング",
-    ctaHome: "サジュマッチ ホーム",
+    ctaHome: "四柱推命マッチ ホーム",
     footPair: "無料相性",
     footQuestions: "運命の質問",
     footPrivacy: "プライバシーポリシー",
@@ -1189,7 +1189,7 @@ function renderResult({ myCard, otherCard, mode, token, savedOk, fallbackReturn 
     <p class="inv-disclaimer">${esc(T("resultDisclaimer"))}</p>`;
 
   const shareText = LANG === "ja"
-    ? `「${quote}」 ${myName} × ${otherName} 相性 ${compat.overall}% — サジュマッチ 相性の招待状`
+    ? `「${quote}」 ${myName} × ${otherName} 相性 ${compat.overall}% — 四柱推命マッチ 相性の招待状`
     : `“${quote}” ${myName} × ${otherName} 궁합 ${compat.overall}% — 사주매치 궁합 초대장`;
 
   let returnLink = "";
