@@ -156,7 +156,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Inter:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=49">
+    <link rel="stylesheet" href="style.css?v=50">
     <link rel="stylesheet" href="/noble.css?v=6">
     <link rel="stylesheet" href="/tendency.css?v=4">
     <link rel="stylesheet" href="/pair.css?v=4">
@@ -201,6 +201,7 @@
                 <a class="qn-chip" href="/#pair" data-qn="pair" data-saju-nav="pair"><span class="qn-ico" aria-hidden="true">💘</span>나와 상대방 궁합 보기</a>
                 <a class="qn-chip" href="/ilju/" data-qn="ilju"><span class="qn-ico" aria-hidden="true">💘</span>인연 일주 TOP 5</a>
                 <a class="qn-chip" href="/destiny/" data-qn="destiny"><span class="qn-ico" aria-hidden="true">🧭</span>운명이 이끄는 여행</a>
+                <a class="qn-chip" href="/invite/" data-qn="invite"><span class="qn-ico" aria-hidden="true">💌</span>궁합 청첩장</a>
                 <a class="qn-chip is-active" href="/" data-qn="home" data-saju-nav="home" aria-current="page"><span class="qn-ico" aria-hidden="true">🏠</span>홈</a>
                 <a class="qn-chip" href="/#appearance" data-qn="appearance" data-saju-nav="appearance"><span class="qn-ico" aria-hidden="true">🔮</span>외모·이상형</a>
                 <a class="qn-chip" href="/matching/" data-qn="matching"><span class="qn-ico" aria-hidden="true">💞</span>운명의 사랑 매칭</a>
@@ -285,6 +286,11 @@
                     <span class="entry-hook-body"><strong>운명이 이끄는 여행</strong><small>인연이 오는 달 × 여행지 — 카드로 저장하고 공유하기</small></span>
                     <span class="entry-hook-arrow" aria-hidden="true">→</span>
                 </a>
+                <a class="entry-hook entry-hook-invite" id="btn-open-invite" href="/invite/">
+                    <span class="entry-hook-ico" aria-hidden="true">💌</span>
+                    <span class="entry-hook-body"><strong>궁합 청첩장 보내기</strong><small>상대가 생일만 넣고 확인하면 둘에게 궁합 카드가 열려요</small></span>
+                    <span class="entry-hook-arrow" aria-hidden="true">→</span>
+                </a>
                 <div class="entry-sub-actions" role="group" aria-label="보조 메뉴">
                     <button type="button" class="entry-sub-btn" id="btn-open-pair"><span class="entry-sub-ico" aria-hidden="true">💘</span><span class="entry-sub-label">나와 상대방 궁합 보기</span></button>
                     <button type="submit" class="entry-sub-btn" id="btn-submit-appearance"><span class="entry-sub-ico" aria-hidden="true">🔮</span><span class="entry-sub-label">사주 외모 이상형 찾기</span></button>
@@ -366,6 +372,7 @@
                     <a href="/matching/" style="color: #888; text-decoration: underline;">운명의 사랑 매칭</a>
                     <a href="/ilju/" style="color: #888; text-decoration: underline;">인연 일주 TOP 5</a>
                     <a href="/destiny/" style="color: #888; text-decoration: underline;">운명이 이끄는 여행</a>
+                    <a href="/invite/" style="color: #888; text-decoration: underline;">궁합 청첩장</a>
                     <a href="/questions/" style="color: #888; text-decoration: underline;">운명의 질문</a>
                     <a href="/today/" style="color: #888; text-decoration: underline;">오늘의 일진 가이드</a>
                     <a href="/zodiac/" style="color: #888; text-decoration: underline;">12띠 가이드</a>
@@ -565,6 +572,11 @@
                     <a class="related-menu-card" href="/destiny/">
                         <span class="rm-ico" aria-hidden="true">🧭</span>
                         <span class="rm-body"><strong>운명이 이끄는 여행</strong><small>인연이 오는 달과 그 달에 가 보고 싶어지는 도시</small></span>
+                        <span class="rm-arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="related-menu-card" href="/invite/">
+                        <span class="rm-ico" aria-hidden="true">💌</span>
+                        <span class="rm-body"><strong>궁합 청첩장</strong><small>생일만 넣고 확인하는 양방향 궁합 초대</small></span>
                         <span class="rm-arrow" aria-hidden="true">→</span>
                     </a>
                     <a class="related-menu-card" href="/saju/compatibility/">
