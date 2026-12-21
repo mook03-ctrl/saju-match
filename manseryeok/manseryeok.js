@@ -8,11 +8,11 @@
 
 import {
   computeManseryeok, adjustSolarTime, tenGodLabel, elOfChar
-} from "./manseryeok-calc.js";
+} from "./manseryeok-calc.js?v=2";
 import {
   ELEMENTS, ELEMENT_HAN, ELEMENT_HAN_JA, ELEMENT_CLASS,
   SINSAL_INFO, DI_SHI_MAP, glossEntry
-} from "./manseryeok-data.js";
+} from "./manseryeok-data.js?v=2";
 
 /* ---------- 1) 언어 ---------- */
 const LANG_KEY = "sajuSiteLang";
