@@ -58,6 +58,7 @@ const I18N = {
     friendLead: "일주는 태어난 날짜만으로 정해져요. 생년월일만 넣으면 그 사람의 일주와 나와의 궁합 점수를 바로 보여 드려요.",
     friendBtn: "그 사람 일주 · 궁합 보기",
     relatedTitle: "다른 메뉴로 이어서 보기",
+    relPastlife: "전생 인연 풀이", relPastlifeSub: "두 사람 생일로 전생에 어떤 사이였는지 보기",
     relPair: "나와 상대방 궁합 보기", relPairSub: "두 사람 사주를 겹쳐 자세히 보기",
     relQuestions: "운명의 질문", relQuestionsSub: "사주·궁합·여행 짧은 Q&A 게시판",
     relMatching: "운명의 사랑 매칭", relMatchingSub: "궁합 높은 인연을 카드로 만나 보기",
@@ -113,6 +114,7 @@ const I18N = {
     friendLead: "日柱は生まれた日付だけで決まります。誕生日を入れるだけで、その人の日柱とあなたとの相性スコアをすぐにお見せします。",
     friendBtn: "その人の日柱・相性を見る",
     relatedTitle: "ほかのメニューにもどる",
+    relPastlife: "前世のご縁", relPastlifeSub: "二人の誕生日で前世の間柄を見る",
     relPair: "お相手との相性を見る", relPairSub: "二人の四柱を重ねてくわしく",
     relQuestions: "運命の質問", relQuestionsSub: "四柱・相性・旅行の短いQ&A掲示板",
     relMatching: "運命の恋マッチング", relMatchingSub: "相性のいいご縁をカードで見る",
@@ -286,6 +288,10 @@ function applyI18n() {
   }
   const qLinks = $("ilju-link-questions");
   if (qLinks) qLinks.setAttribute("href", LANG === "ja" ? "/questions/?lang=ja" : "/questions/");
+  const pLinks = $("ilju-link-pastlife");
+  if (pLinks) pLinks.setAttribute("href", LANG === "ja" ? "/pastlife/?lang=ja" : "/pastlife/");
+  const footPl = $("ilju-foot-pastlife");
+  if (footPl) footPl.setAttribute("href", LANG === "ja" ? "/pastlife/?lang=ja" : "/pastlife/");
   updateLangLinks();
 }
 
