@@ -671,15 +671,15 @@ service cloud.firestore {
             && c.summary.keys().hasOnly(['primaryElement', 'dominantTenGod', 'dS', 'dB', 'dayMaster', 'dayElement', 'lackingElement', 'elementCounts'])
             && c.summary.elementCounts is map
             && c.summary.elementCounts.keys().hasOnly(['목', '화', '토', '금', '수'])
-            && c.zodiac is string && c.zodiac.size() <= 12
-            && c.ageBand is string && c.ageBand.size() <= 12
+            && c.zodiac is string && c.zodiac.size() <= 24
+            && c.ageBand is string && c.ageBand.size() <= 24
             && c.timeUnknown is bool);
     }
 
     function validQnaProfile(d, uid) {
       return d.keys().hasOnly(['uid', 'nickname', 'country', 'gender', 'shareSaju', 'sajuCard', 'updatedAt'])
         && d.uid == uid
-        && d.nickname is string && d.nickname.size() >= 1 && d.nickname.size() <= 20
+        && d.nickname is string && d.nickname.size() >= 1 && d.nickname.size() <= 60
         && d.country in ['kr', 'jp', 'other']
         && d.gender in ['', 'male', 'female']
         && d.shareSaju is bool
@@ -786,7 +786,7 @@ service cloud.firestore {
            ])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.isSample == false
-        && request.resource.data.nickname is string && request.resource.data.nickname.size() >= 1 && request.resource.data.nickname.size() <= 20
+        && request.resource.data.nickname is string && request.resource.data.nickname.size() >= 1 && request.resource.data.nickname.size() <= 60
         && request.resource.data.country in ['kr', 'jp', 'other']
         && request.resource.data.category in ['saju', 'match', 'travel', 'kr', 'jp']
         && validQnaText(request.resource.data.text, 450)
@@ -842,7 +842,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['uid', 'nickname', 'country', 'text', 'lang', 'status', 'reportCount', 'postId', 'createdAt'])
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.postId == postId
-          && request.resource.data.nickname is string && request.resource.data.nickname.size() >= 1 && request.resource.data.nickname.size() <= 20
+          && request.resource.data.nickname is string && request.resource.data.nickname.size() >= 1 && request.resource.data.nickname.size() <= 60
           && request.resource.data.country in ['kr', 'jp', 'other']
           && validQnaText(request.resource.data.text, 300)
           && request.resource.data.lang in ['ko', 'ja', 'other']
