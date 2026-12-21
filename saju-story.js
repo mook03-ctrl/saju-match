@@ -1,7 +1,7 @@
 /* ============================================================
  * 사주매치 · 📜 내 사주 스토리텔링 요약 엔진 + 렌더 (#fortune) (v1)
  *  - ① 일주(60갑자) × 주력 십성 무리 → 고유 별명 + 한 줄 비유 + 3단 해시태그
- *  - ② 같은 조합을 타고난 사람: 정규분포 종 곡선 + 끝자리 핀 + 귀함 필 · 천 명 중 N명꼴 · 상위 X%의 귀한 사주입니다
+ *  - ② 같은 조합을 타고난 사람: 정규분포 종 곡선 + 끝자리 핀 + 천 명 중 N명꼴 · 상위 X%
  *  - ③ 이 사주의 모순 세 가지
  *  - ④ 핵심 요약 미니 카드 3종 — 내 사주 핵심 기운·신살(네 기둥 미니표 + 살 뜻풀이) · 돈 자리 · 채울 기운(용신)·조심할 기운(기신)
  *  - ⑤ 내 사주의 숙제 3+3 — 1~3번 바로, 4~6번은 접힘/미리보기
@@ -761,11 +761,9 @@ function storyHtml(s, opts, openMore) {
   /* ② 희소성 정규분포 종 곡선 + 끝자리 핀 카드 */
   const rare = s.rarity;
   const topPctTxt = fmtTopPct(rare.topPct);
-  const tierPill = `<span class="sty-rare-tier is-gui">귀함</span>`;
   const statHtml = rare.n
-    ? `<span class="sty-rare-hero">${tierPill}<b class="sty-rare-big">천 명 중 ${rare.n}명꼴</b></span>` +
-      (topPctTxt ? `<span class="sty-rare-line">상위 ${topPctTxt}%의 귀한 사주입니다</span>` : "")
-    : `<span class="sty-rare-hero"><b class="sty-rare-big">아직 집계 전</b></span>`;
+    ? `<span class="sty-rare-stat"><b>천 명 중 ${rare.n}명꼴</b>${topPctTxt ? `<i class="sty-rare-sep" aria-hidden="true">·</i><span>상위 ${topPctTxt}%</span>` : ""}</span>`
+    : `<span class="sty-rare-stat"><b>아직 집계 전</b></span>`;
   const rarityCard = `<section class="sty-card sty-rare" aria-label="같은 조합을 타고난 사람 희소성">
       <div class="sty-card-head"><span class="sty-card-kicker">✨ 같은 조합을 타고난 사람</span><span class="sty-card-sub">${esc(s.pillar)} 일주 × ${esc(s.topGroup)} 쏠림</span></div>
       <div class="sty-bell">${rarityBellSvg(rare)}</div>

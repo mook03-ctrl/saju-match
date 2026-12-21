@@ -824,16 +824,11 @@
 .sty-bell-badge-text { font-family: inherit; font-size: 13.5px; font-weight: 800; fill: #ffffff; letter-spacing: -0.01em; }
 .sty-bell-axis { font-family: inherit; font-size: 12.5px; font-weight: 700; fill: var(--nob-faint); letter-spacing: -0.02em; }
 .sty-bell-axis.sty-bell-meanlab { fill: #8a7a72; font-weight: 700; }
-.sty-rare-readout { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; margin-top: 7px; min-width: 0; }
-.sty-rare-hero { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 7px; min-width: 0; max-width: 100%; }
-.sty-rare-tier {
-  display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; border: 1px solid transparent;
-  font-size: 0.8rem; font-weight: 900; letter-spacing: -0.01em; line-height: 1.45; white-space: nowrap;
-}
-.sty-rare-tier.is-gui { background: #e11d48; border-color: #be123c; color: #ffffff; box-shadow: 0 3px 8px -4px rgba(225, 29, 72, 0.6); }
-.sty-rare-tier.is-none { background: #f5f1ec; border-color: #e6dfd8; color: var(--nob-muted); }
-.sty-rare-big { font-size: 1.16rem; font-weight: 900; color: var(--nob-ink); letter-spacing: -0.02em; line-height: 1.25; white-space: nowrap; }
-.sty-rare-line { font-size: 0.82rem; font-weight: 800; color: var(--nob-rose-dark); letter-spacing: -0.01em; text-align: center; line-height: 1.4; word-break: keep-all; }
+.sty-rare-readout { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 6px; margin-top: 7px; min-width: 0; }
+.sty-rare-stat { display: inline-flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 6px; min-width: 0; }
+.sty-rare-stat b { font-size: 1.16rem; font-weight: 900; color: var(--nob-ink); letter-spacing: -0.02em; line-height: 1.25; white-space: nowrap; }
+.sty-rare-sep { font-style: normal; font-size: 0.95rem; font-weight: 800; color: var(--nob-faint); line-height: 1; }
+.sty-rare-stat span { font-size: 0.88rem; font-weight: 800; color: var(--nob-rose-dark); letter-spacing: -0.01em; white-space: nowrap; }
 .sty-rare-note { margin: 4px 0 0; font-size: 0.67rem; line-height: 1.45; font-weight: 600; color: var(--nob-muted); text-align: center; }
 
 /* ③ 이 사주의 모순 세 가지 */
