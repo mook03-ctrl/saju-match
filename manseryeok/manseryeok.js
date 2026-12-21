@@ -81,6 +81,7 @@ const I18N = {
     footPrivacy: "개인정보처리방침",
     footTerms: "이용약관",
     glossKicker: "용어 돋보기",
+    glossLegend: "용어 돋보기",
     glossAria: "설명 보기",
     close: "닫기",
 
@@ -206,6 +207,7 @@ const I18N = {
     footPrivacy: "プライバシーポリシー",
     footTerms: "利用規約",
     glossKicker: "用語の虫めがね",
+    glossLegend: "用語の虫めがね",
     glossAria: "の説明を見る",
     close: "閉じる",
 
@@ -655,6 +657,10 @@ function renderPalja(result) {
     <p class="ms-card-sub">${esc(T("paljaSub"))}</p>
     <div class="ms-palja-grid">${cellsHtml}</div>
     <p class="ms-note">${esc(T("gongmangNote", dayGz, kong))}</p>
+    <p class="ms-gloss-legend"><span class="ms-gloss-legend-title">${esc(T("glossLegend"))}</span>${["g_sipjin", "g_disi", "g_sinsal", "g_gongmang", "g_nabyeom", "g_jijanggan"].map((k) => {
+      const g = glossEntry(k, LANG);
+      return g ? `<button type="button" class="ms-gloss-chip" ${glossAttr(k)}>${esc(g.term)}<span aria-hidden="true">🔍</span></button>` : "";
+    }).join("")}</p>
     <div class="ms-el-bars">
       <h4 class="ms-h4">${esc(T("elementDistTitle"))} ${glossBtn("g_sipjin")}</h4>
       <p class="ms-card-sub">${esc(T("elementDistSub"))}</p>

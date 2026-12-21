@@ -556,6 +556,38 @@ html[lang="ja"] .ms-hero h1 { font-size: clamp(1.3rem, 5.6vw, 1.8rem); }
 }
 .ms-gloss-inline { font-size: 0.95em; }
 
+/* 원국표 아래 용어 돋보기 칩 줄 */
+.ms-gloss-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.28rem;
+    margin: 0.45rem 0 0;
+}
+.ms-gloss-legend-title {
+    font-size: 0.66rem;
+    font-weight: 700;
+    color: #64748b;
+    margin-right: 0.1rem;
+}
+.ms-gloss-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.18rem;
+    padding: 0.12rem 0.46rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #334155;
+    font-family: inherit;
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1.5;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.ms-gloss-chip:hover { border-color: #f9a8d4; color: #9d174d; background: #fff5fa; }
+
 /* 오행 색 */
 .el-wood { color: var(--wood); }
 .el-fire { color: var(--fire); }
