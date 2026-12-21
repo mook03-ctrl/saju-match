@@ -1,5 +1,5 @@
 /* ============================================================
- * 사주매치 · 「궁합 청첩장」 / 「相性の招待状」 (invite.js v1)
+ * 사주매치 · 「궁합 초대장」 / 「相性の招待状」 (invite.js v2)
  *  - 내 사주(로그인 저장 사주 또는 직접 입력)로 짧은 토큰 링크를 만들고,
  *    링크를 받은 사람이 생일(+시각, 몰라도 됨)만 넣고 확인하면
  *    두 사람의 궁합 카드가 양쪽에 열린다.
@@ -96,14 +96,14 @@ const QUOTES = {
 
 const I18N = {
   ko: {
-    pageTitle: "궁합 청첩장 — 마음이 닿는 사람과의 인연 | 사주매치",
-    pageDesc: "내 생일만 넣어 만드는 궁합 청첩장. 링크를 받은 사람이 생일을 넣고 확인하는 순간, 두 사람만의 궁합 카드가 둘에게 열려요.",
+    pageTitle: "궁합 초대장 — 마음이 닿는 사람과의 인연 | 사주매치",
+    pageDesc: "내 생일만 넣어 만드는 궁합 초대장. 링크를 받은 사람이 생일을 넣고 확인하는 순간, 두 사람만의 궁합 카드가 둘에게 열려요.",
     brand: "사주매치",
-    kicker: "💌 궁합 청첩장",
-    h1: "마음이 닿는 사람에게, 궁합 청첩장",
+    kicker: "💌 궁합 초대장",
+    h1: "마음이 닿는 사람에게, 궁합 초대장",
     lead: "내 생일만 알려 주면, 링크를 받은 그 사람이 자기 생일을 넣고 확인하는 순간 — 두 사람의 궁합 카드가 둘에게 열려요.",
-    loading: "청첩장을 여는 중…",
-    createTitle: "청첩장 만들기",
+    loading: "초대장을 여는 중…",
+    createTitle: "초대장 만들기",
     createSub: "내 생일을 알려 주세요. 상대 화면에는 생년월일이 그대로 보이지 않고, 궁합에 필요한 사주 정보만 담겨요.",
     savedLabel: "Google에 저장된 내 사주",
     manualToggle: "다른 생일로 만들기",
@@ -118,17 +118,17 @@ const I18N = {
     timeLabel: "태어난 시각 (모르면 비워 두세요)",
     timeUnknown: "시간 모름",
     timeHint: "시간을 모르시면 비워 두셔도 괜찮아요. 연·월·일 세 기둥으로 봐 드려요.",
-    aliasLabel: "청첩장에 보일 이름 (선택)",
+    aliasLabel: "초대장에 보일 이름 (선택)",
     aliasPh: "비워 두면 '별빛' 같은 익명 별칭으로 보여요",
-    aliasHint: "본명이 아니어도 괜찮아요. 상대에게는 이 이름으로 청첩장이 도착해요.",
-    createSubmit: "청첩장 링크 만들기",
+    aliasHint: "본명이 아니어도 괜찮아요. 상대에게는 이 이름으로 초대장이 도착해요.",
+    createSubmit: "초대장 링크 만들기",
     creating: "만드는 중…",
     privacyNote: "🔒 생년월일은 상대 화면에 그대로 보이지 않아요.",
     errDob: "생년월일을 정확히 입력해 주세요.",
     errTime: "태어난 시각을 정확히 입력하거나 '시간 모름'을 체크해 주세요.",
     errMancal: "사주를 계산하지 못했어요. 생년월일과 시각을 다시 확인해 주세요.",
-    createdToast: "청첩장 링크가 만들어졌어요 💌",
-    sentTitle: "내가 보낸 청첩장",
+    createdToast: "초대장 링크가 만들어졌어요 💌",
+    sentTitle: "내가 보낸 초대장",
     sentPending: "확인 전",
     sentAccepted: "💌 확인 완료 — 카드 열림",
     sentFallback: "긴 링크(서버 없이)",
@@ -137,27 +137,27 @@ const I18N = {
     sentOpen: "열기",
     howTitle: "이렇게 진행돼요",
     how1t: "① 생일 넣고 링크 만들기",
-    how1d: "내 사주로 청첩장 링크가 만들어져요. 길게 설명하지 않아도 돼요.",
+    how1d: "내 사주로 초대장 링크가 만들어져요. 길게 설명하지 않아도 돼요.",
     how2t: "② 문자·DM으로 링크 보내기",
     how2d: "복사한 링크를 그 사람에게 전하면 돼요.",
     how3t: "③ 상대가 생일만 넣고 확인",
     how3d: "둘 다 확인하면 궁합 카드가 둘에게 열려요. 상대는 로그인 없이도 확인할 수 있어요.",
-    linkTitle: "청첩장 링크가 준비됐어요 💌",
+    linkTitle: "초대장 링크가 준비됐어요 💌",
     linkDesc: "이 링크를 상대에게 보내 보세요. 상대가 생일을 넣고 확인하면, 여기에서 궁합 카드가 열려요.",
     linkCopy: "링크 복사",
     copiedToast: "복사했어요!",
     copyFailToast: "복사하지 못했어요. 링크를 길게 눌러 복사해 주세요.",
     linkShare: "문자·DM 보내기",
-    linkShareMsg: "💌 궁합 청첩장이 도착했어요!\n생일만 넣으면 우리 궁합 카드가 열려요. 부담 없이 확인해 봐요.",
+    linkShareMsg: "💌 궁합 초대장이 도착했어요!\n생일만 넣으면 우리 궁합 카드가 열려요. 부담 없이 확인해 봐요.",
     linkFallbackNote: "서버에 연결되지 않아 사주 정보를 담은 긴 링크로 만들었어요. 그대로 보내시면 돼요. 상대가 확인한 뒤 '결과 링크'를 돌려보내면 카드가 열려요.",
     linkStatusPending: "아직 상대가 확인하지 않았어요. 확인하면 여기에서 궁합 카드가 열려요.",
     linkStatusRefresh: "🔄 확인 상태 새로고침",
     linkStatusOpened: "상대가 확인했어요! 궁합 카드를 여는 중…",
     statusStill: "아직 상대가 확인하지 않았어요.",
     statusCheckFail: "상태를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.",
-    linkNew: "＋ 다른 청첩장 만들기",
-    inviteKicker: "💌 궁합 청첩장이 도착했어요",
-    inviteFromTpl: (label) => `${label}의 청첩장이 도착했어요`,
+    linkNew: "＋ 다른 초대장 만들기",
+    inviteKicker: "💌 궁합 초대장이 도착했어요",
+    inviteFromTpl: (label) => `${label}의 초대장이 도착했어요`,
     inviteTitle: "이 사람과의 인연을 볼까요?",
     inviteLead: "생일만 알려 주세요. 태어난 시각은 몰라도 괜찮아요. 확인하면 두 사람의 궁합 카드가 열려요.",
     invSavedUse: "저장된 내 사주로 채우기",
@@ -172,36 +172,36 @@ const I18N = {
     bannerInviteePending: "카드는 열렸어요. 아직 상대에게 전해지지 않았으니 '결과 링크 돌려보내기'로 알려 주세요",
     bannerInviter: "💌 상대가 확인했어요 — 두 사람의 궁합 카드가 열렸어요",
     bannerInviterReturn: "💌 상대가 보내온 결과 링크예요 — 두 사람의 궁합 카드가 열렸어요",
-    icKicker: "💌 궁합 청첩장",
+    icKicker: "💌 궁합 초대장",
     icBrand: "saju-match.com · 사주매치",
     scoreSentence: "성격·재물·속궁합을 합친 궁합 총점이에요.",
     axisPersonality: "성격 궁합",
     axisWealth: "재물 시너지",
     axisSexual: "속궁합",
-    shareTitle: (n) => `궁합 청첩장 · 궁합 ${n}% — 사주매치`,
+    shareTitle: (n) => `궁합 초대장 · 궁합 ${n}% — 사주매치`,
     btnShare: "이 카드 공유하기",
     btnDownload: "이미지로 저장",
     shareToast: "카드를 공유했어요!",
     dlDone: "이미지를 저장했어요!",
     dlFail: "이미지 저장에 실패했어요. 화면을 캡처해서 저장해 보세요.",
     btnNotify: "확인했어요 — 상대에게 알려주기",
-    notifyMsg: "궁합 청첩장 확인했어요! 이제 우리 궁합 카드가 열려 있어요 💌",
+    notifyMsg: "궁합 초대장 확인했어요! 이제 우리 궁합 카드가 열려 있어요 💌",
     btnReturn: "결과 링크 돌려보내기",
-    returnMsg: "궁합 청첩장 확인했어요! 이 링크를 열면 우리 궁합 카드를 볼 수 있어요 💌",
+    returnMsg: "궁합 초대장 확인했어요! 이 링크를 열면 우리 궁합 카드를 볼 수 있어요 💌",
     returnHint: "이 링크를 상대에게 보내면, 상대 화면에도 같은 궁합 카드가 열려요.",
-    nextNew: "다른 사람에게도 청첩장 보내기",
+    nextNew: "다른 사람에게도 초대장 보내기",
     nextPair: "나와 상대방 궁합 보기",
     nextMatch: "운명의 사랑 매칭",
     resultDisclaimer: "이 리포트는 사주·오행 풀이를 바탕으로 한 참고·재미 콘텐츠이며, 실제 관계의 결과를 보장하지 않아요.",
-    lockedTitle: "이 청첩장은 두 사람만 열 수 있어요",
-    lockedDesc: "청첩장을 보낸 분이거나, 생일을 넣어 확인한 분만 카드를 볼 수 있어요. 본인이라면 생일을 넣어 확인해 주세요.",
+    lockedTitle: "이 초대장은 두 사람만 열 수 있어요",
+    lockedDesc: "초대장을 보낸 분이거나, 생일을 넣어 확인한 분만 카드를 볼 수 있어요. 본인이라면 생일을 넣어 확인해 주세요.",
     lockedSubmit: "확인하기",
-    lockedErr: "입력한 생일이 이 청첩장의 두 사람과 맞지 않아요.",
-    lockedCta: "나도 청첩장 만들기",
-    missingTitle: "청첩장을 찾지 못했어요",
-    missingDesc: "링크가 잘못되었거나 만료되었을 수 있어요. 새 청첩장을 만들어 보세요.",
+    lockedErr: "입력한 생일이 이 초대장의 두 사람과 맞지 않아요.",
+    lockedCta: "나도 초대장 만들기",
+    missingTitle: "초대장을 찾지 못했어요",
+    missingDesc: "링크가 잘못되었거나 만료되었을 수 있어요. 새 초대장을 만들어 보세요.",
     missingLoad: "지금 서버에 연결하지 못했어요. 잠시 후 다시 열어 주세요.",
-    missingCta: "💌 청첩장 만들기",
+    missingCta: "💌 초대장 만들기",
     missingBack: "사주매치 홈",
     ctaText: "두 사람의 궁합이 궁금하다면, 사주매치에서 더 깊은 궁합과 인연도 무료로 확인해 보세요.",
     ctaPair: "💘 나와 상대방 궁합 보기",
@@ -211,7 +211,7 @@ const I18N = {
     footQuestions: "운명의 질문",
     footPrivacy: "개인정보처리방침",
     footTerms: "이용약관",
-    footNote: "궁합 청첩장은 사주·오행 풀이를 바탕으로 한 참고·재미 콘텐츠이며, 전문 상담이나 실제 관계의 결과를 보장하지 않아요."
+    footNote: "궁합 초대장은 사주·오행 풀이를 바탕으로 한 참고·재미 콘텐츠이며, 전문 상담이나 실제 관계의 결과를 보장하지 않아요."
   },
   ja: {
     pageTitle: "相性の招待状 — 気になるあの人とのご縁 | サジュマッチ",
@@ -1189,7 +1189,7 @@ function renderResult({ myCard, otherCard, mode, token, savedOk, fallbackReturn 
 
   const shareText = LANG === "ja"
     ? `「${quote}」 ${myName} × ${otherName} 相性 ${compat.overall}% — サジュマッチ 相性の招待状`
-    : `“${quote}” ${myName} × ${otherName} 궁합 ${compat.overall}% — 사주매치 궁합 청첩장`;
+    : `“${quote}” ${myName} × ${otherName} 궁합 ${compat.overall}% — 사주매치 궁합 초대장`;
 
   let returnLink = "";
   let notifyLink = token ? inviteLink(token) : "";
@@ -1300,7 +1300,7 @@ function submitLock(e) {
 }
 
 /* ------------------------------------------------------------
- * 15) 내가 보낸 청첩장 목록
+ * 15) 내가 보낸 초대장 목록
  * ------------------------------------------------------------ */
 async function renderSentList() {
   const wrap = $("#sent-wrap"), list = $("#sent-list");
