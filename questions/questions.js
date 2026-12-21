@@ -56,6 +56,21 @@ const OFFICIAL_UID = "official";
 const PAIR_GUEST_KEY = "sajuMatchPairGuest";
 
 /* ------------------------------------------------------------
+ * 0-b) URL 미리 채움 — 다른 페이지(예: /destiny/ '여행 동반자 찾기')에서
+ *      /questions/?cat=travel&text=... 로 넘어오면 카테고리·본문을 채워 둔다.
+ *      파라미터가 없으면 아무 일도 하지 않는다. (?lang= 처리보다 먼저 읽어 둔다)
+ * ------------------------------------------------------------ */
+const PREFILL = (() => {
+  try {
+    const q = new URLSearchParams(location.search);
+    const cat = q.get("cat") || "";
+    const text = String(q.get("text") || "").slice(0, MAX_POST_LEN);
+    const okCat = ["saju", "match", "travel", "kr", "jp"].includes(cat);
+    return { cat: okCat ? cat : "", text: text, applied: false };
+  } catch (_) { return { cat: "", text: "", applied: false }; }
+})();
+
+/* ------------------------------------------------------------
  * 1) 언어 판단 — ?lang= → localStorage(sajuSiteLang) → 브라우저 언어
  * ------------------------------------------------------------ */
 function detectLang() {
@@ -773,7 +788,7 @@ function googleErrorMessage(err) {
 /* ------------------------------------------------------------
  * 8) 글쓰기 (작성 영역)
  * ------------------------------------------------------------ */
-let selectedCat = "saju";
+let selectedCat = PREFILL.cat || "saju"; /* URL 미리 채움(?cat=)이 있으면 그 카테고리로 시작 */
 
 function renderComposer() {
   const sec = $("q-composer");
@@ -836,6 +851,13 @@ function renderComposer() {
     const err = $("q-post-error"); if (err) err.hidden = true;
   });
   $("q-post-submit").addEventListener("click", submitPost);
+  /* URL 미리 채움(?text=)이 있으면 로그인 후 작성 칸이 처음 보일 때 한 번만 채우고 그 자리로 안내 */
+  if (ta && PREFILL.text && !PREFILL.applied) {
+    PREFILL.applied = true;
+    ta.value = PREFILL.text;
+    ta.dispatchEvent(new Event("input"));
+    setTimeout(() => { try { sec.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (_) { try { sec.scrollIntoView(); } catch (_) { /* ignore */ } } }, 120);
+  }
 }
 
 /* ------------------------------------------------------------

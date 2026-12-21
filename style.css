@@ -376,6 +376,18 @@ input:focus {
 .entry-hook-body strong { font-size: 0.95rem; font-weight: 800; letter-spacing: -0.02em; color: #9d174d; line-height: 1.3; }
 .entry-hook-body small { font-size: 0.7rem; color: #9f4a6f; line-height: 1.35; }
 .entry-hook-arrow { flex: 0 0 auto; font-size: 1rem; font-weight: 700; color: #be185d; }
+/* 홈 「운명이 이끄는 여행」 후킹 배너 — 보라 계열로 인연 일주 배너와 구분 */
+.entry-hook-guide {
+    border-color: #c4b5fd;
+    background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 55%, #fdf2f8 100%);
+    color: #4c1d95;
+    margin-top: 0.5rem;
+    box-shadow: 0 6px 16px -10px rgba(109, 40, 217, 0.45);
+}
+.entry-hook-guide:hover { box-shadow: 0 9px 18px -10px rgba(109, 40, 217, 0.5); }
+.entry-hook-guide .entry-hook-body strong { color: #4c1d95; }
+.entry-hook-guide .entry-hook-body small { color: #6d4aa8; }
+.entry-hook-guide .entry-hook-arrow { color: #6d28d9; }
 @media (max-width: 340px) {
     .entry-hook { padding: 0.7rem 0.65rem; gap: 0.45rem; }
     .entry-hook-body strong { font-size: 0.88rem; }

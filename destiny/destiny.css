@@ -1,0 +1,612 @@
+/* ============================================================
+ * 사주매치 · 「운명이 이끄는 여행」/「運命が導く旅」 (/destiny/) — destiny.css v1
+ *  - content.css 토큰(--bg-soft·--line·--accent 등) 위에 얹는다. 모바일 우선(360/375px).
+ * ============================================================ */
+
+.dg-body { background: #f7f4fb; }
+
+.dg-nav { max-width: 760px; }
+.dg-nav .site-brand { color: #2b1b46; }
+
+/* ── 히어로 ───────────────────────────── */
+.dg-hero { text-align: center; padding: 0.4rem 0.2rem 1.1rem; }
+.dg-kicker {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: #8a2c6a;
+    background: #fdf0f6;
+    border: 1px solid #f6d5e3;
+    border-radius: 999px;
+    padding: 0.22rem 0.7rem;
+    margin-bottom: 0.65rem;
+}
+.dg-h1 {
+    font-family: 'Noto Serif KR', 'Noto Serif JP', 'Apple SD Gothic Neo', serif;
+    font-size: clamp(1.75rem, 7.4vw, 2.3rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+    color: #23123a;
+    margin-bottom: 0.6rem;
+}
+.dg-lead {
+    font-size: 0.92rem;
+    line-height: 1.8;
+    color: #3d2c4f;
+    max-width: 34rem;
+    margin: 0 auto;
+    word-break: keep-all;
+}
+.dg-hero-sub {
+    margin-top: 0.6rem;
+    font-size: 0.76rem;
+    color: #8b7798;
+    font-weight: 600;
+}
+
+/* ── 공통 버튼 ───────────────────────────── */
+.dg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    min-height: 46px;
+    padding: 0.55rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 700;
+    line-height: 1.25;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.1s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    touch-action: manipulation;
+}
+.dg-btn:active { transform: translateY(1px); }
+.dg-btn:disabled { opacity: 0.6; cursor: default; }
+.dg-btn-block { width: 100%; }
+.dg-btn-primary {
+    background: linear-gradient(135deg, #3d1d63 0%, #8a2c6a 100%);
+    color: #ffffff;
+    box-shadow: 0 10px 22px -12px rgba(138, 44, 106, 0.75);
+}
+.dg-btn-outline { background: #ffffff; border-color: #3d1d63; color: #3d1d63; }
+.dg-btn-soft { background: #ffffff; border-color: #e2d3e8; color: #4a2a63; }
+.dg-btn-google {
+    width: 100%;
+    background: #ffffff;
+    border-color: #d7dbe3;
+    color: #1f2937;
+    font-weight: 700;
+}
+.dg-btn-google svg { flex: 0 0 18px; }
+
+/* ── 입력 카드 ───────────────────────────── */
+.dg-form-card {
+    background: #ffffff;
+    border: 1px solid #ece2f1;
+    border-radius: 18px;
+    padding: 1.1rem 1rem 0.95rem;
+    box-shadow: 0 22px 46px -30px rgba(61, 29, 99, 0.35);
+    margin-bottom: 1.1rem;
+    scroll-margin-top: 0.8rem;
+}
+.dg-card-title {
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: #23123a;
+    margin-bottom: 0.75rem;
+}
+.dg-saved {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    background: #f5f1ff;
+    border: 1px solid #ddd2fb;
+    border-radius: 12px;
+    padding: 0.6rem 0.7rem;
+    margin-bottom: 0.8rem;
+}
+.dg-saved.hidden { display: none; }
+.dg-saved-main { display: flex; flex-direction: column; gap: 0.05rem; min-width: 0; }
+.dg-saved-label { font-size: 0.68rem; font-weight: 700; color: #6a4bb5; letter-spacing: 0.02em; }
+.dg-saved-who { font-size: 0.86rem; font-weight: 700; color: #2c1b47; overflow-wrap: anywhere; }
+.dg-saved-use {
+    flex: 0 0 auto;
+    border: none;
+    background: #5b2ea6;
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.45rem 0.8rem;
+    border-radius: 999px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.dg-field { margin-bottom: 0.75rem; }
+.dg-field > label {
+    display: block;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #5a466b;
+    margin-bottom: 0.28rem;
+}
+.dg-field input[type="text"],
+.dg-field select {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    padding: 0 0.65rem;
+    border: 1px solid #d9d3e3;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #1f1530;
+    font-family: inherit;
+    font-size: 0.95rem;
+    -webkit-appearance: none;
+    appearance: none;
+}
+.dg-field select {
+    background-image: linear-gradient(45deg, transparent 50%, #7b6a8c 50%), linear-gradient(135deg, #7b6a8c 50%, transparent 50%);
+    background-position: calc(100% - 15px) 19px, calc(100% - 10px) 19px;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+    padding-right: 1.5rem;
+}
+.dg-field input[type="text"]:focus,
+.dg-field select:focus { outline: 2px solid #b48be6; outline-offset: 1px; border-color: #b48be6; }
+.dg-dob-row { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 0.4rem; }
+.dg-gender { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+.dg-gender input { position: absolute; opacity: 0; pointer-events: none; }
+.dg-gender label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 42px;
+    border: 1px solid #d9d3e3;
+    border-radius: 10px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #5a466b;
+    background: #ffffff;
+    cursor: pointer;
+}
+.dg-gender input:checked + label {
+    border-color: #7a3bb0;
+    background: #f5edff;
+    color: #3d1d63;
+    font-weight: 800;
+}
+.dg-gender input:focus-visible + label { outline: 2px solid #b48be6; outline-offset: 1px; }
+.dg-time-row { display: flex; align-items: center; gap: 0.5rem; }
+.dg-time-row input[type="text"] { flex: 1 1 auto; }
+.dg-unknown {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #5a466b;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.dg-unknown input { width: 16px; height: 16px; accent-color: #7a3bb0; margin: 0; }
+.dg-error {
+    background: #fff1f2;
+    border: 1px solid #fecdd3;
+    color: #9f1239;
+    font-size: 0.8rem;
+    line-height: 1.55;
+    border-radius: 10px;
+    padding: 0.5rem 0.65rem;
+    margin-bottom: 0.6rem;
+}
+.dg-error[hidden] { display: none; }
+.dg-login-row { margin-top: 0.7rem; }
+.dg-login-msg { margin-top: 0.45rem; font-size: 0.76rem; color: #6a4bb5; line-height: 1.5; }
+.dg-login-msg[hidden] { display: none; }
+.dg-input-note {
+    margin-top: 0.7rem;
+    font-size: 0.72rem;
+    line-height: 1.65;
+    color: #8b7798;
+    word-break: keep-all;
+}
+
+/* ── 결과 머리 · 탭 ───────────────────────────── */
+.dg-result { scroll-margin-top: 0.8rem; }
+.dg-result.hidden { display: none; }
+.dg-result-head { text-align: center; margin-bottom: 0.7rem; }
+.dg-result-kicker {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #8a2c6a;
+    margin-bottom: 0.2rem;
+}
+.dg-result-title {
+    font-family: 'Noto Serif KR', 'Noto Serif JP', serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #23123a;
+    line-height: 1.4;
+}
+.dg-me-line { margin-top: 0.3rem; font-size: 0.74rem; color: #7a6788; line-height: 1.6; word-break: keep-all; }
+
+.dg-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; margin-bottom: 0.65rem; }
+.dg-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.05rem;
+    padding: 0.48rem 0.25rem 0.45rem;
+    border: 1.5px solid #e6d9ee;
+    border-radius: 14px;
+    background: #ffffff;
+    color: #4a3a5c;
+    font-family: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    min-width: 0;
+    text-align: center;
+}
+.dg-tab.is-active {
+    border-color: #8a2c6a;
+    background: linear-gradient(160deg, #fff5fa 0%, #f6f0ff 100%);
+    box-shadow: 0 8px 18px -12px rgba(138, 44, 106, 0.6);
+}
+.dg-tab-rank { font-size: 0.62rem; font-weight: 700; color: #a189b3; letter-spacing: 0.04em; }
+.dg-tab.is-active .dg-tab-rank { color: #8a2c6a; }
+.dg-tab-month { font-size: 0.78rem; font-weight: 800; color: #2b1b46; line-height: 1.3; white-space: nowrap; }
+.dg-tab-city { font-size: 0.76rem; font-weight: 700; color: #4a2a63; line-height: 1.3; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dg-tab-score { font-size: 0.62rem; font-weight: 700; color: #9a6aa8; line-height: 1.4; white-space: nowrap; }
+
+/* ── 결과 카드(이미지 캡처 영역) ───────────────────────────── */
+.dg-card-wrap { position: relative; }
+.dg-card-shot {
+    --ven-color: #8a2c6a;
+    --ven-soft: #fbe7f1;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(165deg, #fffaf3 0%, #fff4f7 42%, #f6f2ff 100%);
+    border: 1px solid #f0dbe7;
+    border-radius: 22px;
+    padding: 1.05rem 1rem 0.85rem;
+    box-shadow: 0 26px 50px -32px rgba(91, 46, 166, 0.5);
+    color: #2a1b36;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+}
+.dg-card-shot::before {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 0;
+    height: 5px;
+    background: linear-gradient(90deg, #e8b84a 0%, #d96a9a 50%, #7a5cd6 100%);
+}
+.dg-card-shot.ven-water { --ven-color: #2563eb; --ven-soft: #e4eeff; }
+.dg-card-shot.ven-wood { --ven-color: #0e9367; --ven-soft: #e0f6ec; }
+.dg-card-shot.ven-fire { --ven-color: #d6304a; --ven-soft: #ffe6ea; }
+.dg-card-shot.ven-earth { --ven-color: #b26a1e; --ven-soft: #fcefdc; }
+.dg-card-shot.ven-metal { --ven-color: #5b6b8c; --ven-soft: #e9edf6; }
+
+.dg-card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.dg-card-kicker { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.05em; color: var(--ven-color); }
+.dg-card-score {
+    flex: 0 0 auto;
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: #ffffff;
+    background: var(--ven-color);
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+.dg-month-block { margin-top: 0.5rem; }
+.dg-month-title {
+    font-family: 'Noto Serif KR', 'Noto Serif JP', serif;
+    font-size: clamp(1.9rem, 8.4vw, 2.45rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.18;
+    color: #1e1033;
+}
+.dg-month-sub { margin-top: 0.25rem; font-size: 0.8rem; font-weight: 700; color: #6c5383; letter-spacing: 0.01em; }
+.dg-month-range { margin-top: 0.05rem; font-size: 0.72rem; color: #9b86ab; }
+
+.dg-city-block {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px dashed #e9d5e4;
+}
+.dg-venue-icon {
+    flex: 0 0 2.6rem;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 8px 16px -10px rgba(61, 29, 99, 0.45);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    line-height: 1;
+}
+.dg-city-text { min-width: 0; }
+.dg-city-name {
+    font-family: 'Noto Serif KR', 'Noto Serif JP', serif;
+    font-size: clamp(1.65rem, 7.2vw, 2.05rem);
+    font-weight: 700;
+    line-height: 1.15;
+    color: #23123a;
+    letter-spacing: -0.01em;
+}
+.dg-city-name small {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #9b86ab;
+    letter-spacing: 0.02em;
+    margin-left: 0.4rem;
+    vertical-align: 0.35em;
+}
+.dg-city-meta { margin-top: 0.12rem; font-size: 0.72rem; font-weight: 700; color: var(--ven-color); letter-spacing: 0.01em; }
+.dg-city-tagline {
+    margin-top: 0.45rem;
+    font-family: 'Noto Serif KR', 'Noto Serif JP', serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #5f3a78;
+    line-height: 1.55;
+}
+
+.dg-lines {
+    margin-top: 0.7rem;
+    padding: 0.75rem 0.8rem;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(233, 213, 228, 0.85);
+    border-radius: 14px;
+}
+.dg-line { font-size: 0.86rem; line-height: 1.72; color: #33223f; margin-bottom: 0.42rem; }
+.dg-line:last-child { margin-bottom: 0; }
+.dg-line-reason { color: #2a1b36; }
+.dg-line-romance { color: #8a2c5a; font-weight: 600; }
+.dg-line-close { color: #3b1d63; font-weight: 800; }
+
+.dg-city-why { margin-top: 0.65rem; }
+.dg-why-label {
+    display: inline-block;
+    font-size: 0.64rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: var(--ven-color);
+    background: var(--ven-soft);
+    border-radius: 999px;
+    padding: 0.1rem 0.5rem;
+    margin-bottom: 0.28rem;
+}
+.dg-city-why p { font-size: 0.8rem; line-height: 1.68; color: #48365a; }
+
+.dg-goal {
+    margin-top: 0.65rem;
+    padding: 0.6rem 0.8rem 0.65rem;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #2b1b46 0%, #5a2470 100%);
+    color: #ffffff;
+}
+.dg-goal-label { display: block; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.09em; color: #f0d3ea; }
+.dg-goal-text {
+    margin-top: 0.15rem;
+    font-family: 'Noto Serif KR', 'Noto Serif JP', serif;
+    font-size: 0.98rem;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.dg-places { margin-top: 0.7rem; }
+.dg-section-label {
+    font-size: 0.64rem;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    color: #9b86ab;
+    margin-bottom: 0.32rem;
+}
+.dg-place-list { list-style: none; display: flex; flex-direction: column; gap: 0.36rem; margin: 0; padding: 0; }
+.dg-place-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.42rem 0.55rem;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid #f0e2ec;
+    border-radius: 12px;
+}
+.dg-place-num {
+    flex: 0 0 1.2rem;
+    width: 1.2rem;
+    height: 1.2rem;
+    margin-top: 0.1rem;
+    border-radius: 50%;
+    background: var(--ven-soft);
+    color: var(--ven-color);
+    font-size: 0.66rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+.dg-place-body { min-width: 0; display: flex; flex-direction: column; gap: 0.02rem; }
+.dg-place-body b { font-size: 0.83rem; font-weight: 700; color: #241430; line-height: 1.45; }
+.dg-place-body small { font-size: 0.72rem; color: #6b5878; line-height: 1.5; }
+
+.dg-keywords { margin-top: 0.65rem; }
+.dg-key-list { display: flex; flex-wrap: wrap; gap: 0.32rem; }
+.dg-key {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #6a3f7a;
+    background: #ffffff;
+    border: 1px solid #ead9e6;
+    border-radius: 999px;
+    padding: 0.16rem 0.55rem;
+    line-height: 1.5;
+}
+
+.dg-card-foot {
+    margin-top: 0.75rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid rgba(233, 213, 228, 0.9);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 0.05rem;
+}
+.dg-foot-site { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.05em; color: #3a2350; }
+.dg-foot-titles { font-size: 0.64rem; color: #8b7798; letter-spacing: 0.02em; }
+
+/* ── 카드 아래 버튼 ───────────────────────────── */
+.dg-actions-main { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; margin-top: 0.7rem; }
+.dg-actions-main .dg-btn { padding-left: 0.35rem; padding-right: 0.35rem; font-size: 0.8rem; white-space: nowrap; }
+.dg-actions-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; margin-top: 0.45rem; }
+.dg-actions-row3 { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.2rem 1.1rem; margin-top: 0.55rem; }
+.dg-link-btn {
+    border: none;
+    background: transparent;
+    color: #5a3d7a;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.35rem 0.2rem;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    -webkit-tap-highlight-color: transparent;
+}
+.dg-flight-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-top: 0.45rem;
+    font-size: 0.72rem;
+    color: #8b7798;
+}
+.dg-flight-row select {
+    height: 32px;
+    border: 1px solid #e2d3e8;
+    border-radius: 999px;
+    padding: 0 0.5rem;
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #4a2a63;
+    background: #ffffff;
+}
+.dg-flight-note { margin-top: 0.3rem; font-size: 0.68rem; line-height: 1.6; color: #9b86ab; text-align: center; word-break: keep-all; }
+
+/* ── 자세히 보기 ───────────────────────────── */
+.dg-detail {
+    margin-top: 0.8rem;
+    border: 1px solid #e6d9ee;
+    border-radius: 14px;
+    background: #ffffff;
+    padding: 0.1rem 0.8rem;
+}
+.dg-detail summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 0.65rem 0.1rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #4a2a63;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+.dg-detail summary::-webkit-details-marker { display: none; }
+.dg-detail summary::after { content: "＋"; font-weight: 700; color: #8a2c6a; flex: 0 0 auto; }
+.dg-detail[open] summary::after { content: "－"; }
+.dg-detail-body { padding: 0 0.1rem 0.75rem; }
+.dg-detail-rows { margin: 0 0 0.6rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.dg-detail-rows > div { display: grid; grid-template-columns: 6.6em minmax(0, 1fr); gap: 0.4rem; }
+.dg-detail-rows dt { font-size: 0.7rem; font-weight: 700; color: #8b7798; line-height: 1.6; }
+.dg-detail-rows dd { font-size: 0.74rem; color: #33223f; line-height: 1.6; overflow-wrap: anywhere; }
+.dg-detail-factors {
+    background: #faf7fd;
+    border: 1px solid #efe6f6;
+    border-radius: 10px;
+    padding: 0.5rem 0.6rem;
+}
+.dg-detail-label { font-size: 0.68rem; font-weight: 800; color: #6a4bb5; letter-spacing: 0.03em; margin-bottom: 0.25rem; }
+.dg-detail-factors ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+.dg-detail-factors li { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.72rem; color: #4a3a5c; line-height: 1.6; }
+.dg-detail-factors li b { font-variant-numeric: tabular-nums; color: #3d1d63; flex: 0 0 auto; }
+.dg-detail-total { margin-top: 0.3rem; padding-top: 0.3rem; border-top: 1px dashed #e2d3e8; font-size: 0.7rem; color: #6b5878; overflow-wrap: anywhere; }
+.dg-detail-note { margin-top: 0.5rem; font-size: 0.68rem; line-height: 1.6; color: #9b86ab; }
+
+/* ── 소개 · 관련 메뉴 · 푸터 ───────────────────────────── */
+.dg-about { margin-top: 1.8rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+.dg-about h2 { font-size: 1rem; font-weight: 700; color: #23123a; margin-bottom: 0.55rem; }
+.dg-about ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.45rem; }
+.dg-about li {
+    font-size: 0.82rem;
+    line-height: 1.72;
+    color: #3d2c4f;
+    background: #faf7fd;
+    border: 1px solid #efe6f6;
+    border-radius: 10px;
+    padding: 0.5rem 0.65rem;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+}
+.dg-related { margin-top: 1.6rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+.dg-related h2 { font-size: 1rem; font-weight: 700; color: #23123a; margin-bottom: 0.5rem; }
+.dg-related .card { color: inherit; }
+.dg-related .card .rm-ico { font-size: 1.1rem; margin-right: 0.3rem; }
+
+.dg-footer { margin-top: 1.8rem; padding: 1rem 0 0.2rem; border-top: 1px solid var(--line); text-align: center; font-size: 0.72rem; color: #8b7798; line-height: 1.7; }
+.dg-foot-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem 0.8rem; margin: 0.45rem 0 0.5rem; }
+.dg-foot-links a { color: #6a5a7c; text-decoration: underline; text-underline-offset: 2px; }
+.dg-disclaimer { font-size: 0.68rem; color: #9b86ab; word-break: keep-all; }
+
+/* ── 토스트 ───────────────────────────── */
+.dg-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 1.4rem;
+    transform: translateX(-50%);
+    max-width: min(90vw, 22rem);
+    background: rgba(33, 18, 58, 0.94);
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.5;
+    padding: 0.6rem 0.95rem;
+    border-radius: 999px;
+    box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.5);
+    z-index: 50;
+    text-align: center;
+}
+.dg-toast[hidden] { display: none; }
+
+/* ── 좁은 화면(≤ 370px) 미세 조정 ───────────────────────────── */
+@media (max-width: 370px) {
+    .dg-actions-main .dg-btn { font-size: 0.76rem; }
+    .dg-tab-month { font-size: 0.74rem; }
+    .dg-card-shot { padding: 1rem 0.85rem 0.8rem; }
+}
