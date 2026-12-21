@@ -3952,12 +3952,21 @@ function sortCompatCandidates(list) {
     .map(x => x.it);
 }
 
-/* 샘플 + 사주단자 후보(미인증·비로그인 화면과 회원 목록에 공통으로 섞는 후보)를 궁합 높은 순으로 */
+/* 한 덱에 노출하는 샘플 체험 후보는 궁합 점수 상위 3명까지.
+ *  나머지 자리는 실제 멤버(인증 회원)·사주단자 후보(pool)로 채운다. */
+const SAMPLE_DECK_MAX = 3;
+
+/* 샘플 + 사주단자 후보(미인증·비로그인 화면과 회원 목록에 공통으로 섞는 후보)를 궁합 높은 순으로
+ *  · 샘플은 먼저 궁합 점수 상위 SAMPLE_DECK_MAX명으로 컷한 뒤 실제 후보들과 합쳐 점수순으로 정렬한다.
+ *  · 실제 후보가 부족해도 샘플을 3명 초과로 다시 늘리지 않는다. */
 function sampleDeckModel(basis) {
   if (!basis) return { items: [], samples: [], pools: [] };
-  const samples = buildSampleProfiles(basis.gender)
-    .map(p => ({ kind: "sample", profile: p, compat: computeCompat(basis.summary, p.sajuSummary) }))
-    .filter(x => x.compat);
+  const rankedSamples = sortCompatCandidates(
+    buildSampleProfiles(basis.gender)
+      .map(p => ({ kind: "sample", profile: p, compat: computeCompat(basis.summary, p.sajuSummary) }))
+      .filter(x => x.compat)
+  );
+  const samples = rankedSamples.slice(0, SAMPLE_DECK_MAX);
   const g = poolOppositeGender(basis.gender);
   const pools = (POOL.loaded ? POOL.profiles : [])
     .filter(p => p.gender === g)
