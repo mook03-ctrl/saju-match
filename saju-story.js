@@ -738,8 +738,8 @@ function bindStoryEvents() {
       if (unlock.dataset.busy === "1") return;
       unlock.dataset.busy = "1";
       unlock.classList.add("is-loading");
-      const block = unlock.closest("[data-story-block]");
-      const entry = block ? storyRegistry.get(block) : null;
+      const host = unlock.closest("#fortune-story-section") || unlock.closest("[data-story-block]");
+      const entry = host ? storyRegistry.get(host) : null;
       const res = await requestNobleUnlock("story", "fortune:story", {
         title: "내 팔자의 쟁점 더보기",
         fallbackSec: 3,
@@ -749,7 +749,7 @@ function bindStoryEvents() {
       });
       unlock.dataset.busy = "";
       unlock.classList.remove("is-loading");
-      if (res && res.ok && block && entry) renderStoryInto(block, entry.story, entry.opts, true);
+      if (res && res.ok && host && entry) renderStoryInto(host, entry.story, entry.opts, true);
       return;
     }
   });
