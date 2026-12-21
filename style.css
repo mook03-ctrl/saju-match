@@ -364,7 +364,7 @@ input:focus {
     }
 }
 
-/* 홈 「인연 일주 TOP 5」 후킹 배너 — 주요 버튼 아래 · 보조 3열 위 */
+/* 홈 「나와 찰떡인 사주 TOP 5」 후킹 배너 — 주요 버튼 아래 · 보조 3열 위 */
 .entry-hook {
     display: flex;
     align-items: center;
@@ -388,7 +388,7 @@ input:focus {
 .entry-hook-body strong { font-size: 0.95rem; font-weight: 800; letter-spacing: -0.02em; color: #9d174d; line-height: 1.3; }
 .entry-hook-body small { font-size: 0.7rem; color: #9f4a6f; line-height: 1.35; }
 .entry-hook-arrow { flex: 0 0 auto; font-size: 1rem; font-weight: 700; color: #be185d; }
-/* 홈 「운명이 이끄는 여행」 후킹 배너 — 보라 계열로 인연 일주 배너와 구분 */
+/* 홈 「운명이 이끄는 여행」 후킹 배너 — 보라 계열로 찰떡 사주 배너와 구분 */
 .entry-hook-guide {
     border-color: #c4b5fd;
     background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 55%, #fdf2f8 100%);
@@ -400,7 +400,7 @@ input:focus {
 .entry-hook-guide .entry-hook-body strong { color: #4c1d95; }
 .entry-hook-guide .entry-hook-body small { color: #6d4aa8; }
 .entry-hook-guide .entry-hook-arrow { color: #6d28d9; }
-/* 홈 「궁합 초대장」 후킹 배너 — 장미·금 계열로 인연 일주·운명 가이드 배너와 구분 */
+/* 홈 「궁합 초대장」 후킹 배너 — 장미·금 계열로 찰떡 사주·운명 가이드 배너와 구분 */
 .entry-hook-invite {
     border-color: #f5c26b;
     background: linear-gradient(135deg, #fffaf0 0%, #fff1d6 55%, #ffe9f2 100%);

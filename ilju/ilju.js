@@ -1,6 +1,6 @@
 /* ============================================================
- * 사주매치 · 「당신과 인연인 사람의 생일 — 인연 일주 TOP 5」 페이지 (ilju.js v1)
- *  - /ilju/ : 내 사주를 넣으면 60갑자 일주 중 가장 잘 맞는 TOP 5 를 보여 주고,
+ * 사주매치 · 「나와 찰떡인 사주 TOP 5」 페이지 (ilju.js v1)
+ *  - /ilju/ : 내 사주를 넣으면 60갑자 일주 중 나와 찰떡인 사주 TOP 5 를 보여 주고,
  *    결과 링크 복사 · 카드 이미지 저장 · 친구 생일(날짜)로 일주·궁합 확인을 제공한다.
  *  - 계산은 ilju-calc.js(순수 모듈 · 기존 compat-engine.js 재사용)에 맡긴다.
  *  - 로그인: account.js / signin-widget.js(기존 Google 원클릭) 재사용, 저장된 사주는 읽기만 한다.
@@ -33,10 +33,10 @@ let LANG = detectLang();
 
 const I18N = {
   ko: {
-    pageTitle: "당신과 인연인 사람의 생일 — 내 사주와 가장 잘 맞는 일주 TOP 5 | 사주 매치",
-    kicker: "四柱로 보는 인연의 생일",
-    h1: "당신과 인연인 사람의 생일",
-    lead: "사주에서 ‘나’를 뜻하는 두 글자, 일주(日柱). 사주로 보면 인연이 될 사람의 생일(일주)은 어느 정도 정해져 있습니다. 60갑자 일주 가운데 내 사주와 가장 잘 맞는 다섯을 골라 보여 드려요.",
+    pageTitle: "나와 찰떡인 사주 TOP 5 — 내 사주와 가장 잘 맞는 일주 | 사주 매치",
+    kicker: "四柱로 찾는 나와 찰떡인 사주",
+    h1: "나와 찰떡인 사주 TOP 5",
+    lead: "사주에서 ‘나’를 뜻하는 두 글자, 일주(日柱). 60갑자 일주 가운데 내 사주와 가장 찰떡처럼 잘 맞는 다섯을 골라 궁합 점수와 잘 맞는 이유까지 보여 드려요.",
     heroSub: "로그인 없이 무료 · 결과 링크로 친구에게 바로 보여 주기",
     formTitle: "내 사주 넣기",
     savedLabel: "Google 로그인 정보로 바로 보기",
@@ -50,7 +50,7 @@ const I18N = {
     timeLabel: "태어난 시간 (HHMM · 24시)",
     timePh: "예: 1430",
     timeUnknown: "시간 모름",
-    submit: "인연 일주 TOP 5 보기",
+    submit: "나와 찰떡인 사주 TOP 5 보기",
     googleBtn: "Google로 로그인해 저장된 사주로 보기",
     inputNote: "입력한 생년월일은 이 브라우저 안에서 계산에만 쓰여요. 공유 링크에는 내 일주(두 글자)와 이름만 담겨요.",
     copyLink: "링크 복사", copyText: "결과 복사", saveImg: "이미지 저장", retry: "다시 하기",
@@ -62,7 +62,7 @@ const I18N = {
     relPair: "나와 상대방 궁합 보기", relPairSub: "두 사람 사주를 겹쳐 자세히 보기",
     relQuestions: "운명의 질문", relQuestionsSub: "사주·궁합·여행 짧은 Q&A 게시판",
     relMatching: "운명의 사랑 매칭", relMatchingSub: "궁합 높은 인연을 카드로 만나 보기",
-    aboutTitle: "일주로 인연의 생일을 보는 법",
+    aboutTitle: "일주로 나와 찰떡인 사주를 보는 법",
     aboutP1: "사주 여덟 글자 가운데 태어난 날의 천간과 지지, 두 글자를 일주(日柱)라고 합니다. 60갑자(甲子~癸亥)가 60일마다 한 바퀴 돌기 때문에, 사람의 일주는 60가지 중 하나로 정해집니다.",
     aboutL1: "일간은 그 사람의 본질과 성향을, 일지는 마음이 머무는 자리와 사람을 대하는 결을 보여 줍니다.",
     aboutL2: "점수는 사주매치의 궁합 계산과 같은 방식으로, 내 사주와 60갑자 일주를 하나씩 비교해 성향(일간 오행) · 인연(일지 합충) · 현실(생활 궁합)을 평균 낸 값이에요.",
@@ -83,16 +83,16 @@ const I18N = {
     imgSaving: "카드 이미지를 만드는 중…",
     imgSaved: "카드 이미지를 저장했어요.",
     imgFail: "이미지 저장이 안 돼요. 화면을 캡처해 주세요.",
-    cardKicker: "당신과 인연인 사람의 생일",
+    cardKicker: "나와 찰떡인 사주 TOP 5",
     reasonLabel: "잘 맞는 이유",
     cardLegend: "점수는 사주매치 궁합 계산으로 60갑자 일주를 하나씩 비교한 값이에요 (성향 · 인연 · 현실 평균).",
     friendNoRank: "나와의 궁합"
   },
   ja: {
-    pageTitle: "あなたのご縁の人の誕生日 — 四柱と最も相性のいい日柱TOP5 | サジュマッチ",
-    kicker: "四柱推命で見る、ご縁の人の生まれ日",
-    h1: "あなたのご縁の人の誕生日",
-    lead: "四柱推命で「自分」を表すのは、生まれた日の干支「日柱」。ご縁のある人の生まれ日（日柱）は、ある程度決まっていると言われます。六十干支の中から、あなたの四柱と最も相性のいい日柱を5つ選んでお見せします。",
+    pageTitle: "私と相性ぴったりの四柱 TOP 5 — あなたの四柱と最も相性のいい日柱5選 | サジュマッチ",
+    kicker: "四柱推命で見る、相性ぴったりの日柱",
+    h1: "私と相性ぴったりの四柱 TOP 5",
+    lead: "四柱推命で「自分」を表すのは、生まれた日の干支「日柱」。六十干支の日柱の中から、あなたの四柱と最も相性のいいものを5つ選んで、スコアと相性の理由とともにお見せします。",
     heroSub: "ログイン不要・無料 ／ 結果リンクで友だちにそのまま見せられる",
     formTitle: "あなたの四柱を入れる",
     savedLabel: "Googleログインの情報ですぐ見る",
@@ -106,7 +106,7 @@ const I18N = {
     timeLabel: "生まれた時刻（HHMM・24時間）",
     timePh: "例：1430",
     timeUnknown: "時刻がわからない",
-    submit: "ご縁の日柱TOP5を見る",
+    submit: "相性ぴったりの四柱 TOP 5を見る",
     googleBtn: "Googleでログインして保存した四柱で見る",
     inputNote: "入力した生年月日はこのブラウザの中だけで計算に使われます。共有リンクに載るのはあなたの日柱（二文字）と名前だけです。",
     copyLink: "リンクをコピー", copyText: "結果をコピー", saveImg: "画像で保存", retry: "もう一度",
@@ -118,7 +118,7 @@ const I18N = {
     relPair: "お相手との相性を見る", relPairSub: "二人の四柱を重ねてくわしく",
     relQuestions: "運命の質問", relQuestionsSub: "四柱・相性・旅行の短いQ&A掲示板",
     relMatching: "運命の恋マッチング", relMatchingSub: "相性のいいご縁をカードで見る",
-    aboutTitle: "日柱でご縁の人の誕生日を見るしくみ",
+    aboutTitle: "日柱で相性ぴったりの四柱を見るしくみ",
     aboutP1: "四柱の八文字のうち、生まれた日の十干と十二支の二文字を「日柱」と呼びます。六十干支（甲子〜癸亥）が60日ごとに一巡するので、人の日柱は60種類のどれかに決まります。",
     aboutL1: "日干はその人の本質と性質を、日支は心のよりどころと人との関わり方を表します。",
     aboutL2: "スコアはサジュマッチの相性計算と同じ方式で、あなたの四柱と六十干支の日柱を一つずつ比べて、性質（日干の五行）・ご縁（日支の合沖）・現実（暮らしの相性）を平均した値です。",
@@ -139,7 +139,7 @@ const I18N = {
     imgSaving: "カード画像を作成中…",
     imgSaved: "カード画像を保存しました。",
     imgFail: "画像を保存できませんでした。画面のスクリーンショットをお使いください。",
-    cardKicker: "あなたのご縁の人の誕生日",
+    cardKicker: "私と相性ぴったりの四柱 TOP 5",
     reasonLabel: "相性の理由",
     cardLegend: "スコアはサジュマッチの相性計算で六十干支の日柱を一つずつ比べた値です（性質・ご縁・現実の平均）。",
     friendNoRank: "あなたとの相性"
@@ -298,13 +298,13 @@ function applyI18n() {
 /* ---------- 5) 결과 카드 렌더 ---------- */
 function resultTitle() {
   const n = state.myName;
-  if (LANG === "ja") return n ? `${n}さんのご縁の日柱 TOP5` : "あなたのご縁の日柱 TOP5";
-  return n ? `${n} 님의 인연 일주 TOP 5` : "나의 인연 일주 TOP 5";
+  if (LANG === "ja") return n ? `${n}さんの相性ぴったりの四柱 TOP 5` : "私と相性ぴったりの四柱 TOP 5";
+  return n ? `${n} 님의 찰떡 사주 TOP 5` : "나와 찰떡인 사주 TOP 5";
 }
 function resultDocTitle() {
   const n = state.myName;
-  if (LANG === "ja") return n ? `${n}さんのご縁の日柱TOP5 — あなたのご縁の人の誕生日 | サジュマッチ` : "ご縁の日柱TOP5 — あなたのご縁の人の誕生日 | サジュマッチ";
-  return n ? `${n} 님의 인연 일주 TOP 5 — 당신과 인연인 사람의 생일 | 사주 매치` : "인연 일주 TOP 5 — 당신과 인연인 사람의 생일 | 사주 매치";
+  if (LANG === "ja") return n ? `${n}さんの相性ぴったりの四柱 TOP 5 | サジュマッチ` : "私と相性ぴったりの四柱 TOP 5 | サジュマッチ";
+  return n ? `${n} 님의 찰떡 사주 TOP 5 | 사주 매치` : "나와 찰떡인 사주 TOP 5 | 사주 매치";
 }
 function iljuSub(item) {
   if (LANG === "ja") return `${item.hanja}日柱（${item.yomi}）`;
@@ -488,7 +488,7 @@ function submitFriend() {
     <p class="ilju-item-desc">${esc(tx.d)}</p>
     <div class="ilju-keys">${keysHtml}</div>
     <p class="ilju-friend-rank">${rankLine}</p>
-    ${res.inTop5 ? `<p class="ilju-friend-badge">${LANG === "ja" ? "あなたのご縁の日柱TOP5に入っています！" : "내 인연 TOP 5 안에 들어요!"}</p>` : ""}
+    ${res.inTop5 ? `<p class="ilju-friend-badge">${LANG === "ja" ? "相性ぴったりの四柱 TOP 5に入っています！" : "내 찰떡 사주 TOP 5 안에 들어요!"}</p>` : ""}
     <p class="ilju-reason"><b>${esc(T("reasonLabel"))}</b>${esc(res.reason[LANG] || res.reason.ko)}</p>
     <p class="ilju-friend-note">${LANG === "ja"
       ? `生まれ日の干支が ${res.hanja} の日がこの日柱。${esc(breakdown(res.compat))}`
