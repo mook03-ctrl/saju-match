@@ -2893,8 +2893,20 @@ function openPairViewFromRoute(push) {
     updateQuickNavActive('pair');
     openPairView();
 }
+/* 공통 메뉴의 '홈' 칩 — 결과가 여러 단계 쌓였더라도 항상 홈 입력 화면으로 바로 돌아간다.
+   (결과 화면의 '←'는 이전 화면으로 되돌아가는 goSajuHome 을 그대로 쓴다) */
+function showSajuHomeDirect() {
+    sajuNavToken += 1;
+    sajuPendingView = null;
+    waitingAuthView = null;
+    sajuIdx = 0;
+    sajuCurrentView = 'home';
+    try { history.replaceState({ sajuIdx: 0, sajuView: 'home' }, '', viewUrl('home')); } catch (_) { /* ignore */ }
+    showOnlySajuScreen('input-section');
+    updateQuickNavActive('home');
+}
 function goSajuView(view) {
-    if (view === 'home') { goSajuHome(); return; }
+    if (view === 'home') { showSajuHomeDirect(); return; }
     if (view === 'pair') {
         if (sajuCurrentView === 'pair') {
             openPairView();
