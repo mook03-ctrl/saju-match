@@ -1,7 +1,7 @@
 /* ============================================================
  * 사주매치 · 📜 내 사주 스토리텔링 요약 엔진 + 렌더 (#fortune) (v1)
  *  - ① 일주(60갑자) × 주력 십성 무리 → 고유 별명 + 한 줄 비유 + 3단 해시태그
- *  - ② 같은 조합을 타고난 사람: 정규분포 종 곡선 + 끝자리 핀(흔함→보통→희귀→전설) + 천 명 중 N명꼴·상위 X%
+ *  - ② 같은 조합을 타고난 사람: 정규분포 종 곡선 + 끝자리 핀 + 귀함 필 · 천 명 중 N명꼴 · 상위 X%의 귀한 사주입니다
  *  - ③ 이 사주의 모순 세 가지
  *  - ④ 핵심 요약 미니 카드 3종 — 내 사주 핵심 기운·신살(네 기둥 미니표 + 살 뜻풀이) · 돈 자리 · 채울 기운(용신)·조심할 기운(기신)
  *  - ⑤ 내 사주의 숙제 3+3 — 1~3번 바로, 4~6번은 접힘/미리보기
@@ -292,16 +292,9 @@ function tallyTenGodGroups(palja) {
 }
 
 /* ② 희소성 정규분포 종 곡선 — 천 명 중 N명(0.1%~1.5%)을 종 곡선 오른쪽 꼬리 위 핀 위치로.
- *   등급 경계: 흔함 n≥13 · 보통 10~12 · 희귀 8~9 · 전설 n≤7 (0.7% 이하)
  *   x 위치 t(0=왼쪽 끝, 0.5=평균, 1=오른쪽 끝) — 상위 확률의 z-score 순서(Φ⁻¹)를 지키며
  *   n=15→0.560(평균 오른쪽 초반, z≈2.17) · n=7(0.7%, z≈2.46)→0.830(오른쪽 꼬리) ·
  *   n=1(0.1%, z≈3.09)→0.948(꼬리 끝)이 되도록 보기 좋게 압축 매핑했다. */
-const RARITY_TIERS = [
-  { key: "common", label: "흔함" },
-  { key: "normal", label: "보통" },
-  { key: "rare", label: "희귀" },
-  { key: "legend", label: "전설" }
-];
 const RARITY_BELL_T = {
   15: 0.560, 14: 0.584, 13: 0.605, 12: 0.624, 11: 0.642, 10: 0.662, 9: 0.692, 8: 0.758,
   7: 0.830, 6: 0.858, 5: 0.881, 4: 0.900, 3: 0.917, 2: 0.933, 1: 0.948
@@ -315,11 +308,10 @@ function rarityBellT(v) {
 }
 function rarityMeter(n) {
   const v = Number(n) || 0;
-  if (v <= 0) return { t: 0.5, tierKey: "", tierLabel: "", tierIdx: -1, topPct: 0 };
-  const idx = v >= 13 ? 0 : v >= 10 ? 1 : v >= 8 ? 2 : 3;   // 흔함 / 보통 / 희귀 / 전설
+  if (v <= 0) return { t: 0.5, topPct: 0 };
   const t = Math.max(0.5, Math.min(0.97, rarityBellT(v)));
   const topPct = Math.round((v / 10) * 10) / 10;
-  return { t, tierKey: RARITY_TIERS[idx].key, tierLabel: RARITY_TIERS[idx].label, tierIdx: idx, topPct };
+  return { t, topPct };
 }
 function fmtTopPct(p) {
   if (!p) return "";
@@ -363,7 +355,7 @@ function rarityBellSvg(r) {
   area += ` L ${X1} ${BASE} Z`;
   top = top.trim();
 
-  const hasPin = !!(r && r.n > 0 && r.tierKey);
+  const hasPin = !!(r && r.n > 0);
   const tPin = hasPin ? Math.max(0.5, Math.min(0.97, Number(r.t) || 0.5)) : 0.5;
   const px = xOf(tPin), py = bellY(tPin);
   const PX = px.toFixed(2), PY = py.toFixed(2);
@@ -389,9 +381,7 @@ function rarityBellSvg(r) {
 
   /* 2) 평균선·축 라벨 */
   const meanLine = `<line class="sty-bell-mean" x1="${MEAN}" y1="${BASE - AMP}" x2="${MEAN}" y2="${BASE}"/>`;
-  const labels = `<text class="sty-bell-axis" x="108" y="139" text-anchor="middle">흔함</text>` +
-    `<text class="sty-bell-axis sty-bell-meanlab" x="${MEAN}" y="139" text-anchor="middle">평균</text>` +
-    `<text class="sty-bell-axis is-rare" x="264" y="139" text-anchor="middle">희귀</text>`;
+  const labels = `<text class="sty-bell-axis sty-bell-meanlab" x="${MEAN}" y="139" text-anchor="middle">평균</text>`;
 
   /* 3) 끝자리 핀 — 곡선 위 마커 + 베이스라인까지 점선 + '내 위치' 뱃지(곡선 꼭대기와 겹치지 않게 배치) */
   let pinLayer = "";
@@ -413,8 +403,7 @@ function rarityBellSvg(r) {
       `<text class="sty-bell-badge-text" x="${bx.toFixed(2)}" y="${(badgeTop + 16.6).toFixed(2)}" text-anchor="middle">${BADGE_TXT}</text>`;
   }
 
-  const aria = r && r.tierLabel ? `현재 등급 ${r.tierLabel}, ` : "";
-  return `<svg class="sty-bell-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="희소성 정규분포 종 곡선 — ${aria}천 명 중 ${r ? r.n : 0}명꼴">` +
+  return `<svg class="sty-bell-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="희소성 정규분포 종 곡선 — 천 명 중 ${r ? r.n : 0}명꼴">` +
     defs +
     `<path class="sty-bell-area" d="${area}" fill="url(#${uid}-fill)"/>` +
     `<path class="sty-bell-line" d="${top}"/>` +
@@ -772,16 +761,15 @@ function storyHtml(s, opts, openMore) {
   /* ② 희소성 정규분포 종 곡선 + 끝자리 핀 카드 */
   const rare = s.rarity;
   const topPctTxt = fmtTopPct(rare.topPct);
-  const tierPill = rare.tierLabel
-    ? `<span class="sty-rare-tier is-${rare.tierKey}">${esc(rare.tierLabel)}</span>`
-    : `<span class="sty-rare-tier is-none">집계 전</span>`;
+  const tierPill = `<span class="sty-rare-tier is-gui">귀함</span>`;
   const statHtml = rare.n
-    ? `<span class="sty-rare-stat"><b>천 명 중 ${rare.n}명꼴</b>${topPctTxt ? `<span>상위 ${topPctTxt}%</span>` : ""}</span>`
-    : `<span class="sty-rare-stat"><b>아직 집계 전</b></span>`;
+    ? `<span class="sty-rare-hero">${tierPill}<b class="sty-rare-big">천 명 중 ${rare.n}명꼴</b></span>` +
+      (topPctTxt ? `<span class="sty-rare-line">상위 ${topPctTxt}%의 귀한 사주입니다</span>` : "")
+    : `<span class="sty-rare-hero"><b class="sty-rare-big">아직 집계 전</b></span>`;
   const rarityCard = `<section class="sty-card sty-rare" aria-label="같은 조합을 타고난 사람 희소성">
       <div class="sty-card-head"><span class="sty-card-kicker">✨ 같은 조합을 타고난 사람</span><span class="sty-card-sub">${esc(s.pillar)} 일주 × ${esc(s.topGroup)} 쏠림</span></div>
       <div class="sty-bell">${rarityBellSvg(rare)}</div>
-      <div class="sty-rare-readout">${tierPill}${statHtml}</div>
+      <div class="sty-rare-readout">${statHtml}</div>
       <p class="sty-rare-note">${esc(rare.note)}</p>
     </section>`;
 
