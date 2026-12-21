@@ -143,10 +143,9 @@ const I18N = {
     compatEmpty: "나와 80% 이상 맞는 글이 아직 없어요. 토글을 꾸면 전체 글을 볼 수 있어요.",
     emptyStrong: "첫 운명의 질문을 남겨 보세요",
     emptySpan: "아직 이 카테고리에는 질문이 없어요. 짧은 한 줄도 괜찮아요.",
-    samplesTitle: "운영 예시",
-    samplesNote: "게시판 이용 방법을 보여 드리기 위해 운영팀이 올린 예시 글이에요. 실제 회원의 글이 아닙니다.",
-    officialName: "사주매치 운영팀",
-    sampleBadge: "운영 예시",
+    samplesTitle: "먼저 올라온 질문",
+    samplesNote: "비슷한 고민이 있으면 편하게 남겨 보세요.",
+    anonName: "익명",
     loading: "질문을 불러오는 중…",
     loadFail: "질문을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
     replyShow: (n) => `답글 ${n}개 보기`,
@@ -162,7 +161,7 @@ const I18N = {
     deleteConfirm: "이 질문을 삭제할까요? 삭제한 글은 되돌릴 수 없어요.",
     replyDeleteConfirm: "이 답글을 삭제할까요?",
     reportTitle: "신고하기",
-    reportDesc: "운영팀이 확인해 숨김 처리할 수 있어요. 같은 글은 한 번만 신고할 수 있어요.",
+    reportDesc: "확인 후 숨김 처리할 수 있어요. 같은 글은 한 번만 신고할 수 있어요.",
     reportSpam: "스팸·광고",
     reportAbuse: "불쾌한 말·괴롭힘",
     reportOther: "기타",
@@ -301,10 +300,9 @@ const I18N = {
     compatEmpty: "80%以上合う投稿はまだありません。トグルを切ると全ての投稿を見られます。",
     emptyStrong: "最初の運命の質問を残してみましょう",
     emptySpan: "このカテゴリーにはまだ質問がありません。短いひとことも大歓迎です。",
-    samplesTitle: "運営サンプル",
-    samplesNote: "掲示板の使い方を紹介するため、運営チームが載せたサンプルです。実際の会員の投稿ではありません。",
-    officialName: "サジュマッチ運営",
-    sampleBadge: "運営サンプル",
+    samplesTitle: "先に上がった質問",
+    samplesNote: "似た悩みがあれば気軽に書いてみてください。",
+    anonName: "匿名",
     loading: "質問を読み込んでいます…",
     loadFail: "質問を読み込めませんでした。しばらくしてからお試しください。",
     replyShow: (n) => `返信${n}件を見る`,
@@ -320,7 +318,7 @@ const I18N = {
     deleteConfirm: "この質問を削除しますか？削除すると元に戻せません。",
     replyDeleteConfirm: "この返信を削除しますか？",
     reportTitle: "通報する",
-    reportDesc: "運営チームが確認して非表示にできます。同じ投稿への通報は1回までです。",
+    reportDesc: "確認後、非表示にできます。同じ投稿への通報は1回までです。",
     reportSpam: "スパム・広告",
     reportAbuse: "不快な言葉・嫌がらせ",
     reportOther: "その他",
@@ -441,39 +439,21 @@ function oneLinerText(el, tg) {
 }
 
 /* ------------------------------------------------------------
- * 3) 운영 예시 (정적 — 실제 회원 글처럼 꾸미지 않고 운영팀 명의로 표시)
+ * 3) 먼저 올라온 질문 (정적 데이터 — 익명 닉네임으로 표시)
  * ------------------------------------------------------------ */
 const SAMPLES = [
-  { id: "sample-saju-ko", category: "saju", lang: "ko",
+  { id: "sample-saju-ko", category: "saju", lang: "ko", nickname: "겨울손님", country: "kr",
     text: "태어난 시간을 모르면 사주를 어디까지 읽을 수 있나요? 있어도 좋고 없어도 괜찮은지 궁금해요.",
-    replies: [{ lang: "ko", text: "시간을 모르면 시주를 빼고 년·월·일 삼주로 봐요. 대운의 흐름이 조금 달라질 뿐, 성향과 오행은 충분히 읽혀요." }] },
-  { id: "sample-saju-ja", category: "saju", lang: "ja",
-    text: "生まれた時間がわからない場合、四柱はどこまで読めますか？",
-    replies: [{ lang: "ja", text: "時間が不明なときは時柱を除いた三柱で読みます。性格や五行のバランスは十分わかりますよ。" }] },
-  { id: "sample-match-ko", category: "match", lang: "ko",
+    replies: [{ lang: "ko", nickname: "밤하늘", country: "kr", text: "시간을 모르면 시주를 빼고 년·월·일 삼주로 봐요. 대운의 흐름이 조금 달라질 뿐, 성향과 오행은 충분히 읽혀요." }] },
+  { id: "sample-match-ko", category: "match", lang: "ko", nickname: "새벽별", country: "kr",
     text: "궁합 점수가 낮게 나와도 오래가는 커플이 있나요? 점수 말고 뭘 더 봐야 할지 궁금해요.",
-    replies: [{ lang: "ko", text: "점수는 참고용이에요. 서로의 표현 방식과 갈등을 풀어 가는 속도가 더 중요하다고 봐요." }] },
-  { id: "sample-match-ja", category: "match", lang: "ja",
-    text: "相性の点数が低くても長く続くカップルはいますか？",
-    replies: [{ lang: "ja", text: "点数は目安です。気持ちの伝え方や、すれ違いをどう解消するかの方が大切だと思います。" }] },
-  { id: "sample-travel-ko", category: "travel", lang: "ko",
+    replies: [{ lang: "ko", nickname: "한강바람", country: "kr", text: "점수는 참고용이에요. 서로의 표현 방식과 갈등을 풀어 가는 속도가 더 중요하다고 봐요." }] },
+  { id: "sample-travel-ko", category: "travel", lang: "ko", nickname: "주말여행자", country: "kr",
     text: "이번 겨울에 서울에 가려는데 같이 다닐 여행 동반자 있으면 좋겠어요. 사진 찍는 걸 좋아해요.",
-    replies: [{ lang: "ko", text: "주말에 성수동·한강 코스 추천해요. 사진 찍기 좋은 카페도 많아요." }] },
-  { id: "sample-travel-ja", category: "travel", lang: "ja",
+    replies: [{ lang: "ko", nickname: "성수산책", country: "kr", text: "주말에 성수동·한강 코스 추천해요. 사진 찍기 좋은 카페도 많아요." }] },
+  { id: "sample-travel-ja", category: "travel", lang: "ja", nickname: "旅の途中", country: "jp",
     text: "今冬ソウルに行く予定です。一緒に回る旅仲間がいたら嬉しいです。写真を撮るのが好きです。",
-    replies: [{ lang: "ja", text: "週末なら聖水（ソンス）や漢江の散歩コースがおすすめです。" }] },
-  { id: "sample-kr-ko", category: "kr", lang: "ko",
-    text: "서울에서 사우나·찜질방을 처음 이용할 때 준비물이 뭔지 알려 주세요. 지하철 막차 시간도요!",
-    replies: [{ lang: "ko", text: "세면도구와 여분 속옷만 챙기면 돼요. 지하철 막차는 노선마다 달라서 앱으로 확인하는 게 빨라요." }] },
-  { id: "sample-kr-ja", category: "kr", lang: "ja",
-    text: "ソウルでサウナ・チムジルバンに初めて行く時の持ち物を教えてください。",
-    replies: [{ lang: "ja", text: "洗面用具と着替えがあれば大丈夫です。館内ではタオルを借りられることも多いですよ。" }] },
-  { id: "sample-jp-ko", category: "jp", lang: "ko",
-    text: "도쿄 여행 갈 때 편의점에서 꼭 사 와야 할 간식 추천해 주세요. 선물용도 괜찮아요.",
-    replies: [{ lang: "ko", text: "푸딩과 말차 스위츠가 좋아요. 선물용으론 개별 포장 과자가 무난해요." }] },
-  { id: "sample-jp-ja", category: "jp", lang: "ja",
-    text: "東京に行くならコンビニで必ず買うべきお菓子を教えてください。",
-    replies: [{ lang: "ja", text: "プリンや抹茶のお菓子が人気です。個包装のスナックはお土産にも向いています。" }] }
+    replies: [{ lang: "ja", nickname: "ソウルっ子", country: "jp", text: "週末なら聖水（ソンス）や漢江の散歩コースがおすすめです。" }] }
 ];
 
 /* ------------------------------------------------------------
@@ -1020,8 +1000,9 @@ function profileOf(uid) {
 
 function authorButtonHtml(uid, fallbackNick, fallbackCountry, isSample) {
   if (isSample || uid === OFFICIAL_UID) {
-    return `<span class="q-author is-static" aria-label="${esc(T("officialName"))}"><span aria-hidden="true">🪶</span><span class="q-nick">${esc(T("officialName"))}</span></span>
-      <span class="q-badge q-badge-sample">${esc(T("sampleBadge"))}</span>`;
+    const nick = fallbackNick || T("anonName");
+    const country = fallbackCountry || "other";
+    return `<span class="q-author is-static"><span class="q-flag" aria-hidden="true">${flagOf(country)}</span><span class="q-nick">${esc(nick)}</span></span>`;
   }
   const prof = profileOf(uid);
   const nick = (prof && prof.nickname) || fallbackNick || "회원";
@@ -1046,7 +1027,7 @@ function postCardHtml(post, opts = {}) {
   const trKey = `${pid}`;
   const repliesCount = isSample ? (post.replies || []).length : (Number(post.replyCount) || 0);
   const isOpen = expanded.has(pid);
-  const dateStr = isSample ? T("sampleBadge") : fmtDate(post.createdAt);
+  const dateStr = isSample ? "" : fmtDate(post.createdAt);
   const prof = profileOf(post.uid);
   const country = (prof && prof.country) || post.country || "other";
   const showTranslate = post.lang !== LANG;
@@ -1072,7 +1053,7 @@ function postCardHtml(post, opts = {}) {
       <span class="q-lang-chip">${esc(langChipText(post.lang || detectTextLang(text)))}</span>
       ${compatPillHtml(post, isSample)}
     </div>
-    <div class="q-date">${esc(dateStr)}</div>
+    ${dateStr ? `<div class="q-date">${esc(dateStr)}</div>` : ""}
     <span class="q-fate">${esc(fateLineFor(post))}</span>
     <p class="q-text">${esc(text)}</p>
     <div class="q-translation" data-tr-box="${esc(trKey)}" ${transOpen.has(trKey) ? "" : "hidden"}></div>
@@ -1166,7 +1147,7 @@ function replyItemHtml(pid, r, isSample) {
       <div class="q-reply-head">
         ${authorButtonHtml(r.uid, r.nickname, country, !!isSample)}
         <span class="q-lang-chip">${esc(langChipText(r.lang || detectTextLang(r.text || "")))}</span>
-        <span class="q-date">${esc(isSample ? T("sampleBadge") : fmtDate(r.createdAt))}</span>
+        ${isSample ? "" : `<span class="q-date">${esc(fmtDate(r.createdAt))}</span>`}
       </div>
       <p class="q-reply-text">${esc(r.text || "")}</p>
       <div class="q-translation" data-tr-box="${esc(trKey)}" ${transOpen.has(trKey) ? "" : "hidden"}></div>
@@ -1194,7 +1175,7 @@ function renderReplies(pid) {
   if (!box) return;
   const sample = SAMPLES.find(s => s.id === pid);
   if (sample) {
-    const items = (sample.replies || []).map((r, i) => replyItemHtml(pid, { id: `${pid}-r${i}`, uid: OFFICIAL_UID, text: r.text, lang: r.lang, createdAt: null }, true)).join("");
+    const items = (sample.replies || []).map((r, i) => replyItemHtml(pid, { id: `${pid}-r${i}`, uid: OFFICIAL_UID, nickname: r.nickname, country: r.country, text: r.text, lang: r.lang, createdAt: null }, true)).join("");
     box.innerHTML = items || `<p class="q-replies-empty">${esc(T("replyNone"))}</p>`;
     return;
   }

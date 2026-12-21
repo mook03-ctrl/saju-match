@@ -504,24 +504,11 @@ html[lang="ja"] body.q-body {
 .q-author .q-chev { font-size: 0.62rem; color: #6366f1; }
 
 .q-author.is-static {
-    border-color: var(--q-line);
-    background: var(--q-soft-bg);
-    color: var(--q-sub);
+    border-color: #e0e7ff;
+    background: #f8faff;
+    color: #1e293b;
     cursor: default;
 }
-
-.q-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.16rem 0.5rem;
-    border-radius: 999px;
-    font-size: 0.7rem;
-    font-weight: 700;
-    line-height: 1.45;
-    white-space: nowrap;
-}
-
-.q-badge-sample { background: #fef3c7; border: 1px solid #fde68a; color: #92400e; }
 
 .q-cat-chip {
     display: inline-flex;
@@ -709,7 +696,7 @@ html[lang="ja"] body.q-body {
 
 .q-replies-loading { margin: 0.2rem 0; font-size: 0.8rem; color: var(--q-soft); }
 
-/* ── 운영 예시 ─────────────────────────────────── */
+/* ── 먼저 올라온 질문 ─────────────────────────────── */
 .q-samples-wrap {
     margin-top: 1rem;
     padding-top: 0.85rem;
@@ -725,13 +712,6 @@ html[lang="ja"] body.q-body {
     font-size: 0.78rem;
     color: var(--q-soft);
     line-height: 1.6;
-}
-
-.q-post.is-sample {
-    background: #fffdf7;
-    border-style: solid;
-    border-color: #f1e7cf;
-    border-left-color: #d6b25e;
 }
 
 .q-empty {
