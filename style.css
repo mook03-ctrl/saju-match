@@ -236,7 +236,7 @@ input:focus {
     box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
-/* 홈 진입 버튼 3개 — 같은 크기·간격·아이콘 위치로 통일 */
+/* 홈 진입 버튼 — 주요 2개(같은 크기·간격·아이콘 위치의 큰 버튼) + 보조 3개(작은 3열 버튼) */
 .entry-actions {
     display: flex;
     flex-direction: column;
@@ -286,6 +286,70 @@ input:focus {
     height: 1.4rem;
     font-size: 1.15rem;
     line-height: 1;
+}
+
+/* 홈 보조 진입 버튼 3개 — 한 줄에 3열, 아이콘은 위·라벨은 줄바꿈 없는 1줄 */
+.entry-sub-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+    margin-top: 0.6rem;
+}
+.entry-sub-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.22rem;
+    width: 100%;
+    min-height: 54px;
+    margin: 0;
+    padding: 0.5rem 0.1rem;
+    background: #ffffff;
+    color: var(--accent);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-family: 'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    font-size: clamp(8.4px, 2.56vw, 0.7rem);
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    cursor: pointer;
+    transition: transform 0.2s, background 0.2s, border-color 0.2s;
+    -webkit-tap-highlight-color: transparent;
+}
+.entry-sub-btn:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+}
+.entry-sub-btn:active {
+    transform: translateY(1px);
+    background: #f1f5f9;
+}
+.entry-sub-btn:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+.entry-sub-btn .entry-sub-ico {
+    display: block;
+    font-size: 1.05rem;
+    line-height: 1;
+}
+.entry-sub-btn .entry-sub-label {
+    display: block;
+    max-width: 100%;
+    white-space: nowrap;
+}
+@media (max-width: 340px) {
+    .entry-sub-btn {
+        padding-left: 0;
+        padding-right: 0;
+        font-size: 7.8px;
+        letter-spacing: -0.05em;
+    }
 }
 
 .btn-secondary {
