@@ -755,7 +755,7 @@
  *  - 밝은 카드 톤(--nob-*) · 오행 정통 색 타일(el-*) · 기둥 순서는 시주·일주·월주·년주
  *  - 375px(카드 폭 279px)·360px에서 가로 넘침 없이 접히도록 설계
  * ============================================================ */
-.fortune-story-wrap { margin: 0 0 1.35rem; min-width: 0; }
+.fortune-story-wrap { margin: 1rem 0 1.35rem; min-width: 0; }
 #fortune-story-section:empty { display: none; }
 .sty-block {
   display: flex; flex-direction: column; gap: 10px; min-width: 0;
