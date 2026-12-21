@@ -292,20 +292,23 @@
     height: 5px;
     background: linear-gradient(90deg, #e8b84a 0%, #d96a9a 50%, #7a5cd6 100%);
 }
-.dg-card-shot.ven-water { --ven-color: #2563eb; --ven-soft: #e4eeff; }
-.dg-card-shot.ven-wood { --ven-color: #0e9367; --ven-soft: #e0f6ec; }
-.dg-card-shot.ven-fire { --ven-color: #d6304a; --ven-soft: #ffe6ea; }
-.dg-card-shot.ven-earth { --ven-color: #b26a1e; --ven-soft: #fcefdc; }
-.dg-card-shot.ven-metal { --ven-color: #5b6b8c; --ven-soft: #e9edf6; }
+/* 오행 정통 색 — 목=초록 · 화=빨강 · 토=황토 · 금=흰색 · 수=검정 */
+.dg-card-shot.ven-water { --ven-color: #111827; --ven-soft: #e5e7eb; }
+.dg-card-shot.ven-wood { --ven-color: #15803d; --ven-soft: #dcfce7; }
+.dg-card-shot.ven-fire { --ven-color: #dc2626; --ven-soft: #fee2e2; }
+.dg-card-shot.ven-earth { --ven-color: #a16207; --ven-soft: #fef3c7; }
+/* 금(흰색)은 흰 바탕 + 은회색 테두리 + 진한 글자로 표시 */
+.dg-card-shot.ven-metal { --ven-color: #ffffff; --ven-soft: #f8fafc; --ven-ink: #1f2937; --ven-line: #94a3b8; --ven-score-ink: #1f2937; }
 
 .dg-card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.dg-card-kicker { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.05em; color: var(--ven-color); }
+.dg-card-kicker { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.05em; color: var(--ven-ink, var(--ven-color)); }
 .dg-card-score {
     flex: 0 0 auto;
     font-size: 0.7rem;
     font-weight: 800;
-    color: #ffffff;
+    color: var(--ven-score-ink, #ffffff);
     background: var(--ven-color);
+    border: 1px solid var(--ven-line, transparent);
     padding: 0.2rem 0.55rem;
     border-radius: 999px;
     letter-spacing: 0.02em;
@@ -362,7 +365,7 @@
     margin-left: 0.4rem;
     vertical-align: 0.35em;
 }
-.dg-city-meta { margin-top: 0.12rem; font-size: 0.72rem; font-weight: 700; color: var(--ven-color); letter-spacing: 0.01em; }
+.dg-city-meta { margin-top: 0.12rem; font-size: 0.72rem; font-weight: 700; color: var(--ven-ink, var(--ven-color)); letter-spacing: 0.01em; }
 .dg-city-tagline {
     margin-top: 0.45rem;
     font-family: 'Noto Serif KR', 'Noto Serif JP', serif;
@@ -391,8 +394,9 @@
     font-size: 0.64rem;
     font-weight: 800;
     letter-spacing: 0.06em;
-    color: var(--ven-color);
+    color: var(--ven-ink, var(--ven-color));
     background: var(--ven-soft);
+    border: 1px solid var(--ven-line, transparent);
     border-radius: 999px;
     padding: 0.1rem 0.5rem;
     margin-bottom: 0.28rem;
@@ -440,7 +444,8 @@
     margin-top: 0.1rem;
     border-radius: 50%;
     background: var(--ven-soft);
-    color: var(--ven-color);
+    border: 1px solid var(--ven-line, transparent);
+    color: var(--ven-ink, var(--ven-color));
     font-size: 0.66rem;
     font-weight: 800;
     display: inline-flex;

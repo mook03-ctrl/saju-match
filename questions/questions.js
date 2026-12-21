@@ -20,8 +20,8 @@ import {
   initAccount, onAccountChange, getCurrentUser, signInWithGoogle,
   googleAuthErrorMessage, loadSavedProfile
 } from "/account.js?v=1";
-import { buildSajuSummaryFromInputs, calcAppearancePopularity, computeCompat } from "/compat-engine.js?v=3";
-import { evaluateNobleSaju, evaluateNobleFromSummary } from "/saju-noble.js?v=7";
+import { buildSajuSummaryFromInputs, calcAppearancePopularity, computeCompat } from "/compat-engine.js?v=4";
+import { evaluateNobleSaju, evaluateNobleFromSummary } from "/saju-noble.js?v=8";
 
 /* ------------------------------------------------------------
  * 0) Firebase (account.js 와 같은 설정·같은 앱 인스턴스)
@@ -1653,13 +1653,13 @@ function sajuCardHtml(card) {
   const counts = s.elementCounts || {};
   const maxCount = Math.max(1, ...["목", "화", "토", "금", "수"].map(e => Number(counts[e]) || 0));
   const elClass = { "목": "el-wood", "화": "el-fire", "토": "el-earth", "금": "el-metal", "수": "el-water" };
-  const elColor = { "목": "#10b981", "화": "#ef4444", "토": "#d97706", "금": "#64748b", "수": "#3b82f6" };
+  const elColor = { "목": "var(--wood)", "화": "var(--fire)", "토": "var(--earth)", "금": "var(--metal)", "수": "var(--water)" };
   const bars = ["목", "화", "토", "금", "수"].map(e => {
     const n = Number(counts[e]) || 0;
     const w = Math.round((n / maxCount) * 100);
     return `<div class="q-el-row">
       <span class="q-el-name ${elClass[e]}">${esc(I18N[LANG].elShort[e])}</span>
-      <span class="q-el-bg"><span class="q-el-fill" style="width:${w}%; background:${elColor[e]};"></span></span>
+      <span class="q-el-bg"><span class="q-el-fill${e === "금" ? " is-metal" : ""}" style="width:${w}%; background:${elColor[e]};"></span></span>
       <span class="q-el-num">${n}</span>
     </div>`;
   }).join("");

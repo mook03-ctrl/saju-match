@@ -1,14 +1,14 @@
 import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
 import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, where } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
-import { evaluateNobleSaju, renderNobleBlock } from "./saju-noble.js?v=7";
-import { evaluateTendency, setTendencyCard, tendencyShareUrl, tendencyCardHtml, decodeTendencyCode, tendencyCodeOf } from "./saju-tendency.js?v=4";
+import { evaluateNobleSaju, renderNobleBlock } from "./saju-noble.js?v=8";
+import { evaluateTendency, setTendencyCard, tendencyShareUrl, tendencyCardHtml, decodeTendencyCode, tendencyCodeOf } from "./saju-tendency.js?v=5";
 import { shareElement, prepareShareImage, initShareActions } from "./saju-share.js?v=1";
 import { pickHook, FORTUNE_HOOKS, APPEARANCE_HOOKS } from "./saju-hook-data.js?v=1";
 import {
     initAccount, onAccountChange, getCurrentUser, loadSavedProfile, saveSavedProfile,
     signInWithGoogle, googleAuthErrorMessage
 } from "./account.js?v=1";
-import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=10";
+import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=11";
 
 // Firebase configuration (reused from Todac)
 const firebaseConfig = {
@@ -46,8 +46,16 @@ const ELEMENT_LABELS = {
     "수": "물(水)의 기운"
 };
 
+/* 오행 정통 색 — 목=초록 · 화=빨강 · 토=황토 · 금=흰색 · 수=검정 (실제 값은 CSS 변수) */
 const ELEMENT_COLORS = {
-    "목": "#10b981", "화": "#ef4444", "토": "#d97706", "금": "#64748b", "수": "#3b82f6"
+    "목": "var(--wood)", "화": "var(--fire)", "토": "var(--earth)", "금": "var(--metal)", "수": "var(--water)"
+};
+const ELEMENT_CLASSES = {
+    "목": "el-wood", "화": "el-fire", "토": "el-earth", "금": "el-metal", "수": "el-water"
+};
+/* 카드 배경의 옅은 그라데이션용 — 흰색(금)은 카드에 묻히므로 은회색을 쓴다 */
+const ELEMENT_TINTS = {
+    "목": "var(--wood)", "화": "var(--fire)", "토": "var(--earth)", "금": "#94a3b8", "수": "var(--water)"
 };
 
 const TEN_GODS_MAP = ["비겁", "식상", "재성", "관성", "인성"];
@@ -951,18 +959,18 @@ function renderManseGrid(sajuResult) {
         let tgBranch = getExactTenGod(sajuResult.palja.dS, p.b);
         let jj = JIJANGGAN_HAN[p.b];
 
-        let sColor = ELEMENT_COLORS[ELEMENTS_KR[p.s]];
-        let bColor = ELEMENT_COLORS[ELEMENTS_KR[p.b]];
+        let sClass = ELEMENT_CLASSES[ELEMENTS_KR[p.s]] || "";
+        let bClass = ELEMENT_CLASSES[ELEMENTS_KR[p.b]] || "";
 
         grid.innerHTML += `
             <div class="m-col">
                 <div class="m-header">${p.name}</div>
                 <div class="m-cell">
                     <span class="m-info">${tgStem}</span>
-                    <span class="m-char" style="color:${sColor}">${p.s}</span>
+                    <span class="m-char ${sClass}">${p.s}</span>
                 </div>
                 <div class="m-cell">
-                    <span class="m-char" style="color:${bColor}">${p.b}</span>
+                    <span class="m-char ${bClass}">${p.b}</span>
                     <span class="m-info">${tgBranch}</span>
                 </div>
                 <div class="jijanggan">${jj}</div>
@@ -982,11 +990,12 @@ function renderManseGrid(sajuResult) {
         let count = sajuResult.counts[el];
         let pct = (count / 8) * 100;
         let color = ELEMENT_COLORS[el];
+        let elCls = ELEMENT_CLASSES[el] || "";
         distContainer.innerHTML += `
             <div class="e-bar-wrap">
-                <div class="e-bar-label" style="color:${color}">${el}</div>
+                <div class="e-bar-label ${elCls}">${el}</div>
                 <div class="e-bar-bg">
-                    <div class="e-bar-fill" style="width: ${pct}%; background-color: ${color}"></div>
+                    <div class="e-bar-fill${el === "금" ? " is-metal" : ""}" style="width: ${pct}%; background-color: ${color}"></div>
                 </div>
                 <div style="font-size:0.65rem; color:#666;">${count}</div>
             </div>
@@ -1213,7 +1222,7 @@ function renderResult(name, sajuResult, analysis, imgSrc, filter, gender) {
     document.getElementById('result-name').textContent = name;
     
     document.getElementById('primary-element').innerHTML = `${ELEMENT_LABELS[sajuResult.primaryElement]}`;
-    document.getElementById('card-bg').style.background = `linear-gradient(135deg, ${ELEMENT_COLORS[sajuResult.primaryElement]}, transparent)`;
+    document.getElementById('card-bg').style.background = `linear-gradient(135deg, ${ELEMENT_TINTS[sajuResult.primaryElement] || ELEMENT_COLORS[sajuResult.primaryElement]}, transparent)`;
 
     const elShortDesc = {
         "목": "길고 시원시원함",
@@ -1305,7 +1314,7 @@ function renderPartnerResult(partnerData, imgSrc, filter, gender) {
     }
 
     document.getElementById('p-primary-element').innerHTML = `${ELEMENT_LABELS[partnerData.primaryElement]}`;
-    document.getElementById('p-card-bg').style.background = `linear-gradient(135deg, ${ELEMENT_COLORS[partnerData.primaryElement]}, transparent)`;
+    document.getElementById('p-card-bg').style.background = `linear-gradient(135deg, ${ELEMENT_TINTS[partnerData.primaryElement] || ELEMENT_COLORS[partnerData.primaryElement]}, transparent)`;
 
     const elShortDesc = {
         "목": "길고 시원시원함",

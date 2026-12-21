@@ -977,12 +977,20 @@ html[lang="ja"] body.q-body {
     margin-bottom: 0.22rem;
 }
 
-.q-el-name { font-size: 0.76rem; font-weight: 700; text-align: center; }
-.q-el-name.el-wood { color: var(--wood, #10b981); }
-.q-el-name.el-fire { color: var(--fire, #ef4444); }
-.q-el-name.el-earth { color: var(--earth, #d97706); }
-.q-el-name.el-metal { color: var(--metal, #64748b); }
-.q-el-name.el-water { color: var(--water, #3b82f6); }
+/* 오행 정통 색 — 목=초록 · 화=빨강 · 토=황토 · 금=흰색 · 수=검정 (타일로 표시) */
+.q-el-name { font-size: 0.72rem; font-weight: 700; text-align: center; }
+.q-el-name.el-wood, .q-el-name.el-fire, .q-el-name.el-earth, .q-el-name.el-metal, .q-el-name.el-water {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 20px;
+    border-radius: 6px;
+    background: var(--el-bg, #eef2f7);
+    color: var(--el-fg, #334155);
+    border: 1px solid var(--el-line, #cbd5e1);
+    line-height: 1;
+}
+.q-el-name.el-metal { border-width: 1.5px; }
 
 .q-el-bg {
     display: block;
@@ -993,6 +1001,7 @@ html[lang="ja"] body.q-body {
 }
 
 .q-el-fill { display: block; height: 100%; border-radius: 999px; }
+.q-el-fill.is-metal { box-shadow: inset 0 0 0 1.5px #94a3b8; }
 .q-el-num { font-size: 0.7rem; color: var(--q-sub); text-align: right; font-variant-numeric: tabular-nums; }
 
 .q-saju-facts {

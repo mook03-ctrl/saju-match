@@ -8,12 +8,26 @@
     --line: #e5e7eb;
     --accent: #0f172a;
     --bg-soft: #f8fafc;
-    --wood: #10b981;
-    --fire: #ef4444;
-    --earth: #d97706;
-    --metal: #64748b;
-    --water: #3b82f6;
+    /* 오행 정통 색 — 목=초록 · 화=빨강 · 토=황토 · 금=흰색 · 수=검정 */
+    --wood: #15803d;
+    --fire: #dc2626;
+    --earth: #a16207;
+    --metal: #ffffff;
+    --water: #111827;
+    --wood-ink: #ffffff;
+    --fire-ink: #ffffff;
+    --earth-ink: #ffffff;
+    --metal-ink: #1f2937;
+    --water-ink: #ffffff;
+    --metal-line: #94a3b8;
 }
+
+/* 오행 색 타일 토큰 (타일 바탕·글자·테두리) */
+.el-wood { --el-bg: var(--wood); --el-fg: var(--wood-ink); --el-line: var(--wood); }
+.el-fire { --el-bg: var(--fire); --el-fg: var(--fire-ink); --el-line: var(--fire); }
+.el-earth { --el-bg: var(--earth); --el-fg: var(--earth-ink); --el-line: var(--earth); }
+.el-metal { --el-bg: var(--metal); --el-fg: var(--metal-ink); --el-line: var(--metal-line); }
+.el-water { --el-bg: var(--water); --el-fg: var(--water-ink); --el-line: var(--water); }
 
 * {
     box-sizing: border-box;
@@ -369,17 +383,24 @@ th {
 }
 
 .chips li::before {
-    content: "●";
-    font-size: 0.55rem;
+    content: "";
+    display: inline-block;
+    box-sizing: border-box;
+    width: 0.56rem;
+    height: 0.56rem;
     margin-right: 0.35rem;
-    vertical-align: 1px;
+    vertical-align: -0.04rem;
+    border-radius: 50%;
+    background: var(--chip-dot, var(--line));
+    box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.18);
 }
 
-.chips li.wood::before { color: var(--wood); }
-.chips li.fire::before { color: var(--fire); }
-.chips li.earth::before { color: var(--earth); }
-.chips li.metal::before { color: var(--metal); }
-.chips li.water::before { color: var(--water); }
+.chips li.wood { --chip-dot: var(--wood); }
+.chips li.fire { --chip-dot: var(--fire); }
+.chips li.earth { --chip-dot: var(--earth); }
+.chips li.metal { --chip-dot: var(--metal); }
+.chips li.water { --chip-dot: var(--water); }
+.chips li.metal::before { box-shadow: inset 0 0 0 1.5px #64748b; }
 
 /* 띠 색 배지 */
 .el-badge {
@@ -393,11 +414,11 @@ th {
     vertical-align: 2px;
 }
 
-.el-badge.wood { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
-.el-badge.fire { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
-.el-badge.earth { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
-.el-badge.metal { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
-.el-badge.water { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+.el-badge.wood { background: var(--wood); color: var(--wood-ink); border: 1px solid var(--wood); }
+.el-badge.fire { background: var(--fire); color: var(--fire-ink); border: 1px solid var(--fire); }
+.el-badge.earth { background: var(--earth); color: var(--earth-ink); border: 1px solid var(--earth); }
+.el-badge.metal { background: var(--metal); color: var(--metal-ink); border: 1.5px solid var(--metal-line); }
+.el-badge.water { background: var(--water); color: var(--water-ink); border: 1px solid var(--water); }
 
 /* ── 카드 그리드 (허브·관련 글) ───────────────────────────── */
 .grid {

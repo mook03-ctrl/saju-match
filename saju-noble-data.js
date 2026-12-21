@@ -14,7 +14,7 @@ export const ELEMENTS_KR = {
 };
 export const EL_INDEX = { "목": 0, "화": 1, "토": 2, "금": 3, "수": 4 };
 export const ELEMENT_HAN = { "목": "木", "화": "火", "토": "土", "금": "金", "수": "水" };
-export const ELEMENT_COLOR = { "목": "#10b981", "화": "#ef4444", "토": "#d97706", "금": "#64748b", "수": "#3b82f6" };
+export const ELEMENT_COLOR = { "목": "#15803d", "화": "#dc2626", "토": "#a16207", "금": "#ffffff", "수": "#111827" };
 export const GEN_NEXT = { "목": "화", "화": "토", "토": "금", "금": "수", "수": "목" };
 export const CTRL_NEXT = { "목": "토", "토": "수", "수": "화", "화": "금", "금": "목" };
 export const TEN_GODS_MAP = ["비겁", "식상", "재성", "관성", "인성"];

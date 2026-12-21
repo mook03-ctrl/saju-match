@@ -176,6 +176,9 @@
 }
 #pair-result-section .el-water { background: var(--water);
 }
+/* 금(흰색) 타일은 흰 바탕 + 은회색 테두리 + 진한 글자로 또렷이 */
+#pair-result-section .avatar.el-metal { color: var(--metal-ink); box-shadow: inset 0 0 0 2px var(--metal-line);
+}
 #pair-result-section .avatar-sm { width: 34px; height: 34px; border-radius: 10px; font-size: 0.92rem;
 }
 #pair-result-section .avatar-lg { width: 58px; height: 58px; border-radius: 18px; font-size: 1.5rem;
@@ -227,13 +230,20 @@
 }
 #pair-result-section .element-line { display: block; margin-top: 10px; font-size: 0.76rem; color: var(--text-light); line-height: 1.5;
 }
-#pair-result-section .el-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; flex: 0 0 auto;
+#pair-result-section .el-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; flex: 0 0 auto; box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.35);
 }
 #pair-result-section .card-divider { border: none; border-top: 1px solid #f1f5f9; margin: 11px 0;
 }
 #pair-result-section .ebar-row { display: grid; grid-template-columns: 30px 1fr 22px; align-items: center; gap: 8px; font-size: 0.76rem; margin-top: 6px;
 }
-#pair-result-section .ebar-label { font-weight: 600; color: var(--text);
+#pair-result-section .ebar-label {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 20px; border-radius: 6px; font-weight: 700; font-size: 0.7rem; line-height: 1;
+  background: var(--el-bg); color: var(--el-fg); border: 1px solid var(--el-line);
+}
+#pair-result-section .ebar-label.el-metal { border-width: 1.5px;
+}
+#pair-result-section .ebar-fill.is-metal { box-shadow: inset 0 0 0 1.5px var(--metal-line);
 }
 #pair-result-section .ebar-bg { height: 8px; background: #eef2f7; border-radius: 4px; overflow: hidden;
 }
@@ -519,12 +529,26 @@
   --warn-bg: #fffbeb;
   --danger: #dc2626;
   --danger-bg: #fef2f2;
-  --wood: #10b981;
-  --fire: #ef4444;
-  --earth: #d97706;
-  --metal: #64748b;
-  --water: #3b82f6;
+  /* 오행 정통 색 — 목=초록 · 화=빨강 · 토=황토 · 금=흰색 · 수=검정 */
+  --wood: #15803d;
+  --fire: #dc2626;
+  --earth: #a16207;
+  --metal: #ffffff;
+  --water: #111827;
+  --wood-ink: #ffffff;
+  --fire-ink: #ffffff;
+  --earth-ink: #ffffff;
+  --metal-ink: #1f2937;
+  --water-ink: #ffffff;
+  --metal-line: #94a3b8;
 }
+
+/* 오행 색 타일 토큰 (타일 바탕·글자·테두리) */
+.el-wood { --el-bg: var(--wood); --el-fg: var(--wood-ink); --el-line: var(--wood); }
+.el-fire { --el-bg: var(--fire); --el-fg: var(--fire-ink); --el-line: var(--fire); }
+.el-earth { --el-bg: var(--earth); --el-fg: var(--earth-ink); --el-line: var(--earth); }
+.el-metal { --el-bg: var(--metal); --el-fg: var(--metal-ink); --el-line: var(--metal-line); }
+.el-water { --el-bg: var(--water); --el-fg: var(--water-ink); --el-line: var(--water); }
 
 /* ── #pair 입력 화면 ── */
 .pair-screen { padding: 1.4rem 1.15rem 2rem; }

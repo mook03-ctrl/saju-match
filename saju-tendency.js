@@ -12,7 +12,7 @@ import {
   CHEONEUL_MAP, DOHWA_BRANCHES, DOHWA_BY_SAMHAP, HONGYEOM_BY_STEM, SINSAL12_START, SINSAL12_NAMES,
   GOEGANG_PILLARS, YANGIN_MAP, BAECKHO_PILLARS, YUKHAP_PAIRS, CHUNG_PAIRS, CHEONGAN_HAP,
   TEN_GODS_MAP, GEN_NEXT, CTRL_NEXT
-} from "./saju-noble-data.js?v=4";
+} from "./saju-noble-data.js?v=5";
 import {
   TENDENCY_TYPES, TRAIT_META, TRAIT_HOOKS, GOD_PHRASE, hookHash, pickHook
 } from "./saju-hook-data.js?v=1";

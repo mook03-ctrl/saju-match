@@ -12,11 +12,18 @@
     --line: #e5e7eb;
     --accent: #0f172a;
     --bg-soft: #f8fafc;
-    --wood: #10b981;
-    --fire: #ef4444;
-    --earth: #d97706;
-    --metal: #64748b;
-    --water: #3b82f6;
+    /* 오행 정통 색 — 목=초록 · 화=빨강 · 토=황토 · 금=흰색 · 수=검정 */
+    --wood: #15803d;
+    --fire: #dc2626;
+    --earth: #a16207;
+    --metal: #ffffff;
+    --water: #111827;
+    --wood-ink: #ffffff;
+    --fire-ink: #ffffff;
+    --earth-ink: #ffffff;
+    --metal-ink: #1f2937;
+    --water-ink: #ffffff;
+    --metal-line: #94a3b8;
 }
 
 html {

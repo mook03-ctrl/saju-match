@@ -8,7 +8,7 @@
  * ============================================================ */
 
 import {
-  ELEMENTS, ELEMENTS_KR, EL_INDEX, ELEMENT_HAN, ELEMENT_COLOR, GEN_NEXT, CTRL_NEXT, TEN_GODS_MAP,
+  ELEMENTS, ELEMENTS_KR, EL_INDEX, ELEMENT_HAN, GEN_NEXT, CTRL_NEXT, TEN_GODS_MAP,
   STEMS_ORDER, BRANCHES_ORDER, YIN_YANG_STEM, BRANCH_KO, JIJANGGAN, PILLAR_META,
   GYEOKGUK_INFO, GYEOKGUK_BASE, NAEUM_TABLE,
   GUIIN_INFO, CHEONEUL_MAP, TAEJUK_MAP, MUNCHANG_MAP, HAKDANG_MAP, CHEONDEOK_MAP, WOLDOEK_MAP, GEUMYEO_MAP,
@@ -25,7 +25,7 @@ import {
   ADVICE_MOVES,
   WEALTH_TYPE_INFO, WEALTH_ASSET_DEFS, WEALTH_ILJIN, EL_SEASON, ELEMENT_STORE,
   NOBLE_STRUCTURE_INFO, NOBLE_COMBO_PM, NOBLE_CALIBRATION
-} from "./saju-noble-data.js?v=4";
+} from "./saju-noble-data.js?v=5";
 import { pickHook, NOBLE_GRADE_HOOKS, CLASSIC_HOOKS, WEALTH_HOOKS, SECRET_HOOKS } from "./saju-hook-data.js?v=1";
 
 /* ------------------------------------------------------------
@@ -1417,8 +1417,8 @@ function buildWealth(parts) {
     s1 += `<div class="nob-w-tg-grid" aria-label="원국 8글자 십성 지도">` + pillarGods.map(p => `
         <div class="nob-w-tg-col">
           <span class="nob-w-tg-name">${escHtml(p.short)}주</span>
-          <span class="nob-w-tg-row"><b style="color:${ELEMENT_COLOR[p.sEl]}">${escHtml(p.s)}</b><small>${escHtml(p.sGod)}</small></span>
-          <span class="nob-w-tg-row"><b style="color:${ELEMENT_COLOR[p.bEl]}">${escHtml(p.b)}</b><small>${escHtml(p.bGod)}</small></span>
+          <span class="nob-w-tg-row"><b class="nob-tg-el ${NOBLE_EL_CLASS[p.sEl] || ""}">${escHtml(p.s)}</b><small>${escHtml(p.sGod)}</small></span>
+          <span class="nob-w-tg-row"><b class="nob-tg-el ${NOBLE_EL_CLASS[p.bEl] || ""}">${escHtml(p.b)}</b><small>${escHtml(p.bGod)}</small></span>
         </div>`).join("") + `</div>`;
     s1 += `<p class="nob-w-tg-sum">십성 분포 — ${escHtml(domGods.join(" · ") || "—")}</p>`;
   }
@@ -2030,6 +2030,9 @@ function nobleShareMeta(id, n, ctx, prefix) {
   return null;
 }
 
+/* 오행 정통 색 타일 클래스 (목=초록 · 화=빨강 · 토=황토 · 금=흰색 · 수=검정) */
+const NOBLE_EL_CLASS = { "목": "el-wood", "화": "el-fire", "토": "el-earth", "금": "el-metal", "수": "el-water" };
+
 function nobleFreeBodyHtml(n, opts = {}) {
   if (!n || !n.grade) return "";
   const palja = opts.palja || null;
@@ -2046,8 +2049,8 @@ function nobleFreeBodyHtml(n, opts = {}) {
       return `<div class="nob-pillar">
           <span class="nob-pillar-name">${p.name}</span>
           <div class="nob-chars">
-            <span class="nob-ch${sOn}" style="color:${ELEMENT_COLOR[ELEMENTS_KR[palja[p.s]]]}">${palja[p.s]}</span>
-            <span class="nob-ch${bOn}" style="color:${ELEMENT_COLOR[ELEMENTS_KR[palja[p.b]]]}">${palja[p.b]}</span>
+            <span class="nob-ch${sOn} ${NOBLE_EL_CLASS[ELEMENTS_KR[palja[p.s]]] || ""}">${palja[p.s]}</span>
+            <span class="nob-ch${bOn} ${NOBLE_EL_CLASS[ELEMENTS_KR[palja[p.b]]] || ""}">${palja[p.b]}</span>
           </div>
         </div>`;
     }).join("");

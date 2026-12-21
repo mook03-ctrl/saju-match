@@ -20,7 +20,7 @@ import {
 import {
   buildSajuSummaryFromInputs, computeCompat, buildReport,
   personalityScoreLabel, wealthScoreLabel, sexualScoreLabel, elementLineText, E_SYNERGY, ELEMENT_HAN, esc
-} from "/compat-engine.js?v=3";
+} from "/compat-engine.js?v=4";
 import { shareElement, copyText, prepareShareImage, captureToCanvas, canvasToShareFile } from "/saju-share.js?v=1";
 
 /* ------------------------------------------------------------
@@ -42,7 +42,8 @@ const SENT_KEY = "sajuMatchInviteSent";
 const OPENED_KEY = "sajuMatchInviteOpened";
 const TOKEN_RE = /^[A-Za-z0-9]{8,12}$/;
 const TOKEN_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
-const EL_HEX = { "목": "#10b981", "화": "#ef4444", "토": "#d97706", "금": "#64748b", "수": "#3b82f6" };
+const EL_HEX = { "목": "var(--wood)", "화": "var(--fire)", "토": "var(--earth)", "금": "var(--metal)", "수": "var(--water)" };
+const EL_CLASS = { "목": "el-wood", "화": "el-fire", "토": "el-earth", "금": "el-metal", "수": "el-water" };
 const TEN_GOD_JA = { "비겁": "比劫", "식상": "食傷", "재성": "財星", "관성": "官星", "인성": "印星" };
 const ORIGIN = (location.origin && /^https?:/.test(location.protocol)) ? location.origin : "https://saju-match.com";
 
@@ -1159,7 +1160,7 @@ function renderResult({ myCard, otherCard, mode, token, savedOk, fallbackReturn 
         <div class="ic-axis"><span class="a-name">${esc(T("axisWealth"))}</span><b class="a-score">${compat.wealth}</b><span class="a-line">${esc(wLine)}</span></div>
         <div class="ic-axis"><span class="a-name">${esc(T("axisSexual"))}</span><b class="a-score">${compat.sexual}</b><span class="a-line">${esc(sLine)}</span></div>
       </div>
-      <p class="ic-element"><span class="ic-dot" style="background:${dotColor}"></span><span>${esc(elLine)}</span></p>
+      <p class="ic-element"><span class="ic-dot ${EL_CLASS[o.summary.primaryElement] || "el-earth"}" style="background:${dotColor}"></span><span>${esc(elLine)}</span></p>
       <div class="ic-why">
         <p>${esc(bal)}</p>
         <p class="ic-persona">${esc(persona)}</p>

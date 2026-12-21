@@ -588,18 +588,80 @@ html[lang="ja"] .ms-hero h1 { font-size: clamp(1.3rem, 5.6vw, 1.8rem); }
 }
 .ms-gloss-chip:hover { border-color: #f9a8d4; color: #9d174d; background: #fff5fa; }
 
-/* 오행 색 */
-.el-wood { color: var(--wood); }
-.el-fire { color: var(--fire); }
-.el-earth { color: var(--earth); }
-.el-metal { color: var(--metal); }
-.el-water { color: var(--water); }
+/* 오행 색 (정통 오행: 목=초록 · 화=빨강 · 토=황토 · 금=흰색 · 수=검정)
+   밝은 카드 배경에서도 금(흰색)이 묻히지 않도록 글자는 '오행 색 타일'로 표시한다. */
+.ms-hanja.el-wood, .ms-hanja.el-fire, .ms-hanja.el-earth, .ms-hanja.el-metal, .ms-hanja.el-water {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 2.15rem;
+    margin: 0.06rem 0;
+    border-radius: 10px;
+    background: var(--el-bg);
+    color: var(--el-fg);
+    border: 1.5px solid var(--el-line);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.ms-h-char.el-wood, .ms-h-char.el-fire, .ms-h-char.el-earth, .ms-h-char.el-metal, .ms-h-char.el-water,
+.ms-hee-el.el-wood, .ms-hee-el.el-fire, .ms-hee-el.el-earth, .ms-hee-el.el-metal, .ms-hee-el.el-water {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.05rem;
+    height: 1.05rem;
+    padding: 0 0.14rem;
+    border-radius: 4px;
+    background: var(--el-bg);
+    color: var(--el-fg);
+    border: 1px solid var(--el-line);
+    font-size: 0.6rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.ms-hee-el { margin-right: 0.16rem; }
+
+.ms-el-name.el-wood, .ms-el-name.el-fire, .ms-el-name.el-earth, .ms-el-name.el-metal, .ms-el-name.el-water {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.55rem;
+    height: 1.35rem;
+    border-radius: 6px;
+    background: var(--el-bg);
+    color: var(--el-fg);
+    border: 1px solid var(--el-line);
+    font-size: 0.72rem;
+    line-height: 1;
+}
+
+.ms-yong-han.el-wood, .ms-yong-han.el-fire, .ms-yong-han.el-earth, .ms-yong-han.el-metal, .ms-yong-han.el-water {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    height: 2.5rem;
+    padding: 0 0.55rem;
+    border-radius: 12px;
+    background: var(--el-bg);
+    color: var(--el-fg);
+    border: 1.5px solid var(--el-line);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.ms-yong-box .ms-yong-han.el-wood, .ms-yong-box .ms-yong-han.el-fire, .ms-yong-box .ms-yong-han.el-earth, .ms-yong-box .ms-yong-han.el-metal, .ms-yong-box .ms-yong-han.el-water {
+    min-width: 2.15rem;
+    height: 1.95rem;
+    border-radius: 10px;
+}
 
 /* 오행 세력 */
 .ms-el-bars { margin-top: 0.75rem; }
 .ms-el-row {
     display: grid;
-    grid-template-columns: 1.45rem minmax(0, 1fr) 2.2rem;
+    grid-template-columns: 1.6rem minmax(0, 1fr) 2.2rem;
     align-items: center;
     gap: 0.4rem;
     margin-bottom: 0.22rem;
@@ -613,6 +675,7 @@ html[lang="ja"] .ms-hero h1 { font-size: clamp(1.3rem, 5.6vw, 1.8rem); }
     overflow: hidden;
 }
 .ms-el-fill { display: block; height: 100%; border-radius: 999px; }
+.ms-el-fill.is-metal { box-shadow: inset 0 0 0 1.5px var(--metal-line); }
 .ms-el-num {
     font-size: 0.68rem;
     color: #64748b;

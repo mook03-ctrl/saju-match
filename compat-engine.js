@@ -11,7 +11,7 @@
 import {
   TEN_GOD_SEX, SEX_TAG, EL_OVER_SEX, TOUCH_LABEL, TOUCH_PAIR_SEX, EL_STAMINA,
   SEDUCE_TEMPO, SEDUCE_TG, SEDUCE_TOUCH, SEDUCE_EL
-} from "./saju-noble-data.js?v=4";
+} from "./saju-noble-data.js?v=5";
 
 function esc(v) {
   return String(v == null ? "" : v)
@@ -1449,7 +1449,7 @@ function elementBarsHtml(label, counts, dim) {
   const rows = ELEMENTS.map(e => {
     const n = Number(safe[e] || 0);
     const w = Math.round((n / max) * 100);
-    return `<div class="ebar-row"><span class="ebar-label" style="color:${ELEMENT_COLOR[e]}">${e}</span><span class="ebar-bg"><span class="ebar-fill" style="width:${w}%; background:${ELEMENT_COLOR[e]};"></span></span><span class="ebar-num">${n}</span></div>`;
+    return `<div class="ebar-row"><span class="ebar-label ${ELEMENT_CLASS[e]}">${e}</span><span class="ebar-bg"><span class="ebar-fill${e === "금" ? " is-metal" : ""}" style="width:${w}%; background:${ELEMENT_COLOR[e]};"></span></span><span class="ebar-num">${n}</span></div>`;
   }).join("");
   return `<div class="${dim ? "ebar-me" : ""}"><div class="bar-head">${esc(label)}</div>${rows}</div>`;
 }

@@ -649,7 +649,7 @@ function renderPalja(result) {
     const color = { "목": "var(--wood)", "화": "var(--fire)", "토": "var(--earth)", "금": "var(--metal)", "수": "var(--water)" }[e];
     return `<div class="ms-el-row">
       <span class="ms-el-name ${elClass(e)}">${esc(elName(e))}</span>
-      <span class="ms-el-bg"><span class="ms-el-fill" style="width:${pct}%;background:${color}"></span></span>
+      <span class="ms-el-bg"><span class="ms-el-fill${e === "금" ? " is-metal" : ""}" style="width:${pct}%;background:${color}"></span></span>
       <span class="ms-el-num">${pct}%</span>
     </div>`;
   }).join("");
@@ -732,11 +732,11 @@ function renderYongsin(result) {
     <div class="ms-hee-gi">
       <div class="ms-hee-gi-item">
         <span class="ms-hee-gi-label">${esc(T("heeLabel"))} ${glossBtn("g_hee")}</span>
-        <span class="ms-hee-gi-val ${elClass(hee.element)}">${ELEMENT_HAN[hee.element]} ${esc(relLabel(hee.relation))} · ${esc(elName(hee.element))}</span>
+        <span class="ms-hee-gi-val"><span class="ms-hee-el ${elClass(hee.element)}">${ELEMENT_HAN[hee.element]}</span>${esc(relLabel(hee.relation))} · ${esc(elName(hee.element))}</span>
       </div>
       <div class="ms-hee-gi-item">
         <span class="ms-hee-gi-label">${esc(T("giLabel"))} ${glossBtn("g_gi")}</span>
-        <span class="ms-hee-gi-val ${elClass(gi.element)}">${ELEMENT_HAN[gi.element]} ${esc(relLabel(gi.relation))} · ${esc(elName(gi.element))}</span>
+        <span class="ms-hee-gi-val"><span class="ms-hee-el ${elClass(gi.element)}">${ELEMENT_HAN[gi.element]}</span>${esc(relLabel(gi.relation))} · ${esc(elName(gi.element))}</span>
       </div>
     </div>
     <p class="ms-hee-gi-reason">${esc(heeGiReason)}</p>`;
