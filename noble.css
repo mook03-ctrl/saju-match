@@ -751,7 +751,7 @@
 }
 
 /* ============================================================
- * 📜 내 사주 스토리텔링 요약 (#fortune) — 별명·희소성 반원 계기판·모순·핵심 미니카드·숙제 3+3 (v1)
+ * 📜 내 사주 스토리텔링 요약 (#fortune) — 별명·희소성 정규분포 종 곡선·모순·핵심 미니카드·숙제 3+3 (v1)
  *  - 밝은 카드 톤(--nob-*) · 오행 정통 색 타일(el-*) · 기둥 순서는 시주·일주·월주·년주
  *  - 375px(카드 폭 279px)·360px에서 가로 넘침 없이 접히도록 설계
  * ============================================================ */
@@ -807,34 +807,38 @@
 .sty-line-k { flex: 0 0 auto; font-size: 0.65rem; font-weight: 700; color: var(--nob-muted); }
 .sty-line-v { min-width: 0; font-size: 0.75rem; font-weight: 800; color: var(--nob-ink); }
 
-/* ② 희소성 반원 계기판 (흔함 → 보통 → 희귀 → 전설) */
-.sty-gauge { background: var(--nob-paper-3); border: 1px solid var(--nob-line-soft); border-radius: 12px; padding: 6px 6px 8px; }
-.sty-gauge-svg { display: block; width: 100%; height: auto; }
-.sty-gauge-track { fill: none; stroke: #f4ede6; stroke-width: 22; stroke-linecap: round; }
-.sty-gauge-seg { fill: none; stroke-width: 22; stroke-linecap: round; }
-.sty-gauge-lab { font-family: inherit; font-size: 15px; font-weight: 700; fill: var(--nob-faint); letter-spacing: -0.02em; }
-.sty-gauge-lab.is-active { font-weight: 900; fill: var(--nob-ink); }
-.sty-gauge-lab.is-common.is-active { fill: #6b5d55; }
-.sty-gauge-lab.is-normal.is-active { fill: #a16207; }
-.sty-gauge-lab.is-rare.is-active { fill: #be123c; }
-.sty-gauge-lab.is-legend.is-active { fill: #9f1239; }
-.sty-gauge-needle { stroke: #241c19; stroke-width: 4.5; stroke-linecap: round; }
-.sty-gauge-hub { fill: #241c19; }
-.sty-gauge-hub-dot { fill: #ffffff; }
-.sty-gauge-readout { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px 8px; margin-top: 5px; min-width: 0; }
-.sty-gauge-tier {
+/* ② 희소성 정규분포 종 곡선 + 끝자리 핀 (흔함 → 보통 → 희귀 → 전설) */
+.sty-bell { background: var(--nob-paper-3); border: 1px solid var(--nob-line-soft); border-radius: 12px; padding: 4px 5px 2px; }
+.sty-bell-svg { display: block; width: 100%; height: auto; }
+.sty-bell-area { stroke: none; }
+.sty-bell-line { fill: none; stroke: #c7b6a9; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.sty-bell-tail { stroke: none; }
+.sty-bell-tail-line { fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.sty-bell-base { stroke: #d7c9bd; stroke-width: 1.6; stroke-linecap: round; }
+.sty-bell-mean { stroke: #b3a297; stroke-width: 1.4; stroke-dasharray: 3 4; }
+.sty-bell-pin { stroke: #be123c; stroke-width: 1.8; stroke-dasharray: 4 3.5; opacity: 0.85; }
+.sty-bell-halo { fill: #e11d48; opacity: 0.12; }
+.sty-bell-dot { fill: #ffffff; stroke: #be123c; stroke-width: 3; }
+.sty-bell-dot-core { fill: #e11d48; }
+.sty-bell-badge-bg { fill: #e11d48; }
+.sty-bell-badge-text { font-family: inherit; font-size: 13.5px; font-weight: 800; fill: #ffffff; letter-spacing: -0.01em; }
+.sty-bell-axis { font-family: inherit; font-size: 12.5px; font-weight: 700; fill: var(--nob-faint); letter-spacing: -0.02em; }
+.sty-bell-axis.is-rare { fill: var(--nob-rose-dark); font-weight: 800; }
+.sty-bell-axis.sty-bell-meanlab { fill: #8a7a72; font-weight: 700; }
+.sty-rare-readout { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px 8px; margin-top: 5px; min-width: 0; }
+.sty-rare-tier {
   display: inline-flex; align-items: center; padding: 2px 11px; border-radius: 999px; border: 1px solid transparent;
   font-size: 0.8rem; font-weight: 900; letter-spacing: -0.01em; line-height: 1.45; white-space: nowrap;
 }
-.sty-gauge-tier.is-common { background: #f3ece5; border-color: #e2d8cf; color: #6b5d55; }
-.sty-gauge-tier.is-normal { background: #fdf3d7; border-color: #f0dcae; color: #8a5a12; }
-.sty-gauge-tier.is-rare { background: #fff1f2; border-color: #fecdd3; color: #be123c; }
-.sty-gauge-tier.is-legend { background: #e11d48; border-color: #be123c; color: #ffffff; box-shadow: 0 3px 8px -4px rgba(225, 29, 72, 0.6); }
-.sty-gauge-tier.is-none { background: #f5f1ec; border-color: #e6dfd8; color: var(--nob-muted); }
-.sty-gauge-stat { display: inline-flex; align-items: baseline; gap: 5px; min-width: 0; }
-.sty-gauge-stat b { font-size: 0.86rem; font-weight: 900; color: var(--nob-ink); letter-spacing: -0.01em; }
-.sty-gauge-stat span { font-size: 0.67rem; font-weight: 700; color: var(--nob-muted); }
-.sty-gauge-note { margin: 4px 0 0; font-size: 0.67rem; line-height: 1.45; font-weight: 600; color: var(--nob-muted); text-align: center; }
+.sty-rare-tier.is-common { background: #f3ece5; border-color: #e2d8cf; color: #6b5d55; }
+.sty-rare-tier.is-normal { background: #fdf3d7; border-color: #f0dcae; color: #8a5a12; }
+.sty-rare-tier.is-rare { background: #fff1f2; border-color: #fecdd3; color: #be123c; }
+.sty-rare-tier.is-legend { background: #e11d48; border-color: #be123c; color: #ffffff; box-shadow: 0 3px 8px -4px rgba(225, 29, 72, 0.6); }
+.sty-rare-tier.is-none { background: #f5f1ec; border-color: #e6dfd8; color: var(--nob-muted); }
+.sty-rare-stat { display: inline-flex; align-items: baseline; gap: 5px; min-width: 0; }
+.sty-rare-stat b { font-size: 0.86rem; font-weight: 900; color: var(--nob-ink); letter-spacing: -0.01em; }
+.sty-rare-stat span { font-size: 0.67rem; font-weight: 700; color: var(--nob-muted); }
+.sty-rare-note { margin: 4px 0 0; font-size: 0.67rem; line-height: 1.45; font-weight: 600; color: var(--nob-muted); text-align: center; }
 
 /* ③ 이 사주의 모순 세 가지 */
 .sty-contra-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }

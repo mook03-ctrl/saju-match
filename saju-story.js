@@ -1,7 +1,7 @@
 /* ============================================================
  * 사주매치 · 📜 내 사주 스토리텔링 요약 엔진 + 렌더 (#fortune) (v1)
  *  - ① 일주(60갑자) × 주력 십성 무리 → 고유 별명 + 한 줄 비유 + 3단 해시태그
- *  - ② 같은 조합을 타고난 사람: 반원 계기판(흔함→보통→희귀→전설) + 천 명 중 N명꼴·상위 X%
+ *  - ② 같은 조합을 타고난 사람: 정규분포 종 곡선 + 끝자리 핀(흔함→보통→희귀→전설) + 천 명 중 N명꼴·상위 X%
  *  - ③ 이 사주의 모순 세 가지
  *  - ④ 핵심 요약 미니 카드 3종 — 내 사주 핵심 기운·신살(네 기둥 미니표 + 살 뜻풀이) · 돈 자리 · 채울 기운(용신)·조심할 기운(기신)
  *  - ⑤ 내 사주의 숙제 3+3 — 1~3번 바로, 4~6번은 접힘/미리보기
@@ -291,23 +291,33 @@ function tallyTenGodGroups(palja) {
   return { tally, top };
 }
 
-/* ② 희소성 반원 계기판 — 천 명 중 N명(0.1%~1.5%)을 네 구간(흔함→보통→희귀→전설) 바늘 위치로.
- *   구간 경계: 흔함 n≥13 · 보통 10~12 · 희귀 8~9 · 전설 n≤7 (0.7% 이하) */
+/* ② 희소성 정규분포 종 곡선 — 천 명 중 N명(0.1%~1.5%)을 종 곡선 오른쪽 꼬리 위 핀 위치로.
+ *   등급 경계: 흔함 n≥13 · 보통 10~12 · 희귀 8~9 · 전설 n≤7 (0.7% 이하)
+ *   x 위치 t(0=왼쪽 끝, 0.5=평균, 1=오른쪽 끝) — 상위 확률의 z-score 순서(Φ⁻¹)를 지키며
+ *   n=15→0.560(평균 오른쪽 초반, z≈2.17) · n=7(0.7%, z≈2.46)→0.830(오른쪽 꼬리) ·
+ *   n=1(0.1%, z≈3.09)→0.948(꼬리 끝)이 되도록 보기 좋게 압축 매핑했다. */
 const RARITY_TIERS = [
   { key: "common", label: "흔함" },
   { key: "normal", label: "보통" },
   { key: "rare", label: "희귀" },
   { key: "legend", label: "전설" }
 ];
+const RARITY_BELL_T = {
+  15: 0.560, 14: 0.584, 13: 0.605, 12: 0.624, 11: 0.642, 10: 0.662, 9: 0.692, 8: 0.758,
+  7: 0.830, 6: 0.858, 5: 0.881, 4: 0.900, 3: 0.917, 2: 0.933, 1: 0.948
+};
+function rarityBellT(v) {
+  if (v >= 15) return Math.max(0.545, 0.560 - (v - 15) * 0.016);
+  if (v <= 1) return Math.min(0.965, 0.948 + (1 - v) * 0.016);
+  const lo = Math.floor(v), hi = Math.ceil(v);
+  if (lo === hi) return RARITY_BELL_T[lo];
+  return RARITY_BELL_T[hi] + (RARITY_BELL_T[lo] - RARITY_BELL_T[hi]) * (v - lo);
+}
 function rarityMeter(n) {
   const v = Number(n) || 0;
   if (v <= 0) return { t: 0.5, tierKey: "", tierLabel: "", tierIdx: -1, topPct: 0 };
-  let idx, t;
-  if (v >= 13) { idx = 0; t = 0.07 + 0.12 * (15 - Math.min(v, 15)) / 2; }       // 흔함: 13~15
-  else if (v >= 10) { idx = 1; t = 0.31 + 0.13 * (12 - Math.min(v, 12)) / 2; }  // 보통: 10~12
-  else if (v >= 8) { idx = 2; t = 0.55 + 0.13 * (9 - Math.min(v, 9)); }        // 희귀: 8~9
-  else { idx = 3; t = 0.82 + 0.13 * (7 - Math.min(v, 7)) / 6; }                // 전설: 1~7
-  t = Math.max(0.03, Math.min(0.97, t));
+  const idx = v >= 13 ? 0 : v >= 10 ? 1 : v >= 8 ? 2 : 3;   // 흔함 / 보통 / 희귀 / 전설
+  const t = Math.max(0.5, Math.min(0.97, rarityBellT(v)));
   const topPct = Math.round((v / 10) * 10) / 10;
   return { t, tierKey: RARITY_TIERS[idx].key, tierLabel: RARITY_TIERS[idx].label, tierIdx: idx, topPct };
 }
@@ -315,43 +325,103 @@ function fmtTopPct(p) {
   if (!p) return "";
   return (Math.abs(p - Math.round(p)) < 0.001) ? String(Math.round(p)) : p.toFixed(1);
 }
+/* SVG 텍스트 폭 어림(뱃지·핀 배치용) — 한글 1.0em, 숫자 0.62em, % 0.9em 기준 */
+function svgTextWidth(str, fs) {
+  let w = 0;
+  for (const ch of String(str)) {
+    const c = ch.codePointAt(0);
+    if (c >= 0xAC00 && c <= 0xD7A3) w += fs * 1.0;
+    else if (ch === " ") w += fs * 0.3;
+    else if (ch === "·") w += fs * 0.45;
+    else if (ch === "%") w += fs * 0.9;
+    else if (ch === ".") w += fs * 0.3;
+    else if (c >= 0x30 && c <= 0x39) w += fs * 0.62;
+    else w += fs * 0.6;
+  }
+  return w;
+}
 
 let styUidSeq = 0;
-function rarityGaugeSvg(r) {
-  const cx = 150, cy = 122, rad = 96, labY = 171;
-  const uid = `sty-gauge-${++styUidSeq}`;
-  const pt = (t, radius) => {
-    const th = (180 - 180 * t) * Math.PI / 180;
-    return [cx + radius * Math.cos(th), cy - radius * Math.sin(th)];
-  };
-  const arcPath = (t0, t1) => {
-    const [x0, y0] = pt(t0, rad), [x1, y1] = pt(t1, rad);
-    return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${rad} ${rad} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
-  };
-  const PAD = 0.04;
-  const segs = RARITY_TIERS.map((_, i) => {
-    const t0 = i * 0.25 + PAD, t1 = (i + 1) * 0.25 - PAD;
-    return `<path class="sty-gauge-seg" d="${arcPath(t0, t1)}" stroke="url(#${uid}-grad)"/>`;
-  }).join("");
-  const labels = RARITY_TIERS.map((tier, i) => {
-    const th = (180 - 180 * ((i + 0.5) * 0.25)) * Math.PI / 180;
-    const x = cx + rad * Math.cos(th);
-    const active = r && r.tierKey === tier.key;
-    return `<text class="sty-gauge-lab is-${tier.key}${active ? " is-active" : ""}" x="${x.toFixed(1)}" y="${labY}" text-anchor="middle">${tier.label}</text>`;
-  }).join("");
-  const t = (r && Number.isFinite(r.t)) ? r.t : 0.5;
-  const [nx, ny] = pt(t, rad - 17);
-  const needle = (r && r.tierKey)
-    ? `<line class="sty-gauge-needle" x1="${cx}" y1="${cy}" x2="${nx.toFixed(2)}" y2="${ny.toFixed(2)}"/>` +
-      `<circle class="sty-gauge-hub" cx="${cx}" cy="${cy}" r="8"/><circle class="sty-gauge-hub-dot" cx="${cx}" cy="${cy}" r="3"/>`
-    : "";
+function rarityBellSvg(r) {
+  const uid = `sty-bell-${++styUidSeq}`;
+  const W = 320, H = 148;
+  const X0 = 26, X1 = 294, MEAN = 160, BASE = 122, AMP = 76;
+  const SIG = 0.235;                                  // 종 곡선 폭(t 도메인 표준편차)
+  const SPAN = X1 - X0;
+  const bellY = (t) => BASE - AMP * Math.exp(-0.5 * Math.pow((t - 0.5) / SIG, 2));
+  const xOf = (t) => X0 + SPAN * t;
+
+  /* 곡선 면적 경로 + 윗선 경로 */
+  const N = 72;
+  let area = `M ${X0} ${BASE}`;
+  let top = "";
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, x = xOf(t), y = bellY(t);
+    area += ` L ${x.toFixed(2)} ${y.toFixed(2)}`;
+    top += `${i === 0 ? "M" : "L"} ${x.toFixed(2)} ${y.toFixed(2)} `;
+  }
+  area += ` L ${X1} ${BASE} Z`;
+  top = top.trim();
+
+  const hasPin = !!(r && r.n > 0 && r.tierKey);
+  const tPin = hasPin ? Math.max(0.5, Math.min(0.97, Number(r.t) || 0.5)) : 0.5;
+  const px = xOf(tPin), py = bellY(tPin);
+  const PX = px.toFixed(2), PY = py.toFixed(2);
+
+  /* 1) 종 곡선 전체(웜 그레이·베이지 채움) — 오른쪽 꼬리 하이라이트는 핀 위치부터 클리핑해 덧칠 */
+  let defs = `<defs>` +
+    `<linearGradient id="${uid}-fill" x1="0" y1="0" x2="0" y2="1">` +
+      `<stop offset="0" stop-color="#f7f1ea"/><stop offset="1" stop-color="#e9dfd3"/>` +
+    `</linearGradient>`;
+  let tailLayer = "";
+  if (hasPin) {
+    defs += `<linearGradient id="${uid}-tail" gradientUnits="userSpaceOnUse" x1="${PX}" y1="0" x2="${X1}" y2="0">` +
+        `<stop offset="0" stop-color="#fb7185" stop-opacity="0.34"/><stop offset="0.5" stop-color="#f43f5e" stop-opacity="0.74"/>` +
+        `<stop offset="1" stop-color="#be123c" stop-opacity="0.95"/>` +
+      `</linearGradient>` +
+      `<clipPath id="${uid}-clip"><rect x="${PX}" y="0" width="${(X1 - px).toFixed(2)}" height="${BASE}"/></clipPath>`;
+    tailLayer = `<g clip-path="url(#${uid}-clip)">` +
+        `<path class="sty-bell-tail" d="${area}" fill="url(#${uid}-tail)"/>` +
+        `<path class="sty-bell-tail-line" d="${top}" stroke="url(#${uid}-tail)"/>` +
+      `</g>`;
+  }
+  defs += `</defs>`;
+
+  /* 2) 평균선·축 라벨 */
+  const meanLine = `<line class="sty-bell-mean" x1="${MEAN}" y1="${BASE - AMP}" x2="${MEAN}" y2="${BASE}"/>`;
+  const labels = `<text class="sty-bell-axis" x="108" y="139" text-anchor="middle">흔함</text>` +
+    `<text class="sty-bell-axis sty-bell-meanlab" x="${MEAN}" y="139" text-anchor="middle">평균</text>` +
+    `<text class="sty-bell-axis is-rare" x="264" y="139" text-anchor="middle">희귀</text>`;
+
+  /* 3) 끝자리 핀 — 곡선 위 마커 + 베이스라인까지 점선 + '내 위치' 뱃지(곡선 꼭대기와 겹치지 않게 배치) */
+  let pinLayer = "";
+  if (hasPin) {
+    const BADGE_TXT = "내 위치", BADGE_FS = 13.5, BADGE_H = 24;
+    const badgeW = svgTextWidth(BADGE_TXT, BADGE_FS) + 24;
+    const bx = Math.max(6 + badgeW / 2, Math.min(W - 6 - badgeW / 2, px));
+    const bl = bx - badgeW / 2, br = bx + badgeW / 2;
+    const tL = (Math.max(X0, bl) - X0) / SPAN, tR = (Math.min(X1, br) - X0) / SPAN;
+    const tNear = (tL <= 0.5 && tR >= 0.5) ? 0.5 : (Math.abs(tL - 0.5) < Math.abs(tR - 0.5) ? tL : tR);
+    const badgeBottom = bellY(tNear) - 9;
+    const badgeTop = badgeBottom - BADGE_H;
+    pinLayer =
+      `<line class="sty-bell-pin" x1="${PX}" y1="${badgeBottom.toFixed(2)}" x2="${PX}" y2="${BASE}"/>` +
+      `<circle class="sty-bell-halo" cx="${PX}" cy="${PY}" r="13"/>` +
+      `<circle class="sty-bell-dot" cx="${PX}" cy="${PY}" r="8"/>` +
+      `<circle class="sty-bell-dot-core" cx="${PX}" cy="${PY}" r="3.4"/>` +
+      `<rect class="sty-bell-badge-bg" x="${(bx - badgeW / 2).toFixed(2)}" y="${badgeTop.toFixed(2)}" width="${badgeW.toFixed(2)}" height="${BADGE_H}" rx="12"/>` +
+      `<text class="sty-bell-badge-text" x="${bx.toFixed(2)}" y="${(badgeTop + 16.6).toFixed(2)}" text-anchor="middle">${BADGE_TXT}</text>`;
+  }
+
   const aria = r && r.tierLabel ? `현재 등급 ${r.tierLabel}, ` : "";
-  return `<svg class="sty-gauge-svg" viewBox="0 0 300 184" role="img" aria-label="희소성 계기판 — ${aria}천 명 중 ${r ? r.n : 0}명꼴">` +
-    `<defs><linearGradient id="${uid}-grad" gradientUnits="userSpaceOnUse" x1="${cx - rad}" y1="0" x2="${cx + rad}" y2="0">` +
-    `<stop offset="0" stop-color="#e3d7cc"/><stop offset="0.36" stop-color="#e5b95c"/><stop offset="0.68" stop-color="#fb7185"/><stop offset="1" stop-color="#e11d48"/>` +
-    `</linearGradient></defs>` +
-    `<path class="sty-gauge-track" d="${arcPath(0.03, 0.97)}"/>` +
-    `${segs}${labels}${needle}</svg>`;
+  return `<svg class="sty-bell-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="희소성 정규분포 종 곡선 — ${aria}천 명 중 ${r ? r.n : 0}명꼴">` +
+    defs +
+    `<path class="sty-bell-area" d="${area}" fill="url(#${uid}-fill)"/>` +
+    `<path class="sty-bell-line" d="${top}"/>` +
+    tailLayer +
+    `<line class="sty-bell-base" x1="${X0}" y1="${BASE}" x2="${X1}" y2="${BASE}"/>` +
+    meanLine + pinLayer + labels +
+    `</svg>`;
 }
 
 /* ------------------------------------------------------------
@@ -699,20 +769,20 @@ function storyHtml(s, opts, openMore) {
       </div>
     </section>`;
 
-  /* ② 희소성 반원 계기판 카드 */
+  /* ② 희소성 정규분포 종 곡선 + 끝자리 핀 카드 */
   const rare = s.rarity;
   const topPctTxt = fmtTopPct(rare.topPct);
   const tierPill = rare.tierLabel
-    ? `<span class="sty-gauge-tier is-${rare.tierKey}">${esc(rare.tierLabel)}</span>`
-    : `<span class="sty-gauge-tier is-none">집계 전</span>`;
+    ? `<span class="sty-rare-tier is-${rare.tierKey}">${esc(rare.tierLabel)}</span>`
+    : `<span class="sty-rare-tier is-none">집계 전</span>`;
   const statHtml = rare.n
-    ? `<span class="sty-gauge-stat"><b>천 명 중 ${rare.n}명꼴</b>${topPctTxt ? `<span>상위 ${topPctTxt}%</span>` : ""}</span>`
-    : `<span class="sty-gauge-stat"><b>아직 집계 전</b></span>`;
+    ? `<span class="sty-rare-stat"><b>천 명 중 ${rare.n}명꼴</b>${topPctTxt ? `<span>상위 ${topPctTxt}%</span>` : ""}</span>`
+    : `<span class="sty-rare-stat"><b>아직 집계 전</b></span>`;
   const rarityCard = `<section class="sty-card sty-rare" aria-label="같은 조합을 타고난 사람 희소성">
       <div class="sty-card-head"><span class="sty-card-kicker">✨ 같은 조합을 타고난 사람</span><span class="sty-card-sub">${esc(s.pillar)} 일주 × ${esc(s.topGroup)} 쏠림</span></div>
-      <div class="sty-gauge">${rarityGaugeSvg(rare)}</div>
-      <div class="sty-gauge-readout">${tierPill}${statHtml}</div>
-      <p class="sty-gauge-note">${esc(rare.note)}</p>
+      <div class="sty-bell">${rarityBellSvg(rare)}</div>
+      <div class="sty-rare-readout">${tierPill}${statHtml}</div>
+      <p class="sty-rare-note">${esc(rare.note)}</p>
     </section>`;
 
   /* ③ 모순 세 가지 */
