@@ -1,7 +1,7 @@
 /* ============================================================
  * 사주매치 · 📜 내 사주 스토리텔링 요약 엔진 + 렌더 (#fortune) (v1)
  *  - ① 일주(60갑자) × 주력 십성 무리 → 고유 별명 + 한 줄 비유 + 3단 해시태그
- *  - ② 같은 조합을 타고난 사람: 정규분포 종 곡선 + 끝자리 핀 + 천 명 중 N명꼴 · 상위 X%
+ *  - ② 같은 조합을 타고난 사람: 귀격 점수·조합 희소성·귀격 구조 세 지표 + 정규분포 종 곡선(핀은 조합 희소성 기준). 세 기준(score≥85, n≤7, S≥12) 중 하나라도 넘으면 '귀한 사주입니다' + 이유 문장
  *  - ③ 이 사주의 모순 세 가지
  *  - ④ 핵심 요약 미니 카드 3종 — 내 사주 핵심 기운·신살(네 기둥 미니표 + 살 뜻풀이) · 돈 자리 · 채울 기운(용신)·조심할 기운(기신)
  *  - ⑤ 내 사주의 숙제 3+3 — 1~3번 바로, 4~6번은 접힘/미리보기
@@ -308,14 +308,9 @@ function rarityBellT(v) {
 }
 function rarityMeter(n) {
   const v = Number(n) || 0;
-  if (v <= 0) return { t: 0.5, topPct: 0 };
+  if (v <= 0) return { t: 0.5 };
   const t = Math.max(0.5, Math.min(0.97, rarityBellT(v)));
-  const topPct = Math.round((v / 10) * 10) / 10;
-  return { t, topPct };
-}
-function fmtTopPct(p) {
-  if (!p) return "";
-  return (Math.abs(p - Math.round(p)) < 0.001) ? String(Math.round(p)) : p.toFixed(1);
+  return { t };
 }
 /* SVG 텍스트 폭 어림(뱃지·핀 배치용) — 한글 1.0em, 숫자 0.62em, % 0.9em 기준 */
 function svgTextWidth(str, fs) {
@@ -496,10 +491,82 @@ export function evaluateSajuStory(palja, noble) {
     n = row && idx >= 0 && row[idx] != null ? Number(row[idx]) : 0;
   }
   const meter = rarityMeter(n);
+  const nobleScore = noble && Number.isFinite(Number(noble.score)) ? Math.round(Number(noble.score)) : null;
+  const nobleRankPct = noble && Number.isFinite(Number(noble.topPct)) ? Math.round(Number(noble.topPct)) : null;
+  const noblePer1000 = noble && Number.isFinite(Number(noble.per1000)) ? Math.round(Number(noble.per1000)) : null;
+  const structList = (noble && Array.isArray(noble.structures) ? noble.structures : [])
+    .map(x => ({
+      name: String((x && x.name) || ""),
+      pts: Number(x && x.pts) || 0,
+      desc: String((x && x.desc) || ""),
+      short: String((x && x.short) || "")
+    }))
+    .filter(x => x.name);
+  const structScore = noble && noble.breakdown && Number.isFinite(Number(noble.breakdown.structure))
+    ? Math.round(Number(noble.breakdown.structure))
+    : Math.round(structList.reduce((t, x) => t + x.pts, 0));
+  /* 귀함 기준 3가지(OR): ① 귀격 점수 85↑ ② 조합 희소성 7명↑ 이하 ③ 귀격 구조 점수 12↑ (24점 만점) */
+  const scoreHit = nobleScore != null && nobleScore >= 85;
+  const comboHit = n > 0 && n <= 7;
+  const structHit = structScore >= 12;
+  const repCands = [];
+  if (scoreHit) repCands.push({
+    key: "score",
+    per1000: noblePer1000 != null ? noblePer1000 : (nobleRankPct != null ? nobleRankPct * 10 : 1000),
+    short: nobleRankPct != null ? `귀격 점수 상위 ${nobleRankPct}%` : `귀격 점수 ${nobleScore}점`,
+    reason: `귀격 점수 상위 ${nobleRankPct != null ? nobleRankPct : "-"}% 안에 들기 때문에 귀한 사주입니다`
+  });
+  if (comboHit) repCands.push({
+    key: "combo",
+    per1000: n,
+    short: `조합 천 명 중 ${n}명꼴`,
+    reason: `같은 조합이 천 명 중 ${n}명꼴로 드물기 때문에 귀한 사주입니다`
+  });
+  repCands.sort((a, b) => a.per1000 - b.per1000);           // 여러 기준 해당 시 가장 드문 이유 하나를 대표로
+  const rep = repCands.length ? repCands[0] : (structHit ? {
+    key: "structure",
+    short: `귀격 구조 ${structList.length}개`,
+    reason: `원국에 ${structList.map(x => x.name).join("·")} 구조가 잡히기 때문에 귀한 사주입니다`
+  } : null);
+  /* 기준 미해당 — 부정·비교 없이 그 사주만의 강점 한 줄 */
+  const EL_STRENGTH = {
+    "목": "새로 시작하고 뻗어 나가는 힘입니다",
+    "화": "밝히고 데우며 드러내는 힘입니다",
+    "토": "중심을 잡고 품어 주는 힘입니다",
+    "금": "결단하고 매듭짓는 힘입니다",
+    "수": "깊이 헤아리고 스며드는 힘입니다"
+  };
+  let feature = "";
+  if (!rep) {
+    if (structList.length) {
+      const st = structList[0];
+      const strength = st.desc.includes(" — ") ? st.desc.split(" — ").pop().trim() : (st.short || st.desc);
+      feature = `당신의 사주는 ${st.name} 구조의 결 — ${strength}입니다`;
+    } else {
+      feature = `당신의 사주는 ${dayStem}${dayEl} 일간, ${strongEl} 기운이 가장 진한 결 — ${EL_STRENGTH[strongEl] || "자기 결을 지키는 힘입니다"}`;
+    }
+  }
+  const headline = rep ? "귀한 사주입니다" : feature;
+  const reason = rep ? rep.reason : "";
+  const badgeText = rep ? `귀함 · ${rep.short}` : "";
+  const quote = rep
+    ? (n ? `“천 명 중 ${n}명꼴, ${nickname}형 — 귀한 사주입니다”` : `“${nickname}형 — 귀한 사주입니다”`)
+    : `“${nickname}형 — ${structList.length ? `${structList[0].name} 구조` : `${strongEl} 기운`}의 결”`;
   const rarity = {
     n, pillar, group: topGroup,
     ...meter,
-    note: !n ? "아직 집계 전인 조합" : (n < 10 ? "100명 중 1명도 안 되는 조합" : (n < 20 ? "100명 중 1명꼴 조합" : "100명 중 2명꼴 조합"))
+    score: nobleScore,
+    rankPct: nobleRankPct,
+    per1000: noblePer1000,
+    structList, structScore,
+    hitScore: scoreHit, hitCombo: comboHit, hitStruct: structHit,
+    badge: !!rep,
+    badgeText,
+    starKey: rep ? rep.key : "",
+    headline,
+    reason,
+    quote,
+    note: "귀격 점수·조합 희소성·귀격 구조 세 기준을 함께 봅니다"
   };
 
   /* ③ 모순 세 가지 — 신살 → 주력 십성 → 일간 순으로 겹치지 않게 3개 */
@@ -758,17 +825,28 @@ function storyHtml(s, opts, openMore) {
       </div>
     </section>`;
 
-  /* ② 희소성 정규분포 종 곡선 + 끝자리 핀 카드 */
+  /* ② 희소성 — 귀한 사주입니다(대표 문장) + 이유 문장 + 세 지표 수치 + 종 곡선(핀은 조합 희소성 n 기준) */
   const rare = s.rarity;
-  const topPctTxt = fmtTopPct(rare.topPct);
-  const statHtml = rare.n
-    ? `<span class="sty-rare-stat"><b>천 명 중 ${rare.n}명꼴</b>${topPctTxt ? `<i class="sty-rare-sep" aria-hidden="true">·</i><span>상위 ${topPctTxt}%</span>` : ""}</span>`
-    : `<span class="sty-rare-stat"><b>아직 집계 전</b></span>`;
+  const badgeHtml = rare.badge
+    ? `<div class="sty-rare-badge-row"><span class="sty-rare-tier is-gui">${esc(rare.badgeText)}</span></div>`
+    : "";
+  const scoreRow = rare.score != null
+    ? `<div class="sty-rare-row"><span class="sty-rare-row-k">귀격 점수</span><span class="sty-rare-row-v"><b>${rare.score}점</b>${rare.rankPct != null ? `<span class="sty-rare-row-sub"> · 상위 ${rare.rankPct}%</span>` : ""}</span></div>`
+    : "";
+  const comboRow = `<div class="sty-rare-row"><span class="sty-rare-row-k">같은 조합</span><span class="sty-rare-row-v">${rare.n ? `<b>천 명 중 ${rare.n}명꼴</b>` : `<b>아직 집계 전</b>`}</span></div>`;
+  const structRow = `<div class="sty-rare-row"><span class="sty-rare-row-k">귀격 구조</span><span class="sty-rare-row-v">${rare.structList.length
+    ? `<b>${rare.structScore}점</b><span class="sty-rare-row-sub"> · ${esc(rare.structList.map(x => x.name).join("·"))}</span>`
+    : `<b>—</b>`}</span></div>`;
+  const reasonHtml = rare.reason ? `<p class="sty-rare-reason">${esc(rare.reason)}</p>` : "";
   const rarityCard = `<section class="sty-card sty-rare" aria-label="같은 조합을 타고난 사람 희소성">
       <div class="sty-card-head"><span class="sty-card-kicker">✨ 같은 조합을 타고난 사람</span><span class="sty-card-sub">${esc(s.pillar)} 일주 × ${esc(s.topGroup)} 쏠림</span></div>
       <div class="sty-bell">${rarityBellSvg(rare)}</div>
-      <div class="sty-rare-readout">${statHtml}</div>
+      ${badgeHtml}
+      <p class="sty-rare-headline">${esc(rare.headline)}</p>
+      ${reasonHtml}
+      <div class="sty-rare-rows${rare.badge ? "" : " is-soft"}">${scoreRow}${comboRow}${structRow}</div>
       <p class="sty-rare-note">${esc(rare.note)}</p>
+      <p class="sty-rare-quote">${esc(rare.quote)}</p>
     </section>`;
 
   /* ③ 모순 세 가지 */
