@@ -147,11 +147,14 @@
   word-break: keep-all;
   overflow-wrap: break-word;
 }
-.nob-sum-grade { color: var(--nob-gold); font-weight: 800; font-size: 0.92rem; letter-spacing: 0; }
-.nob-sum-pct { color: var(--nob-rose-dark); font-weight: 800; }
+.nob-sum-grade { color: var(--nob-gold); font-weight: 800; font-size: 0.92rem; letter-spacing: 0; white-space: nowrap; }
+.nob-sum-pct { color: var(--nob-rose-dark); font-weight: 800; white-space: nowrap; }
 .nob-sum-sep { color: var(--nob-faint); margin: 0 3px; font-weight: 500; }
-.nob-sum-alias { color: var(--nob-ink); font-weight: 700; }
+.nob-sum-alias { color: var(--nob-ink); font-weight: 700; white-space: nowrap; }
 .nob-sum-muted { color: var(--nob-muted); font-weight: 500; }
+/* 요약 문구는 뜻 단위(토큰)로만 줄이 바뀌고 토큰 안은 끊기지 않는다 */
+.nob-sum-tok { display: inline-block; white-space: nowrap; }
+.nob-w-sum-type, .nob-w-sum-assets { white-space: nowrap; }
 
 .nob-acc-action {
   flex: 0 0 auto;

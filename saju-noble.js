@@ -1949,7 +1949,7 @@ function cleanKicker(title) {
 }
 function nobleSummaryHtml(n, locked) {
   if (locked) return `<span class="nob-sum-muted">귀격 등급 · 희소성 · 원국 별칭</span>`;
-  return `<b class="nob-sum-grade">${escHtml(n.grade)}</b><span class="nob-sum-sep">·</span>상위 <b class="nob-sum-pct">${n.topPct}%</b><span class="nob-sum-sep">·</span><span class="nob-sum-alias">“${escHtml(n.alias)}”</span>`;
+  return `<span class="nob-sum-tok"><b class="nob-sum-grade">${escHtml(n.grade)}</b><span class="nob-sum-sep">·</span></span><span class="nob-sum-tok">상위 <b class="nob-sum-pct">${n.topPct}%</b><span class="nob-sum-sep">·</span></span><span class="nob-sum-tok nob-sum-alias">“${escHtml(n.alias)}”</span>`;
 }
 
 function maskHtml() {
@@ -2096,7 +2096,7 @@ function wealthSummaryHtml(n, locked) {
   if (locked) return `<span class="nob-sum-muted">재물복 · 추천 투자 대상 · 투자 호흡</span>`;
   const w = n && n.wealth;
   if (!w) return `<span class="nob-sum-muted">재물복 · 추천 투자 대상 · 투자 호흡</span>`;
-  return `<b class="nob-w-sum-type">${escHtml(w.typeKey)}</b><span class="nob-sum-sep">·</span>창고 ${w.storeCount}개<span class="nob-sum-sep">·</span><span class="nob-w-sum-assets">${escHtml((w.topKw || []).join("·"))}</span>`;
+  return `<span class="nob-sum-tok"><b class="nob-w-sum-type">${escHtml(w.typeKey)}</b><span class="nob-sum-sep">·</span></span><span class="nob-sum-tok">창고 ${w.storeCount}개<span class="nob-sum-sep">·</span></span><span class="nob-sum-tok nob-w-sum-assets">${escHtml((w.topKw || []).join("·"))}</span>`;
 }
 function wealthTodayHtml(t) {
   const line = WEALTH_ILJIN[t.tenGod] || "오늘은 정해 둔 원칙만 지켜도 충분한 날이에요.";
@@ -2240,7 +2240,7 @@ function buildAccordionHtml(spec, ctx, prefix, openMap, extraAttrs = "") {
     shareRowHtml = `<p class="nob-share-brand">saju-match.com · 사주매치</p>` +
       `<div class="nob-share-row" data-html2canvas-ignore="true"><button type="button" class="sec-share-btn" data-share-btn` +
       ` data-share-title="${escHtml(meta.title)}" data-share-text="${escHtml(shareText)}" data-share-url="${escHtml(shareUrl)}"` +
-      ` data-share-file="${escHtml(meta.file)}" data-share-bg="#fffdf9" data-share-cache="nob-${escHtml(prefix)}-${escHtml(id)}">📤 이 섹션만 공유 — ${escHtml(invite)}</button></div>`;
+      ` data-share-file="${escHtml(meta.file)}" data-share-bg="#fffdf9" data-share-cache="nob-${escHtml(prefix)}-${escHtml(id)}"><span class="sec-share-main">📤 이 섹션만 공유</span><span class="sec-share-sub">“${escHtml(invite)}”</span></button></div>`;
   }
   return `<section class="${classes.join(" ")}" data-noble-acc="${escHtml(id)}" data-noble-card="${escHtml(id)}" data-share-scope="1" aria-label="${escHtml(spec.label || kicker)}"${extraAttrs}>
     <button type="button" class="nob-acc-head" data-noble-toggle="${escHtml(id)}" aria-expanded="${open ? "true" : "false"}" aria-controls="${bodyId}">

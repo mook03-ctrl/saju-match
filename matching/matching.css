@@ -825,7 +825,7 @@ html, body { overflow-x: hidden; }
 .ds-cell.main b small { color: rgba(255, 255, 255, 0.75); }
 .deck-locked { margin-top: 12px; }
 .deck-lock-hint { margin-top: 6px; font-size: 0.7rem; line-height: 1.5; }
-.deck-cta { flex-direction: column; gap: 1px; font-size: 0.86rem; padding-left: 10px; padding-right: 10px; }
+.deck-cta { flex-direction: column; gap: 1px; font-size: 0.86rem; padding-left: 10px; padding-right: 10px; white-space: nowrap; }
 .deck-cta .sub { display: block; font-size: 0.7rem; opacity: 0.85; }
 .deck-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
 .deck-arrow { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line-strong); background: #fff; color: var(--accent); font-size: 1.5rem; line-height: 1; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 16px -10px rgba(15, 23, 42, 0.35); padding-bottom: 3px; }

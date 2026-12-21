@@ -167,13 +167,17 @@
 /* 버튼 */
 .tend-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 11px; }
 .tend-share-btn.sec-share-btn, .tend-share-btn {
-  flex: 1 1 210px; min-height: 46px; padding: 12px 14px;
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  flex: 1 1 210px; min-height: 46px; padding: 10px 14px;
   border: none; border-radius: 30px; cursor: pointer;
   background: linear-gradient(135deg, #e11d48 0%, #f97316 100%);
   color: #fff; font-family: inherit; font-size: 0.87rem; font-weight: 800; line-height: 1.35;
   box-shadow: 0 10px 20px -10px rgba(225, 29, 72, 0.65);
   transition: transform 0.15s, box-shadow 0.2s;
 }
+/* 버튼 라벨은 의도한 줄 단위로만 나뉘고 각 줄은 중간에서 절대 끊기지 않는다 */
+.tend-share-main { display: block; white-space: nowrap; font-size: 0.9rem; font-weight: 800; line-height: 1.3; }
+.tend-share-sub { display: block; white-space: nowrap; font-size: 0.72rem; font-weight: 700; line-height: 1.3; opacity: 0.94; }
 .tend-share-btn:active { transform: scale(0.98); }
 .tend-copy-btn {
   flex: 0 1 auto; min-height: 46px; padding: 10px 14px;
@@ -195,11 +199,14 @@
 }
 .tend-friend-line { margin: 0 0 8px; font-size: 0.88rem; font-weight: 800; color: #9f1239; line-height: 1.45; }
 .tend-cta-btn {
-  display: block; padding: 13px 14px; border-radius: 30px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  padding: 12px 12px; border-radius: 30px;
   background: linear-gradient(135deg, #be123c, #ea580c); color: #fff;
-  font-size: 0.9rem; font-weight: 800; text-decoration: none;
+  font-size: 0.88rem; font-weight: 800; line-height: 1.3; text-decoration: none;
   box-shadow: 0 10px 20px -10px rgba(190, 18, 60, 0.6);
 }
+.tend-cta-main { display: block; white-space: nowrap; font-size: 0.9rem; font-weight: 800; line-height: 1.3; }
+.tend-cta-sub { display: block; white-space: nowrap; font-size: 0.74rem; font-weight: 700; line-height: 1.3; opacity: 0.95; }
 .tend-friend-sub { margin: 8px 0 0; font-size: 0.7rem; color: #7d6e67; line-height: 1.45; }
 
 /* 궁합 화면 두 사람 반전 대결 */
@@ -219,14 +226,16 @@
 
 /* ── 섹션 공유 공통 버튼 (아코디언 카드·해석 카드 하단) ── */
 .sec-share-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-  max-width: 100%; min-height: 38px; padding: 8px 14px;
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  max-width: 100%; min-height: 40px; padding: 7px 14px;
   border-radius: 999px; border: 1px solid #fecdd3;
   background: linear-gradient(135deg, #fff1f2, #fff7ed);
   color: #9f1239; font-family: 'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   font-size: 0.78rem; font-weight: 800; line-height: 1.3; cursor: pointer;
   transition: transform 0.15s, box-shadow 0.2s;
 }
+.sec-share-main { display: block; white-space: nowrap; font-size: 0.78rem; font-weight: 800; line-height: 1.3; }
+.sec-share-sub { display: block; white-space: nowrap; font-size: 0.68rem; font-weight: 700; line-height: 1.3; opacity: 0.88; }
 .sec-share-btn:hover { box-shadow: 0 8px 16px -10px rgba(225, 29, 72, 0.5); }
 .sec-share-btn:active { transform: scale(0.98); }
 .sec-share-btn:disabled { opacity: 0.65; }

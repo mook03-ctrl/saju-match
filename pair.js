@@ -18,8 +18,8 @@ import {
   charmDetailInnerHtml, matchReportBodyHtml, matchAdviceBodyHtml, elementBarsHtml,
   elementLineHtml, esc
 } from "./compat-engine.js?v=3";
-import { evaluateNobleSaju, makeNobleSpecs, renderNobleBlock } from "./saju-noble.js?v=6";
-import { evaluateTendency, pairTendencyHtml, tendencyShareUrl } from "./saju-tendency.js?v=2";
+import { evaluateNobleSaju, makeNobleSpecs, renderNobleBlock } from "./saju-noble.js?v=7";
+import { evaluateTendency, pairTendencyHtml, tendencyShareUrl } from "./saju-tendency.js?v=3";
 import { prepareShareImage } from "./saju-share.js?v=1";
 import { pickHook, PAIR_HOOKS } from "./saju-hook-data.js?v=1";
 
@@ -391,7 +391,7 @@ function mountPairAccordions(elId, { myNoble, targetNoble, myName, otherName, ta
       cardClass: "nob-card nob-acc-compat",
       icon: "✨",
       kicker: "궁합 · 외모·인기 비교",
-      summary: "외모·인기 등급과 나와의 체감 비교",
+      summary: "외모·인기 등급과 체감 비교",
       teaser: "상대의 외모·인기 등급과 매력 타입, 나와 비교했을 때의 체감 포인트를 펼쳐서 확인해 보세요.",
       label: "궁합·외모·인기 비교",
       bodyHtml: `<div class="match-acc-body">${charmInner}</div>`
@@ -406,7 +406,7 @@ function mountPairAccordions(elId, { myNoble, targetNoble, myName, otherName, ta
       cardClass: "nob-card nob-acc-report",
       icon: "📊",
       kicker: "사주 궁합 리포트",
-      summary: "오행 밸런스 · 성격·재물·속궁합 해석",
+      summary: "오행 밸런스 · 성격·재물·속궁합",
       teaser: "종합 궁합 점수와 오행 밸런스, 성격·재물·속궁합 해석을 펼쳐서 확인해 보세요.",
       label: "사주 궁합 리포트",
       bodyHtml: matchReportBodyHtml(report, barMe, barOther)
@@ -515,7 +515,7 @@ export function renderPairResult(data) {
             data-share-url="${esc(pairShareUrl)}"
             data-share-file="saju-match-pair-summary.png"
             data-share-bg="#ffffff"
-            data-share-cache="pair-summary">📤 이 궁합 카드만 공유 — “너는 몇 %?”</button>
+            data-share-cache="pair-summary"><span class="sec-share-main">📤 이 궁합 카드만 공유</span><span class="sec-share-sub">“너는 몇 %?”</span></button>
         </div>
       </div>
       ${pairTendHtml ? `<div id="tendency-card-pair-wrap" class="tendency-wrap">${pairTendHtml}</div>` : ""}
@@ -529,7 +529,7 @@ export function renderPairResult(data) {
           data-share-url="${esc(pairShareUrl)}"
           data-share-file="saju-match-pair-summary.png"
           data-share-bg="#ffffff"
-          data-share-cache="pair-summary">📤 친구에게 궁합 자랑하기 — “너는 몇 %?”</button>
+          data-share-cache="pair-summary"><span class="pair-share-main">📤 친구에게 궁합 자랑하기</span><span class="pair-share-sub">“너는 몇 %?”</span></button>
       </div>
       <p class="hint center mt14">이 리포트는 사주·오행 풀이를 바탕으로 한 참고용 콘텐츠이며, 실제 관계의 결과를 보장하지 않아요.</p>`;
 

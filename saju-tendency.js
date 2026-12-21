@@ -495,7 +495,7 @@ export function tendencyCardHtml(t, opts = {}) {
   const friendCta = isFriend
     ? `<div class="tend-friend-cta">
         <p class="tend-friend-line">“${esc(type.headline)}” — 너는 어떤 반전형이야?</p>
-        <a class="tend-cta-btn" href="/#tendency" data-tend-self="1">나도 내 낮사밤사 보기 → “나는 몇 점?”</a>
+        <a class="tend-cta-btn" href="/#tendency" data-tend-self="1"><span class="tend-cta-main">나도 내 낮사밤사 보기 →</span><span class="tend-cta-sub">“나는 몇 점?”</span></a>
         <p class="tend-friend-sub">이름·생년월일·태어난 시간만 넣으면 3초 만에 내 반전형이 나와요. 로그인 없이 무료.</p>
       </div>`
     : "";
@@ -510,7 +510,7 @@ export function tendencyCardHtml(t, opts = {}) {
           data-share-url="${esc(url)}"
           data-share-file="saju-match-namsa.png"
           data-share-bg="#fffdf9"
-          data-share-cache="tend-${esc(key)}">📤 친구에게 자랑하기 — “${esc(invite)}”</button>
+          data-share-cache="tend-${esc(key)}"><span class="tend-share-main">📤 친구에게 자랑하기</span><span class="tend-share-sub">“${esc(invite)}”</span></button>
         <button type="button" class="tend-copy-btn" data-copy-btn data-copy-text="${esc(shareText + "\n" + url)}">🔗 링크만 복사</button>
       </div>`
     : "";
@@ -579,7 +579,7 @@ export function pairTendencyHtml(myT, otherT, meta = {}) {
         data-share-text="${esc(text)}"
         data-share-url="${esc(meta.url || "")}"
         data-share-file="saju-match-pair-tendency.png"
-        data-share-bg="#fffdf9">📤 우리 반전형 자랑하기</button>
+        data-share-bg="#fffdf9"><span class="tend-share-main">📤 우리 반전형 자랑하기</span></button>
     </div>
   </article>`;
 }

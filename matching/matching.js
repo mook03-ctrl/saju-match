@@ -25,12 +25,12 @@ import {
   evaluateNobleSaju, evaluateNobleFromSummary,
   renderNobleBlock, nobleFreeCardHtml, nobleMiniHtml, nobleMeCardHtml,
   requestNobleUnlock, makeNobleSpecs
-} from "../saju-noble.js?v=6";
+} from "../saju-noble.js?v=7";
 import {
   TEN_GOD_SEX, SEX_TAG, EL_OVER_SEX, TOUCH_LABEL, TOUCH_PAIR_SEX, EL_STAMINA,
   SEDUCE_TEMPO, SEDUCE_TG, SEDUCE_TOUCH, SEDUCE_EL
 } from "../saju-noble-data.js?v=4";
-import { evaluateTendency, tendencyCardHtml } from "../saju-tendency.js?v=2";
+import { evaluateTendency, tendencyCardHtml } from "../saju-tendency.js?v=3";
 import { initShareActions } from "../saju-share.js?v=1";
 
 /* ------------------------------------------------------------
