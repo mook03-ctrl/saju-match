@@ -1,0 +1,609 @@
+/* ============================================================
+   사주매치 · 「인연 일주 TOP 5」 페이지 (ilju.css v1)
+   - /content.css 의 디자인 토큰을 그대로 쓰고, 이 페이지 전용
+     입력·결과 카드·친구 생일 확인·공유 버튼 스타일만 더한다.
+   - 360 / 375px 모바일 우선. 가로 넘침 없이 접히도록 설계.
+   ============================================================ */
+
+:root {
+    --border: #e5e7eb;
+    --rose: #be185d;
+    --rose-soft: #db2777;
+    --rose-bg: #fff5fa;
+    --rose-line: #f9a8d4;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+
+body.ilju-body {
+    padding: 0 0.6rem 3rem;
+    line-height: 1.65;
+    background:
+        radial-gradient(120% 60% at 50% 0%, #fff1f7 0%, rgba(255, 241, 247, 0) 60%),
+        var(--bg-soft);
+}
+
+html[lang="ja"] .ilju-doc {
+    word-break: normal;
+    line-break: strict;
+    letter-spacing: 0.01em;
+    font-family: 'Inter', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif;
+}
+
+.ilju-nav { max-width: 680px; }
+
+.lang-switch {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #ffffff;
+    overflow: hidden;
+    font-size: 0.76rem;
+    line-height: 1.2;
+}
+.lang-switch a,
+.lang-switch span {
+    display: inline-block;
+    padding: 0.36rem 0.72rem;
+    color: var(--text-light);
+    text-decoration: none;
+    white-space: nowrap;
+}
+.lang-switch a:hover { background: var(--bg-soft); color: var(--accent); }
+.lang-switch [aria-current="page"] { background: var(--accent); color: #ffffff; font-weight: 600; }
+
+.doc.ilju-doc {
+    max-width: 680px;
+    padding: 1.05rem 0.8rem 1.8rem;
+}
+@media (min-width: 640px) {
+    .doc.ilju-doc { padding: 2rem 2.2rem 2.4rem; }
+}
+
+.hidden { display: none !important; }
+
+/* ── 히어로 ─────────────────────────────────────────── */
+.ilju-hero { padding: 0.2rem 0.15rem 0.4rem; }
+.ilju-kicker {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--rose);
+    background: #fce7f3;
+    border-radius: 999px;
+    padding: 0.2rem 0.62rem;
+    margin-bottom: 0.55rem;
+}
+.ilju-hero h1 {
+    font-size: clamp(1.42rem, 6.2vw, 1.95rem);
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    font-weight: 800;
+    color: #0f172a;
+    word-break: keep-all;
+}
+html[lang="ja"] .ilju-hero h1 { font-size: clamp(1.3rem, 5.6vw, 1.8rem); }
+.ilju-hero h1 em { font-style: normal; color: var(--rose); }
+.ilju-lead {
+    margin: 0.75rem 0 0;
+    font-size: 0.9rem;
+    line-height: 1.75;
+    color: #1f2937;
+    background: #ffffff;
+    border: 1px solid #f3e8ee;
+    border-radius: 14px;
+    padding: 0.85rem 0.95rem;
+}
+.ilju-hero-sub {
+    margin: 0.55rem 0 0;
+    font-size: 0.74rem;
+    color: var(--text-soft);
+    text-align: center;
+}
+
+/* ── 입력 카드 ───────────────────────────────────────── */
+.ilju-card {
+    margin-top: 1.15rem;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 1rem 0.85rem 0.95rem;
+    box-shadow: 0 10px 28px -18px rgba(15, 23, 42, 0.22);
+}
+.ilju-card-title {
+    margin: 0 0 0.75rem;
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+.ilju-saved {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.55rem;
+    background: #f5f8ff;
+    border: 1px solid #dbe6ff;
+    border-radius: 12px;
+    padding: 0.6rem 0.7rem;
+    margin-bottom: 0.8rem;
+}
+.ilju-saved-main { display: flex; flex-direction: column; min-width: 0; gap: 0.1rem; }
+.ilju-saved-label { font-size: 0.7rem; font-weight: 700; color: #1e3a8a; }
+.ilju-saved-who { font-size: 0.78rem; color: #334155; overflow-wrap: anywhere; }
+.ilju-saved-use {
+    flex: 0 0 auto;
+    border: 0;
+    border-radius: 999px;
+    background: #1d4ed8;
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.5rem 0.8rem;
+    cursor: pointer;
+}
+
+.ilju-form { display: flex; flex-direction: column; gap: 0.7rem; }
+.ilju-field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.ilju-field > label,
+.ilju-field > label:first-child {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #334155;
+}
+.ilju-field input[type="text"],
+.ilju-field select {
+    width: 100%;
+    min-width: 0;
+    height: 46px;
+    padding: 0 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 0.95rem;
+    color: var(--text-main);
+    background: #fdfdfd;
+}
+.ilju-field input[type="text"]:focus,
+.ilju-field select:focus { outline: none; border-color: var(--rose-soft); }
+
+.dob-row {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr 1fr;
+    gap: 0.45rem;
+    min-width: 0;
+}
+.dob-row input,
+.dob-row select {
+    width: 100%;
+    min-width: 0;
+    height: 46px;
+    padding: 0 0.4rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 0.95rem;
+    color: var(--text-main);
+    background: #fdfdfd;
+}
+.dob-row input:focus,
+.dob-row select:focus { outline: none; border-color: var(--rose-soft); }
+.dob-row .dob-year { text-align: center; letter-spacing: 0.05em; }
+.dob-row .dob-month,
+.dob-row .dob-day { text-align: center; text-align-last: center; padding-right: 0.1rem; }
+
+.gender-toggle { display: flex; gap: 0.55rem; }
+.gender-toggle input[type="radio"] { display: none; }
+.gender-toggle label {
+    flex: 1;
+    padding: 0.68rem 0.5rem;
+    text-align: center;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    background: #fdfdfd;
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-main);
+}
+.gender-toggle input[type="radio"]:checked + label {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+}
+
+.ilju-time-row { display: flex; align-items: center; gap: 0.55rem; }
+.ilju-time-row > input[type="text"] { flex: 1 1 auto; }
+.ilju-unknown {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #334155;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0.4rem 0.62rem;
+    white-space: nowrap;
+}
+.ilju-unknown input { margin: 0; }
+
+.ilju-error {
+    margin: 0;
+    font-size: 0.8rem;
+    color: #b91c1c;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+    padding: 0.5rem 0.65rem;
+}
+
+.ilju-btn-primary,
+.ilju-btn-pink,
+.ilju-btn-google {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    width: 100%;
+    min-height: 50px;
+    border: 0;
+    border-radius: 13px;
+    font-family: inherit;
+    font-size: 0.98rem;
+    font-weight: 800;
+    line-height: 1.3;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.2s, background 0.2s;
+    -webkit-tap-highlight-color: transparent;
+}
+.ilju-btn-primary {
+    margin-top: 0.15rem;
+    background: linear-gradient(135deg, #be185d 0%, #db2777 55%, #ec4899 100%);
+    color: #ffffff;
+    box-shadow: 0 8px 18px -8px rgba(219, 39, 119, 0.55);
+}
+.ilju-btn-primary:hover { transform: translateY(-1px); }
+.ilju-btn-primary:active { transform: translateY(0); }
+.ilju-btn-primary:disabled,
+.ilju-btn-pink:disabled { opacity: 0.65; cursor: wait; }
+
+.ilju-btn-pink {
+    background: #fce7f3;
+    color: #9d174d;
+    border: 1px solid var(--rose-line);
+    min-height: 46px;
+    font-size: 0.88rem;
+    font-weight: 700;
+}
+.ilju-btn-pink:hover { background: #fbcfe8; }
+
+.ilju-login-row { margin-top: 0.7rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.ilju-btn-google {
+    background: #ffffff;
+    color: #1f2937;
+    border: 1px solid var(--border);
+    min-height: 44px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.ilju-btn-google:hover { background: #f8fafc; }
+.ilju-btn-google svg { flex: 0 0 auto; }
+.ilju-login-msg { margin: 0; font-size: 0.76rem; color: #475569; line-height: 1.5; }
+.ilju-login-msg.is-error { color: #b91c1c; }
+
+.ilju-note {
+    margin: 0.7rem 0 0;
+    font-size: 0.72rem;
+    line-height: 1.6;
+    color: var(--text-soft);
+}
+
+/* ── 결과 카드 (스크린샷·이미지 저장용 한 장) ─────────── */
+.ilju-result { margin-top: 1.15rem; }
+.ilju-result-card {
+    background: linear-gradient(180deg, #fff7fb 0%, #ffffff 38%, #ffffff 100%);
+    border: 1px solid #f3d3e2;
+    border-radius: 18px;
+    padding: 0.95rem 0.7rem 0.85rem;
+    box-shadow: 0 14px 34px -22px rgba(190, 24, 93, 0.38);
+    overflow: hidden;
+}
+.ilju-card-top { text-align: center; padding: 0.1rem 0.2rem 0.65rem; border-bottom: 1px dashed #f3d3e2; }
+.ilju-card-kicker {
+    margin: 0;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--rose);
+}
+.ilju-result-title {
+    margin: 0.22rem 0 0;
+    font-size: clamp(1.05rem, 4.7vw, 1.32rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #0f172a;
+    line-height: 1.35;
+    word-break: keep-all;
+}
+.ilju-card-me { margin: 0.4rem 0 0; font-size: 0.78rem; color: #475569; line-height: 1.5; }
+.ilju-card-me b { color: var(--rose); font-weight: 800; }
+
+.ilju-top5 { list-style: none; margin: 0.65rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.55rem; }
+
+.ilju-item {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    padding: 0.62rem 0.66rem 0.6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+    min-width: 0;
+}
+.ilju-item.is-first {
+    border: 1.5px solid var(--rose-line);
+    background: linear-gradient(180deg, #fff0f7 0%, #ffffff 75%);
+    box-shadow: 0 8px 18px -14px rgba(190, 24, 93, 0.45);
+    padding: 0.78rem 0.72rem 0.7rem;
+}
+.ilju-item-head { display: flex; align-items: center; gap: 0.45rem; min-width: 0; }
+.ilju-rank {
+    flex: 0 0 auto;
+    font-size: 0.68rem;
+    font-weight: 800;
+    color: #9d174d;
+    background: #fce7f3;
+    border-radius: 999px;
+    padding: 0.16rem 0.46rem;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+.ilju-item.is-first .ilju-rank { background: #be185d; color: #ffffff; }
+.ilju-name { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.ilju-hanja {
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    color: #0f172a;
+}
+.ilju-item.is-first .ilju-hanja { font-size: 1.42rem; color: #9d174d; }
+.ilju-sub { font-size: 0.68rem; color: #64748b; overflow-wrap: anywhere; }
+.ilju-score {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: baseline;
+    color: var(--rose);
+    font-weight: 800;
+    line-height: 1;
+}
+.ilju-score b { font-size: 1.22rem; letter-spacing: -0.02em; }
+.ilju-item.is-first .ilju-score b { font-size: 1.8rem; }
+.ilju-score small { font-size: 0.66rem; margin-left: 1px; font-weight: 700; }
+
+.ilju-item-title {
+    margin: 0.05rem 0 0;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #9d174d;
+    line-height: 1.45;
+}
+.ilju-item.is-first .ilju-item-title { font-size: 0.9rem; }
+.ilju-item-desc {
+    margin: 0;
+    font-size: 0.78rem;
+    line-height: 1.6;
+    color: #334155;
+}
+.ilju-item.is-first .ilju-item-desc { font-size: 0.82rem; color: #1f2937; }
+
+.ilju-keys { display: flex; flex-wrap: wrap; gap: 0.28rem; margin-top: 0.08rem; }
+.ilju-key {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: #475569;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    padding: 0.1rem 0.44rem;
+    line-height: 1.45;
+    white-space: nowrap;
+}
+.ilju-key.is-special { color: #9d174d; background: #fff1f7; border-color: #fbcfe8; }
+
+.ilju-reason {
+    margin: 0.12rem 0 0;
+    font-size: 0.75rem;
+    line-height: 1.55;
+    color: #1f2937;
+    background: #fafafa;
+    border-left: 3px solid var(--rose-line);
+    border-radius: 0 8px 8px 0;
+    padding: 0.34rem 0.5rem;
+}
+.ilju-reason b { display: block; font-size: 0.66rem; font-weight: 800; color: var(--rose); letter-spacing: 0.02em; margin-bottom: 0.08rem; }
+
+.ilju-birth {
+    margin: 0.05rem 0 0;
+    font-size: 0.7rem;
+    line-height: 1.5;
+    color: #64748b;
+}
+.ilju-birth b { color: #334155; font-weight: 700; }
+
+.ilju-breakdown {
+    margin: 0.05rem 0 0;
+    font-size: 0.66rem;
+    color: #94a3b8;
+    letter-spacing: 0.01em;
+}
+.ilju-card-legend {
+    margin: 0.65rem 0 0;
+    font-size: 0.66rem;
+    line-height: 1.55;
+    color: #64748b;
+    text-align: center;
+}
+.ilju-card-url {
+    margin: 0.35rem 0 0;
+    font-size: 0.66rem;
+    letter-spacing: 0.04em;
+    color: #be185d;
+    text-align: center;
+    font-weight: 600;
+}
+
+/* ── 공유 버튼 ───────────────────────────────────────── */
+.ilju-share-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.42rem;
+    margin-top: 0.65rem;
+}
+.ilju-share-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    min-height: 44px;
+    padding: 0.45rem 0.4rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #ffffff;
+    color: #0f172a;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.ilju-share-btn:hover { background: #f8fafc; }
+.ilju-share-btn:active { transform: translateY(1px); }
+.ilju-share-ghost { color: #64748b; background: #f8fafc; }
+.ilju-share-msg { margin: 0.4rem 0 0; min-height: 1.1em; font-size: 0.74rem; color: #475569; text-align: center; }
+
+/* ── 친구 생일 넣어 보기 ─────────────────────────────── */
+.ilju-friend {
+    margin-top: 1.1rem;
+    background: #ffffff;
+    border: 1px solid #f3d3e2;
+    border-radius: 16px;
+    padding: 0.9rem 0.8rem 0.85rem;
+}
+.ilju-friend-title { margin: 0; font-size: 0.98rem; font-weight: 800; color: #0f172a; }
+.ilju-friend-lead { margin: 0.35rem 0 0.7rem; font-size: 0.78rem; line-height: 1.6; color: #475569; }
+.ilju-friend-form { display: flex; flex-direction: column; gap: 0.5rem; }
+
+.ilju-friend-result {
+    margin-top: 0.75rem;
+    border: 1px solid var(--rose-line);
+    background: linear-gradient(180deg, #fff5fa 0%, #ffffff 70%);
+    border-radius: 14px;
+    padding: 0.75rem 0.7rem 0.7rem;
+}
+.ilju-friend-bday { margin: 0; font-size: 0.72rem; color: #64748b; }
+.ilju-friend-head { display: flex; align-items: center; gap: 0.45rem; margin-top: 0.2rem; }
+.ilju-friend-head .ilju-name { flex: 1 1 auto; }
+.ilju-friend-head .ilju-hanja { color: #9d174d; font-size: 1.3rem; }
+.ilju-friend-head .ilju-score b { font-size: 1.55rem; }
+.ilju-friend-rank {
+    margin: 0.35rem 0 0;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.5;
+}
+.ilju-friend-rank b { color: var(--rose); }
+.ilju-friend-badge {
+    display: inline-block;
+    margin: 0.3rem 0 0;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #ffffff;
+    background: #be185d;
+    border-radius: 999px;
+    padding: 0.18rem 0.55rem;
+}
+.ilju-friend-note { margin: 0.35rem 0 0; font-size: 0.7rem; color: #64748b; line-height: 1.5; }
+
+/* ── 다른 메뉴로 ─────────────────────────────────────── */
+.ilju-related { margin-top: 1.15rem; display: flex; flex-direction: column; gap: 0.42rem; }
+.ilju-related-title { margin: 0 0 0.1rem; font-size: 0.86rem; font-weight: 800; color: #0f172a; }
+.ilju-related-card {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.62rem 0.7rem;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    text-decoration: none;
+    color: inherit;
+    min-width: 0;
+}
+.ilju-related-card:hover { border-color: #cbd5e1; background: #fafafa; }
+.ilju-rm-ico { flex: 0 0 auto; font-size: 1.05rem; }
+.ilju-rm-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
+.ilju-rm-body strong { font-size: 0.82rem; color: #0f172a; }
+.ilju-rm-body small { font-size: 0.7rem; color: #64748b; }
+.ilju-rm-arrow { flex: 0 0 auto; color: #94a3b8; font-size: 0.85rem; }
+
+/* ── 안내·푸터 ───────────────────────────────────────── */
+.ilju-about {
+    margin-top: 1.5rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--line);
+}
+.ilju-about h2 {
+    margin: 0 0 0.5rem;
+    padding-left: 0.6rem;
+    font-size: 1rem;
+    line-height: 1.5;
+    border-left: 3px solid var(--accent);
+}
+.ilju-about p { margin: 0 0 0.55rem; font-size: 0.82rem; line-height: 1.75; color: #334155; }
+.ilju-about-list { margin: 0 0 0.55rem 1.05rem; padding: 0; font-size: 0.82rem; line-height: 1.75; color: #334155; }
+.ilju-about-list li { margin: 0.15rem 0; }
+.ilju-about-list b { color: #0f172a; }
+.ilju-disclaimer { font-size: 0.72rem !important; color: #64748b !important; background: var(--bg-soft); border-radius: 10px; padding: 0.6rem 0.7rem; }
+
+.ilju-footer {
+    margin-top: 1.4rem;
+    text-align: center;
+    font-size: 0.72rem;
+    color: #888;
+}
+.ilju-foot-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem 0.8rem; margin-bottom: 0.45rem; }
+.ilju-foot-links a { color: #64748b; text-decoration: underline; }
+.ilju-copy { margin: 0; }
+
+.ilju-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 1.2rem;
+    transform: translateX(-50%);
+    z-index: 50;
+    max-width: calc(100vw - 2rem);
+    background: rgba(15, 23, 42, 0.92);
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.45;
+    padding: 0.6rem 0.9rem;
+    border-radius: 999px;
+    text-align: center;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+}
+
+@media (max-width: 340px) {
+    .ilju-item.is-first .ilju-score b { font-size: 1.55rem; }
+    .ilju-share-btn { font-size: 0.72rem; }
+    .dob-row { gap: 0.3rem; }
+    .dob-row input, .dob-row select { font-size: 0.88rem; padding: 0 0.2rem; }
+}

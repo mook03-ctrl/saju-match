@@ -352,6 +352,36 @@ input:focus {
     }
 }
 
+/* 홈 「인연 일주 TOP 5」 후킹 배너 — 주요 버튼 아래 · 보조 3열 위 */
+.entry-hook {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    margin-top: 0.75rem;
+    padding: 0.78rem 0.85rem;
+    border: 1px solid #f9a8d4;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #fff1f7 0%, #ffe4f1 55%, #fce7f3 100%);
+    color: #831843;
+    text-decoration: none;
+    box-shadow: 0 6px 16px -10px rgba(190, 24, 93, 0.45);
+    transition: transform 0.2s, box-shadow 0.2s;
+    -webkit-tap-highlight-color: transparent;
+}
+.entry-hook:hover { transform: translateY(-1px); box-shadow: 0 9px 18px -10px rgba(190, 24, 93, 0.5); }
+.entry-hook:active { transform: translateY(0); }
+.entry-hook-ico { flex: 0 0 auto; font-size: 1.45rem; line-height: 1; }
+.entry-hook-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; text-align: left; }
+.entry-hook-body strong { font-size: 0.95rem; font-weight: 800; letter-spacing: -0.02em; color: #9d174d; line-height: 1.3; }
+.entry-hook-body small { font-size: 0.7rem; color: #9f4a6f; line-height: 1.35; }
+.entry-hook-arrow { flex: 0 0 auto; font-size: 1rem; font-weight: 700; color: #be185d; }
+@media (max-width: 340px) {
+    .entry-hook { padding: 0.7rem 0.65rem; gap: 0.45rem; }
+    .entry-hook-body strong { font-size: 0.88rem; }
+    .entry-hook-body small { font-size: 0.64rem; }
+}
+
 .btn-secondary {
     margin-top: 1rem;
     padding: 1.2rem;

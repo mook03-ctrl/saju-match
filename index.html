@@ -156,7 +156,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Inter:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=47">
+    <link rel="stylesheet" href="style.css?v=48">
     <link rel="stylesheet" href="/noble.css?v=6">
     <link rel="stylesheet" href="/tendency.css?v=4">
     <link rel="stylesheet" href="/pair.css?v=4">
@@ -199,6 +199,7 @@
             <div class="qn-scroll">
                 <a class="qn-chip" href="/#fortune" data-qn="fortune" data-saju-nav="fortune"><span class="qn-ico" aria-hidden="true">☀️</span>내 사주 보기·오늘 운세</a>
                 <a class="qn-chip" href="/#pair" data-qn="pair" data-saju-nav="pair"><span class="qn-ico" aria-hidden="true">💘</span>나와 상대방 궁합 보기</a>
+                <a class="qn-chip" href="/ilju/" data-qn="ilju"><span class="qn-ico" aria-hidden="true">💘</span>인연 일주 TOP 5</a>
                 <a class="qn-chip is-active" href="/" data-qn="home" data-saju-nav="home" aria-current="page"><span class="qn-ico" aria-hidden="true">🏠</span>홈</a>
                 <a class="qn-chip" href="/#appearance" data-qn="appearance" data-saju-nav="appearance"><span class="qn-ico" aria-hidden="true">🔮</span>외모·이상형</a>
                 <a class="qn-chip" href="/matching/" data-qn="matching"><span class="qn-ico" aria-hidden="true">💞</span>운명의 사랑 매칭</a>
@@ -273,6 +274,11 @@
                     <button type="button" class="btn-primary entry-btn" id="btn-open-consulting"><span class="entry-ico" aria-hidden="true">✨</span><span>내 사주 보기·오늘 운세</span></button>
                     <a class="btn-primary entry-btn" href="/matching/"><span class="entry-ico" aria-hidden="true">💞</span><span>운명의 사랑 매칭 시작하기</span></a>
                 </div>
+                <a class="entry-hook" id="btn-open-ilju" href="/ilju/">
+                    <span class="entry-hook-ico" aria-hidden="true">💘</span>
+                    <span class="entry-hook-body"><strong>당신과 인연인 사람의 생일</strong><small>내 사주와 가장 잘 맞는 일주 TOP 5 — 로그인 없이 바로</small></span>
+                    <span class="entry-hook-arrow" aria-hidden="true">→</span>
+                </a>
                 <div class="entry-sub-actions" role="group" aria-label="보조 메뉴">
                     <button type="button" class="entry-sub-btn" id="btn-open-pair"><span class="entry-sub-ico" aria-hidden="true">💘</span><span class="entry-sub-label">나와 상대방 궁합 보기</span></button>
                     <button type="submit" class="entry-sub-btn" id="btn-submit-appearance"><span class="entry-sub-ico" aria-hidden="true">🔮</span><span class="entry-sub-label">사주 외모 이상형 찾기</span></button>
@@ -321,6 +327,7 @@
                 <p>오늘의 일진부터 띠별 성향, 사주 기초 개념까지 정리해 두었습니다. 내 사주를 이해하는 데 필요한 배경을 천천히 읽어 보세요.</p>
                 <ul>
                     <li><a href="/matching/"><strong>운명의 사랑 매칭</strong></a> — 내 사주에 맞는 실제 인연을 카드로 만나는 매칭</li>
+                    <li><a href="/ilju/"><strong>인연 일주 TOP 5</strong></a> — 내 사주와 가장 잘 맞는 인생의 생일(일주)과 궁합 점수</li>
                     <li><a href="/questions/"><strong>운명의 질문</strong></a> — 두세 줄 짧은 Q&amp;A 게시판 (사주 질문·궁합·여행 동반자·한국 정보·일본 정보)</li>
                     <li><a href="/today/"><strong>오늘의 일진과 오행 가이드</strong></a> — 오늘 날짜의 기운을 읽는 세 단계와 하루 3분 루틴</li>
                     <li><a href="/zodiac/"><strong>12띠별 오행 성향</strong></a> — 쥐띠부터 돼지띠까지 성향·합충·보충 컬러 (띠별 12편)</li>
@@ -350,6 +357,7 @@
                 Copyright 2026 saju-match.com (v0.9 by mook)
                 <nav style="margin-top: 0.6rem; display: flex; gap: 0.8rem; justify-content: center; flex-wrap: wrap;">
                     <a href="/matching/" style="color: #888; text-decoration: underline;">운명의 사랑 매칭</a>
+                    <a href="/ilju/" style="color: #888; text-decoration: underline;">인연 일주 TOP 5</a>
                     <a href="/questions/" style="color: #888; text-decoration: underline;">운명의 질문</a>
                     <a href="/today/" style="color: #888; text-decoration: underline;">오늘의 일진 가이드</a>
                     <a href="/zodiac/" style="color: #888; text-decoration: underline;">12띠 가이드</a>
@@ -563,6 +571,7 @@
                 Copyright 2026 saju-match.com (v0.9 by mook)
                 <nav style="margin-top: 0.6rem; display: flex; gap: 0.8rem; justify-content: center; flex-wrap: wrap;">
                     <a href="/matching/" style="color: #888; text-decoration: underline;">운명의 사랑 매칭</a>
+                    <a href="/ilju/" style="color: #888; text-decoration: underline;">인연 일주 TOP 5</a>
                     <a href="/questions/" style="color: #888; text-decoration: underline;">운명의 질문</a>
                     <a href="/today/" style="color: #888; text-decoration: underline;">오늘의 일진 가이드</a>
                     <a href="/zodiac/" style="color: #888; text-decoration: underline;">12띠 가이드</a>
