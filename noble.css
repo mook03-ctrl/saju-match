@@ -751,7 +751,7 @@
 }
 
 /* ============================================================
- * 📜 내 사주 스토리텔링 요약 (#fortune) — 별명·희소성 도트·모순·핵심 미니카드·쟁점 3+3 (v1)
+ * 📜 내 사주 스토리텔링 요약 (#fortune) — 별명·희소성 반원 계기판·모순·핵심 미니카드·숙제 3+3 (v1)
  *  - 밝은 카드 톤(--nob-*) · 오행 정통 색 타일(el-*) · 기둥 순서는 시주·일주·월주·년주
  *  - 375px(카드 폭 279px)·360px에서 가로 넘침 없이 접히도록 설계
  * ============================================================ */
@@ -807,18 +807,34 @@
 .sty-line-k { flex: 0 0 auto; font-size: 0.65rem; font-weight: 700; color: var(--nob-muted); }
 .sty-line-v { min-width: 0; font-size: 0.75rem; font-weight: 800; color: var(--nob-ink); }
 
-/* ② 희소성 도트 매트릭스 */
-.sty-rare-big { display: flex; align-items: baseline; gap: 5px; margin: 0 0 1px; }
-.sty-rare-big b { font-size: 0.8rem; font-weight: 800; color: var(--nob-ink-2); }
-.sty-rare-big strong { font-size: 1.62rem; font-weight: 900; letter-spacing: -0.03em; line-height: 1.15; color: var(--nob-rose); }
-.sty-rare-sub { margin: 0 0 8px; font-size: 0.7rem; line-height: 1.45; color: var(--nob-muted); font-weight: 600; }
-.sty-dots { background: var(--nob-paper-3); border: 1px solid var(--nob-line-soft); border-radius: 12px; padding: 8px 7px; }
-.sty-dots svg { display: block; width: 100%; height: auto; }
-.sty-dots svg circle { fill: #e4d8cd; }
-.sty-dots svg circle.is-on { fill: var(--nob-rose); }
-.sty-dots-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; font-size: 0.63rem; color: var(--nob-muted); font-weight: 700; }
-.sty-dots-legend i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #e4d8cd; margin-right: 4px; vertical-align: -0.5px; }
-.sty-dots-legend i.is-on { background: var(--nob-rose); }
+/* ② 희소성 반원 계기판 (흔함 → 보통 → 희귀 → 전설) */
+.sty-gauge { background: var(--nob-paper-3); border: 1px solid var(--nob-line-soft); border-radius: 12px; padding: 6px 6px 8px; }
+.sty-gauge-svg { display: block; width: 100%; height: auto; }
+.sty-gauge-track { fill: none; stroke: #f4ede6; stroke-width: 22; stroke-linecap: round; }
+.sty-gauge-seg { fill: none; stroke-width: 22; stroke-linecap: round; }
+.sty-gauge-lab { font-family: inherit; font-size: 15px; font-weight: 700; fill: var(--nob-faint); letter-spacing: -0.02em; }
+.sty-gauge-lab.is-active { font-weight: 900; fill: var(--nob-ink); }
+.sty-gauge-lab.is-common.is-active { fill: #6b5d55; }
+.sty-gauge-lab.is-normal.is-active { fill: #a16207; }
+.sty-gauge-lab.is-rare.is-active { fill: #be123c; }
+.sty-gauge-lab.is-legend.is-active { fill: #9f1239; }
+.sty-gauge-needle { stroke: #241c19; stroke-width: 4.5; stroke-linecap: round; }
+.sty-gauge-hub { fill: #241c19; }
+.sty-gauge-hub-dot { fill: #ffffff; }
+.sty-gauge-readout { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px 8px; margin-top: 5px; min-width: 0; }
+.sty-gauge-tier {
+  display: inline-flex; align-items: center; padding: 2px 11px; border-radius: 999px; border: 1px solid transparent;
+  font-size: 0.8rem; font-weight: 900; letter-spacing: -0.01em; line-height: 1.45; white-space: nowrap;
+}
+.sty-gauge-tier.is-common { background: #f3ece5; border-color: #e2d8cf; color: #6b5d55; }
+.sty-gauge-tier.is-normal { background: #fdf3d7; border-color: #f0dcae; color: #8a5a12; }
+.sty-gauge-tier.is-rare { background: #fff1f2; border-color: #fecdd3; color: #be123c; }
+.sty-gauge-tier.is-legend { background: #e11d48; border-color: #be123c; color: #ffffff; box-shadow: 0 3px 8px -4px rgba(225, 29, 72, 0.6); }
+.sty-gauge-tier.is-none { background: #f5f1ec; border-color: #e6dfd8; color: var(--nob-muted); }
+.sty-gauge-stat { display: inline-flex; align-items: baseline; gap: 5px; min-width: 0; }
+.sty-gauge-stat b { font-size: 0.86rem; font-weight: 900; color: var(--nob-ink); letter-spacing: -0.01em; }
+.sty-gauge-stat span { font-size: 0.67rem; font-weight: 700; color: var(--nob-muted); }
+.sty-gauge-note { margin: 4px 0 0; font-size: 0.67rem; line-height: 1.45; font-weight: 600; color: var(--nob-muted); text-align: center; }
 
 /* ③ 이 사주의 모순 세 가지 */
 .sty-contra-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -837,7 +853,7 @@
 .sty-mini-line { margin: 9px 0 0; font-size: 0.77rem; line-height: 1.58; color: var(--nob-ink-2); font-weight: 600; }
 .sty-mini-line b { color: #9f1239; font-weight: 800; }
 
-/* ④-a 강점 살 미니표 */
+/* ④-a 내 사주 핵심 기운·신살 (네 기둥 미니표 + 살 뜻풀이) */
 .sty-sal-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
 .sty-sal-col { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
 .sty-sal-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 3px; min-height: 18px; }
@@ -854,6 +870,20 @@
 }
 .sty-sal-tile span { font-size: 1.08rem; font-weight: 800; line-height: 1.22; }
 .sty-sal-name { font-size: 0.61rem; color: var(--nob-muted); font-weight: 700; }
+.sty-sal-gloss { margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--nob-line); min-width: 0; }
+.sty-sal-gloss-head { margin: 0 0 6px; font-size: 0.67rem; font-weight: 800; color: var(--nob-muted); letter-spacing: -0.01em; line-height: 1.4; }
+.sty-sal-gloss-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.sty-sal-gloss-item { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
+.sty-sal-gloss-tag {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 34px; padding: 2px 6px; border-radius: 6px;
+  background: #fee2e2; border: 1px solid #fecaca; color: #b91c1c;
+  font-size: 0.6rem; font-weight: 800; line-height: 1.45; white-space: nowrap;
+}
+.sty-sal-gloss-desc {
+  flex: 1 1 auto; min-width: 0; font-size: 0.71rem; line-height: 1.5;
+  font-weight: 600; color: var(--nob-ink-2); word-break: keep-all; overflow-wrap: break-word;
+}
 
 /* ④-b 돈 자리 요약 */
 .sty-money-visual { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 5px; }
@@ -885,7 +915,7 @@
 .sty-bal-txt b { display: block; font-size: 0.76rem; font-weight: 800; color: var(--nob-ink); line-height: 1.35; }
 .sty-bal-txt small { display: block; margin-top: 1px; font-size: 0.65rem; line-height: 1.45; color: var(--nob-ink-2); font-weight: 600; }
 
-/* ⑤ 내 팔자의 쟁점 3+3 */
+/* ⑤ 내 사주의 숙제 3+3 */
 .sty-issue-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .sty-issue {
   display: flex; gap: 8px; align-items: flex-start; min-width: 0;
@@ -930,4 +960,6 @@
   .sty-bal-grid { gap: 5px; }
   .sty-bal-item { padding: 7px 6px 8px; }
   .sty-sal-tag { font-size: 0.56rem; padding: 1px 4px; }
+  .sty-sal-gloss-tag { font-size: 0.56rem; padding: 2px 4px; min-width: 30px; }
+  .sty-sal-gloss-desc { font-size: 0.67rem; }
 }

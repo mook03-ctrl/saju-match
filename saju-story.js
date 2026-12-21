@@ -1,10 +1,10 @@
 /* ============================================================
  * 사주매치 · 📜 내 사주 스토리텔링 요약 엔진 + 렌더 (#fortune) (v1)
  *  - ① 일주(60갑자) × 주력 십성 무리 → 고유 별명 + 한 줄 비유 + 3단 해시태그
- *  - ② 같은 조합을 타고난 사람: 천 명 중 N명 + 1,000점 도트 매트릭스(강조 N점)
+ *  - ② 같은 조합을 타고난 사람: 반원 계기판(흔함→보통→희귀→전설) + 천 명 중 N명꼴·상위 X%
  *  - ③ 이 사주의 모순 세 가지
- *  - ④ 핵심 요약 미니 카드 3종 — 강점 살 미니표 · 돈 자리 · 채울 기운(용신)·조심할 기운(기신)
- *  - ⑤ 내 팔자의 쟁점 3+3 — 1~3번 바로, 4~6번은 접힘/미리보기
+ *  - ④ 핵심 요약 미니 카드 3종 — 내 사주 핵심 기운·신살(네 기둥 미니표 + 살 뜻풀이) · 돈 자리 · 채울 기운(용신)·조심할 기운(기신)
+ *  - ⑤ 내 사주의 숙제 3+3 — 1~3번 바로, 4~6번은 접힘/미리보기
  *      · SAJU_MONETIZATION.sections.story (기본 free) 가 ad/ad_preview/paid 로 바뀌면
  *        4~6번을 같은 잠금 미리보기 + 해금 버튼(requestNobleUnlock)으로 자동 전환한다.
  *  - 같은 사주 → 항상 같은 문구(난수 없음). AI·인공지능 표현 없음.
@@ -18,7 +18,7 @@ import {
 } from "./saju-noble-data.js?v=5";
 import { SINSAL_INFO } from "./manseryeok/manseryeok-data.js";
 import { describePalja, computeStrength, computeYongsin } from "./manseryeok/manseryeok-calc.js";
-import { getSectionMode, isSectionUnlocked, requestNobleUnlock } from "./saju-noble.js?v=9";
+import { getSectionMode, isSectionUnlocked, requestNobleUnlock } from "./saju-noble.js?v=10";
 
 const GROUP_ORDER = ["비겁", "식상", "재성", "관성", "인성"];
 const EL_CLASS = { "목": "wood", "화": "fire", "토": "earth", "금": "metal", "수": "water" };
@@ -132,7 +132,7 @@ const GROUP_INFO = {
 };
 
 /* ------------------------------------------------------------
- * 3) 신살 — 우선순위 · 짧은 라벨 · 한 줄 비유 · 모순 · 겹침 쟁점
+ * 3) 신살 — 우선순위 · 짧은 라벨 · 한 줄 비유 · 모순 · 겹침 숙제
  * ------------------------------------------------------------ */
 const SINSAL_PRIORITY = [
   "dohwa", "cheoneul", "gwimun", "hyeonchim", "cheonmun", "hongyeom", "yeokma",
@@ -150,6 +150,42 @@ const SINSAL_SHORT = {
   banan: "반안", wonjin: "원진", cheonra: "천라", cheonsal: "천살", mangsin: "망신",
   jisal: "지살", wolsal: "월살", geopsal: "겁살", jaesal: "재살", yukhae: "육해",
   gosin: "고신", gwasuk: "과숙"
+};
+
+/* 기둥에 표시되는 살 배지의 한 줄 뜻풀이 — SINSAL_PRIORITY 32종 전부 커버 */
+const SINSAL_MEANING = {
+  dohwa: "가만히 있어도 눈에 띄는 매력·인기",
+  cheoneul: "막힐 때 누가 손을 내미는 귀인복",
+  gwimun: "촉이 좋은 직감 — 생각이 많아지기 쉬움",
+  hyeonchim: "콕 집어 말하는 분석력·언변·손재주",
+  cheonmun: "남다른 아이디어·통찰·철학적 감각",
+  hongyeom: "무심한 척해도 시선을 끄는 은근한 매력",
+  yeokma: "자꾸 밖으로 나가는 활동성·이동운",
+  hwagae: "혼자만의 세계가 깊은 예술·집중 기운",
+  jangseong: "판을 잡으면 밀고 나가는 리더십",
+  munchang: "글과 말로 빛나는 표현력·학문운",
+  geumnyeo: "곳간이 넉넉해지는 귀한 재물·복",
+  amrok: "티 안 나게 채워지는 숨은 돈·귀인복",
+  yangin: "평소엔 온순, 선을 넘으면 단호한 결단력",
+  goegang: "한번 결심하면 뒤가 없는 추진력",
+  baekho: "강단 있는 기세 — 크게 치고 나가는 힘",
+  cheondeok: "어려울 때 하늘이 봐 주는 위기 돌파복",
+  woldeok: "사람들이 은근히 도와주는 인덕",
+  hakdang: "배운 것을 오래 남기는 공부·자격운",
+  mungok: "말보다 글로 감동을 주는 글재주·감성",
+  cheonui: "아픈 곳을 먼저 알아채는 돌봄·치유",
+  banan: "한 자리에서 품격 있게 자리를 잡는 안정운",
+  wonjin: "가까울수록 더 아끼고 부딪히는 애증",
+  cheonra: "테두리 안에서 오히려 힘이 나는 규율운",
+  cheonsal: "하늘이 막아도 밀고 나가는 끈기",
+  mangsin: "실수 하나가 오래 남는 말조심",
+  jisal: "발밑에서 기회가 열리는 이동·새 출발",
+  wolsal: "힘든 시기를 혼자 견디는 인내·내실",
+  geopsal: "갑작스러운 변화·위기를 견디는 힘",
+  jaesal: "다툼·사고를 조심해야 하는 살",
+  yukhae: "인연의 엇갈림 — 건강·관계를 챙길 살",
+  gosin: "혼자만의 시간이 필요한 독립·고독",
+  gwasuk: "혼자만의 자리를 지키는 절제·독립"
 };
 
 const SINSAL_LINE = {
@@ -230,11 +266,6 @@ const SINSAL_OVERLAP_DESC = {
 function esc(v) {
   return String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
-function hashSeed(str) {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return h >>> 0;
-}
 function groupOfElement(dayEl, group) {
   if (group === "비겁") return dayEl;
   if (group === "식상") return GEN_NEXT[dayEl];
@@ -260,36 +291,67 @@ function tallyTenGodGroups(palja) {
   return { tally, top };
 }
 
-/* 1,000점 중 n점을 결정적으로 고르기(같은 사주 → 같은 자리) */
-function pickDotIndexes(n, total, seedStr) {
-  const arr = [];
-  for (let i = 0; i < total; i++) arr.push(i);
-  let s = hashSeed(seedStr) || 1;
-  for (let i = total - 1; i > 0; i--) {
-    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-    const j = s % (i + 1);
-    const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
-  }
-  return arr.slice(0, Math.max(0, Math.min(total, n)));
+/* ② 희소성 반원 계기판 — 천 명 중 N명(0.1%~1.5%)을 네 구간(흔함→보통→희귀→전설) 바늘 위치로.
+ *   구간 경계: 흔함 n≥13 · 보통 10~12 · 희귀 8~9 · 전설 n≤7 (0.7% 이하) */
+const RARITY_TIERS = [
+  { key: "common", label: "흔함" },
+  { key: "normal", label: "보통" },
+  { key: "rare", label: "희귀" },
+  { key: "legend", label: "전설" }
+];
+function rarityMeter(n) {
+  const v = Number(n) || 0;
+  if (v <= 0) return { t: 0.5, tierKey: "", tierLabel: "", tierIdx: -1, topPct: 0 };
+  let idx, t;
+  if (v >= 13) { idx = 0; t = 0.07 + 0.12 * (15 - Math.min(v, 15)) / 2; }       // 흔함: 13~15
+  else if (v >= 10) { idx = 1; t = 0.31 + 0.13 * (12 - Math.min(v, 12)) / 2; }  // 보통: 10~12
+  else if (v >= 8) { idx = 2; t = 0.55 + 0.13 * (9 - Math.min(v, 9)); }        // 희귀: 8~9
+  else { idx = 3; t = 0.82 + 0.13 * (7 - Math.min(v, 7)) / 6; }                // 전설: 1~7
+  t = Math.max(0.03, Math.min(0.97, t));
+  const topPct = Math.round((v / 10) * 10) / 10;
+  return { t, tierKey: RARITY_TIERS[idx].key, tierLabel: RARITY_TIERS[idx].label, tierIdx: idx, topPct };
+}
+function fmtTopPct(p) {
+  if (!p) return "";
+  return (Math.abs(p - Math.round(p)) < 0.001) ? String(Math.round(p)) : p.toFixed(1);
 }
 
 let styUidSeq = 0;
-function dotsSvg(n, seedStr) {
-  const COLS = 40, ROWS = 25, CELL = 4;
-  const W = COLS * CELL, H = ROWS * CELL;
-  const total = COLS * ROWS;
-  const onList = pickDotIndexes(n, total, seedStr);
-  const pid = `sty-dotpat-${++styUidSeq}`;
-  let on = "";
-  for (const i of onList) {
-    const cx = (i % COLS) * CELL + 2;
-    const cy = Math.floor(i / COLS) * CELL + 2;
-    on += `<circle class="is-on" cx="${cx}" cy="${cy}" r="1.8"/>`;
-  }
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="무작위 1,000명 중 이 조합 ${n}명을 강조한 도트 지도">` +
-    `<defs><pattern id="${pid}" width="${CELL}" height="${CELL}" patternUnits="userSpaceOnUse">` +
-    `<circle cx="2" cy="2" r="1.25"/></pattern></defs>` +
-    `<rect width="${W}" height="${H}" fill="url(#${pid})"/>${on}</svg>`;
+function rarityGaugeSvg(r) {
+  const cx = 150, cy = 122, rad = 96, labY = 171;
+  const uid = `sty-gauge-${++styUidSeq}`;
+  const pt = (t, radius) => {
+    const th = (180 - 180 * t) * Math.PI / 180;
+    return [cx + radius * Math.cos(th), cy - radius * Math.sin(th)];
+  };
+  const arcPath = (t0, t1) => {
+    const [x0, y0] = pt(t0, rad), [x1, y1] = pt(t1, rad);
+    return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${rad} ${rad} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  };
+  const PAD = 0.04;
+  const segs = RARITY_TIERS.map((_, i) => {
+    const t0 = i * 0.25 + PAD, t1 = (i + 1) * 0.25 - PAD;
+    return `<path class="sty-gauge-seg" d="${arcPath(t0, t1)}" stroke="url(#${uid}-grad)"/>`;
+  }).join("");
+  const labels = RARITY_TIERS.map((tier, i) => {
+    const th = (180 - 180 * ((i + 0.5) * 0.25)) * Math.PI / 180;
+    const x = cx + rad * Math.cos(th);
+    const active = r && r.tierKey === tier.key;
+    return `<text class="sty-gauge-lab is-${tier.key}${active ? " is-active" : ""}" x="${x.toFixed(1)}" y="${labY}" text-anchor="middle">${tier.label}</text>`;
+  }).join("");
+  const t = (r && Number.isFinite(r.t)) ? r.t : 0.5;
+  const [nx, ny] = pt(t, rad - 17);
+  const needle = (r && r.tierKey)
+    ? `<line class="sty-gauge-needle" x1="${cx}" y1="${cy}" x2="${nx.toFixed(2)}" y2="${ny.toFixed(2)}"/>` +
+      `<circle class="sty-gauge-hub" cx="${cx}" cy="${cy}" r="8"/><circle class="sty-gauge-hub-dot" cx="${cx}" cy="${cy}" r="3"/>`
+    : "";
+  const aria = r && r.tierLabel ? `현재 등급 ${r.tierLabel}, ` : "";
+  return `<svg class="sty-gauge-svg" viewBox="0 0 300 184" role="img" aria-label="희소성 계기판 — ${aria}천 명 중 ${r ? r.n : 0}명꼴">` +
+    `<defs><linearGradient id="${uid}-grad" gradientUnits="userSpaceOnUse" x1="${cx - rad}" y1="0" x2="${cx + rad}" y2="0">` +
+    `<stop offset="0" stop-color="#e3d7cc"/><stop offset="0.36" stop-color="#e5b95c"/><stop offset="0.68" stop-color="#fb7185"/><stop offset="1" stop-color="#e11d48"/>` +
+    `</linearGradient></defs>` +
+    `<path class="sty-gauge-track" d="${arcPath(0.03, 0.97)}"/>` +
+    `${segs}${labels}${needle}</svg>`;
 }
 
 /* ------------------------------------------------------------
@@ -334,6 +396,7 @@ export function evaluateSajuStory(palja, noble) {
       k, name: NAME_OF[k], short: SHORT_OF[k],
       stem: p.stem, branch: p.branch, stemEl: p.stemEl, branchEl: p.branchEl,
       sinsalAll: sorted,
+      tagKeys: sorted.slice(0, 2),
       tags: sorted.slice(0, 2).map(key => SINSAL_SHORT[key] || (SINSAL_INFO[key] && SINSAL_INFO[key].ko) || key)
     };
   });
@@ -373,8 +436,10 @@ export function evaluateSajuStory(palja, noble) {
     const idx = GROUP_ORDER.indexOf(topGroup);
     n = row && idx >= 0 && row[idx] != null ? Number(row[idx]) : 0;
   }
+  const meter = rarityMeter(n);
   const rarity = {
     n, pillar, group: topGroup,
+    ...meter,
     note: !n ? "아직 집계 전인 조합" : (n < 10 ? "100명 중 1명도 안 되는 조합" : (n < 20 ? "100명 중 1명꼴 조합" : "100명 중 2명꼴 조합"))
   };
 
@@ -386,10 +451,21 @@ export function evaluateSajuStory(palja, noble) {
   pushC(STEM_CONTRA[dayStem]);
   pushC(`${outer}처럼 보이는데 ${inner} 쪽이 더 진짜 같다`);
 
-  /* ④-a 강점 살 미니표 */
+  /* ④-a 내 사주 핵심 기운·신살 — 네 기둥 미니표 + 표시된 살 한 줄 뜻풀이(중복 제거) */
   const salTable = pillars.map(p => ({
     k: p.k, name: p.name, short: p.short, stem: p.stem, branch: p.branch,
-    stemEl: p.stemEl, branchEl: p.branchEl, tags: p.tags
+    stemEl: p.stemEl, branchEl: p.branchEl, tags: p.tags, tagKeys: p.tagKeys || []
+  }));
+  const salSeen = {};
+  const salGloss = [];
+  pillars.forEach(p => (p.tagKeys || []).forEach(key => {
+    if (salSeen[key]) return;
+    salSeen[key] = true;
+    salGloss.push({
+      key,
+      label: SINSAL_SHORT[key] || (SINSAL_INFO[key] && SINSAL_INFO[key].ko) || key,
+      desc: SINSAL_MEANING[key] || "이 기둥에 자리한 살"
+    });
   }));
 
   /* ④-b 돈 자리 요약 — 재성 개수는 재물복 섹션과 같은 기준(천간 4자 + 지지 정기 = 8글자, 지장간 숨은 재성 별도) */
@@ -427,7 +503,7 @@ export function evaluateSajuStory(palja, noble) {
     heeEl: heeEl || ""
   };
 
-  /* ⑤ 내 팔자의 쟁점 — 실제 구조에서 잡히는 것만, 최대 6개 */
+  /* ⑤ 내 사주의 숙제 — 실제 구조에서 잡히는 것만, 최대 6개 */
   const issues = buildIssues({
     palja, counts, tally, topGroup, strength, yongsin, sinsalCount, money,
     dayStem, dayEl, pillarMap, noble
@@ -437,7 +513,7 @@ export function evaluateSajuStory(palja, noble) {
     pillar, dayStem, dayEl, counts, tally, topGroup,
     groupEl, nickname, outer, inner, analogy, tags,
     worst: groupInfo.worst, best: groupInfo.best,
-    rarity, contradictions, salTable, signature, strongEl,
+    rarity, contradictions, salTable, salGloss, signature, strongEl,
     money, balance, issues,
     strength: strength ? { label: strength.label, ratioPct: strength.ratioPct } : null
   };
@@ -623,14 +699,20 @@ function storyHtml(s, opts, openMore) {
       </div>
     </section>`;
 
-  /* ② 희소성 도트 카드 */
-  const dotSeed = `${s.pillar}|${s.topGroup}`;
+  /* ② 희소성 반원 계기판 카드 */
+  const rare = s.rarity;
+  const topPctTxt = fmtTopPct(rare.topPct);
+  const tierPill = rare.tierLabel
+    ? `<span class="sty-gauge-tier is-${rare.tierKey}">${esc(rare.tierLabel)}</span>`
+    : `<span class="sty-gauge-tier is-none">집계 전</span>`;
+  const statHtml = rare.n
+    ? `<span class="sty-gauge-stat"><b>천 명 중 ${rare.n}명꼴</b>${topPctTxt ? `<span>상위 ${topPctTxt}%</span>` : ""}</span>`
+    : `<span class="sty-gauge-stat"><b>아직 집계 전</b></span>`;
   const rarityCard = `<section class="sty-card sty-rare" aria-label="같은 조합을 타고난 사람 희소성">
       <div class="sty-card-head"><span class="sty-card-kicker">✨ 같은 조합을 타고난 사람</span><span class="sty-card-sub">${esc(s.pillar)} 일주 × ${esc(s.topGroup)} 쏠림</span></div>
-      <div class="sty-rare-big"><b>천 명 중</b><strong>${s.rarity.n}명</strong></div>
-      <p class="sty-rare-sub">${esc(s.rarity.note)} — 1,000명 중 이 조합은 ${s.rarity.n}명</p>
-      <div class="sty-dots">${dotsSvg(s.rarity.n, dotSeed)}</div>
-      <div class="sty-dots-legend"><span><i class="is-on"></i> 이 조합 ${s.rarity.n}명</span><span><i></i> 나머지 ${Math.max(0, 1000 - s.rarity.n)}명</span></div>
+      <div class="sty-gauge">${rarityGaugeSvg(rare)}</div>
+      <div class="sty-gauge-readout">${tierPill}${statHtml}</div>
+      <p class="sty-gauge-note">${esc(rare.note)}</p>
     </section>`;
 
   /* ③ 모순 세 가지 */
@@ -639,15 +721,22 @@ function storyHtml(s, opts, openMore) {
       <ol class="sty-contra-list">${s.contradictions.map((c, i) => `<li><span class="sty-contra-n">${i + 1}</span><p>“${esc(c)}”</p></li>`).join("")}</ol>
     </section>`;
 
-  /* ④-a 강점 살 미니표 */
-  const salCard = `<section class="sty-mini-card sty-sal" aria-label="강점 살 미니표">
-      <div class="sty-mini-head"><span class="sty-mini-kicker">💪 강점 살 미니표</span><span class="sty-mini-sub">기둥마다 콕 집은 핵심 살</span></div>
+  /* ④-a 내 사주 핵심 기운·신살 (네 기둥 미니표 + 붙은 살 뜻풀이) */
+  const salGlossHtml = (s.salGloss && s.salGloss.length)
+    ? `<div class="sty-sal-gloss">
+        <p class="sty-sal-gloss-head">📖 기둥에 붙은 살 뜻풀이</p>
+        <ul class="sty-sal-gloss-list">${s.salGloss.map(g => `<li class="sty-sal-gloss-item"><span class="sty-sal-gloss-tag">${esc(g.label)}</span><span class="sty-sal-gloss-desc">${esc(g.desc)}</span></li>`).join("")}</ul>
+      </div>`
+    : "";
+  const salCard = `<section class="sty-mini-card sty-sal" aria-label="내 사주 핵심 기운·신살">
+      <div class="sty-mini-head"><span class="sty-mini-kicker">✨ 내 사주 핵심 기운·신살</span><span class="sty-mini-sub">네 기둥에 잡힌 특징을 한눈에</span></div>
       <div class="sty-sal-grid">${s.salTable.map(p => `<div class="sty-sal-col">
           <div class="sty-sal-tags">${p.tags.length ? p.tags.map(t => `<span class="sty-sal-tag">${esc(t)}</span>`).join("") : `<span class="sty-sal-none">—</span>`}</div>
           <div class="sty-sal-tile el-${EL_CLASS[p.stemEl] || "metal"}"><span>${esc(p.stem)}</span><span>${esc(p.branch)}</span></div>
           <div class="sty-sal-name">${esc(p.name)}</div>
         </div>`).join("")}</div>
       <p class="sty-mini-line">${s.signature ? `“${esc(s.signature.line)}”` : "“살이 적은 깔끔한 원국 — 있는 기운만으로 승부하는 사람”"}</p>
+      ${salGlossHtml}
     </section>`;
 
   /* ④-b 돈 자리 요약 */
@@ -673,7 +762,7 @@ function storyHtml(s, opts, openMore) {
       <p class="sty-mini-line">옷·소품·가방에 <b>${esc(s.balance.yong ? s.balance.yong.color : "")}</b>을 한 포인트 두르면 기운이 한결 편해져요.</p>
     </section>`;
 
-  /* ⑤ 내 팔자의 쟁점 3+3 */
+  /* ⑤ 내 사주의 숙제 3+3 */
   const storyKey = "fortune:story";
   const mode = getSectionMode("story");
   const locked = mode !== "free" && !isSectionUnlocked("story", storyKey);
@@ -681,26 +770,26 @@ function storyHtml(s, opts, openMore) {
   if (rest.length) {
     if (locked) {
       moreHtml = `<div class="sty-lock-body">
-          <p class="sty-lock-note">4번부터는 ${rest.length}개 쟁점이 더 있어요 — 잠깐 보면 끝까지 보여요.</p>
+          <p class="sty-lock-note">4번부터는 ${rest.length}개 숙제가 더 있어요 — 잠깐 보면 끝까지 보여요.</p>
           <div class="nob-mask" aria-hidden="true"><span>██████ ████ ██████ ███</span><span>████ ███████ ████ ██</span></div>
-          <button type="button" class="nob-unlock-btn" data-story-unlock="1"><span class="nob-unlock-main">🔓 나머지 쟁점 보기</span><span class="nob-unlock-sub">${mode === "paid" ? "프리미엄 리포트로 열려요" : "잠깐 안내 후 열려요 · 세션 동안 유지"}</span></button>
+          <button type="button" class="nob-unlock-btn" data-story-unlock="1"><span class="nob-unlock-main">🔓 나머지 숙제 보기</span><span class="nob-unlock-sub">${mode === "paid" ? "프리미엄 리포트로 열려요" : "잠깐 안내 후 열려요 · 세션 동안 유지"}</span></button>
         </div>`;
     } else {
       const expanded = !!openMore;
       moreHtml = `<div class="sty-issues-more">
           <div class="sty-issue-teaser" data-story-issue-teaser${expanded ? " hidden" : ""}><span class="sty-issue-n">4</span><span class="sty-teaser-fade">${esc(rest[0].title)}</span></div>
           <div class="sty-issues-hidden" data-story-issues-more${expanded ? "" : " hidden"}>${issuesHtml(rest, 3)}</div>
-          <button type="button" class="sty-more-btn" data-story-issues-toggle data-story-more-count="${rest.length}" aria-expanded="${expanded ? "true" : "false"}">${expanded ? "접기" : `나머지 쟁점 ${rest.length}개 더보기`} <span class="sty-caret">▾</span></button>
+          <button type="button" class="sty-more-btn" data-story-issues-toggle data-story-more-count="${rest.length}" aria-expanded="${expanded ? "true" : "false"}">${expanded ? "접기" : `나머지 숙제 ${rest.length}개 더보기`} <span class="sty-caret">▾</span></button>
         </div>`;
     }
   }
-  const issueCard = `<section class="sty-card sty-issues" data-story-issues aria-label="내 팔자의 쟁점">
-      <div class="sty-card-head"><span class="sty-card-kicker">🧩 내 팔자의 쟁점</span><span class="sty-card-sub">실제 원국에서 잡히는 것만</span></div>
+  const issueCard = `<section class="sty-card sty-issues" data-story-issues aria-label="내 사주의 숙제">
+      <div class="sty-card-head"><span class="sty-card-kicker">🧩 내 사주의 숙제</span><span class="sty-card-sub">실제 원국에서 잡히는 것만</span></div>
       <ol class="sty-issue-list">${issuesHtml(first3, 0)}</ol>${moreHtml}
     </section>`;
 
   return `<div class="sty-block" data-story-block="fortune" data-share-scope="1">
-    <div class="sty-head"><span class="sty-head-kicker">📜 ${name}사주 스토리</span><span class="sty-head-sub">별명 · 희소성 · 모순 · 핵심 3종 · 쟁점</span></div>
+    <div class="sty-head"><span class="sty-head-kicker">📜 ${name}사주 스토리</span><span class="sty-head-sub">별명 · 희소성 · 모순 · 핵심 3종 · 숙제</span></div>
     ${nameCard}
     ${rarityCard}
     ${contraCard}
@@ -729,7 +818,7 @@ function bindStoryEvents() {
       if (more) more.hidden = !willOpen;
       if (teaser) teaser.hidden = willOpen;
       const cnt = toggle.getAttribute("data-story-more-count") || "3";
-      toggle.innerHTML = willOpen ? `접기 <span class="sty-caret">▾</span>` : `나머지 쟁점 ${esc(cnt)}개 더보기 <span class="sty-caret">▾</span>`;
+      toggle.innerHTML = willOpen ? `접기 <span class="sty-caret">▾</span>` : `나머지 숙제 ${esc(cnt)}개 더보기 <span class="sty-caret">▾</span>`;
       return;
     }
 
@@ -741,11 +830,11 @@ function bindStoryEvents() {
       const host = unlock.closest("#fortune-story-section") || unlock.closest("[data-story-block]");
       const entry = host ? storyRegistry.get(host) : null;
       const res = await requestNobleUnlock("story", "fortune:story", {
-        title: "내 팔자의 쟁점 더보기",
+        title: "내 사주의 숙제 더보기",
         fallbackSec: 3,
         timeoutMs: 8000,
-        heading: "나머지 쟁점을 준비하고 있어요",
-        desc: "잠시만 기다리면 4~6번 쟁점이 열려요."
+        heading: "나머지 숙제를 준비하고 있어요",
+        desc: "잠시만 기다리면 4~6번 숙제가 열려요."
       });
       unlock.dataset.busy = "";
       unlock.classList.remove("is-loading");

@@ -18,7 +18,7 @@ import {
   charmDetailInnerHtml, matchReportBodyHtml, matchAdviceBodyHtml, elementBarsHtml,
   elementLineHtml, esc
 } from "./compat-engine.js?v=4";
-import { evaluateNobleSaju, makeNobleSpecs, renderNobleBlock } from "./saju-noble.js?v=9";
+import { evaluateNobleSaju, makeNobleSpecs, renderNobleBlock } from "./saju-noble.js?v=10";
 import { evaluateTendency, pairTendencyHtml, tendencyShareUrl } from "./saju-tendency.js?v=5";
 import { prepareShareImage } from "./saju-share.js?v=1";
 import { pickHook, PAIR_HOOKS } from "./saju-hook-data.js?v=1";

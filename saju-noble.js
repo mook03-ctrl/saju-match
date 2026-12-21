@@ -53,7 +53,7 @@ export const SAJU_MONETIZATION = {
     classic: "free",        // ② 고전 세부 해석
     secret: "free",         // ③ 비밀 해석(성적 기질·연애 취향 / 속궁합)
     wealth: "free",         // ④ 재물복 · 투자 대상 및 전략 (홈·#fortune)
-    story: "free",          // ⑤ 내 팔자의 쟁점 4~6번 더보기 (#fortune 스토리텔링 요약 — saju-story.js)
+    story: "free",          // ⑤ 내 사주의 숙제 4~6번 더보기 (#fortune 스토리텔링 요약 — saju-story.js)
     matchingCompat: "free", // 매칭 상대 상세 ① 궁합·외모/인기 비교
     matchingReport: "free", // 매칭 상대 상세 ⑤ 사주 궁합 리포트
     matchingAdvice: "free", // 매칭 상대 상세 ⑥ 관계 조언·대화 주제
@@ -76,7 +76,7 @@ const SECTION_LABELS = {
   classic: "고전 세부 해석",
   secret: "비밀 성적 기질·속궁합 심층",
   wealth: "재물복 · 투자 대상 및 전략",
-  story: "내 팔자의 쟁점 더보기",
+  story: "내 사주의 숙제 더보기",
   matchingCompat: "궁합·외모·인기 비교",
   matchingReport: "사주 궁합 리포트",
   matchingAdvice: "관계 조언·대화 주제",

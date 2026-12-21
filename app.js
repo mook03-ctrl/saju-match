@@ -1,15 +1,15 @@
 import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
 import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, where } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
-import { evaluateNobleSaju, renderNobleBlock } from "./saju-noble.js?v=9";
+import { evaluateNobleSaju, renderNobleBlock } from "./saju-noble.js?v=10";
 import { evaluateTendency, setTendencyCard, tendencyShareUrl, tendencyCardHtml, decodeTendencyCode, tendencyCodeOf } from "./saju-tendency.js?v=5";
-import { renderFortuneStory } from "./saju-story.js?v=2";
+import { renderFortuneStory } from "./saju-story.js?v=3";
 import { shareElement, prepareShareImage, initShareActions } from "./saju-share.js?v=1";
 import { pickHook, FORTUNE_HOOKS, APPEARANCE_HOOKS } from "./saju-hook-data.js?v=1";
 import {
     initAccount, onAccountChange, getCurrentUser, loadSavedProfile, saveSavedProfile,
     signInWithGoogle, googleAuthErrorMessage
 } from "./account.js?v=1";
-import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=11";
+import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=12";
 
 // Firebase configuration (reused from Todac)
 const firebaseConfig = {
@@ -2403,7 +2403,7 @@ async function startConsultingAnalysis(opts = {}) {
     // 🔎 내 사주 분석(사주 귀격 등급 · 고전 세부 해석 · 비밀 해석 · 재물복·투자 대상 및 전략) — 4개 토글 아코디언
     const fortuneNoble = renderFortuneNobleSection(name, fortunePalja, { stem: todayStem, branch: todayBranch, tenGod: todayTenGod });
 
-    // 📜 내 사주 스토리텔링 요약 — 별명·희소성 도트·모순·핵심 미니카드 3종·쟁점 3+3
+    // 📜 내 사주 스토리텔링 요약 — 별명·희소성 계기판·모순·핵심 미니카드 3종·숙제 3+3
     renderFortuneStory(name, fortunePalja, fortuneNoble);
 
     if (navToken !== sajuNavToken) return false;
