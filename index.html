@@ -27,6 +27,33 @@
     <meta name="twitter:description" content="겉바삭 78% · 속촉촉 91% / 낮사주 64% · 밤사주 89% — 당신의 낮과 밤은 몇 점일까요? 사주로 읽는 반전 성향 점수와 친구 비교 링크를 무료로 확인하세요.">
     <meta name="twitter:image" content="https://saju-match.com/og-image.jpg?v=2">
     <link rel="canonical" href="https://saju-match.com/">
+    <link rel="alternate" hreflang="ko" href="https://saju-match.com/">
+    <link rel="alternate" hreflang="ja" href="https://saju-match.com/ja/">
+    <link rel="alternate" hreflang="x-default" href="https://saju-match.com/">
+    <!-- 日本語ページへ自動で案内 (保存済みの言語選択 → ブラウザ言語の順で判定。ハッシュ付き /#pair 等はそのまま) -->
+    <script>
+    (function(){
+      try {
+        var qs = new URLSearchParams(location.search);
+        var lang = qs.get('lang');
+        if (lang === 'ja') { try { localStorage.setItem('sajuSiteLang', 'ja'); } catch(_){} location.replace('/ja/'); return; }
+        if (lang === 'ko') {
+          try { localStorage.setItem('sajuSiteLang', 'ko'); } catch(_){}
+          if (history.replaceState) history.replaceState(null, '', location.pathname + location.hash);
+          return;
+        }
+        if (location.hash && location.hash !== '#' && location.hash !== '#top') return;
+        var stored = '';
+        try { stored = localStorage.getItem('sajuSiteLang') || ''; } catch(_){}
+        if (stored === 'ko') return;
+        if (stored === 'ja') { location.replace('/ja/'); return; }
+        var nav = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
+        for (var i = 0; i < nav.length; i++) {
+          if (/^ja([-_]|$)/i.test(String(nav[i]))) { location.replace('/ja/'); return; }
+        }
+      } catch(e) {}
+    })();
+    </script>
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -330,6 +357,7 @@
                     <a href="/privacy/" style="color: #888; text-decoration: underline;">개인정보처리방침</a>
                     <a href="/terms/" style="color: #888; text-decoration: underline;">이용약관</a>
                     <a href="/contact/" style="color: #888; text-decoration: underline;">문의</a>
+                    <a href="/ja/?lang=ja" hreflang="ja" lang="ja" style="color: #888; text-decoration: underline;">日本語</a>
                 </nav>
             </footer>
         </section>

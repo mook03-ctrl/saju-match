@@ -1,0 +1,449 @@
+/* ============================================================
+   サジュマッチ · 日本語 紹介ページ (ja.css v1)
+   - /content.css のデザイントークン（色・カード・フッター）を読み込んだ上で、
+     日本語ページ用の文字組み・ヒーロー・ボタンだけを足します。
+   - スマホ 360 / 375px 基準。既存の韓国語ページのトークンをそのまま使います。
+   ============================================================ */
+
+:root {
+    --text-main: #111827;
+    --text-light: #4b5563;
+    --text-soft: #6b7280;
+    --line: #e5e7eb;
+    --accent: #0f172a;
+    --bg-soft: #f8fafc;
+    --wood: #10b981;
+    --fire: #ef4444;
+    --earth: #d97706;
+    --metal: #64748b;
+    --water: #3b82f6;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    font-family: 'Inter', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', -apple-system, BlinkMacSystemFont, sans-serif;
+    word-break: normal;
+    line-break: strict;
+    overflow-wrap: break-word;
+    letter-spacing: 0.01em;
+}
+
+/* ── ヘッダー（ブランド＋言語切替） ───────────────────── */
+.site-nav.ja-nav {
+    max-width: 680px;
+    gap: 0.5rem;
+}
+
+.site-nav.ja-nav .site-brand span {
+    text-transform: none;
+}
+
+.lang-switch {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #ffffff;
+    overflow: hidden;
+    font-family: 'Inter', 'Noto Sans JP', 'Apple SD Gothic Neo', sans-serif;
+    font-size: 0.76rem;
+    line-height: 1.2;
+}
+
+.lang-switch a,
+.lang-switch span {
+    display: inline-block;
+    padding: 0.36rem 0.72rem;
+    color: var(--text-light);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.lang-switch a:hover {
+    background: var(--bg-soft);
+    color: var(--accent);
+}
+
+.lang-switch span[aria-current="page"] {
+    background: var(--accent);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+/* ── 本体カード ─────────────────────────────────────── */
+.doc.ja-doc {
+    max-width: 680px;
+    padding: 1.2rem 0.95rem 1.75rem;
+}
+
+@media (min-width: 640px) {
+    .doc.ja-doc {
+        padding: 2.2rem 2.4rem 2.5rem;
+        border-radius: 20px;
+    }
+}
+
+/* ── ヒーロー ───────────────────────────────────────── */
+.ja-hero {
+    background: linear-gradient(160deg, #f8fafc 0%, #ffffff 48%, #eff6ff 100%);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 1.15rem 0.95rem 1.1rem;
+    margin-bottom: 0.4rem;
+}
+
+@media (min-width: 640px) {
+    .ja-hero {
+        padding: 1.7rem 1.6rem 1.5rem;
+        border-radius: 18px;
+    }
+}
+
+.ja-hero-kicker {
+    display: inline-block;
+    margin: 0 0 0.75rem;
+    padding: 0.22rem 0.65rem;
+    border-radius: 999px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1d4ed8;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.5;
+}
+
+article .ja-hero h1 {
+    font-family: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+    font-weight: 600;
+    font-size: clamp(1.22rem, 5.3vw, 1.75rem);
+    line-height: 1.55;
+    letter-spacing: 0.005em;
+    color: #0f172a;
+    margin: 0 0 0.8rem;
+    border-left: none;
+    padding-left: 0;
+}
+
+@media (min-width: 640px) {
+    article .ja-hero h1 {
+        line-height: 1.5;
+    }
+}
+
+article .ja-hero-lead {
+    font-size: 0.9rem;
+    line-height: 1.85;
+    color: #1f2937;
+    margin: 0 0 0.2rem;
+}
+
+/* ── ボタン ─────────────────────────────────────────── */
+.ja-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-top: 1rem;
+}
+
+.ja-btn-main,
+.ja-btn-google,
+.ja-btn-outline {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    width: 100%;
+    min-height: 52px;
+    padding: 0.85rem 1rem;
+    border-radius: 14px;
+    font-family: inherit;
+    font-size: 0.96rem;
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.ja-btn-main {
+    border: none;
+    background: var(--accent);
+    color: #ffffff;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.ja-btn-main:hover {
+    background: #1e293b;
+    transform: translateY(-1px);
+}
+
+.ja-btn-main:active {
+    transform: translateY(0);
+}
+
+.ja-btn-google {
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+    color: #1f2937;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+.ja-btn-google:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+}
+
+.ja-btn-google[disabled] {
+    opacity: 0.65;
+    cursor: default;
+}
+
+.ja-btn-google svg {
+    flex: 0 0 auto;
+}
+
+.ja-btn-outline {
+    border: 1px solid var(--line);
+    background: #ffffff;
+    color: var(--accent);
+}
+
+.ja-btn-outline:hover {
+    border-color: #94a3b8;
+    background: var(--bg-soft);
+}
+
+.ja-google-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+article .ja-login-msg {
+    margin: 0;
+    font-size: 0.76rem;
+    line-height: 1.6;
+    color: #047857;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    border-radius: 10px;
+    padding: 0.5rem 0.65rem;
+}
+
+article .ja-login-msg.is-error {
+    color: #b91c1c;
+    background: #fef2f2;
+    border-color: #fecaca;
+}
+
+article .ja-hero-sub {
+    margin: 0.6rem 0 0;
+    font-size: 0.76rem;
+    line-height: 1.7;
+    color: var(--text-soft);
+}
+
+.ja-quick-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.45rem;
+    margin-top: 0.8rem;
+}
+
+.ja-quick-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    padding: 0.4rem 0.72rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #ffffff;
+    color: #334155;
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.ja-quick-links a:hover {
+    border-color: #94a3b8;
+    color: var(--accent);
+}
+
+/* ── セクション見出し・本文 ─────────────────────────── */
+article .ja-hero + section h2,
+article section h2 {
+    font-size: 1.08rem;
+    line-height: 1.55;
+}
+
+article .ja-cards {
+    grid-template-columns: 1fr;
+}
+
+@media (min-width: 560px) {
+    article .ja-cards {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+article .ja-cards .card {
+    background: #ffffff;
+}
+
+article .ja-cards .card-desc {
+    font-size: 0.82rem;
+    line-height: 1.75;
+    color: var(--text-light);
+}
+
+/* ── ステップ ───────────────────────────────────────── */
+article ol.ja-steps {
+    list-style: none;
+    margin: 0.9rem 0 0.4rem;
+    padding: 0;
+    counter-reset: ja-step;
+}
+
+article ol.ja-steps > li {
+    position: relative;
+    margin: 0;
+    padding: 0 0 1.1rem 2.35rem;
+    font-size: 0.92rem;
+}
+
+article ol.ja-steps > li::before {
+    counter-increment: ja-step;
+    content: counter(ja-step);
+    position: absolute;
+    left: 0;
+    top: 0.05rem;
+    width: 1.65rem;
+    height: 1.65rem;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #ffffff;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+article ol.ja-steps > li::after {
+    content: "";
+    position: absolute;
+    left: 0.8rem;
+    top: 1.9rem;
+    bottom: 0.15rem;
+    width: 1px;
+    background: var(--line);
+}
+
+article ol.ja-steps > li:last-child {
+    padding-bottom: 0.2rem;
+}
+
+article ol.ja-steps > li:last-child::after {
+    display: none;
+}
+
+.ja-steps strong {
+    display: block;
+    font-size: 0.94rem;
+    line-height: 1.55;
+    color: #0f172a;
+    margin-bottom: 0.1rem;
+}
+
+.ja-steps span {
+    display: block;
+    font-size: 0.84rem;
+    line-height: 1.75;
+    color: var(--text-light);
+}
+
+/* ── マッチング案内 ─────────────────────────────────── */
+.ja-match-box {
+    margin: 0.8rem 0 0.2rem;
+    padding: 1rem 1rem 1.05rem;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--bg-soft);
+}
+
+.ja-match-box p {
+    margin: 0 0 0.75rem;
+    font-size: 0.9rem;
+    line-height: 1.8;
+}
+
+.ja-match-box .ja-btn-outline {
+    min-height: 48px;
+    font-size: 0.9rem;
+}
+
+/* ── 下部 CTA ───────────────────────────────────────── */
+.ja-cta-box {
+    margin-top: 1.9rem;
+}
+
+.ja-cta-box .ja-btn-main {
+    background: #ffffff;
+    color: #0f172a;
+}
+
+.ja-cta-box .ja-btn-main:hover {
+    background: #e2e8f0;
+}
+
+.ja-cta-box .ja-login-msg {
+    color: #bbf7d0;
+    background: rgba(4, 120, 87, 0.25);
+    border-color: rgba(167, 243, 208, 0.4);
+}
+
+/* ── フッター ───────────────────────────────────────── */
+.ja-foot-lang {
+    margin: 0 auto 0.8rem;
+    width: fit-content;
+}
+
+.doc-footer .ja-foot-links {
+    margin-top: 0.55rem;
+}
+
+.disclaimer.ja-disclaimer {
+    margin-top: 0.9rem;
+    font-size: 0.74rem;
+    line-height: 1.75;
+    color: var(--text-soft);
+    text-align: left;
+}
+
+@media (max-width: 420px) {
+    .ja-hero {
+        padding: 1rem 0.8rem 1rem;
+    }
+    article .ja-hero h1 {
+        font-size: clamp(1.22rem, 5.3vw, 1.75rem);
+    }
+    .ja-btn-main,
+    .ja-btn-google,
+    .ja-btn-outline {
+        font-size: 0.92rem;
+        min-height: 50px;
+        padding: 0.8rem 0.7rem;
+    }
+    .ja-quick-links a {
+        font-size: 0.76rem;
+    }
+}
