@@ -3,8 +3,9 @@ import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, wher
 import { evaluateNobleSaju, renderNobleBlock } from "./saju-noble.js?v=10";
 import { evaluateTendency, setTendencyCard, tendencyShareUrl, tendencyCardHtml, decodeTendencyCode, tendencyCodeOf } from "./saju-tendency.js?v=5";
 import { renderFortuneStory } from "./saju-story.js?v=8";
+import { computeTodayFortune, scoreBand } from "./saju-fortune-calc.js?v=1";
 import { shareElement, prepareShareImage, initShareActions } from "./saju-share.js?v=1";
-import { pickHook, FORTUNE_HOOKS, APPEARANCE_HOOKS } from "./saju-hook-data.js?v=1";
+import { pickHook, FORTUNE_HOOKS, APPEARANCE_HOOKS } from "./saju-hook-data.js?v=2";
 import {
     initAccount, onAccountChange, getCurrentUser, loadSavedProfile, saveSavedProfile,
     signInWithGoogle, googleAuthErrorMessage
@@ -865,14 +866,20 @@ function decorateFortuneAnalysisCards(palja, today) {
         if (!box) return;
         box.id = d.id;
         box.setAttribute('data-share-scope', '1');
-        const hook = pickHook(FORTUNE_HOOKS[d.key], `${seedBase}|${d.key}`);
+        // 점수 구간(high 80↑ / mid 60~79 / low <60)에 맞는 후킹 문구 묶음에서만 고른다 — 점수와 문구가 모순되지 않게
+        const score = today && today.scores ? today.scores[d.key] : 80;
+        const band = scoreBand(score);
+        const hookEntry = FORTUNE_HOOKS[d.key];
+        const hookPool = Array.isArray(hookEntry) ? hookEntry : (hookEntry[band] || hookEntry.mid || []);
+        const hook = pickHook(hookPool, `${seedBase}|${d.key}|${band}`);
         const oldQ = box.querySelector('.hook-quote'); if (oldQ) oldQ.remove();
         box.insertAdjacentHTML('afterbegin', `<p class="hook-quote">“${escHook(hook)}”</p>`);
         const oldRow = box.querySelector('.sec-share-row'); if (oldRow) oldRow.remove();
+        const shareTenGod = (today && (today.tenGodLabel || today.tenGod)) || '';
         box.insertAdjacentHTML('beforeend', shareBtnHtml({
             target: '#' + d.id,
             title: `오늘의 ${d.label} — 사주 매치`,
-            text: `“${hook}” 오늘의 ${d.label}${today && today.tenGod ? ` [${today.tenGod}]` : ''} — 너는 오늘 몇 점?`,
+            text: `“${hook}” 오늘의 ${d.label}${shareTenGod ? ` [${shareTenGod}]` : ''} — 너는 오늘 몇 점?`,
             url: location.origin + '/#fortune',
             filename: `saju-match-fortune-${d.key}.png`,
             bg: '#ffffff',
@@ -1530,23 +1537,7 @@ document.getElementById('btn-open-partner-registration').addEventListener('click
 });
 
 // --- Consulting (Saju x Astrology) Engine ---
-const ZODIAC_SIGNS = [
-    { sign: "양자리", elem: "불" }, { sign: "황소자리", elem: "흙" }, { sign: "쌍둥이자리", elem: "공기" },
-    { sign: "게자리", elem: "물" }, { sign: "사자자리", elem: "불" }, { sign: "처녀자리", elem: "흙" },
-    { sign: "천칭자리", elem: "공기" }, { sign: "전갈자리", elem: "물" }, { sign: "사수자리", elem: "불" },
-    { sign: "염소자리", elem: "흙" }, { sign: "물병자리", elem: "공기" }, { sign: "물고기자리", elem: "물" }
-];
-
-function getTransitMoonSign() {
-    let epoch = new Date("2024-01-01T00:00:00Z"); // Approx Moon in Virgo (150 deg)
-    let now = new Date();
-    let diffDays = (now - epoch) / (1000 * 60 * 60 * 24);
-    let degreesPerDay = 360 / 27.321661;
-    let totalDegrees = (155 + (diffDays * degreesPerDay)) % 360;
-    if (totalDegrees < 0) totalDegrees += 360;
-    let signIndex = Math.floor(totalDegrees / 30);
-    return ZODIAC_SIGNS[signIndex];
-}
+// 달 황경·오늘의 운세 점수는 saju-fortune-calc.js (Meeus 저정밀식 · 원국 가중합)에서 계산한다.
 
 const CONSULTING_DATA = {
     saju_traits: {
@@ -1969,7 +1960,7 @@ function renderWealthDirection(targetId, saju) {
     `;
 }
 
-function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod) {
+function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod, todayStemTenGod) {
     const section = document.getElementById('finance-section');
     if (!section) return;
 
@@ -2005,7 +1996,8 @@ function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod) {
         (FIN_TENGOD_ASSETS[todayTenGod] || []).forEach(a => active.add(a));
         const activeList = FIN_ASSET_CHIPS.filter(a => active.has(a));
 
-        const dayText = `오늘은 ${todayStem}${todayBranch}일, ${todayTenGod}의 기운이 들어오는 날입니다`;
+        const stemTG = todayStemTenGod || todayTenGod;
+        const dayText = `오늘은 ${todayStem}(${stemTG})·${todayBranch}(${todayTenGod})일, 지지 ${todayTenGod}의 기운이 들어오는 날입니다`;
         const weakList = EL_ORDER.filter(el => counts[el] === counts[weakest]);
         const strongList = EL_ORDER.filter(el => counts[el] === counts[strongest]);
         const elNames = (list) => list.map(el => `${FIN_ELEMENT_INFO[el].han}(${el})`).join("·");
@@ -2018,7 +2010,7 @@ function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod) {
             ? `<strong>${weakInfo.han}(${weakest}) 과다</strong> — ${weakInfo.strongTip}`
             : `<strong>${weakInfo.han}(${weakest}) 부족</strong> — ${weakInfo.weakTip}`;
 
-        const shapeLine = `<strong>오늘의 십신 ${todayTenGod}(${finData.key})</strong> — ${finData.line}`;
+        const shapeLine = `<strong>오늘의 십신 천간 ${stemTG}·지지 ${todayTenGod}(${finData.key})</strong> — ${finData.line}`;
         const checkLine = `<strong>오늘 확인할 것</strong> — ${activeList.join(" · ")}의 비중과 자동이체·납입일.`;
 
         // 첫 카드(오늘의 투자 방향 / 자산·재테크 성향)는 재물복·투자 아코디언으로 통합돼
@@ -2259,37 +2251,33 @@ async function startConsultingAnalysis(opts = {}) {
     
     let todayStem = todayBaZi.getDayGan();
     let todayBranch = todayBaZi.getDayZhi();
-    
-    let tenGodBranch = getExactTenGod(userDayStem, todayBranch);
-    let todayTenGod = tenGodBranch || "비견";
 
-    let moonTransit = getTransitMoonSign();
+    // 오늘의 운세 — 천간·지지 십신 + 원국(오행 과다·부족, 용신·희신·기신, 합충형해) + 시주를
+    //   상수 가중치로 합산한다(난수 없음 · 같은 입력 → 항상 같은 값). saju-fortune-calc.js
+    const fortune = computeTodayFortune({ palja: fortunePalja, todayStem, todayBranch, now });
+    const stemTenGod = fortune.stemTenGod;
+    const branchTenGod = fortune.branchTenGod;
+    const tenGodLabel = fortune.tenGodLabel;
+    let todayTenGod = branchTenGod || "비견"; // 지지 십신(가중 0.6)을 대표로 — 기존 재물·보험 문구와 호환
+    let moonTransit = fortune.moon;
 
     // --- Rendering Results ---
-    let sajuData = CONSULTING_DATA.saju_traits[todayTenGod] || CONSULTING_DATA.saju_traits["비견"];
+    let sajuData = CONSULTING_DATA.saju_traits[branchTenGod] || CONSULTING_DATA.saju_traits["비견"];
+    let stemSajuData = CONSULTING_DATA.saju_traits[stemTenGod] || CONSULTING_DATA.saju_traits["비견"];
     let astroData = CONSULTING_DATA.astro_moods[moonTransit.elem];
 
-    // Score calculation
-    function getScore(base, modifierSeed) {
-        let score = base + (modifierSeed % 21) - 10;
-        if (score > 100) score = 100;
-        if (score < 30) score = 30 + (modifierSeed % 20);
-        return score;
+    const s_work = fortune.scores.work;
+    const s_romance = fortune.scores.romance;
+    const s_wealth = fortune.scores.wealth;
+    const s_health = fortune.scores.health;
+    const s_overall = fortune.scores.overall;
+
+    // 천간·지지 두 십신의 해석 문장을 합쳐 보여 준다(같은 십신이면 한 번만)
+    function combinedTrait(key) {
+        const a = stemSajuData[key] || "";
+        const b = sajuData[key] || "";
+        return stemTenGod === branchTenGod ? b : `${a} ${b}`.trim();
     }
-    const seed = userDayStem.charCodeAt(0) + todayBranch.charCodeAt(0) + todayStem.charCodeAt(0);
-    const scoreMap = {
-        "비견": { w: 80, r: 60, we: 50, h: 85 }, "겁재": { w: 75, r: 50, we: 40, h: 60 },
-        "식신": { w: 85, r: 85, we: 80, h: 90 }, "상관": { w: 65, r: 55, we: 70, h: 50 },
-        "편재": { w: 80, r: 85, we: 90, h: 65 }, "정재": { w: 85, r: 80, we: 85, h: 80 },
-        "편관": { w: 55, r: 60, we: 50, h: 45 }, "정관": { w: 90, r: 80, we: 75, h: 85 },
-        "편인": { w: 75, r: 55, we: 70, h: 55 }, "정인": { w: 80, r: 80, we: 80, h: 80 }
-    };
-    let baseScores = scoreMap[todayTenGod] || scoreMap["비견"];
-    let s_work = getScore(baseScores.w, seed + 1);
-    let s_romance = getScore(baseScores.r, seed + 2);
-    let s_wealth = getScore(baseScores.we, seed + 3);
-    let s_health = getScore(baseScores.h, seed + 4);
-    let s_overall = Math.round((s_work + s_romance + s_wealth + s_health) / 4);
 
     function renderScoreBar(score) {
         let color = score >= 80 ? '#10b981' : score >= 60 ? '#f59e0b' : '#ef4444';
@@ -2304,104 +2292,46 @@ async function startConsultingAnalysis(opts = {}) {
         </div>`;
     }
 
-    document.getElementById('c-title').innerHTML = `오늘은 <strong>${todayStem}${todayBranch}일</strong>,<br>당신에게는 <strong>[${todayTenGod}]</strong>의 기운이 지배합니다.`;
-    document.getElementById('c-saju-key').textContent = `명리학: ${sajuData.key}`;
-    document.getElementById('c-astro-key').textContent = `점성학: 달이 ${moonTransit.sign} (${moonTransit.elem})에 위치하여 ${astroData.key} 상승`;
+    document.getElementById('c-title').innerHTML = `오늘은 <strong>${todayStem}(${stemTenGod})·${todayBranch}(${branchTenGod})</strong>일,<br>당신에게는 <strong>[${tenGodLabel}]</strong>의 기운이 함께 들어옵니다.`;
+    document.getElementById('c-saju-key').textContent = `명리학: 천간 ${todayStem} ${stemTenGod}(${stemSajuData.key}) · 지지 ${todayBranch} ${branchTenGod}(${sajuData.key})`;
+    document.getElementById('c-astro-key').textContent = `점성학: 달이 ${moonTransit.sign} (${moonTransit.elem}, 황경 ${moonTransit.deg.toFixed(1)}°)에 위치하여 ${astroData.key} 상승`;
+    const fortuneBasisEl = document.getElementById('c-fortune-basis');
+    if (fortuneBasisEl) fortuneBasisEl.textContent = fortune.basisLine;
 
-    document.getElementById('c-desc-overall').innerHTML = renderScoreBar(s_overall) + `<strong>사주 기반:</strong> ${sajuData.overall}<br><br><strong>점성학 기반:</strong> ${astroData.mood_desc}<br><br><strong>💡 종합 조언:</strong> 사주에서 보여지는 [${sajuData.key}]의 사건이 점성학의 [${astroData.key}] 무드와 만납니다. ${sajuData.overall.replace('날입니다.', '')} 동시에 ${astroData.mood_desc.split('.')[1]}`;
-    
-    // --- Outfit Suggestion Logic (User Chart Based) ---
-    function getElementValue(stem) {
-        if (["甲", "乙"].includes(stem)) return 0; // Wood
-        if (["丙", "丁"].includes(stem)) return 1; // Fire
-        if (["戊", "己"].includes(stem)) return 2; // Earth
-        if (["庚", "辛"].includes(stem)) return 3; // Metal
-        if (["壬", "癸"].includes(stem)) return 4; // Water
-        return 0;
-    }
-    
-    let uElem = getElementValue(userDayStem);
-    let remedyElem;
-    let remedyReason = "";
+    document.getElementById('c-desc-overall').innerHTML = renderScoreBar(s_overall)
+        + `<strong>사주 기반:</strong> 천간 ${todayStem}(${stemTenGod}) — ${stemSajuData.overall} 지지 ${todayBranch}(${branchTenGod}) — ${sajuData.overall}<br><br>`
+        + `<strong>점성학 기반:</strong> ${astroData.mood_desc}<br><br>`
+        + `<strong>💡 종합 조언:</strong> 사주에서 보여지는 [${tenGodLabel}]의 사건이 점성학의 [${astroData.key}] 무드와 만납니다. ${sajuData.overall.replace('날입니다.', '')} 동시에 ${astroData.mood_desc.split('.')[1]}`;
 
-    // Saju Logic: Judge today's energy based on Ten God relationship to Day Master
-    if (["비견", "겁재"].includes(todayTenGod)) {
-        remedyElem = (uElem + 1) % 5;
-        remedyReason = "경쟁과 에너지가 과잉된 날입니다. 기운을 자연스럽게 밖으로 발산하는";
-    } else if (["편인", "정인"].includes(todayTenGod)) {
-        remedyElem = (uElem + 1) % 5;
-        remedyReason = "생각이 많아지고 정체되기 쉬운 날입니다. 몸을 움직이고 표현력을 높이는";
-    } else if (["식신", "상관"].includes(todayTenGod)) {
-        remedyElem = (uElem + 4) % 5;
-        remedyReason = "기운의 소모가 많고 피로하기 쉬운 날입니다. 나를 보호하고 에너지를 충전해주는";
-    } else if (["편관", "정관"].includes(todayTenGod)) {
-        remedyElem = (uElem + 4) % 5;
-        remedyReason = "외부의 압박과 스트레스가 있는 날입니다. 충돌을 부드럽게 무마시켜주는";
-    } else { // 편재, 정재
-        remedyElem = uElem;
-        remedyReason = "결과를 얻기 위해 바쁘게 움직이는 날입니다. 나의 중심을 단단하게 지켜주는";
-    }
-
-    let elementColor = "", elementStyle = "";
-    let outfit_work = "", outfit_romance = "", outfit_wealth = "", outfit_health = "";
-
-    if (remedyElem === 0) { // Wood
-        elementColor = "그린/블루 톤"; elementStyle = "자연스럽고 편안한 코튼 소재";
-        outfit_work = "신뢰감을 주는 네이비/블루 셔츠나 블라우스";
-        outfit_romance = "생기를 더하는 싱그러운 그린 포인트 액세서리나 니트";
-        outfit_wealth = "금전운을 꽉 잡아주는 나무 소재의 포인트 아이템(팔찌 등)";
-        outfit_health = "혈액순환을 돕는 넉넉하고 편안한 에코룩";
-    } else if (remedyElem === 1) { // Fire
-        elementColor = "레드/핑크 톤"; elementStyle = "화려하고 포인트가 있는 스타일";
-        outfit_work = "열정을 보여주는 붉은 계열의 넥타이나 스카프 포인트";
-        outfit_romance = "상대의 시선을 사로잡는 화사한 핑크/피치 톤의 상의";
-        outfit_wealth = "재물을 끌어당기는 반짝이는 골드/로즈골드 액세서리";
-        outfit_health = "활동성을 극대화하는 통기성 좋은 밝은 색상의 스포티룩";
-    } else if (remedyElem === 2) { // Earth
-        elementColor = "옐로우/브라운 톤"; elementStyle = "안정적이고 부드러운 웜톤 룩";
-        outfit_work = "차분함과 전문성을 강조하는 베이지/카키 톤의 셋업 수트";
-        outfit_romance = "따뜻하고 포근한 인상을 주는 브라운/오트밀 컬러의 니트";
-        outfit_wealth = "금전의 안정감을 주는 두께감 있는 가죽 지갑이나 벨트";
-        outfit_health = "몸을 따뜻하게 보호해주는 겹쳐 입기 좋은 웜톤 카디건";
-    } else if (remedyElem === 3) { // Metal
-        elementColor = "화이트/실버 톤"; elementStyle = "깔끔하고 세련된 미니멀 룩";
-        outfit_work = "결단력을 보여주는 군더더기 없는 화이트 셔츠와 블랙 슬랙스";
-        outfit_romance = "이성적인 매력을 돋보이게 하는 모노톤의 세련된 원피스나 재킷";
-        outfit_wealth = "결실을 맺게 도와주는 차가운 실버/플래티넘 소재의 시계나 반지";
-        outfit_health = "위생적이고 활동이 편한 화이트 계열의 깔끔한 애슬레저룩";
-    } else if (remedyElem === 4) { // Water
-        elementColor = "블랙/네이비 톤"; elementStyle = "유연하고 시크한 흐름의 실루엣";
-        outfit_work = "깊이 있는 통찰력을 암시하는 다크 네이비/블랙 정장";
-        outfit_romance = "신비로운 매력을 어필하는 실루엣이 부드럽게 떨어지는 룩";
-        outfit_wealth = "새로운 수익원을 유연하게 흡수하는 은은한 광택감의 액세서리";
-        outfit_health = "몸을 조이지 않고 부드럽게 감싸는 루즈핏 코디";
-    }
+    // --- Outfit Suggestion Logic — 용신·희신 기준, 기신 색은 권하지 않는다 (saju-fortune-calc.js) ---
+    const outfit = fortune.outfit;
 
     function renderOutfit(category, text) {
         return `<div style="margin-top: 1rem; padding: 1rem; background: #f0fdf4; border-left: 3px solid #22c55e; border-radius: 4px;">
             <div style="font-weight: bold; color: #166534; font-size: 0.85rem; margin-bottom: 0.3rem;">👕 [${category} 맞춤 개운 코디]</div>
-            <div style="font-size: 0.8rem; color: #15803d; margin-bottom: 0.5rem; opacity: 0.9;">💡 ${remedyReason} <strong>${elementColor} (${elementStyle})</strong>을(를) 추천합니다.</div>
+            <div style="font-size: 0.8rem; color: #15803d; margin-bottom: 0.5rem; opacity: 0.9;">💡 ${outfit.reason} <strong>${outfit.color} (${outfit.style})</strong> 추천.</div>
             <div style="font-size: 0.9rem; color: #15803d;">▶ ${text}</div>
         </div>`;
     }
 
-    document.getElementById('c-desc-work').innerHTML = renderScoreBar(s_work) + sajuData.work + renderOutfit('직장/학업', outfit_work);
-    document.getElementById('c-desc-romance').innerHTML = renderScoreBar(s_romance) + sajuData.romance + renderOutfit('연애/대인', outfit_romance);
-    document.getElementById('c-desc-wealth').innerHTML = renderScoreBar(s_wealth) + sajuData.wealth + renderOutfit('재물', outfit_wealth);
-    document.getElementById('c-desc-health').innerHTML = renderScoreBar(s_health) + sajuData.health + renderOutfit('건강/심리', outfit_health);
-    
-    document.getElementById('c-remedy').innerHTML = `${astroData.remedy} 특히 오늘은 <strong>[${todayTenGod}]</strong>의 영향으로 ${sajuData.health.split(' ')[0]} 측면이 부각되니 의식적으로 주의하세요.`;
+    document.getElementById('c-desc-work').innerHTML = renderScoreBar(s_work) + combinedTrait('work') + renderOutfit('직장/학업', outfit.advice.work);
+    document.getElementById('c-desc-romance').innerHTML = renderScoreBar(s_romance) + combinedTrait('romance') + renderOutfit('연애/대인', outfit.advice.romance);
+    document.getElementById('c-desc-wealth').innerHTML = renderScoreBar(s_wealth) + combinedTrait('wealth') + renderOutfit('재물', outfit.advice.wealth)
+        + `<span style="display:block; font-size:0.75rem; color:#94a3b8; margin-top:0.7rem; line-height:1.5;">※ 재물·투자 운세는 오늘의 기운을 읽은 참고용 해석이며, 투자 권유나 매매 자문이 아닙니다.</span>`;
+    document.getElementById('c-desc-health').innerHTML = renderScoreBar(s_health) + combinedTrait('health') + renderOutfit('건강/심리', outfit.advice.health);
+
+    document.getElementById('c-remedy').innerHTML = `${astroData.remedy} ${fortune.remedyNote}`;
 
     // 🛡 사주 맞춤 보험 제안 · 💳 보충 오행 컬러 카드 (사주 원국·오늘 일진 기반)
     //    (기존 '오늘의 투자 방향 / 자산·재테크 성향' 카드는 아래 재물복·투자 아코디언으로 통합)
-    renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod);
+    renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod, stemTenGod);
 
     // 🌗 낮사밤사 — #fortune 결과 안에는 넣지 않는다(별도 #tendency 화면·퀵메뉴에서만)
-    // 탭별 해석 카드마다 쌍따옴표 후킹 한마디 + 섹션 공유 버튼
-    decorateFortuneAnalysisCards(fortunePalja, { stem: todayStem, branch: todayBranch, tenGod: todayTenGod });
+    // 탭별 해석 카드마다 쌍따옴표 후킹 한마디(점수 구간에 맞는 문구만) + 섹션 공유 버튼
+    decorateFortuneAnalysisCards(fortunePalja, { stem: todayStem, branch: todayBranch, tenGod: todayTenGod, tenGodLabel, scores: fortune.scores });
 
     // 🔎 내 사주 분석(사주 귀격 등급 · 고전 세부 해석 · 비밀 해석 · 재물복·투자 대상 및 전략) — 4개 토글 아코디언
-    const fortuneNoble = renderFortuneNobleSection(name, fortunePalja, { stem: todayStem, branch: todayBranch, tenGod: todayTenGod });
+    const fortuneNoble = renderFortuneNobleSection(name, fortunePalja, { stem: todayStem, branch: todayBranch, tenGod: todayTenGod, tenGodLabel });
 
     // 📜 내 사주 스토리텔링 요약 — 별명·희소성 종 곡선·모순·핵심 미니카드 3종·숙제 3+3
     renderFortuneStory(name, fortunePalja, fortuneNoble);

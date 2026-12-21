@@ -1,0 +1,441 @@
+/* ============================================================
+ * 사주매치 · 오늘의 운세 계산 엔진 (saju-fortune-calc.js v1, 2026-12-22 개편)
+ *  - 오늘 일진(천간·지지)의 십신을 둘 다 계산하고,
+ *    내 원국의 오행 분포(과다·부족) · 용신·희신·기신 · 일진↔원국 합·충·형·해 · 시주 십신을
+ *    아래 상수 가중치 표로 합산해 직장·연애·재물·건강 점수를 만든다.
+ *  - 난수 없음: 같은 입력이면 항상 같은 값. 원국·시주가 다르면 값이 달라진다.
+ *  - 점수는 0~100으로 자른다(클램프). 종합은 네 영역 평균을 반올림.
+ *  - 달의 황경은 Meeus 저정밀식(±0.2°)으로 계산한다(기존 선형 근사는 365일 중 48일 별자리 오차).
+ *  - DOM·저장소와 무관한 순수 함수만 담는다(단위 검증 대상).
+ * ============================================================ */
+
+import { computeStrength, computeYongsin } from "./manseryeok/manseryeok-calc.js";
+
+/* ---------- 0. 천간·지지 기본 상수 ---------- */
+export const ELEMENTS_KR = {
+    "甲": "목", "乙": "목", "寅": "목", "卯": "목",
+    "丙": "화", "丁": "화", "巳": "화", "午": "화",
+    "戊": "토", "己": "토", "辰": "토", "戌": "토", "丑": "토", "未": "토",
+    "庚": "금", "辛": "금", "申": "금", "酉": "금",
+    "壬": "수", "癸": "수", "亥": "수", "子": "수"
+};
+export const ELEMENT_HAN = { "목": "木", "화": "火", "토": "土", "금": "金", "수": "水" };
+const EL_INDEX = { "목": 0, "화": 1, "토": 2, "금": 3, "수": 4 };
+const EL_ORDER = ["목", "화", "토", "금", "수"];
+const REL_GROUPS = ["비겁", "식상", "재성", "관성", "인성"];
+const BRANCH_ORDER = "子丑寅卯辰巳午未申酉戌亥";
+const YIN_YANG_ALL = {
+    "甲": "+", "乙": "-", "丙": "+", "丁": "-", "戊": "+", "己": "-", "庚": "+", "辛": "-", "壬": "+", "癸": "-",
+    "子": "-", "丑": "-", "寅": "+", "卯": "-", "辰": "+", "巳": "+", "午": "-", "未": "-", "申": "+", "酉": "-", "戌": "+", "亥": "+"
+};
+
+/* 일간 ↔ 대상 글자(천간 또는 지지)의 정확 십신 — app.js 의 getExactTenGod 과 같은 규칙(지지도 글자 자체의 음양·오행 기준) */
+export function exactTenGod(dayStem, targetChar) {
+    if (!targetChar || !ELEMENTS_KR[dayStem] || !ELEMENTS_KR[targetChar]) return "";
+    const rel = REL_GROUPS[(EL_INDEX[ELEMENTS_KR[targetChar]] - EL_INDEX[ELEMENTS_KR[dayStem]] + 5) % 5];
+    const same = YIN_YANG_ALL[dayStem] === YIN_YANG_ALL[targetChar];
+    if (rel === "재성") return same ? "편재" : "정재";
+    if (rel === "관성") return same ? "편관" : "정관";
+    if (rel === "인성") return same ? "편인" : "정인";
+    if (rel === "식상") return same ? "식신" : "상관";
+    if (rel === "비겁") return same ? "비견" : "겁재";
+    return "";
+}
+
+/* 일간 ↔ 대상 글자의 십신 무리(비겁·식상·재성·관성·인성) — 오행 관계만 본다 */
+export function relationGroup(dayStem, targetChar) {
+    if (!targetChar || !ELEMENTS_KR[dayStem] || !ELEMENTS_KR[targetChar]) return "";
+    return REL_GROUPS[(EL_INDEX[ELEMENTS_KR[targetChar]] - EL_INDEX[ELEMENTS_KR[dayStem]] + 5) % 5];
+}
+
+/* ---------- 1. 달 황경(정확식) — Meeus 저정밀식(달의 지구중심 황도 황경, 오차 약 ±0.2°) ---------- */
+const ZODIAC_SIGNS = [
+    { sign: "양자리", elem: "불" }, { sign: "황소자리", elem: "흙" }, { sign: "쌍둥이자리", elem: "공기" },
+    { sign: "게자리", elem: "물" }, { sign: "사자자리", elem: "불" }, { sign: "처녀자리", elem: "흙" },
+    { sign: "천칭자리", elem: "공기" }, { sign: "전갈자리", elem: "물" }, { sign: "사수자리", elem: "불" },
+    { sign: "염소자리", elem: "흙" }, { sign: "물병자리", elem: "공기" }, { sign: "물고기자리", elem: "물" }
+];
+
+export function getMoonLongitude(date = new Date()) {
+    const jd = date.getTime() / 86400000 + 2440587.5; // UTC 기준 율리우스일
+    const T = (jd - 2451545.0) / 36525.0;
+    const Lp = 218.3164477 + 481267.88123421 * T - 0.0015786 * T * T + Math.pow(T, 3) / 538841.0 - Math.pow(T, 4) / 65194000.0;
+    const D = 297.8501921 + 445267.1114034 * T - 0.0018819 * T * T + Math.pow(T, 3) / 545868.0 - Math.pow(T, 4) / 113065000.0;
+    const M = 357.5291092 + 35999.0502909 * T - 0.0001536 * T * T + Math.pow(T, 3) / 24490000.0;
+    const Mp = 134.9633964 + 477198.8675055 * T + 0.0087414 * T * T + Math.pow(T, 3) / 69699.0 - Math.pow(T, 4) / 14712000.0;
+    const F = 93.2720950 + 483202.0175233 * T - 0.0036539 * T * T - Math.pow(T, 3) / 3526000.0 + Math.pow(T, 4) / 863310000.0;
+    const r = Math.PI / 180;
+    const lam = Lp
+        + 6.288774 * Math.sin(r * Mp)
+        + 1.274027 * Math.sin(r * (2 * D - Mp))
+        + 0.658314 * Math.sin(r * (2 * D))
+        + 0.213618 * Math.sin(r * (2 * Mp))
+        - 0.185116 * Math.sin(r * M)
+        - 0.114332 * Math.sin(r * (2 * F))
+        + 0.058793 * Math.sin(r * (2 * D - 2 * Mp))
+        + 0.057066 * Math.sin(r * (2 * D - M - Mp))
+        + 0.053322 * Math.sin(r * (2 * D + Mp))
+        + 0.045758 * Math.sin(r * (2 * D - M))
+        - 0.040923 * Math.sin(r * (M - Mp))
+        - 0.034720 * Math.sin(r * D)
+        - 0.030383 * Math.sin(r * (M + Mp))
+        + 0.015327 * Math.sin(r * (2 * D - 2 * F))
+        - 0.012528 * Math.sin(r * (Mp + 2 * F))
+        + 0.010980 * Math.sin(r * (Mp - 2 * F));
+    return ((lam % 360) + 360) % 360;
+}
+
+export function getTransitMoonSign(date = new Date()) {
+    const deg = getMoonLongitude(date);
+    const signIndex = Math.floor(deg / 30) % 12;
+    const z = ZODIAC_SIGNS[signIndex];
+    return { sign: z.sign, elem: z.elem, deg: Math.round(deg * 100) / 100, signIndex };
+}
+
+/* ---------- 2. 점수 가중치 상수표 ----------
+ * 모든 값은 사이트 자체 설계 규칙(전통 문헌의 고정 수치가 아님 — 참고용 해석).
+ * 천간 기운은 0.4, 지지 기운은 0.6의 비중으로 섞는다(지지가 자리·뿌리의 기운이라 조금 더 크게).
+ */
+const STEM_SHARE = 0.4;
+const BRANCH_SHARE = 0.6;
+
+/* 2-1) 십신별 기본 점수표(4영역) — 기존 사이트 표를 그대로 쓴다.
+ *      다만 영역마다 표의 평균이 달라(직장 77.0 vs 연애·재물 69.0, 건강 69.5)
+ *      영역 평균을 70에 맞춰 쓰고, 공통 톤은 15%·영역별 편차는 45%만 반영해
+ *      아래 원국·합충 가중치가 실제로 점수를 가르도록 한다. */
+const TEN_GOD_BASE = {
+    "비견": { work: 80, romance: 60, wealth: 50, health: 85 }, "겁재": { work: 75, romance: 50, wealth: 40, health: 60 },
+    "식신": { work: 85, romance: 85, wealth: 80, health: 90 }, "상관": { work: 65, romance: 55, wealth: 70, health: 50 },
+    "편재": { work: 80, romance: 85, wealth: 90, health: 65 }, "정재": { work: 85, romance: 80, wealth: 85, health: 80 },
+    "편관": { work: 55, romance: 60, wealth: 50, health: 45 }, "정관": { work: 90, romance: 80, wealth: 75, health: 85 },
+    "편인": { work: 75, romance: 55, wealth: 70, health: 55 }, "정인": { work: 80, romance: 80, wealth: 80, health: 80 }
+};
+/* 같은 표를 십신별 평균(그 십신이 전반적으로 밝은 날인지)만큼 빼고 편차만 남긴 표.
+ * 예) 상관 행 평균 61.25 → work +3.75 · romance −6.25 · wealth +8.75 · health −11.25 (영역별 결).
+ * 이렇게 편차만 쓰면 네 영역이 한 방향으로 붙어 움직이지 않아 영역 독립성이 올라간다. */
+const TEN_GOD_CENTER = {};
+Object.keys(TEN_GOD_BASE).forEach(tg => {
+    const row = TEN_GOD_BASE[tg];
+    const m = (row.work + row.romance + row.wealth + row.health) / 4;
+    TEN_GOD_CENTER[tg] = { work: row.work - m, romance: row.romance - m, wealth: row.wealth - m, health: row.health - m };
+});
+const BASE_AREA_MEAN = { work: 77.0, romance: 69.0, wealth: 69.0, health: 69.5 };
+const BASE_TARGET = 70;                 // 모든 영역의 기준선
+const BASE_COMMON_SCALE = 0.15;         // 기본표의 공통 톤(십신이 전반적으로 밝은 날)은 15%만 반영
+const BASE_DEVIATION_SCALE = 0.45;      // 기본표의 영역별 편차는 45% 반영
+const DISPERSION_SCALE = 1.8;           // 최종 합산값(70 기준 편차)을 1.8배로 펼쳐 60·80 구간이 실제로 갈리게 한다
+
+/* 2-2) 오늘 오는 오행이 용신·희신·기신·조후용신 중 무엇인지에 따른 가점/감점 (천간 0.4 · 지지 0.6 가중)
+ *      예) 용신 金이 천간에 오면 직장 +1.2(3×0.4) · 건강 +2.0(5×0.4).
+ *      기신 水 기운은 어느 영역에서도 깎인다. 조후용신(계절 보완)은 용·희·기와 겹치지 않을 때만 작게 더한다. */
+const YONGSIN_FIT = { work: +3, romance: +2, wealth: +3, health: +5 };
+const HEESIN_FIT = { work: +2, romance: +1, wealth: +3, health: +2 };
+const GISIN_FIT = { work: -3, romance: -2, wealth: -4, health: -5 };
+const JOHU_FIT = { work: +1, romance: +1, wealth: +1, health: +3 };
+
+/* 2-3) 원국 오행 분포(가중 비중 %)에 따른 가점/감점 — 오늘 오는 오행이
+ *      원국에 없거나 아주 얇으면(≤10%) 채워지는 가점, 이미 넘치면(≥30%) 더 받치는 감점. */
+const DEFICIENT_FIT = { work: +1, romance: +2, wealth: +2, health: +4 };
+const EXCESS_DRAIN = { work: -2, romance: -1, wealth: -3, health: -4 };
+const DEFICIENT_PCT = 10;
+const EXCESS_PCT = 30;
+
+/* 2-4) 일진 지지 ↔ 원국 지지의 합·충·형·해 — 한 번 겹칠 때마다 아래 점수.
+ *      같은 종류가 여러 기둥에 겹쳐도 최대 2회까지만 센다(INTERACTION_MAX).
+ *      충: 일에는 변화·추진(+) / 관계·건강에는 흔들림(−) — 영역마다 방향이 다르다. */
+const INTERACTION_POINTS = {
+    yukhap: { work: +2, romance: +5, wealth: -1, health: 0 }, // 육합 — 관계가 묶여 안정, 재물은 묶이는 흐름
+    chung: { work: +3, romance: -3, wealth: 0, health: -4 }, // 충 — 일에는 추진·변화, 관계·건강에는 흔들림
+    hyeong: { work: 0, romance: -2, wealth: -2, health: -1 }, // 형 — 마찰·소모
+    hae: { work: 0, romance: -2, wealth: 0, health: -1 }     // 해 — 은근한 어긋남
+};
+const INTERACTION_MAX = 2;
+const INTERACTION_LABEL = { yukhap: "합", chung: "충", hyeong: "형", hae: "해" };
+const YUKHAP_PAIRS = [["子", "丑"], ["寅", "亥"], ["卯", "戌"], ["辰", "酉"], ["巳", "申"], ["午", "未"]];
+const CHUNG_PAIRS = [["子", "午"], ["丑", "未"], ["寅", "申"], ["卯", "酉"], ["辰", "戌"], ["巳", "亥"]];
+const HYEONG_PAIRS = [
+    ["寅", "巳"], ["巳", "申"], ["寅", "申"], // 삼형
+    ["丑", "戌"], ["戌", "未"], ["丑", "未"], // 삼형
+    ["子", "卯"],                             // 상형
+    ["辰", "辰"], ["午", "午"], ["酉", "酉"], ["亥", "亥"] // 자형
+];
+const HAE_PAIRS = [["子", "未"], ["丑", "午"], ["寅", "巳"], ["卯", "辰"], ["申", "亥"], ["酉", "戌"]];
+
+/* 2-5) 오늘 오는 십신 무리가 영역별로 직접 닿는 가점/감점 (천간 0.4 · 지지 0.6)
+ *      예) 관성 기운이 오면 직장에 +·건강에 −, 식상 기운이 오면 연애·재물에 +·건강에 −. */
+const AREA_RELATION_BONUS = {
+    "비겁": { work: -2, romance: -3, wealth: -3, health: +2 },   // 자기 기운·경쟁 — 몸은 오르나 관계·재물은 나눠 쓰는 날
+    "식상": { work: -1, romance: +2, wealth: +1, health: -2 },   // 표현·생산 — 관계에 좋고 체력은 빠짐
+    "재성": { work: +2, romance: 0, wealth: +5, health: -1 },    // 결실·현실 — 재물에 가장 크게 닿음
+    "관성": { work: +2, romance: -1, wealth: -1, health: -5 },   // 책임·명예 — 일은 오르나 건강은 눌림
+    "인성": { work: 0, romance: +3, wealth: 0, health: +5 }      // 배움·회복 — 건강과 관계를 받쳐 줌
+};
+
+/* 2-6) 시주(태어난 시각) 십신 무리 — 시주는 '안쪽 기저' 기운이라 상시 가중치로 더한다.
+ *      시 천간·시 지지 각각 절반(0.5)씩. 시각이 다르면 시주가 달라져 결과도 달라진다. */
+const HOUR_GROUP_POINTS = {
+    "비겁": { work: +1, romance: -1, wealth: -2, health: +2 },
+    "식상": { work: +1, romance: +2, wealth: +1, health: -1 },
+    "재성": { work: 0, romance: +1, wealth: +3, health: 0 },
+    "관성": { work: +3, romance: 0, wealth: -1, health: -2 },
+    "인성": { work: +1, romance: 0, wealth: 0, health: +2 }
+};
+const HOUR_STEM_SHARE = 0.5;
+const HOUR_BRANCH_SHARE = 0.5;
+
+/* ---------- 3. 추천 코디(용신·희신 기준, 기신 색 회피) ----------
+ *  - 주 색은 용신 오행, 포인트는 희신 오행. 기신 오행 색은 권하지 않는다.
+ *  - 각 오행 문구에는 다른 오행의 색 이름(예: 금에 '블랙')을 넣지 않아
+ *    기신이 어떤 오행이어도 색이 겹쳐 권해지는 일이 없게 했다. */
+export const OUTFIT_BY_ELEMENT = {
+    "목": {
+        color: "그린 톤", style: "자연스럽고 편안한 코튼 소재",
+        work: "신뢰감을 주는 그린 톤 셔츠나 블라우스",
+        romance: "생기를 더하는 싱그러운 그린 포인트 액세서리나 니트",
+        wealth: "금전운을 꽉 잡아주는 나무 소재의 포인트 아이템(팔찌 등)",
+        health: "혈액순환을 돕는 넉넉하고 편안한 에코룩"
+    },
+    "화": {
+        color: "레드/핑크 톤", style: "화려하고 포인트가 있는 스타일",
+        work: "열정을 보여주는 레드 계열의 넥타이나 스카프 포인트",
+        romance: "시선을 사로잡는 화사한 핑크·피치 톤의 상의",
+        wealth: "재물을 끌어당기는 로즈골드 톤의 액세서리",
+        health: "활동성을 높여 주는 통기성 좋은 밝은 색상의 스포티룩"
+    },
+    "토": {
+        color: "옐로우/브라운 톤", style: "안정적이고 부드러운 웜톤 룩",
+        work: "차분함과 전문성을 강조하는 베이지 톤의 셋업 수트",
+        romance: "따뜻하고 포근한 인상을 주는 브라운·오트밀 컬러의 니트",
+        wealth: "금전의 안정감을 주는 두께감 있는 가죽 지갑이나 벨트",
+        health: "몸을 따뜻하게 보호해 주는 겹쳐 입기 좋은 웜톤 카디건"
+    },
+    "금": {
+        color: "화이트/실버 톤", style: "깔끔하고 세련된 미니멀 룩",
+        work: "결단력을 보여주는 군더더기 없는 화이트 셔츠와 그레이 슬랙스",
+        romance: "이성적인 매력을 돋보이게 하는 화이트·실버 톤의 재킷",
+        wealth: "결실을 맺게 도와주는 실버·플래티넘 소재의 시계나 반지",
+        health: "위생적이고 활동이 편한 화이트 계열의 깔끔한 애슬레저룩"
+    },
+    "수": {
+        color: "블랙/네이비 톤", style: "유연하고 시크한 흐름의 실루엣",
+        work: "깊이 있는 통찰력을 암시하는 네이비·블랙 정장",
+        romance: "신비로운 매력을 어필하는 블랙·네이비 톤의 부드러운 실루엣",
+        wealth: "새로운 수익원을 유연하게 흡수하는 네이비 톤 액세서리",
+        health: "몸을 조이지 않고 부드럽게 감싸는 네이비 계열 루즈핏 코디"
+    }
+};
+
+/* ---------- 4. 개운법 뒤 문장 — 십신별로 조사·어미가 맞는 완성 문장 ----------
+ *  기존에는 health 문장의 첫 단어를 그대로 끼워 넣어 "활동력이 측면이" 같은 비문이 나왔다. */
+export const REMEDY_NOTES = {
+    "비견": "활동량이 커지기 쉬우니 중간중간 쉬어 가세요.",
+    "겁재": "에너지 소모가 크니 한 번에 다 쓰지 말고 나눠 쓰세요.",
+    "식신": "컨디션이 좋은 편이니 규칙적인 한 끼를 챙기세요.",
+    "상관": "감정 기복과 말실수가 부각되기 쉬우니 한 박자 쉬어 말하세요.",
+    "편재": "외출과 이동이 잦아지기 쉬우니 체력과 수분을 챙기세요.",
+    "정재": "생활 리듬이 안정을 찾는 날이니 평소 루틴을 지켜 보세요.",
+    "편관": "스트레스가 고개를 들기 쉬우니 짧게라도 몸을 풀어 주세요.",
+    "정관": "몸과 마음의 균형이 잡히는 날이니 그 리듬을 이어 가세요.",
+    "편인": "생각과 잡념이 많아지기 쉬우니 잠들기 전 화면을 멀리해 보세요.",
+    "정인": "회복이 잘 되는 날이니 무리하지 말고 충분히 쉬어 가세요."
+};
+
+/* ---------- 5. 내부 도우미 ---------- */
+const AREAS = ["work", "romance", "wealth", "health"];
+
+function clampScore(x) {
+    const v = Math.round(x);
+    if (v < 0) return 0;
+    if (v > 100) return 100;
+    return v;
+}
+
+export function scoreBand(score) {
+    if (score >= 80) return "high";
+    if (score >= 60) return "mid";
+    return "low";
+}
+
+function inPairs(pairs, a, b) {
+    return pairs.some(p => (p[0] === a && p[1] === b) || (p[0] === b && p[1] === a));
+}
+
+function canonicalPair(a, b) {
+    return BRANCH_ORDER.indexOf(a) <= BRANCH_ORDER.indexOf(b) ? a + b : b + a;
+}
+
+/* 오행 하나가 오늘 들어올 때 내 원국 기준으로 어떤 결인지 */
+function elementFitOf(el, ctx) {
+    if (!el) return { kind: "neutral", weights: null };
+    if (ctx.yongEl && el === ctx.yongEl) return { kind: "yong", weights: YONGSIN_FIT };
+    if (ctx.heeEl && el === ctx.heeEl) return { kind: "hee", weights: HEESIN_FIT };
+    if (ctx.giEl && el === ctx.giEl) return { kind: "gi", weights: GISIN_FIT };
+    if (ctx.johuEl && el === ctx.johuEl) return { kind: "johu", weights: JOHU_FIT };
+    return { kind: "neutral", weights: null };
+}
+
+/* 원국·용신 요약(다른 화면에서도 같은 기준을 쓰도록 export) */
+export function getYongsinInfo(palja) {
+    let strength = null, yongsin = null;
+    try { strength = computeStrength(palja); } catch (_) { strength = null; }
+    try { yongsin = strength ? computeYongsin(palja, strength) : null; } catch (_) { yongsin = null; }
+    const yongEl = yongsin && yongsin.eokbu ? yongsin.eokbu.element : "";
+    const heeEl = yongsin && yongsin.hee ? yongsin.hee.element : "";
+    const giEl = yongsin && yongsin.gi ? yongsin.gi.element : "";
+    const johuEl = yongsin && yongsin.johu ? yongsin.johu.element : "";
+    return { strength, yongsin, yongEl, heeEl, giEl, johuEl };
+}
+
+/* ---------- 6. 오늘의 운세 계산 ---------- */
+export function computeTodayFortune({ palja, todayStem, todayBranch, now = new Date() }) {
+    if (!palja || !palja.dS || !palja.dB) return null;
+    const dayStem = palja.dS;
+    const stemTenGod = exactTenGod(dayStem, todayStem) || "비견";
+    const branchTenGod = exactTenGod(dayStem, todayBranch) || "비견";
+    const tenGodLabel = stemTenGod === branchTenGod ? stemTenGod : `${stemTenGod}·${branchTenGod}`;
+
+    const { strength, yongEl, heeEl, giEl, johuEl } = getYongsinInfo(palja);
+    const pcts = (strength && strength.pcts) || { "목": 20, "화": 20, "토": 20, "금": 20, "수": 20 };
+    const deficient = EL_ORDER.filter(e => pcts[e] <= DEFICIENT_PCT);
+    const excess = EL_ORDER.filter(e => pcts[e] >= EXCESS_PCT);
+
+    const todayStemEl = ELEMENTS_KR[todayStem];
+    const todayBranchEl = ELEMENTS_KR[todayBranch];
+    const stemFit = elementFitOf(todayStemEl, { yongEl, heeEl, giEl, johuEl });
+    const branchFit = elementFitOf(todayBranchEl, { yongEl, heeEl, giEl, johuEl });
+    const stemRel = relationGroup(dayStem, todayStem);
+    const branchRel = relationGroup(dayStem, todayBranch);
+
+    /* 일진 지지 ↔ 원국 네 지지의 합·충·형·해 */
+    const rawCounts = { yukhap: 0, chung: 0, hyeong: 0, hae: 0 };
+    const details = [];
+    const natalBranches = [["년지", palja.yB], ["월지", palja.mB], ["일지", palja.dB], ["시지", palja.hB]];
+    natalBranches.forEach(([pos, nb]) => {
+        if (!nb || !todayBranch) return;
+        let type = null;
+        if (inPairs(YUKHAP_PAIRS, todayBranch, nb)) type = "yukhap";
+        else if (inPairs(CHUNG_PAIRS, todayBranch, nb)) type = "chung";
+        else if (inPairs(HYEONG_PAIRS, todayBranch, nb)) type = "hyeong";
+        else if (inPairs(HAE_PAIRS, todayBranch, nb)) type = "hae";
+        if (type) {
+            rawCounts[type] += 1;
+            details.push({ type, label: INTERACTION_LABEL[type], pair: canonicalPair(todayBranch, nb), pos });
+        }
+    });
+    const capped = {};
+    Object.keys(rawCounts).forEach(t => { capped[t] = Math.min(rawCounts[t], INTERACTION_MAX); });
+
+    /* 시주(태어난 시각) 반영 */
+    const hasHour = !!(palja.hS && palja.hB);
+    const hourStemTenGod = hasHour ? (exactTenGod(dayStem, palja.hS) || "비견") : "";
+    const hourBranchTenGod = hasHour ? (exactTenGod(dayStem, palja.hB) || "비견") : "";
+    const hourStemGroup = hasHour ? relationGroup(dayStem, palja.hS) : "";
+    const hourBranchGroup = hasHour ? relationGroup(dayStem, palja.hB) : "";
+
+    /* 영역별 합산 */
+    const breakdown = {};
+    const scores = {};
+    AREAS.forEach(area => {
+        const stemBase = (TEN_GOD_BASE[stemTenGod] || TEN_GOD_BASE["비견"])[area];
+        const branchBase = (TEN_GOD_BASE[branchTenGod] || TEN_GOD_BASE["비견"])[area];
+        const mix = STEM_SHARE * stemBase + BRANCH_SHARE * branchBase;
+        const stemC = (TEN_GOD_CENTER[stemTenGod] || TEN_GOD_CENTER["비견"])[area];
+        const branchC = (TEN_GOD_CENTER[branchTenGod] || TEN_GOD_CENTER["비견"])[area];
+        const mixCentered = STEM_SHARE * stemC + BRANCH_SHARE * branchC;
+        const base = BASE_TARGET
+            + BASE_COMMON_SCALE * (mix - BASE_AREA_MEAN[area])
+            + BASE_DEVIATION_SCALE * mixCentered;
+
+        const fit = STEM_SHARE * (stemFit.weights ? stemFit.weights[area] : 0)
+            + BRANCH_SHARE * (branchFit.weights ? branchFit.weights[area] : 0);
+
+        const abundance =
+            (deficient.includes(todayStemEl) ? STEM_SHARE * DEFICIENT_FIT[area] : 0)
+            + (deficient.includes(todayBranchEl) ? BRANCH_SHARE * DEFICIENT_FIT[area] : 0)
+            + (excess.includes(todayStemEl) ? STEM_SHARE * EXCESS_DRAIN[area] : 0)
+            + (excess.includes(todayBranchEl) ? BRANCH_SHARE * EXCESS_DRAIN[area] : 0);
+
+        const interaction = Object.keys(capped).reduce((s, t) => s + capped[t] * INTERACTION_POINTS[t][area], 0);
+
+        const relation =
+            STEM_SHARE * ((AREA_RELATION_BONUS[stemRel] && AREA_RELATION_BONUS[stemRel][area]) || 0)
+            + BRANCH_SHARE * ((AREA_RELATION_BONUS[branchRel] && AREA_RELATION_BONUS[branchRel][area]) || 0);
+
+        const hour = hasHour
+            ? HOUR_STEM_SHARE * (HOUR_GROUP_POINTS[hourStemGroup] ? HOUR_GROUP_POINTS[hourStemGroup][area] : 0)
+              + HOUR_BRANCH_SHARE * (HOUR_GROUP_POINTS[hourBranchGroup] ? HOUR_GROUP_POINTS[hourBranchGroup][area] : 0)
+            : 0;
+
+        const raw = base + fit + abundance + interaction + relation + hour;
+        const expanded = BASE_TARGET + DISPERSION_SCALE * (raw - BASE_TARGET);
+        scores[area] = clampScore(expanded);
+        breakdown[area] = {
+            base: Math.round(base * 100) / 100, fit: Math.round(fit * 100) / 100,
+            abundance: Math.round(abundance * 100) / 100, interaction: Math.round(interaction * 100) / 100,
+            relation: Math.round(relation * 100) / 100, hour: Math.round(hour * 100) / 100,
+            raw: Math.round(raw * 100) / 100, expanded: Math.round(expanded * 100) / 100, score: scores[area]
+        };
+    });
+    scores.overall = clampScore((scores.work + scores.romance + scores.wealth + scores.health) / 4);
+
+    /* 코디 — 용신 우선, 기신 색 회피 */
+    let outfitEl = "";
+    if (yongEl && yongEl !== giEl) outfitEl = yongEl;
+    else if (heeEl && heeEl !== giEl) outfitEl = heeEl;
+    else outfitEl = EL_ORDER.find(e => e !== giEl) || "토";
+    const accentEl = (heeEl && heeEl !== outfitEl && heeEl !== giEl) ? heeEl : "";
+    const outfitEntry = OUTFIT_BY_ELEMENT[outfitEl];
+    const outfitReason = `용신 ${ELEMENT_HAN[outfitEl]}(${outfitEl}) 기운을 보태는 색으로 골랐어요`
+        + (accentEl ? ` · 포인트는 희신 ${ELEMENT_HAN[accentEl]}(${accentEl})` : "")
+        + (giEl ? ` · 기신 ${ELEMENT_HAN[giEl]}(${giEl}) 색은 피했어요` : "") + ".";
+    const outfit = {
+        element: outfitEl,
+        color: outfitEntry.color,
+        style: outfitEntry.style,
+        accentElement: accentEl,
+        reason: outfitReason,
+        advice: {
+            work: outfitEntry.work, romance: outfitEntry.romance,
+            wealth: outfitEntry.wealth, health: outfitEntry.health
+        }
+    };
+
+    const moon = getTransitMoonSign(now);
+
+    /* 근거 한 줄 */
+    const detailGroups = {};
+    details.forEach(d => {
+        const key = `${d.pair}${d.label}`;
+        detailGroups[key] = (detailGroups[key] || 0) + 1;
+    });
+    const detailText = Object.keys(detailGroups).map(k => `${k} ${detailGroups[k]}회`).join("·");
+    const natalBits = [];
+    if (excess.length) natalBits.push(`${excess.join("·")} 과다`);
+    if (deficient.length) natalBits.push(`${deficient.join("·")} 부족`);
+    const basisParts = [
+        `천간 ${todayStem}(${stemTenGod})·지지 ${todayBranch}(${branchTenGod})`,
+        yongEl ? `용신 ${ELEMENT_HAN[yongEl]}·희신 ${ELEMENT_HAN[heeEl] || "-"}·기신 ${ELEMENT_HAN[giEl] || "-"}` : null,
+        natalBits.length ? `원국 ${natalBits.join(", ")}` : "원국 오행 고른 편",
+        detailText ? `일진–원국 ${detailText}` : "일진–원국 합충 없음",
+        hasHour ? `시주 ${palja.hS}${palja.hB}(${hourStemTenGod}·${hourBranchTenGod})` : null,
+        `달 ${moon.sign} ${moon.deg.toFixed(1)}°`
+    ].filter(Boolean);
+    const basisLine = "근거: " + basisParts.join(" · ");
+
+    /* 개운법 뒤 문장 (지지 십신이 60%라 대표로 쓴다) */
+    const remedyNote = `오늘은 천간 ${todayStem}(${stemTenGod})·지지 ${todayBranch}(${branchTenGod})의 기운이 함께해 `
+        + (REMEDY_NOTES[branchTenGod] || REMEDY_NOTES["비견"]);
+
+    return {
+        todayStem, todayBranch, todayPillar: `${todayStem}${todayBranch}`,
+        stemTenGod, branchTenGod, tenGodLabel,
+        moon,
+        strength: strength ? { label: strength.label, ratioPct: strength.ratioPct, pcts } : null,
+        yongsin: { yongEl, heeEl, giEl, johuEl },
+        natal: { pcts, deficient, excess },
+        interactions: { counts: rawCounts, capped, details },
+        hour: { hasHour, pillar: hasHour ? `${palja.hS}${palja.hB}` : "", stemTenGod: hourStemTenGod, branchTenGod: hourBranchTenGod, stemGroup: hourStemGroup, branchGroup: hourBranchGroup },
+        scores, breakdown,
+        outfit, basisLine, remedyNote
+    };
+}
