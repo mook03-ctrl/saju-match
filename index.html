@@ -129,9 +129,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Inter:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=45">
+    <link rel="stylesheet" href="style.css?v=46">
     <link rel="stylesheet" href="/noble.css?v=5">
-    <link rel="stylesheet" href="/tendency.css?v=2">
+    <link rel="stylesheet" href="/tendency.css?v=3">
     <link rel="stylesheet" href="/pair.css?v=2">
     <link rel="stylesheet" href="/quick-nav.css?v=2">
     <style>
@@ -180,6 +180,7 @@
                 <a class="qn-chip" href="/today/" data-qn="today"><span class="qn-ico" aria-hidden="true">📅</span>오늘의 일진</a>
                 <a class="qn-chip" href="/finance/loan-calculator/" data-qn="finance"><span class="qn-ico" aria-hidden="true">🧮</span>대출 계산기</a>
                 <a class="qn-chip" href="/finance/region-guide/" data-qn="region"><span class="qn-ico" aria-hidden="true">🗺️</span>지역·방향</a>
+                <a class="qn-chip" href="/#tendency" data-qn="tendency" data-saju-nav="tendency"><span class="qn-ico" aria-hidden="true">🌗</span>낮사밤사 반전 분석</a>
             </div>
         </nav>
 
@@ -242,10 +243,10 @@
 
                 <div class="entry-actions">
                     <button type="button" class="btn-primary entry-btn" id="btn-open-consulting"><span class="entry-ico" aria-hidden="true">✨</span><span>내 사주 보기·오늘 운세</span></button>
-                    <button type="button" class="btn-primary entry-btn" id="btn-open-tendency"><span class="entry-ico" aria-hidden="true">🌗</span><span>낮사밤사 — 내 반전형 보기</span></button>
                     <button type="button" class="btn-primary entry-btn" id="btn-open-pair"><span class="entry-ico" aria-hidden="true">💘</span><span>나와 상대방 궁합 보기</span></button>
                     <button type="submit" class="btn-primary entry-btn" id="btn-submit-appearance"><span class="entry-ico" aria-hidden="true">🔮</span><span>사주 외모 이상형 찾기</span></button>
                     <a class="btn-primary entry-btn" href="/matching/"><span class="entry-ico" aria-hidden="true">💞</span><span>운명의 사랑 매칭 시작하기</span></a>
+                    <button type="button" class="btn-primary entry-btn" id="btn-open-tendency"><span class="entry-ico" aria-hidden="true">🌗</span><span>낮사밤사 반전 분석</span></button>
                 </div>
             </form>
 
@@ -866,16 +867,15 @@
             </footer>
         </section>
 
-    <!-- 🌗 낮사밤사 — 독립 화면(#tendency) : 내 반전형 카드 + 섹션 공유 -->
-    <section id="tendency-section" class="screen tendency-screen" aria-label="낮사밤사 내 반전형">
+    <!-- 🌗 낮사밤사 반전 분석 — 독립 화면(#tendency) : 내 반전형 카드 + 섹션 공유 -->
+    <section id="tendency-section" class="screen tendency-screen" aria-label="낮사밤사 반전 분석">
         <div class="tendency-standalone-wrap">
             <div class="result-header">
                 <button type="button" id="tendency-back-btn" class="btn-icon" aria-label="홈으로 돌아가기">←</button>
                 <div style="text-align: center;">
-                    <h2>🌗 낮사밤사 — 내 반전형</h2>
-                    <p style="font-size: 0.72rem; color: #888; margin-top: 0.25rem;">겉바속촉 · 낮사주 밤사주 성향 점수</p>
+                    <h2>🌗 낮사밤사 반전 분석</h2>
+                    <p>겉바속촉 · 낮사주 밤사주 성향 점수</p>
                 </div>
-                <div style="width: 24px;"></div>
             </div>
             <div id="tendency-card-standalone" class="tend-card-host"></div>
             <nav class="related-menus" aria-label="다른 메뉴로 이어서 보기">
@@ -909,6 +909,6 @@
     </div>
 
     <div id="pair-gate-root" class="pair-gate hidden" role="dialog" aria-modal="true" aria-labelledby="pair-gate-title"></div>
-    <script type="module" src="app.js?v=56"></script>
+    <script type="module" src="app.js?v=57"></script>
 </body>
 </html>

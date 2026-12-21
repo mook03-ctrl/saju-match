@@ -1,7 +1,8 @@
 /* ============================================================
- * 사주매치 · 낮사밤사(겉바속촉 · 낮사주 밤사주 반전 성향) + 섹션 공유 버튼 + 후킹 한마디 공통 스타일 (v1)
+ * 사주매치 · 낮사밤사(겉바속촉 · 낮사주 밤사주 반전 성향) + 섹션 공유 버튼 + 후킹 한마디 공통 스타일 (v2)
  *  - 기존 밝은 카드 톤(#fffdf9·#fff, #e6dfd8 테두리, 로즈/골드 포인트)과 통일
  *  - 모바일 375px 기준으로 모든 그리드·막대가 가로 넘침 없이 접히도록 설계
+ *  - #tendency(단독 화면)·친구 공유 카드도 #fortune 등 다른 서브페이지와 같은 폭(화면 패딩 안쪽을 꽉 채움)을 쓴다.
  * ============================================================ */
 
 /* ── 놓이는 자리 ── */
@@ -9,11 +10,53 @@
 #tendency-fortune-wrap { margin: 0 0 1.35rem; }
 #tendency-appearance-wrap { margin: 1.6rem 1rem 0; }
 #tendency-card-pair-wrap { margin-top: 1rem; }
-#tendency-shared-body { max-width: 560px; margin: 0 auto; padding: 0.5rem 1rem 2.5rem; }
+#tendency-shared-body { max-width: none; width: 100%; margin: 0; padding: 0 0 2rem; }
 .tendency-shared-screen { min-height: 60vh; }
-.tendency-standalone-wrap { max-width: 560px; margin: 0 auto; padding: 0.75rem 1rem 2rem; }
-.tendency-standalone-wrap .result-header { margin-bottom: 0.6rem; }
-.tendency-standalone-wrap .result-header h2 { font-size: 1.15rem; margin: 0; }
+.tendency-standalone-wrap { max-width: none; width: 100%; margin: 0; padding: 0 0 2rem; }
+.tendency-standalone-wrap .result-header {
+  position: relative;
+  display: block;
+  padding: 0.15rem 0 0.8rem;
+  margin-bottom: 0.7rem;
+  background: transparent;
+  text-align: center;
+}
+.tendency-standalone-wrap .result-header .btn-icon {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+.tendency-standalone-wrap .result-header > div { width: 100%; text-align: center; }
+.tendency-standalone-wrap .result-header h2 {
+  font-family: 'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: #0f172a;
+  margin: 0;
+  word-break: keep-all;
+  white-space: nowrap;
+}
+.tendency-standalone-wrap .result-header p {
+  font-size: 0.7rem;
+  color: #64748b;
+  margin: 3px 0 0;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+@media (max-width: 340px) {
+  .tendency-standalone-wrap .result-header h2 { font-size: 1rem; }
+  .tendency-standalone-wrap .result-header p { font-size: 0.66rem; }
+}
 
 /* ── 낮사밤사 카드 ── */
 .tend-card {
@@ -27,9 +70,10 @@
   font-family: 'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
   text-align: left;
   min-width: 0;
-  overflow-wrap: anywhere;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
-.tend-card *, .tend-card *::before, .tend-card *::after { box-sizing: border-box; }
+.tend-card *, .tend-card *::before, .tend-card *::after { box-sizing: border-box; word-break: keep-all; overflow-wrap: break-word; }
 .tend-top { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; margin-bottom: 6px; }
 .tend-brand {
   display: inline-flex; align-items: center;
@@ -38,40 +82,41 @@
   color: #fff; font-weight: 800; font-size: 0.8rem; letter-spacing: -0.01em;
 }
 .tend-brand-sub { font-size: 0.68rem; color: #7d6e67; font-weight: 600; }
-.tend-name { margin: 2px 0 0; font-size: 0.76rem; color: #7d6e67; font-weight: 600; }
+.tend-name { margin: 3px 0 0; font-size: 0.78rem; color: #7d6e67; font-weight: 600; }
 .tend-headline {
-  margin: 6px 0 8px;
-  font-size: 1.38rem;
-  line-height: 1.3;
+  margin: 7px 0 8px;
+  font-size: 1.36rem;
+  line-height: 1.34;
   font-weight: 900;
   letter-spacing: -0.03em;
   color: #9f1239;
   word-break: keep-all;
+  overflow-wrap: break-word;
 }
-.tend-type-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 6px; }
+.tend-type-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 8px; }
 .tend-type-chip {
   display: inline-flex; align-items: center; gap: 4px;
   padding: 4px 10px; border-radius: 999px;
   background: #fdf5e3; border: 1px solid #f0dcae; color: #92400e;
   font-weight: 800; font-size: 0.78rem;
 }
-.tend-type-extra { font-size: 0.76rem; color: #7d6e67; font-weight: 600; }
+.tend-type-extra { flex: 1 1 auto; min-width: 0; font-size: 0.78rem; color: #7d6e67; font-weight: 600; line-height: 1.45; }
 .tend-quip {
-  margin: 0 0 10px; padding: 8px 11px;
+  margin: 0 0 11px; padding: 9px 11px;
   border-left: 3px solid #fb7185; border-radius: 8px;
   background: #fff7f5; color: #4a3d37;
-  font-size: 0.84rem; font-weight: 700; line-height: 1.5;
+  font-size: 0.86rem; font-weight: 700; line-height: 1.55;
 }
 
 /* 4개 게이지: 겉바삭 · 속촉촉 · 낮사주 · 밤사주 */
-.tend-gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 0 0 6px; }
+.tend-gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 7px; }
 .tend-gauge {
   display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 6px;
-  background: #fbf6ee; border: 1px solid #f0e9e2; border-radius: 11px; padding: 7px 9px 8px;
+  background: #fbf6ee; border: 1px solid #f0e9e2; border-radius: 11px; padding: 8px 10px 9px;
   min-width: 0;
 }
-.tend-gauge span { font-size: 0.7rem; color: #7d6e67; font-weight: 700; }
-.tend-gauge b { font-size: 1.06rem; font-weight: 900; letter-spacing: -0.02em; color: #241c19; }
+.tend-gauge span { font-size: 0.72rem; color: #7d6e67; font-weight: 700; }
+.tend-gauge b { font-size: 1.08rem; font-weight: 900; letter-spacing: -0.02em; color: #241c19; }
 .tend-gauge i { grid-column: 1 / -1; display: block; height: 6px; border-radius: 99px; background: #efe7de; overflow: hidden; }
 .tend-gauge i em { display: block; height: 100%; border-radius: 99px; }
 .tend-gauge.g-crisp b { color: #b45309; }
@@ -82,13 +127,13 @@
 .tend-gauge.g-day i em { background: linear-gradient(90deg, #fdba74, #f97316); }
 .tend-gauge.g-night b { color: #4338ca; }
 .tend-gauge.g-night i em { background: linear-gradient(90deg, #a5b4fc, #4f46e5); }
-.tend-axis-note { margin: 0 0 10px; font-size: 0.65rem; line-height: 1.5; color: #a3958d; }
+.tend-axis-note { margin: 0 0 11px; font-size: 0.68rem; line-height: 1.6; color: #8b7d75; }
 
 /* 8개 성향 지표 (낮 vs 밤 막대 + 쌍따옴표 한마디) */
 .tend-traits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.tend-trait { background: #fffdf9; border: 1px solid #f0e9e2; border-radius: 12px; padding: 8px 10px 9px; min-width: 0; }
+.tend-trait { background: #fffdf9; border: 1px solid #f0e9e2; border-radius: 12px; padding: 9px 11px 10px; min-width: 0; }
 .tend-trait-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
-.tend-trait-name { font-size: 0.82rem; font-weight: 800; color: #241c19; }
+.tend-trait-name { font-size: 0.84rem; font-weight: 800; color: #241c19; }
 .tend-gap {
   flex: 0 0 auto; padding: 2px 7px; border-radius: 999px;
   font-size: 0.66rem; font-weight: 800; letter-spacing: -0.01em;
@@ -107,13 +152,13 @@
 .tend-bar i { display: block; height: 100%; border-radius: 99px; }
 .tend-bar i.day { background: linear-gradient(90deg, #fdba74, #f59e0b); }
 .tend-bar i.night { background: linear-gradient(90deg, #a5b4fc, #4f46e5); }
-.tend-bar-num { flex: 0 0 auto; width: 24px; text-align: right; font-size: 0.78rem; font-weight: 800; color: #241c19; }
-.tend-trait-quip { margin: 3px 0 4px; font-size: 0.76rem; font-weight: 700; line-height: 1.45; color: #9f1239; }
+.tend-bar-num { flex: 0 0 auto; width: 26px; text-align: right; font-size: 0.8rem; font-weight: 800; color: #241c19; }
+.tend-trait-quip { margin: 4px 0 5px; font-size: 0.78rem; font-weight: 700; line-height: 1.5; color: #9f1239; }
 
 .tend-basis {
-  margin: 10px 0 4px; padding: 8px 10px; border-radius: 10px;
+  margin: 11px 0 4px; padding: 9px 11px; border-radius: 10px;
   background: #f8fafc; border: 1px solid #e2e8f0;
-  font-size: 0.74rem; line-height: 1.55; color: #4a3d37;
+  font-size: 0.76rem; line-height: 1.62; color: #4a3d37;
 }
 .tend-basis-k { font-weight: 800; color: #0f172a; }
 .tend-secret-note { margin: 4px 0 2px; font-size: 0.73rem; color: #6d28d9; font-weight: 600; }
@@ -160,11 +205,11 @@
 /* 궁합 화면 두 사람 반전 대결 */
 .tend-duel-card {
   background: linear-gradient(180deg, #fffdf9 0%, #ffffff 100%);
-  border: 1px solid #e6dfd8; border-radius: 16px; padding: 14px 12px 12px;
+  border: 1px solid #e6dfd8; border-radius: 16px; padding: 14px 13px 12px;
   box-shadow: 0 12px 26px -22px rgba(120, 72, 60, 0.45);
-  text-align: left; color: #241c19; overflow-wrap: anywhere;
+  text-align: left; color: #241c19; word-break: keep-all; overflow-wrap: break-word;
 }
-.tend-duel-card *, .tend-duel-card *::before { box-sizing: border-box; }
+.tend-duel-card *, .tend-duel-card *::before { box-sizing: border-box; word-break: keep-all; overflow-wrap: break-word; }
 .tend-duel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 4px; }
 .tend-duel-side { background: #fbf6ee; border: 1px solid #f0e9e2; border-radius: 12px; padding: 9px 9px 8px; min-width: 0; }
 .tend-duel-who { display: block; font-size: 0.66rem; color: #7d6e67; font-weight: 700; }
@@ -224,15 +269,21 @@
   border: 1px solid #fecdd3; color: #9f1239; font-size: 0.8rem; font-weight: 800;
 }
 
-/* 좁은 화면 보정 */
-@media (max-width: 380px) {
-  .tend-card { padding: 14px 11px 12px; border-radius: 16px; }
-  .tend-headline { font-size: 1.25rem; }
-  .tend-gauges { gap: 6px; }
-  .tend-gauge { padding: 6px 8px 7px; }
+/* 좁은 화면 보정 — 단독 화면도 폭은 다른 서브페이지와 같게 두고, 카드 안쪽 여백만 살짝 줄인다 */
+@media (max-width: 400px) {
+  .tend-card { padding: 14px 12px 12px; border-radius: 16px; }
+  .tend-headline { font-size: 1.22rem; }
+  .tend-gauges { gap: 7px; }
+  .tend-gauge { padding: 7px 9px 8px; }
+  .tend-trait { padding: 8px 10px 9px; }
+  .tend-trait-name { font-size: 0.82rem; }
   .tend-share-btn.sec-share-btn, .tend-share-btn { flex-basis: 100%; font-size: 0.83rem; }
   .tend-copy-btn { flex: 1 1 100%; }
   .tend-duel-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 340px) {
+  .tend-headline { font-size: 1.12rem; }
+  .tend-gauge b { font-size: 1rem; }
 }
 
 /* ── 아코디언 카드 안 쌍따옴표 한마디 + 공유 카드 브랜드 ── */
