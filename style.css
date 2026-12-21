@@ -377,58 +377,77 @@ input:focus {
     }
 }
 
-/* 홈 「나와 찰떡인 사주 TOP 5」 후킹 배너 — 주요 버튼 아래 · 보조 3열 위 */
-.entry-hook {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    width: 100%;
+/* 홈 색 타일 3개 — 찰떡 사주 · 낮사밤사 반전 분석 · 궁합 초대장 (정사각형 3열, 주요 버튼 아래 · 보조 3열 위) */
+.entry-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
     margin-top: 0.75rem;
-    padding: 0.78rem 0.85rem;
-    border: 1px solid #f9a8d4;
+}
+.entry-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.16rem;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    margin: 0;
+    padding: 0.28rem 0.18rem;
+    border: 1px solid #f7a8c8;
     border-radius: 14px;
-    background: linear-gradient(135deg, #fff1f7 0%, #ffe4f1 55%, #fce7f3 100%);
-    color: #831843;
+    background: linear-gradient(150deg, #fff1f7 0%, #ffe0ee 100%);
+    font-family: 'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    text-align: center;
     text-decoration: none;
-    box-shadow: 0 6px 16px -10px rgba(190, 24, 93, 0.45);
+    cursor: pointer;
+    box-shadow: 0 4px 10px -6px rgba(190, 24, 93, 0.35);
     transition: transform 0.2s, box-shadow 0.2s;
     -webkit-tap-highlight-color: transparent;
 }
-.entry-hook:hover { transform: translateY(-1px); box-shadow: 0 9px 18px -10px rgba(190, 24, 93, 0.5); }
-.entry-hook:active { transform: translateY(0); }
-.entry-hook-ico { flex: 0 0 auto; font-size: 1.45rem; line-height: 1; }
-.entry-hook-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; text-align: left; }
-.entry-hook-body strong { font-size: 0.95rem; font-weight: 800; letter-spacing: -0.02em; color: #9d174d; line-height: 1.3; }
-.entry-hook-body small { font-size: 0.7rem; color: #9f4a6f; line-height: 1.35; }
-.entry-hook-arrow { flex: 0 0 auto; font-size: 1rem; font-weight: 700; color: #be185d; }
-/* 홈 「운명이 이끄는 여행」 후킹 배너 — 보라 계열로 찰떡 사주 배너와 구분 */
-.entry-hook-guide {
+.entry-tile:hover { transform: translateY(-1px); box-shadow: 0 7px 14px -8px rgba(15, 23, 42, 0.28); }
+.entry-tile:active { transform: translateY(0); }
+.entry-tile:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.entry-tile-ico { display: block; font-size: clamp(1.05rem, 4.6vw, 1.45rem); line-height: 1; }
+.entry-tile-title {
+    display: block;
+    max-width: 100%;
+    font-size: clamp(0.68rem, 3vw, 0.92rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.22;
+    color: #9d174d;
+}
+.entry-tile-desc {
+    display: block;
+    max-width: 100%;
+    font-size: clamp(0.55rem, 2.45vw, 0.72rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.28;
+    color: #8f2e5b;
+}
+/* 보라 계열 — 낮사밤사 반전 분석 */
+.entry-tile-violet {
     border-color: #c4b5fd;
-    background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 55%, #fdf2f8 100%);
-    color: #4c1d95;
-    margin-top: 0.5rem;
-    box-shadow: 0 6px 16px -10px rgba(109, 40, 217, 0.45);
+    background: linear-gradient(150deg, #f5f2ff 0%, #e9e3ff 100%);
+    box-shadow: 0 4px 10px -6px rgba(109, 40, 217, 0.35);
 }
-.entry-hook-guide:hover { box-shadow: 0 9px 18px -10px rgba(109, 40, 217, 0.5); }
-.entry-hook-guide .entry-hook-body strong { color: #4c1d95; }
-.entry-hook-guide .entry-hook-body small { color: #6d4aa8; }
-.entry-hook-guide .entry-hook-arrow { color: #6d28d9; }
-/* 홈 「궁합 초대장」 후킹 배너 — 장미·금 계열로 찰떡 사주·운명 가이드 배너와 구분 */
-.entry-hook-invite {
+.entry-tile-violet .entry-tile-title { color: #4c1d95; }
+.entry-tile-violet .entry-tile-desc { color: #55349e; }
+/* 금빛 계열 — 궁합 초대장 보내기 */
+.entry-tile-amber {
     border-color: #f5c26b;
-    background: linear-gradient(135deg, #fffaf0 0%, #fff1d6 55%, #ffe9f2 100%);
-    color: #7c2d12;
-    margin-top: 0.5rem;
-    box-shadow: 0 6px 16px -10px rgba(194, 120, 3, 0.45);
+    background: linear-gradient(150deg, #fff8ec 0%, #ffe9c8 100%);
+    box-shadow: 0 4px 10px -6px rgba(194, 120, 3, 0.35);
 }
-.entry-hook-invite:hover { box-shadow: 0 9px 18px -10px rgba(194, 120, 3, 0.5); }
-.entry-hook-invite .entry-hook-body strong { color: #9d174d; }
-.entry-hook-invite .entry-hook-body small { color: #9a5b2a; }
-.entry-hook-invite .entry-hook-arrow { color: #be185d; }
+.entry-tile-amber .entry-tile-title { color: #7c2d12; }
+.entry-tile-amber .entry-tile-desc { color: #7c3a0d; }
 @media (max-width: 340px) {
-    .entry-hook { padding: 0.7rem 0.65rem; gap: 0.45rem; }
-    .entry-hook-body strong { font-size: 0.88rem; }
-    .entry-hook-body small { font-size: 0.64rem; }
+    .entry-tile { padding: 0.2rem 0.1rem; gap: 0.1rem; }
+    .entry-tile-ico { font-size: 0.95rem; }
+    .entry-tile-title { font-size: clamp(9.2px, 2.9vw, 10.6px); line-height: 1.2; }
+    .entry-tile-desc { font-size: clamp(7.9px, 2.3vw, 8.6px); line-height: 1.24; }
 }
 
 .btn-secondary {
