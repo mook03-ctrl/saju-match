@@ -1,7 +1,8 @@
 import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
 import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, where } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
-import { evaluateNobleSaju, renderNobleBlock } from "./saju-noble.js?v=8";
+import { evaluateNobleSaju, renderNobleBlock } from "./saju-noble.js?v=9";
 import { evaluateTendency, setTendencyCard, tendencyShareUrl, tendencyCardHtml, decodeTendencyCode, tendencyCodeOf } from "./saju-tendency.js?v=5";
+import { renderFortuneStory } from "./saju-story.js?v=1";
 import { shareElement, prepareShareImage, initShareActions } from "./saju-share.js?v=1";
 import { pickHook, FORTUNE_HOOKS, APPEARANCE_HOOKS } from "./saju-hook-data.js?v=1";
 import {
@@ -800,13 +801,13 @@ function renderNobleSection(name, sajuResult) {
 }
 
 // 내 사주 보기·오늘 운세(#fortune) 결과에도 같은 내 사주 분석(귀격 등급·고전 세부 해석·비밀 해석·재물복·투자) 4개 아코디언을 붙인다
-function renderFortuneNobleSection(name, palja, today) {
+function renderFortuneNobleSection(name, palja, today, noblePre) {
     const root = document.getElementById('fortune-noble-section');
     const wrap = document.getElementById('fortune-noble-wrap');
-    if (!root || !palja) return;
+    if (!root || !palja) return null;
     try {
-        const noble = evaluateNobleSaju(palja);
-        if (!noble) { root.innerHTML = ''; if (wrap) wrap.classList.add('hidden'); return; }
+        const noble = noblePre || evaluateNobleSaju(palja);
+        if (!noble) { root.innerHTML = ''; if (wrap) wrap.classList.add('hidden'); return null; }
         if (wrap) wrap.classList.remove('hidden');
         renderNobleBlock(root, {
             keyPrefix: 'fortune',
@@ -820,29 +821,17 @@ function renderFortuneNobleSection(name, palja, today) {
             showSecret: true,
             showWealth: true
         });
+        return noble;
     } catch (e) {
         console.warn('[noble] fortune render failed:', e && e.message || e);
         root.innerHTML = '';
         if (wrap) wrap.classList.add('hidden');
+        return null;
     }
 }
 
-/* 🌗 낮사밤사 — 반전 성향 점수 카드 (오늘의 운세 결과 맨 위 / 외모 결과 / 독립 #tendency 화면 공용) */
-function renderFortuneTendency(name, palja) {
-    const host = document.getElementById('tendency-card-fortune');
-    if (!host) return;
-    if (!palja) { host.innerHTML = ''; return; }
-    try {
-        const t = evaluateTendency(palja);
-        if (!t) { host.innerHTML = ''; return; }
-        setTendencyCard(host, t, { key: 'fortune', name, variant: 'full' });
-        const card = host.querySelector('.tend-card');
-        if (card) prepareShareImage('tend-fortune', { element: card, filename: 'saju-match-namsa.png', backgroundColor: '#fffdf9', delay: 1300 });
-    } catch (e) {
-        console.warn('[tendency] fortune render failed:', e && e.message || e);
-        host.innerHTML = '';
-    }
-}
+/* 🌗 낮사밤사 — 반전 성향 점수 카드 (외모 결과 / 독립 #tendency 화면 공용)
+ *   · #fortune(내 사주 보기·오늘 운세) 결과 안에는 넣지 않는다 — 별도 #tendency 화면·퀵메뉴에서만 본다 */
 
 function renderAppearanceTendency(name, palja) {
     const host = document.getElementById('tendency-card-appearance');
@@ -2407,13 +2396,15 @@ async function startConsultingAnalysis(opts = {}) {
     //    (기존 '오늘의 투자 방향 / 자산·재테크 성향' 카드는 아래 재물복·투자 아코디언으로 통합)
     renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod);
 
-    // 🌗 낮사밤사 — 반전 성향 점수 카드 (결과 맨 위, 공유 카드 포함)
-    renderFortuneTendency(name, fortunePalja);
+    // 🌗 낮사밤사 — #fortune 결과 안에는 넣지 않는다(별도 #tendency 화면·퀵메뉴에서만)
     // 탭별 해석 카드마다 쌍따옴표 후킹 한마디 + 섹션 공유 버튼
     decorateFortuneAnalysisCards(fortunePalja, { stem: todayStem, branch: todayBranch, tenGod: todayTenGod });
 
     // 🔎 내 사주 분석(사주 귀격 등급 · 고전 세부 해석 · 비밀 해석 · 재물복·투자 대상 및 전략) — 4개 토글 아코디언
-    renderFortuneNobleSection(name, fortunePalja, { stem: todayStem, branch: todayBranch, tenGod: todayTenGod });
+    const fortuneNoble = renderFortuneNobleSection(name, fortunePalja, { stem: todayStem, branch: todayBranch, tenGod: todayTenGod });
+
+    // 📜 내 사주 스토리텔링 요약 — 별명·희소성 도트·모순·핵심 미니카드 3종·쟁점 3+3
+    renderFortuneStory(name, fortunePalja, fortuneNoble);
 
     if (navToken !== sajuNavToken) return false;
 

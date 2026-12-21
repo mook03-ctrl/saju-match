@@ -749,3 +749,185 @@
   .nob-w-pose-name small { font-size: 0.54rem; }
   .nob-w-alloc-chip em { font-size: 0.52rem; }
 }
+
+/* ============================================================
+ * 📜 내 사주 스토리텔링 요약 (#fortune) — 별명·희소성 도트·모순·핵심 미니카드·쟁점 3+3 (v1)
+ *  - 밝은 카드 톤(--nob-*) · 오행 정통 색 타일(el-*) · 기둥 순서는 시주·일주·월주·년주
+ *  - 375px(카드 폭 279px)·360px에서 가로 넘침 없이 접히도록 설계
+ * ============================================================ */
+.fortune-story-wrap { margin: 0 0 1.35rem; min-width: 0; }
+#fortune-story-section:empty { display: none; }
+.sty-block {
+  display: flex; flex-direction: column; gap: 10px; min-width: 0;
+  color: var(--nob-ink);
+  font-family: 'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+  text-align: left; word-break: keep-all; overflow-wrap: break-word;
+}
+.sty-block *, .sty-block *::before, .sty-block *::after { box-sizing: border-box; word-break: keep-all; overflow-wrap: break-word; }
+.sty-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px; margin: 0 2px 1px; }
+.sty-head-kicker { font-size: 0.88rem; font-weight: 800; letter-spacing: -0.02em; color: var(--nob-ink); }
+.sty-head-sub { font-size: 0.66rem; color: var(--nob-muted); font-weight: 600; }
+
+.sty-card, .sty-mini-card {
+  position: relative; min-width: 0;
+  background: linear-gradient(180deg, var(--nob-paper) 0%, #ffffff 100%);
+  border: 1px solid var(--nob-line); border-radius: 16px;
+  box-shadow: var(--nob-shadow);
+}
+.sty-card { padding: 13px 11px 12px; }
+.sty-mini-card { padding: 12px 11px 11px; }
+.sty-card-head, .sty-mini-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 6px; margin: 0 0 8px; }
+.sty-card-kicker { font-size: 0.76rem; font-weight: 800; color: var(--nob-rose-dark); letter-spacing: -0.01em; }
+.sty-card-sub { font-size: 0.63rem; color: var(--nob-muted); font-weight: 600; line-height: 1.4; }
+.sty-mini-kicker { font-size: 0.78rem; font-weight: 800; color: var(--nob-ink); letter-spacing: -0.01em; }
+.sty-mini-sub { font-size: 0.63rem; color: var(--nob-muted); font-weight: 600; }
+
+/* ① 고유 별명 + 3단 해시태그 */
+.sty-name { background: linear-gradient(160deg, #fff6f3 0%, #fffdf9 52%, #ffffff 100%); }
+.sty-name-top { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 7px; }
+.sty-name-chip {
+  display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+  background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239;
+  font-size: 0.66rem; font-weight: 800; line-height: 1.4;
+}
+.sty-name-chip.is-soft { background: var(--nob-gold-bg); border-color: var(--nob-gold-line); color: #8a5a12; }
+.sty-name-title {
+  margin: 1px 0 5px; font-family: inherit; font-size: 1.34rem; line-height: 1.3;
+  font-weight: 900; letter-spacing: -0.03em; color: #9f1239;
+}
+.sty-name-analogy { margin: 0 0 9px; font-size: 0.8rem; line-height: 1.6; color: var(--nob-ink-2); font-weight: 600; }
+.sty-tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 10px; }
+.sty-tag {
+  display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 8px;
+  background: var(--nob-gold-bg); border: 1px solid var(--nob-gold-line); color: #8a5a12;
+  font-size: 0.65rem; font-weight: 800; line-height: 1.4;
+}
+.sty-lines { display: flex; flex-direction: column; gap: 5px; border-top: 1px dashed var(--nob-line); padding-top: 8px; }
+.sty-line { display: flex; gap: 6px; align-items: baseline; min-width: 0; line-height: 1.5; }
+.sty-line-k { flex: 0 0 auto; font-size: 0.65rem; font-weight: 700; color: var(--nob-muted); }
+.sty-line-v { min-width: 0; font-size: 0.75rem; font-weight: 800; color: var(--nob-ink); }
+
+/* ② 희소성 도트 매트릭스 */
+.sty-rare-big { display: flex; align-items: baseline; gap: 5px; margin: 0 0 1px; }
+.sty-rare-big b { font-size: 0.8rem; font-weight: 800; color: var(--nob-ink-2); }
+.sty-rare-big strong { font-size: 1.62rem; font-weight: 900; letter-spacing: -0.03em; line-height: 1.15; color: var(--nob-rose); }
+.sty-rare-sub { margin: 0 0 8px; font-size: 0.7rem; line-height: 1.45; color: var(--nob-muted); font-weight: 600; }
+.sty-dots { background: var(--nob-paper-3); border: 1px solid var(--nob-line-soft); border-radius: 12px; padding: 8px 7px; }
+.sty-dots svg { display: block; width: 100%; height: auto; }
+.sty-dots svg circle { fill: #e4d8cd; }
+.sty-dots svg circle.is-on { fill: var(--nob-rose); }
+.sty-dots-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; font-size: 0.63rem; color: var(--nob-muted); font-weight: 700; }
+.sty-dots-legend i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #e4d8cd; margin-right: 4px; vertical-align: -0.5px; }
+.sty-dots-legend i.is-on { background: var(--nob-rose); }
+
+/* ③ 이 사주의 모순 세 가지 */
+.sty-contra-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.sty-contra-list li {
+  display: flex; gap: 8px; align-items: flex-start; min-width: 0;
+  background: #fff7f5; border: 1px solid #fde3dd; border-radius: 11px; padding: 8px 9px;
+}
+.sty-contra-n {
+  flex: 0 0 18px; width: 18px; height: 18px; border-radius: 50%; background: var(--nob-rose); color: #fff;
+  font-size: 0.64rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; margin-top: 1px;
+}
+.sty-contra-list p { margin: 0; font-size: 0.8rem; line-height: 1.45; font-weight: 800; letter-spacing: -0.01em; color: #3b2a25; }
+
+/* ④ 핵심 요약 미니 카드 3종 */
+.sty-mini-grid { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sty-mini-line { margin: 9px 0 0; font-size: 0.77rem; line-height: 1.58; color: var(--nob-ink-2); font-weight: 600; }
+.sty-mini-line b { color: #9f1239; font-weight: 800; }
+
+/* ④-a 강점 살 미니표 */
+.sty-sal-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.sty-sal-col { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.sty-sal-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 3px; min-height: 18px; }
+.sty-sal-tag {
+  display: inline-flex; align-items: center; padding: 1px 5px; border-radius: 5px;
+  background: #fee2e2; border: 1px solid #fecaca; color: #b91c1c;
+  font-size: 0.59rem; font-weight: 800; line-height: 1.45; white-space: nowrap;
+}
+.sty-sal-none { font-size: 0.62rem; color: var(--nob-faint); line-height: 18px; }
+.sty-sal-tile {
+  width: 100%; max-width: 50px; border-radius: 10px; padding: 4px 0 6px;
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  background: var(--el-bg); color: var(--el-fg); border: 1.5px solid var(--el-line);
+}
+.sty-sal-tile span { font-size: 1.08rem; font-weight: 800; line-height: 1.22; }
+.sty-sal-name { font-size: 0.61rem; color: var(--nob-muted); font-weight: 700; }
+
+/* ④-b 돈 자리 요약 */
+.sty-money-visual { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 5px; }
+.sty-coin { display: inline-block; width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid #e6c98a; background: #fff8e8; }
+.sty-coin.is-on { background: linear-gradient(135deg, #f59e0b, #d97706); border-color: #b45309; }
+.sty-money-badge {
+  display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px;
+  background: var(--nob-gold-bg); border: 1px solid var(--nob-gold-line); color: #8a5a12;
+  font-size: 0.63rem; font-weight: 800; line-height: 1.5;
+}
+.sty-money-badge.is-empty { background: #f8fafc; border-color: #e2e8f0; color: #64748b; }
+
+/* ④-c 채울 기운 · 조심할 기운 */
+.sty-bal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sty-bal-item {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0;
+  border-radius: 12px; padding: 8px 8px 9px; border: 1px solid var(--nob-line-soft); background: var(--nob-paper-3);
+}
+.sty-bal-item.is-good { background: #f0fdf4; border-color: #bbf7d0; }
+.sty-bal-item.is-caution { background: #f8fafc; border-color: #e2e8f0; }
+.sty-bal-tag { font-size: 0.6rem; font-weight: 800; line-height: 1.4; color: #166534; }
+.sty-bal-item.is-caution .sty-bal-tag { color: #475569; }
+.sty-el-orb {
+  width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--el-bg); color: var(--el-fg); border: 1.5px solid var(--el-line);
+  font-size: 0.92rem; font-weight: 800; line-height: 1;
+}
+.sty-bal-txt { min-width: 0; }
+.sty-bal-txt b { display: block; font-size: 0.76rem; font-weight: 800; color: var(--nob-ink); line-height: 1.35; }
+.sty-bal-txt small { display: block; margin-top: 1px; font-size: 0.65rem; line-height: 1.45; color: var(--nob-ink-2); font-weight: 600; }
+
+/* ⑤ 내 팔자의 쟁점 3+3 */
+.sty-issue-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.sty-issue {
+  display: flex; gap: 8px; align-items: flex-start; min-width: 0;
+  background: var(--nob-paper-3); border: 1px solid var(--nob-line-soft); border-radius: 11px; padding: 8px 9px;
+}
+.sty-issue-n {
+  flex: 0 0 18px; width: 18px; height: 18px; border-radius: 50%; background: var(--nob-gold); color: #fff;
+  font-size: 0.64rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; margin-top: 1px;
+}
+.sty-issue-body { min-width: 0; }
+.sty-issue-title { margin: 0 0 2px; font-size: 0.78rem; line-height: 1.42; font-weight: 800; letter-spacing: -0.01em; color: var(--nob-ink); }
+.sty-issue-desc { margin: 0; font-size: 0.72rem; line-height: 1.56; font-weight: 500; color: var(--nob-ink-2); }
+.sty-issues-more { margin-top: 8px; }
+.sty-issues-hidden { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.sty-issues-hidden[hidden] { display: none !important; }
+.sty-issue-teaser {
+  display: flex; gap: 8px; align-items: center; min-width: 0; padding: 8px 9px;
+  border-radius: 11px; border: 1px dashed var(--nob-line); background: linear-gradient(90deg, var(--nob-paper-3), #fff);
+  font-size: 0.76rem; font-weight: 700; color: var(--nob-ink-2);
+}
+.sty-issue-teaser[hidden] { display: none !important; }
+.sty-issue-teaser .sty-issue-n { opacity: 0.55; }
+.sty-teaser-fade {
+  flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  -webkit-mask-image: linear-gradient(90deg, #000 55%, transparent 100%); mask-image: linear-gradient(90deg, #000 55%, transparent 100%);
+}
+.sty-more-btn {
+  appearance: none; -webkit-appearance: none; width: 100%; margin-top: 7px; padding: 8px 10px;
+  border-radius: 10px; border: 1px solid var(--nob-line); background: #fff; color: var(--nob-ink);
+  font-family: inherit; font-size: 0.75rem; font-weight: 800; line-height: 1.4; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+}
+.sty-more-btn:active { transform: scale(0.99); }
+.sty-caret { display: inline-block; transition: transform 0.2s; }
+.sty-more-btn[aria-expanded="true"] .sty-caret { transform: rotate(180deg); }
+.sty-lock-body { margin-top: 8px; padding: 10px; border-radius: 12px; border: 1px dashed var(--nob-line); background: var(--nob-paper-3); }
+.sty-lock-note { margin: 0 0 2px; font-size: 0.72rem; line-height: 1.5; color: var(--nob-muted); }
+
+@media (max-width: 340px) {
+  .sty-name-title { font-size: 1.2rem; }
+  .sty-card, .sty-mini-card { padding-left: 9px; padding-right: 9px; }
+  .sty-bal-grid { gap: 5px; }
+  .sty-bal-item { padding: 7px 6px 8px; }
+  .sty-sal-tag { font-size: 0.56rem; padding: 1px 4px; }
+}
