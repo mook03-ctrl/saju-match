@@ -139,6 +139,23 @@ const YANGIN = { "甲": "卯", "丙": "午", "戊": "午", "庚": "酉", "壬": 
 const GOEGANG = ["戊戌", "庚戌", "庚辰", "壬辰"];
 const WOLDEOK_STEM = { "寅午戌": "丙", "申子辰": "壬", "亥卯未": "甲", "巳酉丑": "庚" };
 const CHEONDEOK = { "寅": "丁", "卯": "申", "辰": "壬", "巳": "辛", "午": "亥", "未": "甲", "申": "癸", "酉": "寅", "戌": "丙", "亥": "乙", "子": "巳", "丑": "庚" };
+/* 기타신살 — 일간 기준 길신 */
+const GEUMNYEO = { "甲": "辰", "乙": "巳", "丙": "未", "丁": "申", "戊": "未", "己": "申", "庚": "戌", "辛": "亥", "壬": "丑", "癸": "寅" };
+const HAKDANG = { "甲": "亥", "乙": "午", "丙": "寅", "丁": "酉", "戊": "寅", "己": "酉", "庚": "巳", "辛": "子", "壬": "申", "癸": "卯" };
+const MUNGOK = { "甲": "亥", "乙": "子", "丙": "寅", "丁": "卯", "戊": "寅", "己": "卯", "庚": "巳", "辛": "午", "壬": "申", "癸": "酉" };
+const AMROK = { "甲": "亥", "乙": "戌", "丙": "申", "丁": "未", "戊": "申", "己": "未", "庚": "巳", "辛": "辰", "壬": "寅", "癸": "丑" };
+/* 기타신살 — 간지·지지 글자 기준 */
+const BAEKHO_GANJI = ["甲辰", "乙未", "丙戌", "丁丑", "戊辰", "壬戌", "癸丑"];
+const HYEONCHIM_STEMS = ["甲", "辛"];
+const HYEONCHIM_BRANCHES = ["卯", "午", "申"];
+const CHEONMUN_BRANCHES = ["戌", "亥"];
+/* 기타신살 — 원국 지지 두 글자의 짝 */
+const GWIMUN_PAIRS = [["子", "酉"], ["丑", "午"], ["寅", "未"], ["卯", "申"], ["辰", "亥"], ["巳", "戌"]];
+const WONJIN_PAIRS = [["子", "未"], ["丑", "午"], ["寅", "酉"], ["卯", "申"], ["辰", "亥"], ["巳", "戌"]];
+const CHEONRA_PAIRS = [["戌", "亥"], ["辰", "巳"]];
+/* 기타신살 — 년지·일지 기준 */
+const GOSIN = { "子": "寅", "丑": "寅", "寅": "巳", "卯": "巳", "辰": "巳", "巳": "申", "午": "申", "未": "申", "申": "亥", "酉": "亥", "戌": "亥", "亥": "寅" };
+const GWASUK = { "子": "戌", "丑": "戌", "寅": "丑", "卯": "丑", "辰": "丑", "巳": "辰", "午": "辰", "未": "辰", "申": "未", "酉": "未", "戌": "未", "亥": "戌" }; 
 
 function computeSinsal(palja) {
   const slots = [
@@ -150,7 +167,7 @@ function computeSinsal(palja) {
   const out = [[], [], [], []];
   const push = (i, key) => { if (key && !out[i].includes(key)) out[i].push(key); };
 
-  // 12신살 — 년지 삼합 기준
+  // 12신살 — 년지 삼합 기준 (십이신살)
   const grp = triadGroup(palja.yB);
   if (grp) {
     const map = {};
@@ -160,13 +177,22 @@ function computeSinsal(palja) {
   const dayStem = palja.dS;
   slots.forEach((s, i) => {
     if (!s.zhi) return;
+    // 기타신살 — 일간·글자 기준
     if ((CHEONEUL[dayStem] || []).includes(s.zhi)) push(i, "cheoneul");
     if (MUNCHANG[dayStem] === s.zhi) push(i, "munchang");
+    if (MUNGOK[dayStem] === s.zhi) push(i, "mungok");
+    if (HAKDANG[dayStem] === s.zhi) push(i, "hakdang");
+    if (GEUMNYEO[dayStem] === s.zhi) push(i, "geumnyeo");
+    if (AMROK[dayStem] === s.zhi) push(i, "amrok");
     if ((HONGYEOM[dayStem] || []).includes(s.zhi)) push(i, "hongyeom");
     if (YANGIN[dayStem] === s.zhi) push(i, "yangin");
     if (s.gan && GOEGANG.includes(s.gan + s.zhi)) push(i, "goegang");
+    // 기타신살 — 간지·글자 모양 기준
+    if (s.gan && BAEKHO_GANJI.includes(s.gan + s.zhi)) push(i, "baekho");
+    if (HYEONCHIM_STEMS.includes(s.gan) || HYEONCHIM_BRANCHES.includes(s.zhi)) push(i, "hyeonchim");
+    if (CHEONMUN_BRANCHES.includes(s.zhi)) push(i, "cheonmun");
   });
-  // 월덕귀인 · 천덕귀인 — 월지 기준
+  // 월덕귀인 · 천덕귀인 · 천의성 — 월지 기준
   const mGroup = triadGroup(palja.mB);
   const wdStem = WOLDEOK_STEM[mGroup];
   if (wdStem) slots.forEach((s, i) => { if (s.gan === wdStem) push(i, "woldeok"); });
@@ -177,9 +203,44 @@ function computeSinsal(palja) {
       if (BRANCHES.includes(cd) && s.zhi === cd) push(i, "cheondeok");
     });
   }
-  // 표시 순서 고정(사전 순서)
+  const mi = BRANCHES.indexOf(palja.mB);
+  if (mi >= 0) {
+    const cheonuiBranch = BRANCHES[(mi + 11) % 12]; // 월지 바로 앞 지지
+    slots.forEach((s, i) => { if (s.zhi === cheonuiBranch) push(i, "cheonui"); });
+  }
+  // 고신살 · 과숙살 — 년지·일지 기준
+  slots.forEach((s, i) => {
+    if (!s.zhi) return;
+    const bases = [palja.yB, palja.dB].filter(Boolean);
+    bases.forEach((base) => {
+      if (GOSIN[base] === s.zhi) push(i, "gosin");
+      if (GWASUK[base] === s.zhi) push(i, "gwasuk");
+    });
+  });
+  // 귀문관살 · 원진살 · 천라지망 — 원국 지지 두 글자의 짝
+  const branches = slots.map((s) => s.zhi).filter(Boolean);
+  const matchPairs = (branch, pairs) => {
+    for (const [a, b] of pairs) {
+      if ((branch === a && branches.includes(b)) || (branch === b && branches.includes(a))) return true;
+    }
+    return false;
+  };
+  slots.forEach((s, i) => {
+    if (!s.zhi) return;
+    if (matchPairs(s.zhi, GWIMUN_PAIRS)) push(i, "gwimun");
+    if (matchPairs(s.zhi, WONJIN_PAIRS)) push(i, "wonjin");
+    if (matchPairs(s.zhi, CHEONRA_PAIRS)) push(i, "cheonra");
+  });
+  // 표시 순서 고정(사전 순서) + 십이신살/기타신살 분리
   const order = Object.keys(SINSAL_INFO);
-  return out.map((arr) => arr.sort((a, b) => order.indexOf(a) - order.indexOf(b)));
+  return out.map((arr) => {
+    const sorted = arr.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    return {
+      all: sorted,
+      twelve: sorted.filter((k) => SINSAL_INFO[k] && SINSAL_INFO[k].group === "12"),
+      etc: sorted.filter((k) => !SINSAL_INFO[k] || SINSAL_INFO[k].group !== "12")
+    };
+  });
 }
 
 /* ---------- 3) 원국 상세 ---------- */
@@ -199,7 +260,7 @@ export function describePalja(palja) {
   const pillars = keys.map((key, idx) => {
     const [stem, branch] = raw[idx];
     if (!stem || !branch) {
-      return { key, empty: true, stem: "", branch: "", stemEl: "", branchEl: "", stemTenGod: "", stemTenGodKey: "", hidden: [], branchTenGod: "", diShi: "", diShiKey: "", naYin: { han: "", ko: "" }, xunKong: [], isGongmang: false, sinsal: [] };
+      return { key, empty: true, stem: "", branch: "", stemEl: "", branchEl: "", stemTenGod: "", stemTenGodKey: "", hidden: [], branchTenGod: "", diShi: "", diShiKey: "", naYin: { han: "", ko: "" }, xunKong: [], isGongmang: false, sinsal: [], sinsal12: [], sinsalEtc: [] };
     }
     const hidden = HIDDEN_STEMS[branch].map((h) => ({
       char: h, el: elOfChar(h), tenGod: tenGodOfStem(dayStem, h)
@@ -216,7 +277,9 @@ export function describePalja(palja) {
       naYin: naYinOf(stem, branch),
       xunKong: xunKongOf(stem, branch),
       isGongmang: dayXunKong.includes(branch),
-      sinsal: sinsalAll[idx]
+      sinsal: sinsalAll[idx].all,
+      sinsal12: sinsalAll[idx].twelve,
+      sinsalEtc: sinsalAll[idx].etc
     };
   });
   // 글자 수 기준 오행 개수(간단 분포)

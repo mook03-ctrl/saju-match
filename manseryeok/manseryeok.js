@@ -8,11 +8,11 @@
 
 import {
   computeManseryeok, adjustSolarTime, tenGodLabel, elOfChar
-} from "./manseryeok-calc.js?v=2";
+} from "./manseryeok-calc.js?v=3";
 import {
   ELEMENTS, ELEMENT_HAN, ELEMENT_HAN_JA, ELEMENT_CLASS,
   SINSAL_INFO, DI_SHI_MAP, glossEntry
-} from "./manseryeok-data.js?v=2";
+} from "./manseryeok-data.js?v=3";
 
 /* ---------- 1) 언어 ---------- */
 const LANG_KEY = "sajuSiteLang";
@@ -111,6 +111,7 @@ const I18N = {
 
     pillarYear: "년주", pillarMonth: "월주", pillarDay: "일주", pillarTime: "시주",
     lblTenGod: "십신", lblHidden: "지장간", lblDiShi: "십이운성", lblSinsal: "신살",
+    lblSinsal12: "십이신살", lblSinsalEtc: "기타신살",
     lblGongmang: "공망", lblNaYin: "납음", lblUnknown: "모름",
     gongmangNote: (gz, kong) => `일주(${gz}) 기준 공망은 ${kong}. 그 글자가 있는 자리를 ●로 표시했어요.`,
     paljaTitle: "사주팔자 원국표",
@@ -237,6 +238,7 @@ const I18N = {
 
     pillarYear: "年柱", pillarMonth: "月柱", pillarDay: "日柱", pillarTime: "時柱",
     lblTenGod: "通変星", lblHidden: "蔵干", lblDiShi: "十二運星", lblSinsal: "神殺",
+    lblSinsal12: "十二神殺", lblSinsalEtc: "その他神殺",
     lblGongmang: "空亡", lblNaYin: "納音", lblUnknown: "不明",
     gongmangNote: (gz, kong) => `日柱（${gz}）基準の空亡は${kong}。その文字がある場所を●で示しています。`,
     paljaTitle: "四柱八字の命式表",
@@ -621,9 +623,11 @@ function renderPalja(result) {
     const hiddenHtml = pillar.hidden.map((h) =>
       `<span class="ms-hidden-row"><span class="ms-h-char ${elClass(h.el)}">${esc(h.char)}</span>${termBtn("tg_" + h.tenGod, tenGodLabel(h.tenGod, LANG))}</span>`
     ).join("");
-    const sinsalHtml = pillar.sinsal.length
-      ? pillar.sinsal.map((k) => termBtn("ss_" + k, sinsalLabel(k), "ms-sinsal-chip")).join("")
-      : `<span class="ms-none">–</span>`;
+    const sinsalChips = (keys) => (keys && keys.length
+      ? keys.map((k) => termBtn("ss_" + k, sinsalLabel(k), "ms-sinsal-chip")).join("")
+      : `<span class="ms-none">–</span>`);
+    const sinsal12Html = sinsalChips(pillar.sinsal12 || (pillar.sinsal || []).filter((k) => SINSAL_INFO[k] && SINSAL_INFO[k].group === "12"));
+    const sinsalEtcHtml = sinsalChips(pillar.sinsalEtc || (pillar.sinsal || []).filter((k) => !(SINSAL_INFO[k] && SINSAL_INFO[k].group === "12")));
     const gong = pillar.isGongmang
       ? `<span class="ms-gongmang-dot" aria-label="${esc(T("gongmangAria"))}">●</span>`
       : `<span class="ms-gongmang-dash">–</span>`;
@@ -635,7 +639,8 @@ function renderPalja(result) {
       <div class="ms-hanja ${elClass(pillar.branchEl)}">${esc(pillar.branch)}</div>
       <div class="ms-cell"><span class="ms-cap">${esc(T("lblHidden"))}</span><div class="ms-hiddens">${hiddenHtml}</div></div>
       <div class="ms-cell"><span class="ms-cap">${esc(T("lblDiShi"))}</span>${termBtn("ds_" + pillar.diShiKey, diShiLabel(pillar.diShiKey))}</div>
-      <div class="ms-cell"><span class="ms-cap">${esc(T("lblSinsal"))}</span><div class="ms-sinsals">${sinsalHtml}</div></div>
+      <div class="ms-cell"><span class="ms-cap">${esc(T("lblSinsal12"))}</span><div class="ms-sinsals">${sinsal12Html}</div></div>
+      <div class="ms-cell"><span class="ms-cap">${esc(T("lblSinsalEtc"))}</span><div class="ms-sinsals">${sinsalEtcHtml}</div></div>
       <div class="ms-cell"><span class="ms-cap">${esc(T("lblGongmang"))}</span>${gong}</div>
       <div class="ms-cell"><span class="ms-cap">${esc(T("lblNaYin"))}</span><div class="ms-nayin">${esc(naYin)}</div></div>
     </div>`;
@@ -885,6 +890,14 @@ function resultText(result) {
   const lines = [];
   lines.push(`📜 ${resultTitle(result.meta.name)}`);
   lines.push(`${T("pillarTime")} ${gz(byKey.time)} · ${T("pillarDay")} ${gz(byKey.day)} · ${T("pillarMonth")} ${gz(byKey.month)} · ${T("pillarYear")} ${gz(byKey.year)}`);
+  const pillarNameKey = { time: "pillarTime", day: "pillarDay", month: "pillarMonth", year: "pillarYear" };
+  ["time", "day", "month", "year"].forEach((k) => {
+    const x = byKey[k];
+    if (!x || x.empty) return;
+    const s12 = (x.sinsal12 || []).map(sinsalLabel).join("·") || "–";
+    const etc = (x.sinsalEtc || []).map(sinsalLabel).join("·") || "–";
+    lines.push(`${T(pillarNameKey[k])} ${T("lblSinsal12")}: ${s12} · ${T("lblSinsalEtc")}: ${etc}`);
+  });
   const isStrong = result.strength.label === "신강";
   const verdict = LANG === "ja" ? (isStrong ? T("verdictStrongJa") : T("verdictWeakJa")) : (isStrong ? T("verdictStrong") : T("verdictWeak"));
   lines.push(`${T("strengthTitle")}: ${verdict} (${result.strength.ratioPct}%)`);
