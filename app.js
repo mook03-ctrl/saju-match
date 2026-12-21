@@ -1960,7 +1960,7 @@ function renderWealthDirection(targetId, saju) {
     `;
 }
 
-function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod, todayStemTenGod) {
+function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod, todayStemTenGod, todayGiEl) {
     const section = document.getElementById('finance-section');
     if (!section) return;
 
@@ -2086,13 +2086,23 @@ function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod, todaySt
         if (restEl) restEl.innerHTML = remaining.length ? `함께 점검할 보장 — ${remaining.join(" · ")}` : "";
 
         // --- 💳 보충 오행 컬러별 카드 추천 (실제 플레이트 색 매칭) ---
-        const cardInfo = FIN_CARD_INFO[weakest];
-        const cardSub = FIN_CARD_INFO[second];
+        //     기신 오행은 색으로 권하지 않는다(추천 코디와 같은 규칙). 가장 얇은 오행이 기신이면
+        //     그다음으로 얇은 오행(기신 제외)을 보충 색으로 잡는다.
+        const cardOrder = EL_ORDER.slice()
+            .sort((a, b) => (counts[a] - counts[b]) || (EL_ORDER.indexOf(a) - EL_ORDER.indexOf(b)))
+            .filter(el => el !== todayGiEl);
+        const cardEl = cardOrder[0] || weakest;
+        const cardSecond = cardOrder.find(el => el !== cardEl) || cardEl;
+        const cardFellBack = cardEl !== weakest;
+        const cardInfo = FIN_CARD_INFO[cardEl];
+        const cardSub = FIN_CARD_INFO[cardSecond];
         const cardList = cardInfo.cards || [];
         const subCardList = (cardSub.cards || []).filter(c => !cardList.some(o => o.name === c.name));
         const cardSummary = flat
-            ? `오행이 고르게 퍼진 사주라 보충 색은 ${cardInfo.han}(${weakest}) ${cardInfo.colorName} 계열로 잡았습니다. 아래 카드들은 <strong>실제 플레이트(디자인) 색이 그 계열인 국내 신용카드</strong>입니다.`
-            : `사주에서 ${cardInfo.han}(${weakest}) 기운이 ${counts[weakest]}개로 가장 얇아, 보충 색은 <strong>${cardInfo.colorName}</strong> 계열입니다. 지갑을 열 때마다 그 색이 보충 오행을 떠올리게 하는 가벼운 개운 아이템으로 보시면 됩니다. 아래 카드들은 <strong>실제 플레이트(디자인) 색이 그 계열로 확인된 국내 신용카드</strong>입니다.`;
+            ? `오행이 고르게 퍼진 사주라 보충 색은 ${cardInfo.han}(${cardEl}) ${cardInfo.colorName} 계열로 잡았습니다. 아래 카드들은 <strong>실제 플레이트(디자인) 색이 그 계열인 국내 신용카드</strong>입니다.`
+            : cardFellBack
+                ? `가장 얇은 ${FIN_ELEMENT_INFO[weakest].han}(${weakest}) 기운은 기신이라 색으로 권하지 않고, 그다음으로 얇은 ${cardInfo.han}(${cardEl}) 기운을 보충 색(<strong>${cardInfo.colorName}</strong> 계열)으로 잡았습니다. 아래 카드들은 <strong>실제 플레이트(디자인) 색이 그 계열로 확인된 국내 신용카드</strong>입니다.`
+                : `사주에서 ${cardInfo.han}(${cardEl}) 기운이 ${counts[cardEl]}개로 가장 얇아, 보충 색은 <strong>${cardInfo.colorName}</strong> 계열입니다. 지갑을 열 때마다 그 색이 보충 오행을 떠올리게 하는 가벼운 개운 아이템으로 보시면 됩니다. 아래 카드들은 <strong>실제 플레이트(디자인) 색이 그 계열로 확인된 국내 신용카드</strong>입니다.`;
 
         const cardEls = {
             summary: document.getElementById('card-summary'),
@@ -2127,7 +2137,7 @@ function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod, todaySt
             }
             if (cardEls.realNote) {
                 cardEls.realNote.innerHTML = subCardList.length
-                    ? `<strong>보조 색 ${cardSub.han}(${second}) ${cardSub.colorName}</strong> 플레이트 카드 — ${subCardList.map(c => `${c.name}(${c.plate})`).join(" · ")}.`
+                    ? `<strong>보조 색 ${cardSub.han}(${cardSecond}) ${cardSub.colorName}</strong> 플레이트 카드 — ${subCardList.map(c => `${c.name}(${c.plate})`).join(" · ")}.`
                     : "";
             }
             if (cardEls.benefits) {
@@ -2324,7 +2334,7 @@ async function startConsultingAnalysis(opts = {}) {
 
     // 🛡 사주 맞춤 보험 제안 · 💳 보충 오행 컬러 카드 (사주 원국·오늘 일진 기반)
     //    (기존 '오늘의 투자 방향 / 자산·재테크 성향' 카드는 아래 재물복·투자 아코디언으로 통합)
-    renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod, stemTenGod);
+    renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod, stemTenGod, fortune.yongsin.giEl);
 
     // 🌗 낮사밤사 — #fortune 결과 안에는 넣지 않는다(별도 #tendency 화면·퀵메뉴에서만)
     // 탭별 해석 카드마다 쌍따옴표 후킹 한마디(점수 구간에 맞는 문구만) + 섹션 공유 버튼
