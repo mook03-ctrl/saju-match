@@ -824,24 +824,17 @@
 .sty-bell-badge-text { font-family: inherit; font-size: 13.5px; font-weight: 800; fill: #ffffff; letter-spacing: -0.01em; }
 .sty-bell-axis { font-family: inherit; font-size: 12.5px; font-weight: 700; fill: var(--nob-faint); letter-spacing: -0.02em; }
 .sty-bell-axis.sty-bell-meanlab { fill: #8a7a72; font-weight: 700; }
-.sty-rare-badge-row { display: flex; justify-content: center; margin-top: 7px; }
-.sty-rare-tier {
-  display: inline-flex; align-items: center; padding: 2px 11px; border-radius: 999px; border: 1px solid transparent;
-  font-size: 0.76rem; font-weight: 900; letter-spacing: -0.01em; line-height: 1.45; white-space: nowrap;
-}
-.sty-rare-tier.is-gui { background: #e11d48; border-color: #be123c; color: #ffffff; box-shadow: 0 3px 8px -4px rgba(225, 29, 72, 0.6); }
-.sty-rare-headline { margin: 8px 0 0; font-size: 1.18rem; line-height: 1.36; font-weight: 900; color: var(--nob-ink); letter-spacing: -0.03em; text-align: center; word-break: keep-all; }
-.sty-rare-reason { margin: 3px 0 0; font-size: 0.82rem; line-height: 1.5; font-weight: 800; color: var(--nob-rose-dark); letter-spacing: -0.01em; text-align: center; word-break: keep-all; }
-.sty-rare-rows { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; min-width: 0; }
+.sty-rare-line { margin: 9px 2px 0; font-size: 0.82rem; line-height: 1.5; font-weight: 800; color: var(--nob-ink-2); letter-spacing: -0.01em; text-align: center; word-break: keep-all; }
+.sty-rare-line.is-hit { color: var(--nob-rose-dark); }
+.sty-rare-rows { display: flex; flex-direction: column; gap: 3px; margin-top: 9px; min-width: 0; }
 .sty-rare-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 3px 5px; min-width: 0; border-radius: 8px; background: var(--nob-paper-3); }
 .sty-rare-row-k { flex: 0 0 auto; font-size: 0.67rem; font-weight: 800; color: var(--nob-muted); letter-spacing: -0.01em; white-space: nowrap; }
 .sty-rare-row-v { min-width: 0; text-align: right; font-size: 0.78rem; font-weight: 700; color: var(--nob-ink-2); line-height: 1.45; }
 .sty-rare-row-v b { font-size: 0.86rem; font-weight: 900; color: var(--nob-ink); letter-spacing: -0.02em; }
 .sty-rare-row-sub { font-size: 0.72rem; font-weight: 700; color: var(--nob-muted); }
+.sty-rare-row-names { display: block; font-size: 0.72rem; font-weight: 700; color: var(--nob-muted); line-height: 1.4; }
 .sty-rare-rows.is-soft .sty-rare-row { background: transparent; padding: 1px 4px; }
 .sty-rare-rows.is-soft .sty-rare-row-v, .sty-rare-rows.is-soft .sty-rare-row-v b { font-size: 0.74rem; font-weight: 700; color: var(--nob-muted); }
-.sty-rare-note { margin: 6px 0 0; font-size: 0.66rem; line-height: 1.45; font-weight: 600; color: var(--nob-muted); text-align: center; word-break: keep-all; }
-.sty-rare-quote { margin: 8px 0 0; padding: 7px 9px; border-radius: 10px; background: var(--nob-gold-bg); border: 1px solid var(--nob-gold-line); font-size: 0.76rem; font-weight: 800; color: #8a5a12; text-align: center; line-height: 1.45; word-break: keep-all; }
 
 /* ③ 이 사주의 모순 세 가지 */
 .sty-contra-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
