@@ -632,5 +632,279 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+    // -----------------------------------------------------------------
+    // 3부) 「운명의 질문」/「運命の質問」 게시판 규칙 (qna_*) — 2026-12-21
+    //   * qna_profiles/{uid}  : 공개 프로필(닉네임·국적·성별(선택)·사주 공개 동의·사주 결과 요약)
+    //                            생년월일·연락처 같은 원문 키 금지(hasOnly). 읽기는 공개.
+    //   * qna_private/{uid}   : 생년월일·출생시각 (본인만 읽기/쓰기, 관리자 읽기)
+    //   * qna_limits/{uid}    : 하루 글 3개·답글 10개·연속 작성 60초 쿨다운 카운터 (증가만 허용)
+    //   * qna_posts/{postId}  : 질문(최대 150자, 카테고리 5종, 언어, 상태)
+    //     └ replies/{replyId} : 답글(최대 100자)
+    //   * qna_reports/{id}    : 신고(글: {postId}_{uid}, 답글: {postId}_r_{replyId}_{uid}) — 관리자만 읽기
+    //   * 글·답글 작성은 Google 로그인(이메일 인증)만. 신고 3회 누적 시 status='hidden' 으로 숨김.
+    // -----------------------------------------------------------------
+
+    function isGoogleUser() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    function qnaLimitsPath(uid) {
+      return /databases/$(database)/documents/qna_limits/$(uid);
+    }
+
+    function validPalja(p) {
+      return p is map
+        && p.keys().hasOnly(['yS', 'yB', 'mS', 'mB', 'dS', 'dB', 'hS', 'hB'])
+        && p.dS is string && p.dS.size() == 1
+        && p.dB is string && p.dB.size() == 1;
+    }
+
+    function validSajuCard(c) {
+      return c == null
+        || (c is map
+            && c.keys().hasOnly(['palja', 'charmPalja', 'summary', 'zodiac', 'ageBand', 'timeUnknown'])
+            && validPalja(c.palja)
+            && validPalja(c.charmPalja)
+            && c.summary is map
+            && c.summary.keys().hasOnly(['primaryElement', 'dominantTenGod', 'dS', 'dB', 'dayMaster', 'dayElement', 'lackingElement', 'elementCounts'])
+            && c.summary.elementCounts is map
+            && c.summary.elementCounts.keys().hasOnly(['목', '화', '토', '금', '수'])
+            && c.zodiac is string && c.zodiac.size() <= 12
+            && c.ageBand is string && c.ageBand.size() <= 12
+            && c.timeUnknown is bool);
+    }
+
+    function validQnaProfile(d, uid) {
+      return d.keys().hasOnly(['uid', 'nickname', 'country', 'gender', 'shareSaju', 'sajuCard', 'updatedAt'])
+        && d.uid == uid
+        && d.nickname is string && d.nickname.size() >= 1 && d.nickname.size() <= 20
+        && d.country in ['kr', 'jp', 'other']
+        && d.gender in ['', 'male', 'female']
+        && d.shareSaju is bool
+        && validSajuCard(d.sajuCard)
+        && ((d.shareSaju == true && d.sajuCard != null) || (d.shareSaju == false && d.sajuCard == null))
+        && d.updatedAt == request.time;
+    }
+
+    // 서버 쪽 문자열 길이는 바이트 기준일 수 있어 한글·일본어(한 글자 3바이트)를 감안한 상한.
+    // 글자 수 상한(글 150자·답글 100자)은 클라이언트에서 정확히 강제한다.
+    function validQnaText(text, maxBytes) {
+      return text is string
+        && text.size() >= 2
+        && text.size() <= maxBytes
+        && !text.matches('(?i).*https?://.*')
+        && !text.matches('(?i).*www[.].*')
+        && !text.matches('.*[0-9]{7,}.*');
+    }
+
+    // qna_profiles — 게시판 공개 프로필 (원문 생년월일·연락처 금지)
+    match /qna_profiles/{uid} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, update: if isGoogleUser()
+        && request.auth.uid == uid
+        && validQnaProfile(request.resource.data, uid);
+      allow delete: if isAdmin() || (isGoogleUser() && request.auth.uid == uid);
+    }
+
+    // qna_private — 생년월일·출생시각 (본인만)
+    match /qna_private/{uid} {
+      allow get: if isAdmin() || (isGoogleUser() && request.auth.uid == uid);
+      allow list: if isAdmin();
+      allow create, update: if isGoogleUser()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'birthDate', 'birthTime', 'timeUnknown', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.birthDate is string && request.resource.data.birthDate.size() <= 10
+        && request.resource.data.birthTime is string && request.resource.data.birthTime.size() <= 5
+        && request.resource.data.timeUnknown is bool
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin() || (isGoogleUser() && request.auth.uid == uid);
+    }
+
+    // qna_limits — 하루 글 3개·답글 10개·연속 작성 60초 쿨다운 카운터 (본인 문서, 증가만 허용)
+    match /qna_limits/{uid} {
+      allow get: if isAdmin() || (isGoogleUser() && request.auth.uid == uid);
+      allow list: if isAdmin();
+
+      allow create: if isGoogleUser()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'day', 'postCount', 'replyCount', 'lastPostAt', 'lastReplyAt', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.day is string && request.resource.data.day.size() == 10
+        && request.resource.data.postCount is int && request.resource.data.postCount >= 0 && request.resource.data.postCount <= 3
+        && request.resource.data.replyCount is int && request.resource.data.replyCount >= 0 && request.resource.data.replyCount <= 10
+        && request.resource.data.postCount + request.resource.data.replyCount == 1
+        && (request.resource.data.lastPostAt == null || request.resource.data.lastPostAt == request.time)
+        && (request.resource.data.lastReplyAt == null || request.resource.data.lastReplyAt == request.time)
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isGoogleUser()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'day', 'postCount', 'replyCount', 'lastPostAt', 'lastReplyAt', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.day is string && request.resource.data.day.size() == 10
+        && request.resource.data.postCount is int && request.resource.data.replyCount is int
+        && request.resource.data.updatedAt == request.time
+        && (
+          (request.resource.data.day == resource.data.day
+            && request.resource.data.postCount >= resource.data.postCount
+            && request.resource.data.postCount <= resource.data.postCount + 1
+            && request.resource.data.replyCount >= resource.data.replyCount
+            && request.resource.data.replyCount <= resource.data.replyCount + 1
+            && (request.resource.data.postCount - resource.data.postCount) + (request.resource.data.replyCount - resource.data.replyCount) == 1
+            && request.resource.data.postCount <= 3
+            && request.resource.data.replyCount <= 10
+            && (request.resource.data.lastPostAt == resource.data.lastPostAt || (request.resource.data.lastPostAt == request.time && request.resource.data.postCount == resource.data.postCount + 1))
+            && (request.resource.data.lastReplyAt == resource.data.lastReplyAt || (request.resource.data.lastReplyAt == request.time && request.resource.data.replyCount == resource.data.replyCount + 1))
+            && (resource.data.lastPostAt == null || request.resource.data.postCount == resource.data.postCount || request.time >= resource.data.lastPostAt + duration.value(60, 's'))
+            && (resource.data.lastReplyAt == null || request.resource.data.replyCount == resource.data.replyCount || request.time >= resource.data.lastReplyAt + duration.value(60, 's'))
+          )
+          ||
+          (request.resource.data.day != resource.data.day
+            && request.resource.data.postCount in [0, 1]
+            && request.resource.data.replyCount in [0, 1]
+            && request.resource.data.postCount + request.resource.data.replyCount == 1
+            && (request.resource.data.lastPostAt == null || request.resource.data.lastPostAt == request.time || request.resource.data.lastPostAt == resource.data.lastPostAt)
+            && (request.resource.data.lastReplyAt == null || request.resource.data.lastReplyAt == request.time || request.resource.data.lastReplyAt == resource.data.lastReplyAt)
+          )
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // qna_posts — 「운명의 질문」 글
+    match /qna_posts/{postId} {
+      allow get: if resource.data.status == 'visible' || isAdmin() || (isSignedIn() && request.auth.uid == resource.data.uid);
+      allow list: if resource.data.status == 'visible' || isAdmin();
+
+      allow create: if isGoogleUser()
+        && request.resource.data.keys().hasOnly([
+             'uid', 'nickname', 'country', 'category', 'text', 'lang', 'status', 'reportCount', 'replyCount', 'isSample', 'createdAt', 'updatedAt'
+           ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.isSample == false
+        && request.resource.data.nickname is string && request.resource.data.nickname.size() >= 1 && request.resource.data.nickname.size() <= 20
+        && request.resource.data.country in ['kr', 'jp', 'other']
+        && request.resource.data.category in ['saju', 'match', 'travel', 'kr', 'jp']
+        && validQnaText(request.resource.data.text, 450)
+        && request.resource.data.lang in ['ko', 'ja', 'other']
+        && request.resource.data.status == 'visible'
+        && request.resource.data.reportCount == 0
+        && request.resource.data.replyCount == 0
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && existsAfter(qnaLimitsPath(request.auth.uid))
+        && getAfter(qnaLimitsPath(request.auth.uid)).data.lastPostAt == request.time
+        && getAfter(qnaLimitsPath(request.auth.uid)).data.postCount >= 1
+        && getAfter(qnaLimitsPath(request.auth.uid)).data.postCount <= 3
+        && (
+             !exists(qnaLimitsPath(request.auth.uid))
+             || (
+               (get(qnaLimitsPath(request.auth.uid)).data.day == getAfter(qnaLimitsPath(request.auth.uid)).data.day
+                 ? getAfter(qnaLimitsPath(request.auth.uid)).data.postCount == get(qnaLimitsPath(request.auth.uid)).data.postCount + 1
+                 : getAfter(qnaLimitsPath(request.auth.uid)).data.postCount == 1)
+               && (get(qnaLimitsPath(request.auth.uid)).data.lastPostAt == null
+                   || request.time >= get(qnaLimitsPath(request.auth.uid)).data.lastPostAt + duration.value(60, 's'))
+             )
+           );
+
+      // 신고 누적: 같은 배치에서 새로 만든 신고 문서(qna_reports)가 있을 때만 +1, 3건 이상이면 숨김
+      allow update: if isGoogleUser()
+        && resource.data.uid != request.auth.uid
+        && resource.data.status == 'visible'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reportCount', 'status'])
+        && request.resource.data.reportCount == resource.data.reportCount + 1
+        && request.resource.data.reportCount <= 100
+        && (request.resource.data.reportCount < 3 || request.resource.data.status == 'hidden')
+        && (request.resource.data.reportCount >= 3 || request.resource.data.status == resource.data.status)
+        && getAfter(/databases/$(database)/documents/qna_reports/$(postId + '_' + request.auth.uid)).data.reporter == request.auth.uid
+        && getAfter(/databases/$(database)/documents/qna_reports/$(postId + '_' + request.auth.uid)).data.createdAt == request.time
+        && getAfter(/databases/$(database)/documents/qna_reports/$(postId + '_' + request.auth.uid)).data.postId == postId;
+
+      // 답글 수 증가(답글 생성과 같은 배치에서만 의미 있게 쓰이도록 replyCount + 1만 허용)
+      allow update: if isGoogleUser()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replyCount', 'updatedAt'])
+        && request.resource.data.replyCount == resource.data.replyCount + 1
+        && request.resource.data.replyCount <= 500
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isAdmin() || (isGoogleUser() && request.auth.uid == resource.data.uid);
+
+      // qna_posts/{postId}/replies — 답글
+      match /replies/{replyId} {
+        allow get: if resource.data.status == 'visible' || isAdmin() || (isSignedIn() && request.auth.uid == resource.data.uid);
+        allow list: if resource.data.status == 'visible' || isAdmin();
+
+        allow create: if isGoogleUser()
+          && request.resource.data.keys().hasOnly(['uid', 'nickname', 'country', 'text', 'lang', 'status', 'reportCount', 'postId', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.postId == postId
+          && request.resource.data.nickname is string && request.resource.data.nickname.size() >= 1 && request.resource.data.nickname.size() <= 20
+          && request.resource.data.country in ['kr', 'jp', 'other']
+          && validQnaText(request.resource.data.text, 300)
+          && request.resource.data.lang in ['ko', 'ja', 'other']
+          && request.resource.data.status == 'visible'
+          && request.resource.data.reportCount == 0
+          && request.resource.data.createdAt == request.time
+          && getAfter(/databases/$(database)/documents/qna_posts/$(postId)).data.replyCount == get(/databases/$(database)/documents/qna_posts/$(postId)).data.replyCount + 1
+          && existsAfter(qnaLimitsPath(request.auth.uid))
+          && getAfter(qnaLimitsPath(request.auth.uid)).data.lastReplyAt == request.time
+          && getAfter(qnaLimitsPath(request.auth.uid)).data.replyCount >= 1
+          && getAfter(qnaLimitsPath(request.auth.uid)).data.replyCount <= 10
+          && (
+               !exists(qnaLimitsPath(request.auth.uid))
+               || (
+                 (get(qnaLimitsPath(request.auth.uid)).data.day == getAfter(qnaLimitsPath(request.auth.uid)).data.day
+                   ? getAfter(qnaLimitsPath(request.auth.uid)).data.replyCount == get(qnaLimitsPath(request.auth.uid)).data.replyCount + 1
+                   : getAfter(qnaLimitsPath(request.auth.uid)).data.replyCount == 1)
+                 && (get(qnaLimitsPath(request.auth.uid)).data.lastReplyAt == null
+                     || request.time >= get(qnaLimitsPath(request.auth.uid)).data.lastReplyAt + duration.value(60, 's'))
+               )
+             );
+
+        allow update: if isGoogleUser()
+          && resource.data.uid != request.auth.uid
+          && resource.data.status == 'visible'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reportCount', 'status'])
+          && request.resource.data.reportCount == resource.data.reportCount + 1
+          && request.resource.data.reportCount <= 100
+          && (request.resource.data.reportCount < 3 || request.resource.data.status == 'hidden')
+          && (request.resource.data.reportCount >= 3 || request.resource.data.status == resource.data.status)
+          && getAfter(/databases/$(database)/documents/qna_reports/$(postId + '_r_' + replyId + '_' + request.auth.uid)).data.reporter == request.auth.uid
+          && getAfter(/databases/$(database)/documents/qna_reports/$(postId + '_r_' + replyId + '_' + request.auth.uid)).data.createdAt == request.time;
+
+        allow delete: if isAdmin()
+          || (isGoogleUser() && request.auth.uid == resource.data.uid)
+          || (isGoogleUser() && exists(/databases/$(database)/documents/qna_posts/$(postId))
+              && get(/databases/$(database)/documents/qna_posts/$(postId)).data.uid == request.auth.uid);
+      }
+    }
+
+    // qna_reports — 신고 (관리자 확인용 · 읽기는 관리자/본인만)
+    match /qna_reports/{reportId} {
+      allow create: if isGoogleUser()
+        && request.resource.data.keys().hasOnly(['type', 'postId', 'replyId', 'reporter', 'reason', 'status', 'createdAt'])
+        && request.resource.data.reporter == request.auth.uid
+        && request.resource.data.type in ['post', 'reply']
+        && request.resource.data.reason in ['spam', 'abuse', 'other']
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.postId is string && request.resource.data.postId.size() <= 100
+        && (
+             (request.resource.data.type == 'post'
+               && request.resource.data.replyId == null
+               && reportId == request.resource.data.postId + '_' + request.auth.uid)
+             ||
+             (request.resource.data.type == 'reply'
+               && request.resource.data.replyId is string && request.resource.data.replyId.size() <= 100
+               && reportId == request.resource.data.postId + '_r_' + request.resource.data.replyId + '_' + request.auth.uid)
+           );
+      allow get, list: if isAdmin() || (isGoogleUser() && resource.data.reporter == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+
   }
 }

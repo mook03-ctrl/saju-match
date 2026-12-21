@@ -26,6 +26,7 @@ import { pickHook, PAIR_HOOKS } from "./saju-hook-data.js?v=1";
 const LAST_INPUT_KEY = "sajuMatchLastInput";
 const DRAFT_KEY = "sajuMatchPairDraft";
 const PENDING_KEY = "sajuMatchPairPending";
+const GUEST_KEY = "sajuMatchPairGuest";
 
 const GOOGLE_LOGO = `<svg class="pg-g-logo" viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`;
 
@@ -155,6 +156,40 @@ function writeLastInput(me) {
   try { sessionStorage.setItem(LAST_INPUT_KEY, JSON.stringify(me)); } catch (_) { /* ignore */ }
 }
 
+/* ---------- '운명의 질문' 게시판에서 넘어온 사주 요약(게스트 상대) ----------
+ *  - 글쓴이의 생년월일·출생시각은 공개하지 않고, 공개된 사주 요약(팔자·오행 분포)으로만 궁합을 계산한다.
+ *  - { partner:{name,gender,sajuProfile}, me:{...}|null, auto:boolean, ts } */
+function readGuest() {
+  try {
+    const raw = sessionStorage.getItem(GUEST_KEY);
+    if (!raw) return null;
+    const g = JSON.parse(raw);
+    if (!g || !g.partner || !g.partner.sajuProfile) return null;
+    const sp = g.partner.sajuProfile;
+    if (!sp.summary || !sp.palja || !sp.palja.dS) return null;
+    if (Date.now() - (g.ts || 0) > 24 * 3600 * 1000) { sessionStorage.removeItem(GUEST_KEY); return null; }
+    return g;
+  } catch (_) { return null; }
+}
+function clearGuest() { try { sessionStorage.removeItem(GUEST_KEY); } catch (_) { /* ignore */ } }
+function activeGuestPartner() {
+  const g = readGuest();
+  if (g && g.partner && g.partner.sajuProfile) return g.partner;
+  const d = readDraft();
+  if (d && d.partner && d.partner.sajuProfile && d.partner.sajuProfile.summary) return d.partner;
+  return null;
+}
+function setPartnerGuestUI(on) {
+  const dg = $("pair-partner-dob-group");
+  const tg = $("pair-partner-time-group");
+  const gb = $("pair-partner-guest-box");
+  if (dg) dg.classList.toggle("hidden", on);
+  if (tg) tg.classList.toggle("hidden", on);
+  if (gb) gb.classList.toggle("hidden", !on);
+  const nameEl = $("pair-partner-name");
+  if (nameEl) nameEl.readOnly = on;
+}
+
 /* ---------- 입력 폼 채우기 ---------- */
 function openPairInput() {
   fillPairForm();
@@ -193,14 +228,17 @@ function fillPairForm(opts = {}) {
   const meFields = $("pair-me-fields");
   if (meFields) meFields.classList.remove("hidden");
 
-  // 상대방 정보 — 이전에 입력한 초안이 있으면 이어서
-  $("pair-partner-name").value = partner.name || "";
-  setGenderRadio("pair-partner-gender", partner.gender === "male" ? "male" : (partner.gender || (me.gender === "female" ? "male" : "female")));
-  setDobRow("pair-partner-dob-y", "pair-partner-dob-m", "pair-partner-dob-d", "pair-partner-dob", partner.dob || "");
-  $("pair-partner-time").value = partner.time || "";
-  const unk = !!partner.timeUnknown;
+  // 상대방 정보 — 게시판에서 넘어온 사주 요약(게스트)이 있으면 그 정보로, 없으면 초안·입력값으로
+  const gp = activeGuestPartner();
+  const pSrc = gp || partner;
+  $("pair-partner-name").value = pSrc.name || "";
+  setGenderRadio("pair-partner-gender", pSrc.gender === "male" ? "male" : (pSrc.gender || (me.gender === "female" ? "male" : "female")));
+  setDobRow("pair-partner-dob-y", "pair-partner-dob-m", "pair-partner-dob-d", "pair-partner-dob", pSrc.dob || "");
+  $("pair-partner-time").value = pSrc.time || "";
+  const unk = !!pSrc.timeUnknown;
   $("pair-partner-time-unknown").checked = unk;
   $("pair-partner-time").disabled = unk;
+  setPartnerGuestUI(!!gp);
 }
 
 function pickMe({ home, draft, last, saved, useSaved }) {
@@ -243,6 +281,16 @@ function readPairForm() {
     time: partnerUnknown ? "12:00" : ($("pair-partner-time")?.value || "").replace(/[^0-9]/g, ""),
     timeUnknown: partnerUnknown
   };
+  // 게시판 사주 요약으로 계산하는 상대: 생년월일 입력 없이 공개 요약을 그대로 쓴다
+  const gp = activeGuestPartner();
+  if (gp && gp.sajuProfile) {
+    partner.name = partner.name || gp.name || "상대";
+    partner.gender = partner.gender || gp.gender || "";
+    partner.dob = "";
+    partner.time = "";
+    partner.timeUnknown = !!gp.sajuProfile.timeUnknown;
+    partner.sajuProfile = gp.sajuProfile;
+  }
   const fail = (msg) => { showPairError(msg); return null; };
   if (!me.name) return fail("내 이름을 입력해 주세요.");
   if (me.gender !== "male" && me.gender !== "female") return fail("내 성별을 선택해 주세요.");
@@ -252,15 +300,17 @@ function readPairForm() {
   if (mh > 23 || mm > 59) return fail("내 태어난 시간을 24시간 형식(HHMM)으로 정확히 입력해 주세요.");
   if (!partner.name) return fail("상대방 이름(별칭)을 입력해 주세요.");
   if (partner.gender !== "male" && partner.gender !== "female") return fail("상대방 성별을 선택해 주세요.");
-  if (!isValidDob(partner.dob)) return fail("상대방 생년월일(YYYY/MM/DD)을 정확히 입력해 주세요.");
-  if (!partner.timeUnknown && !/^\d{4}$/.test(partner.time)) return fail("상대방 태어난 시간을 입력하거나 '시간 모름'을 체크해 주세요.");
-  if (!partner.timeUnknown) {
-    const ph = Number(partner.time.slice(0, 2)), pm = Number(partner.time.slice(2, 4));
-    if (ph > 23 || pm > 59) return fail("상대방 태어난 시간을 24시간 형식(HHMM)으로 정확히 입력해 주세요.");
+  if (!partner.sajuProfile) {
+    if (!isValidDob(partner.dob)) return fail("상대방 생년월일(YYYY/MM/DD)을 정확히 입력해 주세요.");
+    if (!partner.timeUnknown && !/^\d{4}$/.test(partner.time)) return fail("상대방 태어난 시간을 입력하거나 '시간 모름'을 체크해 주세요.");
+    if (!partner.timeUnknown) {
+      const ph = Number(partner.time.slice(0, 2)), pm = Number(partner.time.slice(2, 4));
+      if (ph > 23 || pm > 59) return fail("상대방 태어난 시간을 24시간 형식(HHMM)으로 정확히 입력해 주세요.");
+    }
   }
   const clean = (t) => t.substring(0, 2) + ":" + t.substring(2, 4);
   me.time = clean(me.time);
-  if (!partner.timeUnknown) partner.time = clean(partner.time);
+  if (!partner.sajuProfile && !partner.timeUnknown) partner.time = clean(partner.time);
   return { me, partner };
 }
 function showPairError(msg) {
@@ -311,6 +361,7 @@ function closeGateCancel() {
   hideGate();
   pending = null;
   try { sessionStorage.removeItem(PENDING_KEY); } catch (_) { /* ignore */ }
+  clearGuest();
 }
 function gateError(msg) {
   const el = $("pair-gate-error");
@@ -444,8 +495,13 @@ export function renderPairResult(data) {
     writeLastInput(data.me);
 
     const my = buildSajuSummaryFromInputs(data.me.dob, data.me.time);
-    // 상대방 '시간 모름'은 낮 12시를 넣어 시주를 만들지 않고, 년·월·일 삼주로 계산한다
-    const partner = buildSajuSummaryFromInputs(data.partner.dob, data.partner.time, { timeUnknown: !!data.partner.timeUnknown });
+    // 상대방 '시간 모름'은 낮 12시를 넣어 시주를 만들지 않고, 년·월·일 삼주로 계산한다.
+    // '운명의 질문' 게시판에서 넘어온 경우: 생년월일을 묻지 않고 공개된 사주 요약으로 계산한다.
+    const guestDp = (data.partner && data.partner.sajuProfile && data.partner.sajuProfile.summary
+      && data.partner.sajuProfile.palja && data.partner.sajuProfile.palja.dS) ? data.partner.sajuProfile : null;
+    const partner = guestDp
+      ? { zodiac: guestDp.zodiac || "", ageBand: guestDp.ageBand || "", timeUnknown: !!guestDp.timeUnknown, palja: guestDp.palja, charmPalja: guestDp.charmPalja || guestDp.palja, summary: guestDp.summary }
+      : buildSajuSummaryFromInputs(data.partner.dob, data.partner.time, { timeUnknown: !!data.partner.timeUnknown });
     if (!my || !partner) { showPairError("생년월일·태어난 시간을 확인해 주세요."); HOST.showScreen("pair-section"); return false; }
     const compat = computeCompat(my.summary, partner.summary);
     const target = {
@@ -490,7 +546,7 @@ export function renderPairResult(data) {
           <div class="pair-person other">
             <span class="pair-pill">상대</span>
             <b>${esc(data.partner.name)}</b>
-            <small>${esc(genderKo(data.partner.gender))} · ${esc(dobText(data.partner.dob))} ${esc(timeText(data.partner.time, data.partner.timeUnknown))}</small>
+            <small>${esc(genderKo(data.partner.gender))} · ${guestDp ? "사주 요약으로 계산" : esc(dobText(data.partner.dob)) + " " + esc(timeText(data.partner.time, data.partner.timeUnknown))}</small>
           </div>
         </div>
         <div class="pair-score-row">
@@ -555,6 +611,8 @@ export function renderPairResult(data) {
     if (u) {
       saveSavedProfile(u, data.me).then(() => { try { HOST.onMyProfileSaved(data.me, u); } catch (_) { /* ignore */ } }).catch(() => {});
     }
+    // 게시판에서 넘어온 1회용 사주 요약 표시는 계산이 끝나면 지운다(초안에는 남아 '입력 수정하기'에서도 유지)
+    if (guestDp) clearGuest();
     return true;
   } catch (e) {
     console.error("pair analysis failed:", e);
@@ -637,8 +695,37 @@ export function initPairCompat(host) {
     if (act.getAttribute("data-pair-action") === "edit") backToPairInput();
   });
 
+  // '다른 사람으로 계산하기' — 게시판 사주 요약 모드를 끄고 직접 입력으로 돌아간다
+  const guestClear = $("pair-partner-guest-clear");
+  if (guestClear) guestClear.addEventListener("click", () => {
+    clearGuest();
+    const d = readDraft();
+    if (d) writeDraft({ me: d.me || null, partner: {} });
+    hideGate();
+    pending = null;
+    openPairInput();
+  });
+
+  // '운명의 질문' 게시판에서 넘어온 게스트(사주 요약) — 저장된 내 사주가 있으면 로그인 직후 바로 결과를 연다
+  let guestStarted = false;
+  function tryStartGuest(u) {
+    if (guestStarted) return false;
+    const g = readGuest();
+    if (!g || !g.auto || !g.me || !g.partner || !g.partner.sajuProfile) return false;
+    guestStarted = true;
+    pending = { me: g.me, partner: g.partner };
+    if (u) {
+      consumePendingAfterLogin(u);
+      return true;
+    }
+    try { HOST.showScreen("pair-section"); } catch (_) { /* ignore */ }
+    openGate(); // 비로그인: 로그인 게이트 → 로그인 후 consumePendingAfterLogin 으로 이어짐
+    return true;
+  }
+
   // 로그인 완료(팝업·redirect 결과 포함) → 대기 중인 궁합 입력이 있으면 즉시 결과 열기
   onAccountChange((u) => {
+    if (tryStartGuest(u)) return;
     if (u && (pending || readPending())) {
       consumePendingAfterLogin(u);
     }

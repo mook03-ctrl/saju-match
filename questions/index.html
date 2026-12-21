@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>운명의 질문 — 사주매치</title>
+    <meta name="description" content="짧은 질문 하나가 운명의 기록처럼 남는 Q&amp;A 게시판. 사주 질문, 궁합·매칭, 여행 동반자, 한국 정보, 일본 정보를 두세 줄로 자유롭게 묻고 Google 로그인으로 답글을 달아 보세요.">
+    <meta name="keywords" content="운명의 질문, 運命の質問, 사주 질문, 궁합, 매칭, 여행 동반자, 한국 정보, 일본 정보, 사주매치, Q&A">
+    <meta name="author" content="saju-match.com">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://saju-match.com/questions/">
+    <link rel="alternate" hreflang="ko" href="https://saju-match.com/questions/?lang=ko">
+    <link rel="alternate" hreflang="ja" href="https://saju-match.com/questions/?lang=ja">
+    <link rel="alternate" hreflang="x-default" href="https://saju-match.com/questions/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="사주 매치">
+    <meta property="og:title" content="운명의 질문 — 사주매치">
+    <meta property="og:description" content="두세 줄짜리 짧은 질문이 운명의 기록처럼 남고, 답글로 인연이 이어지는 곳. 사주·궁합·여행 동반자·한국 정보·일본 정보를 나눠 보세요.">
+    <meta property="og:url" content="https://saju-match.com/questions/">
+    <meta property="og:image" content="https://saju-match.com/og-image.jpg?v=2">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="운명의 질문 — 사주매치">
+    <meta name="twitter:description" content="두세 줄짜리 짧은 질문이 운명의 기록처럼 남는 Q&amp;A 게시판.">
+    <meta name="twitter:image" content="https://saju-match.com/og-image.jpg?v=2">
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/content.css">
+    <link rel="stylesheet" href="/questions/questions.css?v=1">
+    <!-- Google Analytics 4 (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-EBN14CPTZB"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-EBN14CPTZB');
+    </script>
+    <!-- 만세력 계산 라이브러리 (기존 사이트와 동일) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lunar-javascript/1.7.4/lunar.min.js"></script>
+</head>
+<body class="q-body">
+    <header class="site-nav q-nav">
+        <a class="site-brand" id="q-brand" href="/">사주매치<span>saju-match.com</span></a>
+        <nav class="lang-switch" aria-label="언어 선택">
+            <a href="?lang=ko" hreflang="ko" lang="ko" data-lang-link="ko">한국어</a>
+            <a href="?lang=ja" hreflang="ja" lang="ja" data-lang-link="ja">日本語</a>
+        </nav>
+    </header>
+
+    <main class="doc q-doc">
+        <!-- 히어로 -->
+        <section class="q-hero" aria-labelledby="q-title">
+            <p class="q-kicker" data-i18n="kicker">운명의 메시지 기록</p>
+            <h1 id="q-title" data-i18n="h1">운명의 질문</h1>
+            <p class="q-lead" data-i18n="lead">두세 줄짜리 짧은 질문 하나가 운명의 기록처럼 남고, 답글로 인연이 이어지는 곳. 사주와 궁합, 여행 동반자, 한국과 일본의 이야기를 자유롭게 묻고 답해 보세요.</p>
+            <div class="q-hero-tags">
+                <span data-i18n="tag1">🔮 사주·궁합·여행·한국·일본</span>
+                <span data-i18n="tag2">Google 로그인으로 참여</span>
+            </div>
+        </section>
+
+        <!-- 로그인 / 내 정보 -->
+        <section id="q-account" class="q-card q-account" aria-live="polite"></section>
+
+        <!-- 글쓰기 -->
+        <section id="q-composer" class="q-card q-composer" hidden aria-label="운명의 질문 남기기">
+            <div class="q-composer-head">
+                <h2 class="q-h2" data-i18n="composerTitle">운명의 질문 남기기</h2>
+                <div class="q-me-strip">
+                    <span id="q-me-flag" class="q-flag" aria-hidden="true">🇰🇷</span>
+                    <span id="q-me-nick" class="q-me-nick"></span>
+                    <button type="button" id="q-profile-btn" class="q-link-btn" data-i18n="profileBtn">내 프로필</button>
+                </div>
+            </div>
+            <div id="q-composer-form">
+                <div class="q-cat-select" id="q-cat-select" role="radiogroup" aria-label="카테고리"></div>
+                <div class="q-text-wrap">
+                    <textarea id="q-post-text" class="q-textarea" maxlength="150" rows="3" placeholder="두세 줄이면 충분해요. (최대 150자, 링크·연락처는 쓸 수 없어요)" data-i18n-ph="composerPh" aria-label="질문 내용"></textarea>
+                    <div class="q-composer-foot">
+                        <span id="q-post-counter" class="q-counter">0/150</span>
+                        <span id="q-post-lang" class="q-lang-hint" hidden></span>
+                    </div>
+                </div>
+                <p id="q-post-error" class="q-error" role="alert" hidden></p>
+                <button type="button" id="q-post-submit" class="q-btn-primary q-btn-block" data-i18n="submitPost">질문 남기기</button>
+            </div>
+        </section>
+
+        <!-- 카테고리 필터 -->
+        <nav id="q-filters" class="q-filters" aria-label="카테고리"></nav>
+        <!-- 잘 맞는 사람만 보기 토글 (내 사주가 있는 로그인 사용자만) -->
+        <div id="q-compat-bar" class="q-compat-bar" hidden></div>
+
+        <div id="q-status" class="q-status" role="status" aria-live="polite"></div>
+
+        <!-- 질문 목록 -->
+        <section id="q-list" class="q-list" aria-label="질문 목록"></section>
+
+        <!-- 운영 예시 (빈 게시판 안내용, 정적 데이터) -->
+        <section id="q-samples-wrap" class="q-samples-wrap" hidden aria-labelledby="q-samples-title">
+            <div class="q-samples-head">
+                <h2 class="q-h2" id="q-samples-title" data-i18n="samplesTitle">운영 예시</h2>
+                <p class="q-samples-note" data-i18n="samplesNote">게시판 이용 방법을 보여 드리기 위해 운영팀이 올린 예시 글이에요.</p>
+            </div>
+            <div id="q-samples" class="q-list"></div>
+        </section>
+
+        <!-- 하단: 사주매치로 돌아가기 -->
+        <section class="q-cta">
+            <p data-i18n="ctaText">운명의 질문에 답을 찾았다면, 사주매치에서 내 사주와 궁합도 무료로 확인해 보세요.</p>
+            <div class="q-cta-btns">
+                <a class="q-btn-primary" id="q-cta-pair" href="/#pair">💘 무료 궁합 보기</a>
+                <a class="q-btn-outline" id="q-cta-home" href="/" data-i18n="ctaHome">사주매치 홈</a>
+            </div>
+        </section>
+
+        <footer class="q-footer">
+            <nav class="q-foot-links" aria-label="안내">
+                <a id="q-foot-pair" href="/#pair" data-i18n="footPair">무료 궁합</a>
+                <a id="q-foot-ja" href="/ja/" data-i18n="footJa">日本語ページ</a>
+                <a id="q-foot-privacy" href="/privacy/" data-i18n="footPrivacy">개인정보처리방침</a>
+                <a id="q-foot-terms" href="/terms/" data-i18n="footTerms">이용약관</a>
+            </nav>
+            <p class="q-foot-note" data-i18n="footNote">운명의 질문은 사주·오행 풀이를 바탕으로 한 참고·교류 공간이며, 전문 상담이나 의료·법률 자문이 아니에요. 글과 답글의 내용은 작성자 본인의 의견입니다.</p>
+            <p class="q-copy">Copyright 2026 saju-match.com (v0.9 by mook)</p>
+        </footer>
+    </main>
+
+    <div id="q-modal-root"></div>
+    <div id="q-toast" class="q-toast" role="status" hidden></div>
+
+    <script type="module" src="/questions/questions.js?v=1"></script>
+</body>
+</html>

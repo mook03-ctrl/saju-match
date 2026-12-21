@@ -8,7 +8,7 @@ import {
     initAccount, onAccountChange, getCurrentUser, loadSavedProfile, saveSavedProfile,
     signInWithGoogle, googleAuthErrorMessage
 } from "./account.js?v=1";
-import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=8";
+import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=9";
 
 // Firebase configuration (reused from Todac)
 const firebaseConfig = {

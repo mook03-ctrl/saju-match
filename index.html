@@ -159,7 +159,7 @@
     <link rel="stylesheet" href="style.css?v=47">
     <link rel="stylesheet" href="/noble.css?v=6">
     <link rel="stylesheet" href="/tendency.css?v=4">
-    <link rel="stylesheet" href="/pair.css?v=3">
+    <link rel="stylesheet" href="/pair.css?v=4">
     <link rel="stylesheet" href="/quick-nav.css?v=2">
     <style>
         /* JS 실행 없이도 크롤러가 읽는 정적 안내 콘텐츠 */
@@ -202,6 +202,7 @@
                 <a class="qn-chip is-active" href="/" data-qn="home" data-saju-nav="home" aria-current="page"><span class="qn-ico" aria-hidden="true">🏠</span>홈</a>
                 <a class="qn-chip" href="/#appearance" data-qn="appearance" data-saju-nav="appearance"><span class="qn-ico" aria-hidden="true">🔮</span>외모·이상형</a>
                 <a class="qn-chip" href="/matching/" data-qn="matching"><span class="qn-ico" aria-hidden="true">💞</span>운명의 사랑 매칭</a>
+                <a class="qn-chip" href="/questions/" data-qn="questions"><span class="qn-ico" aria-hidden="true">🔮</span>운명의 질문</a>
                 <a class="qn-chip" href="/saju/" data-qn="saju"><span class="qn-ico" aria-hidden="true">📖</span>사주 기초</a>
                 <a class="qn-chip" href="/zodiac/" data-qn="zodiac"><span class="qn-ico" aria-hidden="true">🐭</span>띠별 가이드</a>
                 <a class="qn-chip" href="/today/" data-qn="today"><span class="qn-ico" aria-hidden="true">📅</span>오늘의 일진</a>
@@ -320,6 +321,7 @@
                 <p>오늘의 일진부터 띠별 성향, 사주 기초 개념까지 정리해 두었습니다. 내 사주를 이해하는 데 필요한 배경을 천천히 읽어 보세요.</p>
                 <ul>
                     <li><a href="/matching/"><strong>운명의 사랑 매칭</strong></a> — 내 사주에 맞는 실제 인연을 카드로 만나는 매칭</li>
+                    <li><a href="/questions/"><strong>운명의 질문</strong></a> — 두세 줄 짧은 Q&amp;A 게시판 (사주 질문·궁합·여행 동반자·한국 정보·일본 정보)</li>
                     <li><a href="/today/"><strong>오늘의 일진과 오행 가이드</strong></a> — 오늘 날짜의 기운을 읽는 세 단계와 하루 3분 루틴</li>
                     <li><a href="/zodiac/"><strong>12띠별 오행 성향</strong></a> — 쥐띠부터 돼지띠까지 성향·합충·보충 컬러 (띠별 12편)</li>
                     <li><a href="/saju/"><strong>사주 기초 가이드</strong></a> — 오행 균형, 십신, 일주, 재물운, 궁합 5편과 용어 사전</li>
@@ -348,6 +350,7 @@
                 Copyright 2026 saju-match.com (v0.9 by mook)
                 <nav style="margin-top: 0.6rem; display: flex; gap: 0.8rem; justify-content: center; flex-wrap: wrap;">
                     <a href="/matching/" style="color: #888; text-decoration: underline;">운명의 사랑 매칭</a>
+                    <a href="/questions/" style="color: #888; text-decoration: underline;">운명의 질문</a>
                     <a href="/today/" style="color: #888; text-decoration: underline;">오늘의 일진 가이드</a>
                     <a href="/zodiac/" style="color: #888; text-decoration: underline;">12띠 가이드</a>
                     <a href="/saju/" style="color: #888; text-decoration: underline;">사주 기초</a>
@@ -560,6 +563,7 @@
                 Copyright 2026 saju-match.com (v0.9 by mook)
                 <nav style="margin-top: 0.6rem; display: flex; gap: 0.8rem; justify-content: center; flex-wrap: wrap;">
                     <a href="/matching/" style="color: #888; text-decoration: underline;">운명의 사랑 매칭</a>
+                    <a href="/questions/" style="color: #888; text-decoration: underline;">운명의 질문</a>
                     <a href="/today/" style="color: #888; text-decoration: underline;">오늘의 일진 가이드</a>
                     <a href="/zodiac/" style="color: #888; text-decoration: underline;">12띠 가이드</a>
                     <a href="/saju/" style="color: #888; text-decoration: underline;">사주 기초</a>
@@ -825,7 +829,7 @@
                             <label for="pair-partner-f">여성</label>
                         </div>
                     </div>
-                    <div class="input-group">
+                    <div class="input-group" id="pair-partner-dob-group">
                         <label>생년월일</label>
                         <div class="dob-row" role="group" aria-label="상대방 생년월일">
                             <input type="text" id="pair-partner-dob-y" class="dob-year" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="YYYY" aria-label="상대방 출생 연도 4자리">
@@ -840,12 +844,16 @@
                         </div>
                         <input type="hidden" id="pair-partner-dob" value="">
                     </div>
-                    <div class="input-group">
+                    <div class="input-group" id="pair-partner-time-group">
                         <label for="pair-partner-time">태어난 시간 (HHMM - 24H)</label>
                         <div class="pair-time-row">
                             <input type="text" id="pair-partner-time" inputmode="numeric" placeholder="예: 0830" maxlength="5">
                             <label class="pair-unknown-time" for="pair-partner-time-unknown"><input type="checkbox" id="pair-partner-time-unknown"><span>시간 모름</span></label>
                         </div>
+                    </div>
+                    <div id="pair-partner-guest-box" class="pair-guest-box hidden">
+                        <p class="pair-guest-note">🔒 <b>운명의 질문</b>에서 넘어온 사주 요약으로 계산해요. 생년월일은 공개되지 않아 입력하지 않아도 돼요.</p>
+                        <button type="button" id="pair-partner-guest-clear" class="pair-guest-clear">다른 사람으로 계산하기</button>
                     </div>
                 </fieldset>
 
@@ -939,6 +947,6 @@
     </div>
 
     <div id="pair-gate-root" class="pair-gate hidden" role="dialog" aria-modal="true" aria-labelledby="pair-gate-title"></div>
-    <script type="module" src="app.js?v=59"></script>
+    <script type="module" src="app.js?v=60"></script>
 </body>
 </html>

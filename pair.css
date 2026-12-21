@@ -644,3 +644,10 @@ body.pair-gate-open { overflow: hidden; }
   .pg-card { padding: 18px 13px 14px; }
   .pg-title { font-size: 1.05rem; }
 }
+
+/* ── '운명의 질문' 게시판 사주 요약(게스트) 상대 안내 ── */
+.pair-guest-box { margin-top: 10px; padding: 10px 12px; border: 1px solid #dfe7ff; background: #f5f8ff; border-radius: 12px; display: flex; flex-direction: column; gap: 8px; }
+.pair-guest-box.hidden { display: none !important; }
+.pair-guest-note { margin: 0; font-size: 0.78rem; line-height: 1.6; color: #334155; }
+.pair-guest-clear { align-self: flex-start; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; font-family: inherit; font-size: 0.74rem; font-weight: 600; padding: 6px 10px; border-radius: 999px; cursor: pointer; }
+.pair-guest-clear:hover { border-color: #94a3b8; color: #0f172a; }
