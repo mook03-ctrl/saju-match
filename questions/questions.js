@@ -186,6 +186,8 @@ const I18N = {
     panelOpen: "사주 공개 중",
     panelClosed: "사주 비공개",
     panelPrivate: "이 분은 사주 공개에 동의하지 않았어요. 닉네임과 국적만 보여요.",
+    samplePrivateNote: "사주 정보는 비공개예요. 닉네임과 국적, 짧은 소개만 보여요.",
+    sampleProfileNote: "「먼저 올라온 질문」에 익명으로 먼저 올려 둔 글의 작성자예요.",
     sajuCardTitle: "사주 결과 요약",
     ilju: "일주",
     palja: "사주 팔자",
@@ -343,6 +345,8 @@ const I18N = {
     panelOpen: "四柱公開中",
     panelClosed: "四柱非公開",
     panelPrivate: "この方は四柱の公開に同意していません。ニックネームと国籍のみ表示しています。",
+    samplePrivateNote: "四柱情報は非公開です。ニックネームと国籍、短い紹介だけを表示しています。",
+    sampleProfileNote: "「先に上がった質問」に匿名で先に投稿された記事の書き手です。",
     sajuCardTitle: "四柱の結果まとめ",
     ilju: "日柱",
     palja: "四柱八字",
@@ -455,6 +459,35 @@ const SAMPLES = [
     text: "今冬ソウルに行く予定です。一緒に回る旅仲間がいたら嬉しいです。写真を撮るのが好きです。",
     replies: [{ lang: "ja", nickname: "ソウルっ子", country: "jp", text: "週末なら聖水（ソンス）や漢江の散歩コースがおすすめです。" }] }
 ];
+
+/* 먼저 올라온 질문 · 답글 작성자 — 닉네임을 눌렀을 때 보여 줄 가벼운 소개.
+ * 실제 회원의 생년월일·사주 데이터는 없고, 사주 정보는 비공개로 표시한다. */
+const SAMPLE_PROFILES = {
+  "겨울손님": { country: "kr", intro: {
+    ko: "사주를 막 배우기 시작했어요. 태어난 시간을 몰라도 괜찮은지 궁금해요.",
+    ja: "四柱を学び始めたばかり。生まれた時間がわからなくても大丈夫か知りたいです。" } },
+  "새벽별": { country: "kr", intro: {
+    ko: "궁합 점수를 어떻게 받아들일지 고민이 많아요.",
+    ja: "相性の点数をどう受け止めればいいか、よく考えています。" } },
+  "주말여행자": { country: "kr", intro: {
+    ko: "서울 겨울 여행을 준비 중이에요. 사진 찍는 걸 좋아하고 주말에 같이 다닐 동행을 찾아요.",
+    ja: "冬のソウル旅行を計画中。写真が好きで、週末に一緒に歩く旅仲間を探しています。" } },
+  "旅の途中": { country: "jp", intro: {
+    ko: "겨울 서울 여행을 준비 중이에요. 사진 찍는 걸 좋아하고 같이 돌아다닐 여행 친구를 찾아요.",
+    ja: "冬のソウル旅行を計画中。写真を撮るのが好きで、一緒に回る旅仲間を探しています。" } },
+  "밤하늘": { country: "kr", intro: {
+    ko: "사주를 오래 읽어 온 편이에요. 태어난 시간이 없어도 읽는 법을 알려 드리고 싶어요.",
+    ja: "四柱を長く読んできました。生まれた時間がなくても読めることを伝えたいです。" } },
+  "한강바람": { country: "kr", intro: {
+    ko: "궁합보다 서로 대화하는 방식이 더 중요하다고 생각해요.",
+    ja: "相性の点数より、互いの話し方の方が大切だと思っています。" } },
+  "성수산책": { country: "kr", intro: {
+    ko: "서울 주말 산책 코스와 카페를 자주 다녀요.",
+    ja: "ソウルの週末散歩コースやカフェによく行きます。" } },
+  "ソウルっ子": { country: "jp", intro: {
+    ko: "서울의 주말 나들이 코스를 잘 알아요.",
+    ja: "ソウルの週末おでかけコースをよく知っています。" } }
+};
 
 /* ------------------------------------------------------------
  * 4) 상태
@@ -633,7 +666,7 @@ function applyStaticI18n() {
   const fp = $("q-foot-pair"); if (fp) fp.textContent = T("footPair");
   const cmp = document.querySelector(".q-composer-head h2");
   if (cmp) cmp.textContent = T("composerTitle");
-  const pbtn = $("q-profile-btn"); if (pbtn) pbtn.textContent = T("profileBtn");
+  const pbtn = $("q-me-profile"); if (pbtn) pbtn.setAttribute("aria-label", T("profileBtn"));
   const sbtn = $("q-post-submit"); if (sbtn && !sbtn.disabled) sbtn.textContent = T("submitPost");
   const ta = $("q-post-text"); if (ta) ta.setAttribute("placeholder", T("composerPh"));
   const sampH = $("q-samples-title"); if (sampH) sampH.textContent = T("samplesTitle");
@@ -715,16 +748,18 @@ function renderAccount() {
   box.innerHTML = `
     <div class="q-account-row">
       <span class="q-account-who">
-        <span class="q-flag" aria-hidden="true">${flag}</span>
-        <span>${esc(nick)}</span>
+        <button type="button" id="q-account-me" class="q-author q-account-me" aria-label="${esc(nick)} — ${esc(T("profileBtn"))}">
+          <span class="q-flag" aria-hidden="true">${flag}</span>
+          <span class="q-nick">${esc(nick)}</span>
+          <span class="q-chev" aria-hidden="true">▸</span>
+        </button>
         <small>${esc(T("loggedInSuffix"))}</small>
       </span>
       <span class="q-account-btns">
-        <button type="button" class="q-btn-ghost q-btn-sm" id="q-account-profile">${esc(T("profileBtn"))}</button>
         <button type="button" class="q-btn-ghost q-btn-sm" id="q-logout-btn">${esc(T("logout"))}</button>
       </span>
     </div>`;
-  const pb = $("q-account-profile");
+  const pb = $("q-account-me");
   if (pb) pb.addEventListener("click", () => openProfileModal());
   const lb = $("q-logout-btn");
   if (lb) lb.addEventListener("click", () => { try { signOut(auth); } catch (_) { /* ignore */ } });
@@ -780,7 +815,7 @@ function renderComposer() {
   // 내 정보 표시
   const flag = $("q-me-flag"); if (flag) flag.textContent = p ? flagOf(p.country) : "🌏";
   const nick = $("q-me-nick"); if (nick) nick.textContent = p?.nickname || (USER.displayName || "회원");
-  const pbtn = $("q-profile-btn"); if (pbtn) pbtn.textContent = T("profileBtn");
+  const pbtn = $("q-me-profile"); if (pbtn) pbtn.setAttribute("aria-label", `${nick ? nick.textContent : ""} — ${T("profileBtn")}`);
 
   if (!p) {
     // 프로필이 아직 없으면 작성 폼 대신 프로필 설정 안내
@@ -1002,6 +1037,11 @@ function authorButtonHtml(uid, fallbackNick, fallbackCountry, isSample) {
   if (isSample || uid === OFFICIAL_UID) {
     const nick = fallbackNick || T("anonName");
     const country = fallbackCountry || "other";
+    if (isSample) {
+      return `<button type="button" class="q-author" data-open-sample-profile="${esc(nick)}" aria-label="${esc(nick)} — ${esc(T("panelTitle"))}">
+      <span class="q-flag" aria-hidden="true">${flagOf(country)}</span><span class="q-nick">${esc(nick)}</span><span class="q-chev" aria-hidden="true">▸</span>
+    </button>`;
+    }
     return `<span class="q-author is-static"><span class="q-flag" aria-hidden="true">${flagOf(country)}</span><span class="q-nick">${esc(nick)}</span></span>`;
   }
   const prof = profileOf(uid);
@@ -1773,6 +1813,30 @@ async function openProfilePanel(uid) {
   }
 }
 
+/* 먼저 올라온 질문 작성자 프로필 — 같은 모달 스타일의 가벼운 소개 패널 (사주·궁합 버튼 없음) */
+function openSampleProfilePanel(nick) {
+  const sp = SAMPLE_PROFILES[nick];
+  if (!sp) return;
+  const intro = sp.intro ? (sp.intro[LANG] || sp.intro.ko) : "";
+  openModal(`
+    <div class="q-modal-head">
+      <h2 class="q-modal-title" id="q-modal-title">${esc(T("panelTitle"))}</h2>
+      <button type="button" class="q-modal-close" data-q-close aria-label="${esc(T("close"))}">✕</button>
+    </div>
+    <div class="q-panel-who">
+      <span class="q-panel-flag" aria-hidden="true">${flagOf(sp.country)}</span>
+      <span>
+        <span class="q-panel-name">${esc(nick)}</span>
+        <span class="q-panel-country">${esc(countryName(sp.country))}</span>
+      </span>
+      <span class="q-panel-badge is-closed">${esc(T("panelClosed"))}</span>
+    </div>
+    ${intro ? `<p class="q-panel-intro">${esc(intro)}</p>` : ""}
+    <div class="q-panel-private">${esc(T("samplePrivateNote"))}</div>
+    <p class="q-privacy-note">${esc(T("sampleProfileNote"))}</p>
+  `);
+}
+
 /* ------------------------------------------------------------
  * 18) '나와 궁합 보기' → /#pair (상대 생년월일 재입력 없이 계산)
  * ------------------------------------------------------------ */
@@ -2039,8 +2103,14 @@ async function saveProfileModal() {
 function onRootClick(e) {
   const t = e.target;
   if (!(t instanceof Element)) return;
+  const openSampleProf = t.closest("[data-open-sample-profile]");
+  if (openSampleProf) { openSampleProfilePanel(openSampleProf.getAttribute("data-open-sample-profile")); return; }
   const openProf = t.closest("[data-open-profile]");
-  if (openProf) { openProfilePanel(openProf.getAttribute("data-open-profile")); return; }
+  if (openProf) {
+    const pUid = openProf.getAttribute("data-open-profile");
+    if (USER && pUid === USER.uid) openProfileModal(); else openProfilePanel(pUid);
+    return;
+  }
   const repliesBtn = t.closest("[data-replies]");
   if (repliesBtn) { toggleReplies(repliesBtn.getAttribute("data-replies")); return; }
   const trBtn = t.closest("[data-translate]");

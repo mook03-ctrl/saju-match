@@ -231,6 +231,9 @@ html[lang="ja"] body.q-body {
 
 .q-account-who small { font-weight: 400; color: var(--q-soft); font-size: 0.72rem; }
 
+.q-account-me { font-size: 0.86rem; }
+.q-me-author { max-width: 100%; }
+
 .q-account-btns { display: inline-flex; gap: 0.4rem; flex-wrap: wrap; }
 
 .q-btn-google {
@@ -1023,6 +1026,18 @@ html[lang="ja"] body.q-body {
 }
 
 .q-panel-actions { display: flex; flex-direction: column; gap: 0.45rem; margin-top: 0.55rem; }
+
+.q-panel-intro {
+    margin: 0 0 0.55rem;
+    padding: 0.7rem 0.75rem;
+    border-radius: 12px;
+    background: #eef2ff;
+    border: 1px solid #e0e7ff;
+    font-size: 0.84rem;
+    line-height: 1.65;
+    color: #1e293b;
+    overflow-wrap: anywhere;
+}
 
 .q-panel-private {
     padding: 0.7rem 0.75rem;

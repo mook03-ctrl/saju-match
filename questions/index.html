@@ -27,7 +27,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/content.css?v=2">
-    <link rel="stylesheet" href="/questions/questions.css?v=3">
+    <link rel="stylesheet" href="/questions/questions.css?v=4">
     <!-- Google Analytics 4 (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-EBN14CPTZB"></script>
     <script>
@@ -68,9 +68,11 @@
             <div class="q-composer-head">
                 <h2 class="q-h2" data-i18n="composerTitle">운명의 질문 남기기</h2>
                 <div class="q-me-strip">
-                    <span id="q-me-flag" class="q-flag" aria-hidden="true">🇰🇷</span>
-                    <span id="q-me-nick" class="q-me-nick"></span>
-                    <button type="button" id="q-profile-btn" class="q-link-btn" data-i18n="profileBtn">내 프로필</button>
+                    <button type="button" id="q-me-profile" class="q-author q-me-author" data-open-profile-modal="1">
+                        <span id="q-me-flag" class="q-flag" aria-hidden="true">🇰🇷</span>
+                        <span id="q-me-nick" class="q-me-nick"></span>
+                        <span class="q-chev" aria-hidden="true">▸</span>
+                    </button>
                 </div>
             </div>
             <div id="q-composer-form">
@@ -130,6 +132,6 @@
     <div id="q-modal-root"></div>
     <div id="q-toast" class="q-toast" role="status" hidden></div>
 
-    <script type="module" src="/questions/questions.js?v=6"></script>
+    <script type="module" src="/questions/questions.js?v=7"></script>
 </body>
 </html>
