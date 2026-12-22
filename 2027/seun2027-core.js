@@ -7,7 +7,7 @@
  *  - 단정적 예언·불안 자극 없이 전통 상징을 완곡하게 풀어 쓴다.
  * ============================================================ */
 
-import { computeStrength, computeYongsin } from "../manseryeok/manseryeok-calc.js?v=4";
+import { computeStrength, computeYongsin } from "../manseryeok/manseryeok-calc.js?v=5";
 
 export const ELS = ["목", "화", "토", "금", "수"];
 export const EL_HAN = { 목: "木", 화: "火", 토: "土", 금: "金", 수: "水" };
@@ -34,10 +34,11 @@ const BRANCH_MAIN = {
   子: "癸", 丑: "己", 寅: "甲", 卯: "乙", 辰: "戊", 巳: "丙",
   午: "丁", 未: "己", 申: "庚", 酉: "辛", 戌: "戊", 亥: "壬"
 };
+/* 지장간 — manseryeok-data.js HIDDEN_STEMS 와 같은 국내 통설(정기·중기·여기 순 = JIJANGGAN 역순) */
 const HIDDEN = {
-  子: ["癸"], 丑: ["己", "癸", "辛"], 寅: ["甲", "丙", "戊"], 卯: ["乙"],
-  辰: ["戊", "乙", "癸"], 巳: ["丙", "戊", "庚"], 午: ["丁", "己"], 未: ["己", "丁", "乙"],
-  申: ["庚", "壬", "戊"], 酉: ["辛"], 戌: ["戊", "辛", "丁"], 亥: ["壬", "甲"]
+  子: ["癸", "壬"], 丑: ["己", "辛", "癸"], 寅: ["甲", "丙", "戊"], 卯: ["乙", "甲"],
+  辰: ["戊", "癸", "乙"], 巳: ["丙", "庚", "戊"], 午: ["丁", "己", "丙"], 未: ["己", "乙", "丁"],
+  申: ["庚", "壬", "戊"], 酉: ["辛", "庚"], 戌: ["戊", "丁", "辛"], 亥: ["壬", "甲", "戊"]
 };
 
 const YUKHAP = { 子: "丑", 丑: "子", 寅: "亥", 亥: "寅", 卯: "戌", 戌: "卯", 辰: "酉", 酉: "辰", 巳: "申", 申: "巳", 午: "未", 未: "午" };
@@ -793,15 +794,16 @@ export function buildSeun2027(opts = {}) {
   });
   if (!relLines.length) relLines.push(L(REL_NONE, lang));
 
-  /* 숨은 지장간 */
-  const hiddenGods = HIDDEN[yearZhi].map((ch) => {
+  /* 숨은 지장간 — 화면에는 여기→중기→정기 순(만세력 페이지와 같은 표기) */
+  const hiddenDisp = [...HIDDEN[yearZhi]].reverse();
+  const hiddenGods = hiddenDisp.map((ch) => {
     const g = exactTenGodFixed(natal.dayStem, ch);
     return `${ch}(${GOD_META[g] ? L(GOD_META[g], lang).label : g})`;
   });
 
   const hiddenLine = lang === "ja"
-    ? `未の中には ${HIDDEN[yearZhi].join("・")} が隠れていて — 十神では ${hiddenGods.join("・")} として働きます。`
-    : `未 속에는 ${HIDDEN[yearZhi].join("·")}이 숨어 있어 — 십성으로 ${hiddenGods.join("·")}로 함께 들어와요.`;
+    ? `未の中には ${hiddenDisp.join("・")} が隠れていて — 十神では ${hiddenGods.join("・")} として働きます。`
+    : `未 속에는 ${hiddenDisp.join("·")}이 숨어 있어 — 십성으로 ${hiddenGods.join("·")}로 함께 들어와요.`;
 
   /* 강해지는 영역 · 차분히 챙길 영역 */
   const strongAreas = [
