@@ -854,8 +854,8 @@
 .sty-mini-line b { color: #9f1239; font-weight: 800; }
 
 /* ④-a 내 사주 핵심 기운·신살 (네 기둥 미니표 + 살 뜻풀이) */
-.sty-sal-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
-.sty-sal-col { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.sty-sal-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; align-items: end; }
+.sty-sal-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; }
 .sty-sal-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 3px; min-height: 18px; }
 .sty-sal-tag {
   display: inline-flex; align-items: center; padding: 1px 5px; border-radius: 5px;
