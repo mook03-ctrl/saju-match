@@ -20,13 +20,15 @@ import {
   EL_SEX_BASE, EL_SEX_TEASER, DB_PREF, DB_PREF_SHORT, EL_SKIN, DOHWA_SEX, HONGYEOM_SEX, SECRET_POINT, SECRET_CAUTION,
   STEM_SEX, TEN_GOD_SEX, SEX_TAG, EL_OVER_SEX, GOD_EL_SEX, TOUCH_TYPE, TOUCH_LABEL, POWER_SEX, HANDLING_SEX,
   TEMPO_SEX, MOOD_SEX, STAGE_SEX, SINSAL_SEX, EL_STAMINA, EL_STAMINA_TIP,
+  SECRET_AXIS_META, REACTION_SEX, EL_REACTION, DOHWA_REACT, SINSAL_REACT, CHUNG_REACT,
+  POSE_SEX, TOUCH_POSE, RHYTHM_POSE, TURN_POINT, ENV_CHANGE,
   EL_PAIR_SEX, TG_PAIR_SEX, TOUCH_PAIR_SEX,
   SEDUCE_TEMPO, SEDUCE_TG, SEDUCE_TOUCH, SEDUCE_EL, SEDUCE_LEAD, SEDUCE_TALK, SEDUCE_AVOID,
   ADVICE_MOVES,
   WEALTH_TYPE_INFO, WEALTH_ASSET_DEFS, WEALTH_ILJIN, EL_SEASON, ELEMENT_STORE,
   NOBLE_STRUCTURE_INFO, NOBLE_COMBO_PM, NOBLE_CALIBRATION
-} from "./saju-noble-data.js?v=5";
-import { pickHook, NOBLE_GRADE_HOOKS, CLASSIC_HOOKS, WEALTH_HOOKS, SECRET_HOOKS } from "./saju-hook-data.js?v=1";
+} from "./saju-noble-data.js?v=6";
+import { pickHook, NOBLE_GRADE_HOOKS, CLASSIC_HOOKS, WEALTH_HOOKS, SECRET_HOOKS } from "./saju-hook-data.js?v=3";
 
 /* ------------------------------------------------------------
  * 1) 수익화 설정 — 버튼(섹션)별 독립 정책 스위치
@@ -1023,6 +1025,177 @@ function sexPairKey(a, b, order) {
   const ia = order.indexOf(a), ib = order.indexOf(b);
   return ia <= ib ? `${a}|${b}` : `${b}|${a}`;
 }
+
+/* ------------------------------------------------------------
+ * 8-A-2) 비밀 해석 v3 — 3축 게이지 (주도성 · 반응·리액션 · 새로운 시도)
+ *  - 축 점수는 모두 0~100(보수적 6~96 클램프). 사주 원국의 일간 음양·십성·오행·12운성·신살·
+ *    손길/점화/장난 결에서 결정적으로 산출한다.
+ *  - 60↑ high, 40↓ low, 그 사이 mid (기존 주도 60/40 밴드와 동일). lead = 주도성 점수.
+ * ------------------------------------------------------------ */
+function clampAxis(v) { return Math.max(6, Math.min(96, Math.round(v))); }
+function axisBandOf(score) { return score >= 60 ? "high" : score <= 40 ? "low" : "mid"; }
+function initiativeAxisScore(f, p) {
+  const g = p.byGroup;
+  let s = 50;
+  s += YIN_YANG_STEM[p.dS] === "양" ? 9 : -9;
+  s += g["비겁"] >= 3 ? 9 : g["비겁"] === 2 ? 5 : g["비겁"] === 1 ? 1 : 0;
+  s += g["재성"] >= 2 ? 7 : g["재성"] === 1 ? 3 : -3;
+  s += g["식상"] >= 2 ? 5 : g["식상"] === 1 ? 2 : 0;
+  s -= g["관성"] >= 2 ? 8 : g["관성"] === 1 ? 4 : 0;
+  s -= g["인성"] >= 3 ? 6 : g["인성"] === 2 ? 4 : g["인성"] === 1 ? 2 : 0;
+  s += ({ "제왕": 8, "건록": 5, "관대": 4, "쇠": 2, "사": 2, "목욕": 1, "장생": 1, "병": -3, "묘": -4, "절": -3, "태": -2, "양": -2 })[p.stage] || 0;
+  if (p.spNames.includes("양인살") || p.spNames.includes("괴강살")) s += 4;
+  if (p.spNames.includes("백호살")) s += 2;
+  if (p.spNames.includes("화개살")) s -= 2;
+  if ((f.dohwaBranches || []).includes("午")) s += 2;
+  if ((f.hongyeomCount || 0) >= 1) s += 2;
+  if (p.touch === "bold") s += 4;
+  else if (p.touch === "detail") s -= 1;
+  if (p.mood === "playful") s += 2;
+  else if (p.mood === "earnest") s -= 1;
+  if (p.tempo === "spontaneous") s += 2;
+  return clampAxis(s);
+}
+function reactionAxisScore(f, p) {
+  const g = p.byGroup, c = p.counts;
+  let s = 50;
+  s += g["식상"] >= 3 ? 12 : g["식상"] === 2 ? 8 : g["식상"] === 1 ? 4 : -2;
+  if (p.godExact === "상관") s += 5;
+  else if (p.godExact === "식신") s += 2;
+  s += (c["화"] || 0) >= 3 ? 10 : (c["화"] || 0) === 2 ? 7 : (c["화"] || 0) === 1 ? 3 : -2;
+  if (["丙", "丁"].includes(p.dS)) s += 4;
+  else if (["庚", "辛"].includes(p.dS)) s -= 2;
+  const dh = f.dohwaBranches || [];
+  s += dh.length >= 2 ? 6 : dh.length === 1 ? 3 : -2;
+  if (dh.includes("午")) s += 4;
+  if (dh.includes("卯")) s += 2;
+  if (dh.includes("子")) s += 1;
+  if ((f.hongyeomCount || 0) >= 1) s += 4;
+  s += ({ "목욕": 5, "제왕": 4, "관대": 3, "사": 3, "병": 2, "쇠": 1, "장생": 1, "건록": 1, "묘": -2, "절": -2, "태": -2, "양": -2 })[p.stage] || 0;
+  if (g["인성"] >= 2) s -= 5;
+  else if (g["인성"] === 1) s -= 2;
+  if (g["관성"] >= 2) s -= 5;
+  else if (g["관성"] === 1) s -= 2;
+  if (p.spNames.includes("화개살")) s -= 3;
+  if (p.spNames.includes("도화살")) s += 2;
+  if (p.touch === "bold") s += 3;
+  else if (p.touch === "detail") s -= 3;
+  if (p.tempo === "spontaneous") s += 4;
+  else if (p.tempo === "warmup") s -= 3;
+  if (p.mood === "playful") s += 4;
+  else if (p.mood === "earnest") s -= 4;
+  return clampAxis(s);
+}
+function noveltyAxisScore(f, p) {
+  const g = p.byGroup, c = p.counts;
+  let s = 50;
+  s += g["식상"] >= 3 ? 10 : g["식상"] === 2 ? 7 : g["식상"] === 1 ? 3 : -2;
+  if (p.godExact === "상관") s += 6;
+  else if (p.godExact === "식신") s += 3;
+  if (p.godExact === "편인") s += 6;
+  else if (p.godExact === "편재") s += 4;
+  else if (p.godExact === "편관") s += 3;
+  s += (c["수"] || 0) >= 3 ? 8 : (c["수"] || 0) === 2 ? 5 : (c["수"] || 0) === 1 ? 2 : 0;
+  s += (c["화"] || 0) >= 2 ? 5 : (c["화"] || 0) === 1 ? 2 : 0;
+  if ((c["목"] || 0) >= 2) s += 2;
+  const dh = f.dohwaBranches || [];
+  s += dh.length >= 2 ? 4 : dh.length === 1 ? 2 : 0;
+  if (dh.includes("卯")) s += 3;
+  if (dh.includes("午")) s += 3;
+  if (dh.includes("子")) s += 1;
+  if ((f.hongyeomCount || 0) >= 1) s += 2;
+  if (p.spNames.includes("역마살")) s += 6;
+  if (p.spNames.includes("화개살")) s += 5;
+  s += ({ "장생": 5, "목욕": 4, "관대": 3, "태": 2, "양": 1, "제왕": 1, "사": 1, "건록": -1, "쇠": -2, "묘": -1, "절": -1 })[p.stage] || 0;
+  if (g["관성"] >= 2) s -= 6;
+  else if (g["관성"] === 1) s -= 2;
+  if (g["인성"] >= 2) s -= 4;
+  else if (g["인성"] === 1) s -= 1;
+  if (["정관", "정재", "정인"].includes(p.godExact)) s -= 3;
+  if (p.tempo === "spontaneous") s += 5;
+  else if (p.tempo === "warmup") s -= 3;
+  if (p.mood === "playful") s += 5;
+  else if (p.mood === "earnest") s -= 4;
+  if (p.touch === "bold") s += 2;
+  if (["壬", "癸", "丙"].includes(p.dS)) s += 3;
+  else if (["戊", "己"].includes(p.dS)) s -= 2;
+  else if (p.dS === "辛") s -= 1;
+  return clampAxis(s);
+}
+/* 축별로 실제 사주에서 읽어낸 근거(가점·감점 요인) 목록 — 게이지 한 줄 이유에 쓴다 */
+function axisDriverList(f, p, axis) {
+  const g = p.byGroup, c = p.counts;
+  const pos = [], neg = [];
+  const dh = f.dohwaBranches || [];
+  const dhTxt = dh.length ? `도화 ${dh.map(b => BRANCH_KO[b] || b).join("·")}` : "";
+  const st = p.stage || "";
+  if (axis === "initiative") {
+    if (YIN_YANG_STEM[p.dS] === "양") pos.push(`양간 ${p.dS}`); else neg.push(`음간 ${p.dS}`);
+    if (g["비겁"] >= 2) pos.push(`비겁 ${g["비겁"]}개`);
+    if (g["재성"] >= 2) pos.push(`재성 ${g["재성"]}개`);
+    if (g["식상"] >= 2) pos.push(`식상 ${g["식상"]}개`);
+    if (g["관성"] >= 2) neg.push(`관성 ${g["관성"]}개`);
+    if (g["인성"] >= 2) neg.push(`인성 ${g["인성"]}개`);
+    if (["제왕", "건록", "관대"].includes(st)) pos.push(`일지 ${st}`);
+    if (["병", "묘", "절", "태", "양"].includes(st)) neg.push(`일지 ${st}`);
+    if (p.spNames.includes("양인살")) pos.push("양인살");
+    if (p.spNames.includes("괴강살")) pos.push("괴강살");
+    if (p.spNames.includes("백호살")) pos.push("백호살");
+    if (p.spNames.includes("화개살")) neg.push("화개살");
+    if (dh.includes("午")) pos.push("도화 午");
+    if ((f.hongyeomCount || 0) >= 1) pos.push("홍염살");
+    if (p.touch === "bold") pos.push("굵은 손길"); else if (p.touch === "detail") neg.push("세밀한 손길");
+    if (p.mood === "playful") pos.push("장난기"); else if (p.mood === "earnest") neg.push("진중함");
+    if (p.tempo === "spontaneous") pos.push("빠른 점화"); else if (p.tempo === "warmup") neg.push("긴 예열");
+  } else if (axis === "reaction") {
+    if (g["식상"] >= 1) pos.push(`식상 ${g["식상"]}개`); else neg.push("식상 없음");
+    if (p.godExact === "상관") pos.push("상관"); else if (p.godExact === "식신") pos.push("식신");
+    if ((c["화"] || 0) >= 1) pos.push(`火 ${c["화"] || 0}개`); else neg.push("火 없음");
+    if (["丙", "丁"].includes(p.dS)) pos.push(`일간 ${p.dS}`);
+    if (g["인성"] >= 2) neg.push(`인성 ${g["인성"]}개`);
+    if (g["관성"] >= 2) neg.push(`관성 ${g["관성"]}개`);
+    if ((c["금"] || 0) >= 2) neg.push(`金 ${c["금"]}개`);
+    if (p.spNames.includes("화개살")) neg.push("화개살");
+    if (dhTxt) pos.push(dhTxt);
+    if ((f.hongyeomCount || 0) >= 1) pos.push("홍염살");
+    if (["목욕", "제왕", "관대", "사"].includes(st)) pos.push(`일지 ${st}`);
+    if (["묘", "절", "태", "양"].includes(st)) neg.push(`일지 ${st}`);
+    if (p.touch === "bold") pos.push("굵은 표현"); else if (p.touch === "detail") neg.push("세밀·절제");
+    if (p.tempo === "spontaneous") pos.push("빠른 점화"); else if (p.tempo === "warmup") neg.push("긴 예열");
+    if (p.mood === "playful") pos.push("장난기"); else if (p.mood === "earnest") neg.push("진중함");
+  } else {
+    if (g["식상"] >= 1) pos.push(`식상 ${g["식상"]}개`); else neg.push("식상 없음");
+    if (p.godExact === "상관") pos.push("상관");
+    if (p.godExact === "편인") pos.push("편인");
+    if (p.godExact === "편재") pos.push("편재");
+    if (p.godExact === "편관") pos.push("편관");
+    if (["정관", "정재", "정인"].includes(p.godExact)) neg.push(p.godExact);
+    if (g["관성"] >= 2) neg.push(`관성 ${g["관성"]}개`);
+    if (g["인성"] >= 2) neg.push(`인성 ${g["인성"]}개`);
+    if ((c["수"] || 0) >= 2) pos.push(`水 ${c["수"]}개`);
+    if ((c["화"] || 0) >= 2) pos.push(`火 ${c["화"]}개`);
+    if (p.spNames.includes("역마살")) pos.push("역마살");
+    if (p.spNames.includes("화개살")) pos.push("화개살");
+    if (dhTxt) pos.push(dhTxt);
+    if (["장생", "목욕", "관대", "태"].includes(st)) pos.push(`일지 ${st}`);
+    if (p.tempo === "spontaneous") pos.push("빠른 점화"); else if (p.tempo === "warmup") neg.push("긴 예열");
+    if (p.mood === "playful") pos.push("장난기"); else if (p.mood === "earnest") neg.push("진중함");
+  }
+  return { pos, neg };
+}
+function axisWhyOf(axis, score, f, p) {
+  const band = axisBandOf(score);
+  const meta = SECRET_AXIS_META[axis] || {};
+  const tail = (meta.tail && meta.tail[band]) || "";
+  const d = axisDriverList(f, p, axis);
+  const pos = d.pos.length ? d.pos : [`일간 ${p.dS}(${p.dayEl})`];
+  const neg = d.neg.length ? d.neg : [`일지 ${p.stage || "중립"}`];
+  let drv;
+  if (band === "high") drv = pos.slice(0, 2).join(" · ");
+  else if (band === "low") drv = neg.slice(0, 2).join(" · ");
+  else drv = `${pos.slice(0, 2).join(" · ")} ↔ ${neg.slice(0, 2).join(" · ")}`;
+  return `${drv} — ${tail}`;
+}
 function analyzeSecret(f, opts = {}) {
   if (!f) return null;
   const dS = f.dS || "";
@@ -1070,9 +1243,6 @@ function analyzeSecret(f, opts = {}) {
   (opts.special || []).forEach(s => { if (s && s.name) spSet.add(s.name); });
   (opts.twelve || []).forEach(s => { if (s && s.name) spSet.add(s.name); });
   const spNames = [...spSet];
-
-  const lead = computeLead(f);
-  const leadKind = lead >= 60 ? "lead" : lead <= 40 ? "follow" : "swap";
 
   /* 굵은형 vs 세밀형 — 金·水·인성·정재 = 세밀 / 土·火·양간·겁재·편재·편관 = 굵음 */
   let detailPts = 0, boldPts = 0;
@@ -1124,17 +1294,30 @@ function analyzeSecret(f, opts = {}) {
   if (["戊", "己", "庚", "辛"].includes(dS)) earnPts += 1;
   const mood = playPts >= earnPts + 2 ? "playful" : earnPts >= playPts + 2 ? "earnest" : "adaptive";
 
+  /* 3축 게이지 — 주도성(lead) · 반응·리액션 · 새로운 시도 */
+  const axisBase = { dS, dayEl, counts, byGroup, godExact, godGroup, stage, spNames, touch, tempo, mood };
+  const initScore = initiativeAxisScore(f, axisBase);
+  const reactScore = reactionAxisScore(f, axisBase);
+  const novScore = noveltyAxisScore(f, axisBase);
+  const axes = {
+    initiative: { score: initScore, band: axisBandOf(initScore), why: axisWhyOf("initiative", initScore, f, axisBase) },
+    reaction: { score: reactScore, band: axisBandOf(reactScore), why: axisWhyOf("reaction", reactScore, f, axisBase) },
+    novelty: { score: novScore, band: axisBandOf(novScore), why: axisWhyOf("novelty", novScore, f, axisBase) }
+  };
+  const lead = initScore;
+  const leadKind = lead >= 60 ? "lead" : lead <= 40 ? "follow" : "swap";
+
   /* 핸들링 — 관성·양인·괴강·편관이면 강약 조절(control), 수용 성향이면 맡기기(surrender), 그 외 챙기기(care) */
   let handling = "care";
   if (byGroup["관성"] >= 2 || spSet.has("양인살") || spSet.has("괴강살") || godExact === "편관") handling = "control";
   else if (leadKind === "follow" || byGroup["인성"] >= 2 || byGroup["식상"] >= 2) handling = "surrender";
 
   return {
-    v: 2, dS, dB, dayEl, counts, byGroup, exactTally, godExact, godGroup,
+    v: 3, dS, dB, dayEl, counts, byGroup, exactTally, godExact, godGroup,
     godLine: TEN_GOD_SEX[godExact] || TEN_GOD_SEX[godGroup] || "",
     tag: SEX_TAG[godGroup] || "",
     sortedEls, strongEl, strongN, weakEl, weakN, stage, spNames,
-    lead, leadKind, touch, tempo, mood, handling
+    lead, leadKind, touch, tempo, mood, handling, axes
   };
 }
 function buildSecretSingle(f, opts = {}) {
@@ -1177,17 +1360,47 @@ function buildSecretSingle(f, opts = {}) {
     : "오행이 고루 받쳐 줘서 어느 하나에 기대지 않고 꾸준히 밤의 리듬을 이어 갈 수 있어요.";
   const sec6 = `밤의 강도는 체력에서 나와요. ${strongStam} ${weakNote}`.replace(/\s+/g, " ").trim();
 
+  /* 잠자리에서의 반응 — 리액션 축 점수 밴드 × 일간 오행 × 도화·신살·충 */
+  const axes = p.axes || {};
+  const rBand = (axes.reaction && axes.reaction.band) || "mid";
+  const rEnds = (SECRET_AXIS_META.reaction && SECRET_AXIS_META.reaction.ends) || ["잔잔·절제형", "상황형", "큰 리액션·표현형"];
+  const rLabel = rEnds[rBand === "high" ? 2 : rBand === "low" ? 0 : 1];
+  const reactDohwaBranch = (f.dohwaBranches || []).find(b => DOHWA_REACT[b]);
+  const reactSin = ["화개살", "홍염살", "역마살"].filter(nm => p.spNames.includes(nm)).map(nm => SINSAL_REACT[nm]).filter(Boolean).join(" ");
+  let chungReact = "";
+  if (opts.palja) {
+    const brs = PILLAR_META.map(pm => opts.palja[pm.b]).filter(Boolean);
+    const hits = [];
+    for (let i = 0; i < brs.length; i++) {
+      for (let k = i + 1; k < brs.length; k++) {
+        if (hasPair(CHUNG_PAIRS, brs[i], brs[k])) {
+          const t = `${brs[i]}${brs[k]}`;
+          if (!hits.includes(t)) hits.push(t);
+        }
+      }
+    }
+    if (hits.length) chungReact = CHUNG_REACT.replace("{pairs}", hits.join("·"));
+  }
+  const secReact = `${REACTION_SEX[rBand] || ""} ${EL_REACTION[dayEl] || ""} ${reactDohwaBranch ? DOHWA_REACT[reactDohwaBranch] : ""} ${reactSin} ${chungReact}`.replace(/\s+/g, " ").trim();
+
+  /* 선호하는 자세와 리듬(흐름) — 주도성 밴드 × 손길의 결 × 점화 속도 × 새로운 시도 밴드 */
+  const leadKind = p.leadKind;
+  const poseKey = leadKind === "lead" ? "face" : leadKind === "follow" ? "hug" : "mixed";
+  const nBand = (axes.novelty && axes.novelty.band) || "mid";
+  const secPose = `${POSE_SEX[poseKey] || ""} ${TOUCH_POSE[p.touch] || ""} ${RHYTHM_POSE[p.tempo] || ""} ${TURN_POINT[leadKind] || ""} ${ENV_CHANGE[nBand] || ""}`.replace(/\s+/g, " ").trim();
+
   const sec7 = `${SECRET_POINT[dayEl] || ""} ${SECRET_CAUTION}`.replace(/\s+/g, " ").trim();
   const flavor = f.dohwaBranches.length ? f.dohwaBranches.map(b => BRANCH_KO[b]).join("·") : "없음";
   return {
     headline: `도화 ${flavor} · 홍염 ${f.hongyeomCount}개 · 일지 ${f.dB}(${dbEl}) · ${TOUCH_LABEL[p.touch] || ""}`,
     teaser: `도화 ${flavor} · 홍염 ${f.hongyeomCount}개 · 일지 ${f.dB}(${dbEl}) — ${EL_SEX_TEASER[dayEl]}`,
     lead,
+    axes,
     profile: {
-      v: 2, dS: p.dS, dB: p.dB, dayEl: p.dayEl, counts: p.counts, byGroup: p.byGroup,
+      v: 3, dS: p.dS, dB: p.dB, dayEl: p.dayEl, counts: p.counts, byGroup: p.byGroup,
       godExact: p.godExact, godGroup: p.godGroup, strongEl: p.strongEl, weakEl: p.weakEl, weakN: p.weakN,
       stage: p.stage, spNames: p.spNames, touch: p.touch, tempo: p.tempo, mood: p.mood,
-      leadKind: p.leadKind, handling: p.handling
+      leadKind: p.leadKind, handling: p.handling, axes
     },
     sections: [
       { h: "타고난 성적 기질", b: sec1 },
@@ -1196,6 +1409,8 @@ function buildSecretSingle(f, opts = {}) {
       { h: "침대 위의 습관과 반응 — 십성 × 오행", b: sec4 },
       { h: "굵은 손길, 세밀한 손길", b: sec5 },
       { h: "체력과 밤의 강도", b: sec6 },
+      { h: `잠자리에서의 반응 — ${rLabel}`, b: secReact },
+      { h: "선호하는 자세와 리듬(흐름)", b: secPose },
       { h: "은밀한 포인트 & 조심할 선", b: sec7 }
     ]
   };
@@ -2116,6 +2331,38 @@ function wealthBodyHtml(n, ctx) {
   html += `<p class="nob-note">전통 명리의 십성·오행·용신·재고(辰戌丑未)를 사이트 규칙으로 풀어낸 참고용 성향 분석이에요. 실제 투자 판단이나 금융 상품 가입의 근거가 될 수 없어요.</p></div>`;
   return html;
 }
+/* 비밀 해석 3축 게이지 — 주도성 · 반응·리액션 · 새로운 시도 (밝은 카드 톤, 375/360px 대응) */
+function secretAxisRowHtml(k, a) {
+  const meta = (SECRET_AXIS_META && SECRET_AXIS_META[k]) || null;
+  if (!meta || !a || typeof a.score !== "number") return "";
+  const band = a.band || axisBandOf(a.score);
+  const label = meta.ends[band === "high" ? 2 : band === "low" ? 0 : 1] || "";
+  const pct = Math.max(0, Math.min(100, Math.round(a.score)));
+  return `<div class="nob-axis nob-axis-${k}">
+    <div class="nob-axis-top">
+      <span class="nob-axis-name">${escHtml(meta.name)}</span>
+      <span class="nob-axis-label">${escHtml(label)}</span>
+      <span class="nob-axis-score"><b>${pct}</b><small>/100</small></span>
+    </div>
+    <div class="nob-axis-track" role="img" aria-label="${escHtml(meta.name)} ${pct}점, ${escHtml(label)}">
+      <span class="nob-axis-fill" style="width:${pct}%"></span>
+      <span class="nob-axis-dot" style="left:${pct}%"></span>
+    </div>
+    <div class="nob-axis-ends" aria-hidden="true"><span>${escHtml(meta.ends[0])}</span><span>${escHtml(meta.ends[1])}</span><span>${escHtml(meta.ends[2])}</span></div>
+    <p class="nob-axis-why">${escHtml(a.why || "")}</p>
+  </div>`;
+}
+function secretAxesHtml(sec) {
+  const axes = sec && sec.axes;
+  if (!axes) return "";
+  const rows = ["initiative", "reaction", "novelty"].map(k => secretAxisRowHtml(k, axes[k])).join("");
+  if (!rows) return "";
+  return `<div class="nob-axes" role="group" aria-label="밤의 성향 3축 게이지">
+    <div class="nob-axes-head"><span class="nob-axes-title">🌙 밤의 성향 3축</span><span class="nob-axes-sub">사주 원국에서 읽은 점수</span></div>
+    ${rows}
+  </div>`;
+}
+
 function secretDetailHtml(n, ctx) {
   if (ctx.pair && ctx.pair.me) {
     const ps = buildPairSecret(ctx.pair.me, n, { myName: ctx.pair.myName, otherName: ctx.pair.otherName });
@@ -2123,8 +2370,9 @@ function secretDetailHtml(n, ctx) {
     return `<p class="nob-secret-headline">${escHtml(ps.headline)}</p>${secs}<p class="nob-note">19세 이상 성인 참고 콘텐츠 — 사주 오행·도화·홍염·일지와 두 사람의 일지 관계를 근거로 풀어낸 재미 해석이며, 실제 관계를 단정하지 않아요.</p>`;
   }
   const sec = n.secret || { sections: [] };
-  const secs = (sec.sections || []).map((s, idx) => `<div class="nob-sec"><h4>${escHtml(s.h)}</h4><p class="nob-quote small">“${escHtml(secretQuoteFor(n, idx))}”</p><div class="nob-sec-body">${escHtml(s.b)}</div></div>`).join("");
-  return `<p class="nob-secret-headline">${escHtml(sec.headline || "")}</p>${secs}<p class="nob-note">19세 이상 성인 참고 콘텐츠 — 사주 오행·도화·홍염·일지를 근거로 풀어낸 재미 해석이며, 실제 관계를 단정하지 않아요.</p>`;
+  const gauge = secretAxesHtml(sec);
+  const secs = (sec.sections || []).map((s, idx) => `<div class="nob-sec"><h4>${escHtml(s.h)}</h4><p class="nob-quote small">“${escHtml(secretQuoteFor(n, idx))}”</p><div class="nob-sec-body">${s.html ? s.b : escHtml(s.b)}</div></div>`).join("");
+  return `<p class="nob-secret-headline">${escHtml(sec.headline || "")}</p>${gauge}${secs}<p class="nob-note">19세 이상 성인 참고 콘텐츠 — 사주 오행·십성·도화·홍염·일지를 근거로 풀어낸 재미 해석이며, 실제 관계를 단정하지 않아요.</p>`;
 }
 
 function classicTeaserText(n) {
@@ -2134,7 +2382,7 @@ function classicTeaserText(n) {
 }
 function secretTeaserText(n, ctx) {
   const isPair = !!(ctx.pair && ctx.pair.me);
-  const base = (n.secret && n.secret.teaser) || "타고난 성적 기질·침대 위 습관과 반응·굵은 손길과 세밀한 손길·체력과 밤의 강도까지 — 은밀한 7개 장.";
+  const base = (n.secret && n.secret.teaser) || "타고난 성적 기질·침대 위 습관과 반응·굵은 손길과 세밀한 손길·체력과 밤의 강도·잠자리 반응과 자세까지 — 은밀한 9개 장.";
   if (!isPair || !ctx.secretHeading) return base;
   return `${ctx.secretHeading} — ${base}`;
 }

@@ -17,11 +17,11 @@ import {
   buildSajuSummaryFromInputs, computeCompat, buildReport, calcAppearancePopularity,
   charmDetailInnerHtml, matchReportBodyHtml, matchAdviceBodyHtml, elementBarsHtml,
   elementLineHtml, esc
-} from "./compat-engine.js?v=4";
-import { evaluateNobleSaju, makeNobleSpecs, renderNobleBlock } from "./saju-noble.js?v=10";
-import { evaluateTendency, pairTendencyHtml, tendencyShareUrl } from "./saju-tendency.js?v=5";
+} from "./compat-engine.js?v=5";
+import { evaluateNobleSaju, makeNobleSpecs, renderNobleBlock } from "./saju-noble.js?v=11";
+import { evaluateTendency, pairTendencyHtml, tendencyShareUrl } from "./saju-tendency.js?v=6";
 import { prepareShareImage } from "./saju-share.js?v=1";
-import { pickHook, PAIR_HOOKS } from "./saju-hook-data.js?v=1";
+import { pickHook, PAIR_HOOKS } from "./saju-hook-data.js?v=3";
 
 const LAST_INPUT_KEY = "sajuMatchLastInput";
 const DRAFT_KEY = "sajuMatchPairDraft";

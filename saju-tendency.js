@@ -12,10 +12,10 @@ import {
   CHEONEUL_MAP, DOHWA_BRANCHES, DOHWA_BY_SAMHAP, HONGYEOM_BY_STEM, SINSAL12_START, SINSAL12_NAMES,
   GOEGANG_PILLARS, YANGIN_MAP, BAECKHO_PILLARS, YUKHAP_PAIRS, CHUNG_PAIRS, CHEONGAN_HAP,
   TEN_GODS_MAP, GEN_NEXT, CTRL_NEXT
-} from "./saju-noble-data.js?v=5";
+} from "./saju-noble-data.js?v=6";
 import {
   TENDENCY_TYPES, TRAIT_META, TRAIT_HOOKS, GOD_PHRASE, hookHash, pickHook
-} from "./saju-hook-data.js?v=1";
+} from "./saju-hook-data.js?v=3";
 
 const EXACT_GODS = ["비견", "겁재", "식신", "상관", "편재", "정재", "편관", "정관", "편인", "정인"];
 const GROUPS = ["비겁", "식상", "재성", "관성", "인성"];

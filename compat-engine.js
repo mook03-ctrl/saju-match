@@ -11,7 +11,7 @@
 import {
   TEN_GOD_SEX, SEX_TAG, EL_OVER_SEX, TOUCH_LABEL, TOUCH_PAIR_SEX, EL_STAMINA,
   SEDUCE_TEMPO, SEDUCE_TG, SEDUCE_TOUCH, SEDUCE_EL
-} from "./saju-noble-data.js?v=5";
+} from "./saju-noble-data.js?v=6";
 
 function esc(v) {
   return String(v == null ? "" : v)

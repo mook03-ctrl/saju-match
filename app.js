@@ -1,16 +1,16 @@
 import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
 import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, where } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
-import { evaluateNobleSaju, renderNobleBlock } from "./saju-noble.js?v=10";
-import { evaluateTendency, setTendencyCard, tendencyShareUrl, tendencyCardHtml, decodeTendencyCode, tendencyCodeOf } from "./saju-tendency.js?v=5";
+import { evaluateNobleSaju, renderNobleBlock } from "./saju-noble.js?v=11";
+import { evaluateTendency, setTendencyCard, tendencyShareUrl, tendencyCardHtml, decodeTendencyCode, tendencyCodeOf } from "./saju-tendency.js?v=6";
 import { renderFortuneStory } from "./saju-story.js?v=8";
 import { computeTodayFortune, scoreBand } from "./saju-fortune-calc.js?v=1";
 import { shareElement, prepareShareImage, initShareActions } from "./saju-share.js?v=1";
-import { pickHook, FORTUNE_HOOKS, APPEARANCE_HOOKS } from "./saju-hook-data.js?v=2";
+import { pickHook, FORTUNE_HOOKS, APPEARANCE_HOOKS } from "./saju-hook-data.js?v=3";
 import {
     initAccount, onAccountChange, getCurrentUser, loadSavedProfile, saveSavedProfile,
     signInWithGoogle, googleAuthErrorMessage
 } from "./account.js?v=1";
-import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=12";
+import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=13";
 
 // Firebase configuration (reused from Todac)
 const firebaseConfig = {
