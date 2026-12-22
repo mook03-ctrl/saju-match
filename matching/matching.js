@@ -18,7 +18,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js";
 import {
   getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc,
-  query, where, limit, serverTimestamp, Timestamp, writeBatch
+  query, where, limit, startAfter, serverTimestamp, Timestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 import {
   SAJU_MONETIZATION, SHOW_PAID_UI, getSectionMode, isNobleUnlocked,
@@ -54,6 +54,15 @@ const CONSENT_VERSION = "2026-12-18";
 const PREFILL_KEY = "sajuMatchPrefill";
 const PREFILL_TTL_MS = 12 * 60 * 60 * 1000;
 const LIST_LIMIT = 24;
+// 매칭 목록 조회: firestore.rules 상 목록 쿼리 limit ≤ 30 이므로 30개씩 커서 페이지네이션으로
+// 공개·활성 이성 회원 전체를 읽은 뒤 궁합 점수 상위 LIST_LIMIT명만 남긴다(안전 상한 600명 / 20페이지).
+const LIST_FETCH_PAGE_SIZE = 30;
+const LIST_FETCH_MAX_PAGES = 20;
+const LIST_FETCH_MAX_DOCS = 600;
+// 매칭 목록 자동 갱신: 회원이 늘고 매칭이 진행되면 목록이 저절로 최신 상태가 되도록 주기적으로 조용히 다시 불러온다.
+const LIST_AUTO_REFRESH_MS = 60 * 1000;
+let listAutoRefreshTimer = null;
+let listAutoRefreshBusy = false;
 const DAILY_REQUEST_LIMIT = 5;
 const PENDING_REQUEST_LIMIT = 10;
 const REQUEST_TTL_MS = 14 * 24 * 60 * 60 * 1000;
@@ -1863,6 +1872,7 @@ function syncChrome() {
     badge.classList.toggle("hidden", !S.user || n === 0);
   }
   smSyncHistory();
+  syncListAutoRefresh();
 }
 
 /* ------------------------------------------------------------
@@ -3377,29 +3387,12 @@ async function renderList() {
   screenEl.innerHTML = loadingHtml("오늘 나와 잘 맞는 인연을 찾는 중이에요…");
   try {
     const targetGender = S.myProfile.gender === "male" ? "female" : "male";
-    const q = query(
-      collection(db, "match_profiles"),
-      where("visibility", "==", "public"),
-      where("status", "==", "active"),
-      where("gender", "==", targetGender),
-      limit(LIST_LIMIT)
-    );
-    const snap = await getDocs(q);
+    // 궁합 점수는 클라이언트에서 계산하는 값이라 Firestore orderBy로 정렬할 수 없다.
+    // limit(24)로 일부만 받으면 문서 ID 순 임의의 24명 중에서만 정렬되어 궁합 높은 회원이 누락될 수 있으므로,
+    // 공개·활성 이성 회원 전체를 페이지(limit 30 + startAfter)로 읽어 궁합을 계산한 뒤 상위 LIST_LIMIT명만 유지한다.
+    const fetched = await fetchAllListProfiles(targetGender);
     const now = Date.now();
-    S.candidates = [];
-    snap.forEach(d => {
-      const p = { id: d.id, ...d.data() };
-      if (!p.uid || p.uid === S.user.uid) return;
-      if (S.blocks.has(p.uid)) return;
-      const compat = computeCompat(S.myProfile.sajuSummary, p.sajuSummary);
-      if (!compat) return;
-      S.profiles[p.uid] = p;
-      S.candidates.push({ profile: p, compat });
-    });
-    S.candidates.sort((a, b) => {
-      if (b.compat.overall !== a.compat.overall) return b.compat.overall - a.compat.overall;
-      return (toMs(b.profile.lastActiveAt) || 0) - (toMs(a.profile.lastActiveAt) || 0);
-    });
+    S.candidates = collectListCandidates(fetched);
     // 목록을 새로 불러오면 추천 덱을 상위 10명부터 다시 보여 준다(광고 해금 상태 초기화).
     S.listDeckIndex = 0;
     S.moreVisible.list = AD_MORE_CONFIG.initialCount;
@@ -3415,6 +3408,131 @@ async function renderList() {
       <div class="note note-warn mt14"><span>⚠️</span><span>${esc(msg)}</span></div>
       <button type="button" class="btn mt14" data-action="go-tab" data-tab="list">다시 시도</button>`;
   }
+}
+
+/* 받아 온 프로필 문서들로 매칭 후보를 계산·정렬하고 궁합 상위 LIST_LIMIT명만 남긴다.
+ *  - 본인·차단 상대·궁합 계산 불가 프로필은 건너뛰고, 전체 후보 중 점수(overall) 내림차순,
+ *    동점이면 최근 활동순으로 정렬한 뒤 상위 24명만 유지한다.
+ *  - 통과한 프로필은 S.profiles 캐시에 최신 내용으로 갱신한다. */
+function collectListCandidates(fetched) {
+  const list = [];
+  (fetched || []).forEach(d => {
+    const p = { ...d };
+    if (!p.uid || p.uid === S.user.uid) return;
+    if (S.blocks.has(p.uid)) return;
+    const compat = computeCompat(S.myProfile.sajuSummary, p.sajuSummary);
+    if (!compat) return;
+    S.profiles[p.uid] = p;
+    list.push({ profile: p, compat });
+  });
+  list.sort((a, b) => {
+    if (b.compat.overall !== a.compat.overall) return b.compat.overall - a.compat.overall;
+    return (toMs(b.profile.lastActiveAt) || 0) - (toMs(a.profile.lastActiveAt) || 0);
+  });
+  if (list.length > LIST_LIMIT) list.length = LIST_LIMIT;
+  return list;
+}
+
+/* 목록 화면의 현재 상태(후보 순위·점수·활동시각 + 요청 목록)를 비교하기 위한 서명 문자열 */
+function listStateSignature(candidates, requests) {
+  const c = (candidates || [])
+    .map(x => `${x.profile.uid}:${x.compat.overall}:${toMs(x.profile.lastActiveAt) || 0}`)
+    .join(",");
+  const r = (requests || [])
+    .map(x => `${x.id}:${x.status}:${x.fromUid}:${x.toUid}`)
+    .sort()
+    .join(",");
+  return `${c}||${r}`;
+}
+
+/* 매칭 목록 화면에 머무는 동안 60초마다 + 탭이 다시 보일 때/창에 포커스될 때 조용히 다시 불러온다.
+ *  - 목록 화면을 벗어나면 syncChrome() 이 stopListAutoRefresh() 를 호출해 타이머·이벤트를 정리한다. */
+function syncListAutoRefresh() {
+  const eligible = S.screen === "list" && !!S.user && !!S.myProfile && S.myProfile.visibility === "public";
+  if (eligible) startListAutoRefresh();
+  else stopListAutoRefresh();
+}
+function onListAutoVisible() {
+  if (!document.hidden) refreshListCandidatesQuietly();
+}
+function onListAutoFocus() {
+  refreshListCandidatesQuietly();
+}
+function startListAutoRefresh() {
+  if (listAutoRefreshTimer) return;
+  listAutoRefreshTimer = setInterval(() => {
+    if (!document.hidden) refreshListCandidatesQuietly();
+  }, LIST_AUTO_REFRESH_MS);
+  document.addEventListener("visibilitychange", onListAutoVisible);
+  window.addEventListener("focus", onListAutoFocus);
+}
+function stopListAutoRefresh() {
+  if (listAutoRefreshTimer) { clearInterval(listAutoRefreshTimer); listAutoRefreshTimer = null; }
+  document.removeEventListener("visibilitychange", onListAutoVisible);
+  window.removeEventListener("focus", onListAutoFocus);
+}
+
+/* 조용한 목록 갱신: 후보(상위 24명)와 요청 목록을 다시 읽고, 실제로 바뀐 경우에만 화면을 다시 그린다.
+ *  - 바뀌지 않았으면 아무것도 그리지 않아 깜박임이 없다.
+ *  - 다시 그릴 때는 현재 스크롤 위치와 덱 인덱스(S.listDeckIndex)·더보기 해금 상태(S.moreVisible.list)를 유지한다. */
+async function refreshListCandidatesQuietly() {
+  if (listAutoRefreshBusy) return;
+  if (S.screen !== "list") { stopListAutoRefresh(); return; }
+  if (!S.user || !S.myProfile || S.myProfile.visibility !== "public") return;
+  const uid = S.user.uid;
+  const targetGender = S.myProfile.gender === "male" ? "female" : "male";
+  listAutoRefreshBusy = true;
+  try {
+    const [fetched, reqSnap] = await Promise.all([
+      fetchAllListProfiles(targetGender),
+      getDocs(query(collection(db, "match_requests"), where("members", "array-contains", uid)))
+    ]);
+    if (S.screen !== "list" || !S.user || S.user.uid !== uid) return;
+    const nextCandidates = collectListCandidates(fetched);
+    const nextRequests = [];
+    reqSnap.forEach(d => nextRequests.push({ id: d.id, ...d.data() }));
+    const before = listStateSignature(S.candidates, S.requests);
+    const after = listStateSignature(nextCandidates, nextRequests);
+    if (before === after) return;
+    S.candidates = nextCandidates;
+    S.requests = nextRequests;
+    // 받은 요청 배너용 요청자 프로필 (실패해도 무시)
+    await Promise.all(pendingReceived().map(r => ensureProfile(r.fromUid))).catch(() => {});
+    if (S.screen !== "list") return;
+    const sx = window.scrollX || 0;
+    const sy = window.scrollY || 0;
+    paintList();
+    if (window.scrollX !== sx || window.scrollY !== sy) window.scrollTo(sx, sy);
+  } catch (e) {
+    console.warn("list auto-refresh skipped:", e?.code || e);
+  } finally {
+    listAutoRefreshBusy = false;
+  }
+}
+
+/* 매칭 목록용 공개·활성 이성 회원 전체 조회.
+ *  - 모든 페이지에 동일한 세 where 조건(visibility=public, status=active, gender=대상)을 걸고
+ *    firestore.rules 제약(limit ≤ 30)에 맞춰 limit(30) + startAfter(마지막 문서) 커서로 순회한다.
+ *  - 한 페이지가 30개 미만이면 끝, 안전 상한은 20페이지 / 600명. */
+async function fetchAllListProfiles(targetGender) {
+  const out = [];
+  let cursor = null;
+  for (let page = 0; page < LIST_FETCH_MAX_PAGES && out.length < LIST_FETCH_MAX_DOCS; page++) {
+    const constraints = [
+      where("visibility", "==", "public"),
+      where("status", "==", "active"),
+      where("gender", "==", targetGender)
+    ];
+    if (cursor) constraints.push(startAfter(cursor));
+    constraints.push(limit(LIST_FETCH_PAGE_SIZE));
+    const snap = await getDocs(query(collection(db, "match_profiles"), ...constraints));
+    snap.forEach(d => {
+      if (out.length < LIST_FETCH_MAX_DOCS) out.push({ id: d.id, ...d.data() });
+    });
+    if (snap.docs.length < LIST_FETCH_PAGE_SIZE) break;
+    cursor = snap.docs[snap.docs.length - 1];
+  }
+  return out;
 }
 
 function listDeckCardHtml(c, idx) {
