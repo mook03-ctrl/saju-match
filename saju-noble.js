@@ -16,7 +16,7 @@ import {
   BAECKHO_PILLARS, GOEGANG_PILLARS, YANGIN_MAP, SPECIAL_SINSAL_INFO, DOHWA_FLAVOR,
   YUKHAP_PAIRS, YUKHAP_EL, CHUNG_PAIRS, PA_PAIRS, HAE_PAIRS, SAMHAP_GROUPS, BANGHAP_GROUPS,
   CHEONGAN_HAP, CHEONGAN_HAP_EL, CHEONGAN_CHUNG,
-  SEASON_JOHU, EL_SUPPLEMENT,
+  EL_SUPPLEMENT,
   EL_SEX_BASE, EL_SEX_TEASER, DB_PREF, DB_PREF_SHORT, EL_SKIN, DOHWA_SEX, HONGYEOM_SEX, SECRET_POINT, SECRET_CAUTION,
   STEM_SEX, TEN_GOD_SEX, SEX_TAG, EL_OVER_SEX, GOD_EL_SEX, TOUCH_TYPE, TOUCH_LABEL, POWER_SEX, HANDLING_SEX,
   TEMPO_SEX, MOOD_SEX, STAGE_SEX, SINSAL_SEX, EL_STAMINA, EL_STAMINA_TIP,
@@ -27,8 +27,9 @@ import {
   ADVICE_MOVES,
   WEALTH_TYPE_INFO, WEALTH_ASSET_DEFS, WEALTH_ILJIN, EL_SEASON, ELEMENT_STORE,
   NOBLE_STRUCTURE_INFO, NOBLE_COMBO_PM, NOBLE_CALIBRATION
-} from "./saju-noble-data.js?v=6";
-import { pickHook, NOBLE_GRADE_HOOKS, CLASSIC_HOOKS, WEALTH_HOOKS, SECRET_HOOKS } from "./saju-hook-data.js?v=3";
+} from "./saju-noble-data.js?v=7";
+import { pickHook, NOBLE_GRADE_HOOKS, CLASSIC_HOOKS, WEALTH_HOOKS, SECRET_HOOKS } from "./saju-hook-data.js?v=4";
+import { computeStrength, computeYongsin } from "./manseryeok/manseryeok-calc.js?v=4";
 
 /* ------------------------------------------------------------
  * 1) 수익화 설정 — 버튼(섹션)별 독립 정책 스위치
@@ -374,6 +375,38 @@ function countPalja(palja) {
   });
   return { counts, stemCounts, branchCounts };
 }
+/* 강약·용신 — 상세 만세력(manseryeok-calc)과 같은 가중 신강·약 판정과 같은 용신을 쓴다.
+ *  (지장간 가중 · 월지 1.5배 강약 / 억부 용신 · 궁통보감 120칸 조후용신) */
+function strengthYongsinOf(palja) {
+  if (!palja || !palja.dS || !palja.dB || !palja.mS || !palja.mB || !palja.yS || !palja.yB) return null;
+  try {
+    const st = computeStrength(palja);
+    const ys = computeYongsin(palja, st);
+    return { st, ys };
+  } catch (_) { return null; }
+}
+/* 공개 요약(오행 분포만)용 근사 — 가중 없이 글자 수 분포로 같은 억부 규칙을 적용 */
+function summaryStrengthYongsin(counts, dS) {
+  const dayEl = ELEMENTS_KR[dS];
+  if (!dayEl) return null;
+  const inEl = elementOfTenGod(dayEl, "인성");
+  const scores = {};
+  ELEMENTS.forEach(e => { scores[e] = Number(counts[e] || 0); });
+  const total = ELEMENTS.reduce((s, e) => s + scores[e], 0) || 1;
+  const support = (scores[dayEl] || 0) + (inEl ? (scores[inEl] || 0) : 0);
+  const ratio = support / total;
+  const st = {
+    dayEl, resourceEl: inEl, peerEl: dayEl, scores, pcts: {}, totalScore: total,
+    label: ratio >= 0.5 ? "신강" : "신약", ratioPct: Math.round(ratio * 100)
+  };
+  ELEMENTS.forEach(e => { st.pcts[e] = Math.round((scores[e] / total) * 100); });
+  try {
+    const ys = computeYongsin({ dS, mB: "" }, st);
+    ys.johu = { element: "", char: "", season: "", inChartCount: "", reason: { ko: "", ja: "" } };
+    ys.tonggwan = { element: "", ctrlEl: "", targetEl: "", reason: { ko: "", ja: "" } };
+    return { st, ys };
+  } catch (_) { return { st, ys: null }; }
+}
 function pairHarmonyInfo(counts, stemCounts, branchCounts, e1, e2) {
   const a = Math.max(0, Number(counts[e1] || 0));
   const b = Math.max(0, Number(counts[e2] || 0));
@@ -512,24 +545,26 @@ function computeGyeokguk(palja, counts) {
   const info = GYEOKGUK_INFO[name] || GYEOKGUK_INFO["정관격"];
   const groupEl = ELEMENTS_KR[chosen] || dayEl;
   const groupCount = counts[groupEl] || 0;
-  const seongpae = evaluateSeongpae(dayEl, counts, god);
+  const ws = strengthYongsinOf(palja);
+  const seongpae = evaluateSeongpae(dayEl, counts, god, ws ? ws.st.label === "신강" : null);
   return {
     name, han: info.han, line: info.line, plain: info.plain, role: info.role, advice: info.advice,
     god, chosenStem: chosen, chosenHan: ELEMENT_HAN[groupEl] || "", basis, exposed: !!exposedAt, exposedAt,
     groupEl, groupCount, dayEl, seongpae, estimated: false
   };
 }
-function evaluateSeongpae(dayEl, counts, god) {
+function evaluateSeongpae(dayEl, counts, god, singangOverride) {
   const inEl = elementOfTenGod(dayEl, "인성");
   const mySide = (counts[dayEl] || 0) + (inEl ? (counts[inEl] || 0) : 0);
-  const singang = mySide >= 4;
+  // 강약은 상세 만세력과 같은 가중 판정(지장간 가중 · 월지 1.5배)을 쓴다. 없으면 글자 수 근사.
+  const singang = typeof singangOverride === "boolean" ? singangOverride : mySide >= 4;
   const hungry = ["정관", "편관", "정재", "편재", "식신", "상관"].includes(god);
   if (hungry) {
-    if (singang) return { singang, ok: true, label: "성(成)", text: "일간에 힘이 있어(신강) 격의 기운을 감당하는 성(成)의 구조예요. 격을 받쳐 줄 재성·식상·관성이 원국에 있어 역할이 또렷하게 드러나요." };
-    return { singang, ok: false, label: "보완 필요", text: "격은 반듯하나 일간의 힘이 약해(신약) 격을 감당할 인성·비겁의 도움이 필요해요. 배움과 조력자를 가까이 둘 때 격이 살아나요." };
+    if (singang) return { singang, ok: true, label: "성(成)", text: "일간에 힘이 모여(신강) 격의 기운을 감당하는 성(成)의 구조예요. 격을 받쳐 줄 재성·식상·관성이 원국에 있어 역할이 또렷하게 드러나요." };
+    return { singang, ok: false, label: "보완 필요", text: "격은 반듯하나 일간에 모인 힘이 적어(신약) 격을 감당할 인성·비겁의 도움이 필요해요. 배움과 조력자를 가까이 둘 때 격이 살아나요." };
   }
   if (god === "비견" || god === "겁재") {
-    if (singang) return { singang, ok: false, label: "덜어 냄 필요", text: "일간의 기운이 넘쳐(신강) 힘이 겹치는 구조예요. 재성·관성으로 기운을 덜어내는 역할이 있어야 균형이 잡혀요." };
+    if (singang) return { singang, ok: false, label: "덜어 냄 필요", text: "일간의 기운이 넘처(신강) 힘이 겹치는 구조예요. 재성·관성으로 기운을 덜어내는 역할이 있어야 균형이 잡혀요." };
     return { singang, ok: true, label: "성(成)", text: "일간이 유연해(신약) 스스로 일어서는 격의 기운을 잘 받아들이는 구조예요. 재성·식상으로 결실을 만들 때 빛나요." };
   }
   if (!singang) return { singang, ok: true, label: "성(成)", text: "일간이 유연해(신약) 인성의 도움을 잘 받아들이는 성(成)의 구조예요. 배움과 귀인의 도움이 곧 힘이 돼요." };
@@ -662,8 +697,9 @@ function detectTwelve(palja) {
 }
 function detectSpecial(palja) {
   const list = [];
+  /* 도화살 — 삼합 기준(년지 또는 일지가 속한 삼합의 沐浴 지지): 寅午戌→卯, 巳酉丑→午, 申子辰→酉, 亥卯未→子.
+   * 王支(子·午·卯·酉)가 있다는 이유만으로 도화살이라 부르지 않는다(그것은 '도화지(가도화)'). */
   const dohwaPos = [];
-  PILLAR_META.forEach(p => { if (DOHWA_BRANCHES.includes(palja[p.b])) dohwaPos.push({ key: p.b, name: p.name, short: p.short }); });
   const fromYear = DOHWA_BY_SAMHAP[palja.yB] || "";
   const fromDay = DOHWA_BY_SAMHAP[palja.dB] || "";
   const hitYear = !!fromYear && [palja.mB, palja.dB, palja.hB].includes(fromYear);
@@ -671,7 +707,7 @@ function detectSpecial(palja) {
   const addPos = (t) => { if (!t) return; PILLAR_META.forEach(p => { if (palja[p.b] === t && !dohwaPos.some(x => x.key === p.b)) dohwaPos.push({ key: p.b, name: p.name, short: p.short }); }); };
   if (hitYear) addPos(fromYear);
   if (hitDay) addPos(fromDay);
-  if (dohwaPos.length) list.push({ name: "도화살", desc: SPECIAL_SINSAL_INFO["도화살"].desc, positions: dohwaPos, dohwaHit: !!(hitYear || hitDay) });
+  if (dohwaPos.length) list.push({ name: "도화살", desc: SPECIAL_SINSAL_INFO["도화살"].desc, positions: dohwaPos, dohwaHit: true });
 
   const hongT = HONGYEOM_BY_STEM[palja.dS];
   const hongPos = [];
@@ -706,7 +742,7 @@ function computeInteractions(palja) {
       const A = bItems[i], B = bItems[k];
       if (A.b === B.b) {
         if (["辰", "午", "酉", "亥"].includes(A.b)) {
-          out.push({ label: "지지 자형", html: `${pairTxt(A, B)} — <b>자형(自刑)</b>. 스스로를 몰아붙이는 완벽주의·불면·소화기 예민함이 생기기 쉬워요. 일정에 여백을 두세요.` });
+          out.push({ label: "지지 자형", html: `${pairTxt(A, B)} — <b>자형(自刑)</b>. 스스로를 몰아붙이는 완벽주의 — 지나치면 불면·소화기 예민함으로 올 수 있어요. 일정에 여백을 두세요.` });
         }
         continue;
       }
@@ -720,7 +756,9 @@ function computeInteractions(palja) {
       const hyeongGroup = [["寅", "巳", "申"], ["丑", "戌", "未"]].find(g => g.includes(A.b) && g.includes(B.b));
       const isSangHyeong = hasPair([["子", "卯"]], A.b, B.b);
       if (hyeongGroup || isSangHyeong) {
-        out.push({ label: isSangHyeong ? "지지 상형" : "지지 형", html: `${pairTxt(A, B)} — <b>형(${A.b}${B.b}刑)</b>. 신경 쓰이는 마찰·수술·법적 문제 같은 매듭이 생기기 쉬워요. 감정의 앙금을 오래 두지 말고 정기 검진을 챙기세요.` });
+        const hyeongNote = hasPair(YUKHAP_PAIRS, A.b, B.b) ? " 육합(巳申·寅亥)과 겹쳐 있어 끌림과 마찰이 함께 나타날 수 있어요."
+          : isSangHyeong ? " 子卯는 형이면서 물이 나무를 살리는 생(生)도 겹쳐요." : "";
+        out.push({ label: isSangHyeong ? "지지 상형" : "지지 형", html: `${pairTxt(A, B)} — <b>형(${A.b}${B.b}刑)</b>. 서로 다른 기운이 부딪히며 다듬어지는 자리 — 마찰·긴장·변화가 생기기 쉬워요. 형 이름만으로 길흉을 단정하지 않고(적천수 '형여천혜 동부동'), 감정의 앙금은 오래 두지 말고 계약·일정은 한 번 더 확인하는 습관으로 풀어 보세요.${hyeongNote}` });
       }
       if (hasPair(PA_PAIRS, A.b, B.b)) {
         out.push({ label: "지지 파", html: `${pairTxt(A, B)} — <b>파(${A.b}${B.b}破)</b>. 중간에 깨지거나 방향이 바뀌기 쉬운 결이에요. 계약·약속은 말보다 문서로 남기세요.` });
@@ -777,7 +815,13 @@ function buildFeatures(o) {
     inEl, inCount: inEl ? (counts[inEl] || 0) : 0,
     biCount: counts[dayEl] || 0,
     counts: { ...counts },
-    weakestEl, strongestEl
+    weakestEl, strongestEl,
+    /* 가중 강약·용신(만세력·오늘의 운세와 같은 기준) — 요약 모드에는 없으면 weakest로 대체 */
+    singang: typeof o.singang === "boolean" ? o.singang : null,
+    strengthLabel: o.strengthLabel || "", strengthRatioPct: o.strengthRatioPct || 0,
+    yongEl: o.yongEl || weakestEl, yongRel: o.yongRel || "",
+    johuEl: o.johuEl || "", johuChar: o.johuChar || "",
+    tonggwanEl: o.tonggwanEl || "", heeEl: o.heeEl || "", giEl: o.giEl || ""
   };
 }
 /* 등급 — 무작위 표본 분포상 '상위 몇 %'에 따라 결정한다.
@@ -898,6 +942,7 @@ function buildClassic(parts) {
       : `천간에 드러나지 않아 격의 힘이 원국 안에 은근히 머물러요. 천간으로 드러나는 때 사회적 성취가 커져요. `;
     s1 += `일간 ${palja.dS}(${dayEl}) 기준으로 이 글자는 ${gk.god}에 해당해 <b>${gk.name}(${gk.han})</b>을 이뤄요. `;
     s1 += `${gk.seongpae.text} `;
+    s1 += `강약 하나로 성패를 단정하지 않고, 격을 받쳐 주는 글자(상신)와 오행의 흐름을 함께 봐요. `;
     const gCount = gk.groupCount || 0;
     s1 += `격의 기운 ${gEl}(${gHan})은 원국에 ${gCount}개 — ${gCount >= 2 ? "격이 살아 있는 편이라 그 역할이 직업·관계에서 분명하게 드러나요." : "격의 뿌리가 얇아 한 분야를 깊게 파며 키워야 힘이 돼요."}`;
     if (structures && structures.length) {
@@ -911,18 +956,22 @@ function buildClassic(parts) {
   /* 2) 용신 작동 원리 */
   let s2 = "";
   if (palja) {
-    const season = SEASON_JOHU[mB] || { el: features.weakestEl, why: "원국의 균형을 잡아 주는" };
-    const jc = counts[season.el] || 0;
-    s2 += `이 사주는 ${mB}(${BRANCH_KO[mB]})월생 — 조후(調候)로는 ${season.el}(${ELEMENT_HAN[season.el]}) 기운이 ${season.why} 역할을 해요. `;
-    s2 += `원국에 ${season.el} 기운이 ${jc}개 ${jc === 0 ? "없어 의식적으로 채워 줄 때 운이 트여요. " : jc === 1 ? "은은하게 살아 있어 결정적일 때 힘을 내요. " : "든든히 살아 있어 회복이 빠르고 귀인의 도움도 따라요. "}`;
-    const weak = features.weakestEl;
+    const jhEl = features.johuEl;
+    const jhChar = features.johuChar || "";
+    if (jhEl) {
+      const jc = counts[jhEl] || 0;
+      s2 += `이 사주는 ${mB}(${BRANCH_KO[mB]})월생 — 조후(調候)로는 궁통보감 조후용신 표에 따라 ${jhChar ? jhChar + "·" : ""}${jhEl}(${ELEMENT_HAN[jhEl]}) 기운을 함께 봐요. `;
+      s2 += `원국에 ${jhEl} 기운이 ${jc}개 ${jc === 0 ? "없어 의식적으로 곁에 두면 좋아요. " : jc === 1 ? "은은하게 살아 있어요. " : "든든히 살아 있어요. "}`;
+    }
+    const yEl = features.yongEl || features.weakestEl;
+    const yRel = features.yongRel ? ` ${features.yongRel}` : "";
     const sing = gk.seongpae ? gk.seongpae.singang : false;
-    s2 += `일간은 ${sing ? "신강(에너지 강함)" : "신약(에너지 유연함)"}이라 억부(抑扶)로는 ${weak}(${ELEMENT_HAN[weak]}) 기운이 ${sing ? "넘치는 기운을 덜어 주는" : "부족한 일간을 받쳐 주는"} 용신 자리예요. `;
-    s2 += `용신이란 사주에서 가장 약한 곳을 메워 균형을 잡아 주는 열쇠 기운이에요. ${weak} 기운이 들어오는 해·달에는 막혔던 일이 풀리고, 반대로 ${features.strongestEl}(${ELEMENT_HAN[features.strongestEl]}) 기운이 과하게 겹치는 때는 결정을 미루는 게 좋아요.`;
+    s2 += `일간은 ${sing ? "신강(힘이 모인 결)" : "신약(쓰임이 넓은 결)"}이라 억부(抑扶)로는 ${yEl}(${ELEMENT_HAN[yEl]}) 기운${yRel}이 ${sing ? "넘치는 기운을 덜어 주는" : "부족한 일간을 받쳐 주는"} 용신 자리예요. 강약은 좋고 나쁨이 아니라 기운이 모인 방향이에요. `;
+    s2 += `용신은 사주에서 가장 약한 곳을 메우는 기운이라기보다, 구조의 불균형을 조절해 강점이 실제 성과로 이어지게 하는 핵심 기능이에요. ${yEl} 기운이 들어오는 해·달에는 흐름을 살려 결정을 앞당겨 보고, 반대로 ${features.strongestEl}(${ELEMENT_HAN[features.strongestEl]}) 기운이 과하게 겹치는 때는 한 박자 쉬어 가며 확인하는 게 좋아요.`;
   } else {
-    s2 = `공개된 요약에는 월지가 없어 조후용신을 단정하기 어려워요. 원국에서 가장 옅은 ${features.weakestEl}(${ELEMENT_HAN[features.weakestEl]}) 기운을 보충하는 것이 지금 보이는 열쇠예요.`;
+    s2 = `공개된 요약에는 월지가 없어 조후용신을 단정하기 어려워요. 원국에서 가장 옅은 ${features.weakestEl}(${ELEMENT_HAN[features.weakestEl]}) 기운을 어떻게 쓰는지가 지금 보이는 열쇠예요.`;
   }
-  sections.push({ h: "용신 작동 원리 — 균형의 열쇠", b: s2 });
+  sections.push({ h: "용신 작동 원리 — 구조를 깨우는 핵심 기능", b: s2 });
 
   /* 3) 납음오행 심화 */
   let s3 = `일주 ${nap.day.pillar}의 납음은 <b>${nap.day.name}(${nap.day.han}) ${nap.day.el}</b> — ${nap.day.desc}. 나이 들어서까지 실어 가는 타고난 결이에요. `;
@@ -955,15 +1004,16 @@ function buildClassic(parts) {
     s4 += `<p>뚜렷한 귀인살은 원국에 없어요. 다만 귀인은 대운·연운에서도 들어오니, 결정적 순간에 주변의 조언을 구하는 습관이 귀인을 부릅니다.</p>`;
   }
   if (twelve.length) {
-    s4 += `<p class="nob-p-sub"><b>일지 ${features.dB} 기준 12신살</b></p><ul class="nob-ul">` + twelve.map(s => {
+    s4 += `<p class="nob-p-sub"><b>일지 ${features.dB} 기준 12신살</b> <small>(현대 한국 통용 기준)</small></p><ul class="nob-ul">` + twelve.map(s => {
       const p0 = s.positions[0];
       const m = p0 ? PILLAR_META.find(x => x.b === p0.key) : null;
       return `<li><b>${s.name}</b>(${s.positions.map(p => p.short).join("·")}) — ${s.desc}. ${m ? m.stageText : ""}</li>`;
     }).join("") + `</ul>`;
   }
   if (special.length) {
-    s4 += `<p class="nob-p-sub"><b>특수 신살</b></p><ul class="nob-ul">` + special.map(s => `<li><b>${s.name}</b>(${s.positions.map(p => p.short).join("·")}) — ${s.desc}</li>`).join("") + `</ul>`;
+    s4 += `<p class="nob-p-sub"><b>특수 신살</b> <small>(도화살은 삼합 기준 · 신살은 보조 표지)</small></p><ul class="nob-ul">` + special.map(s => `<li><b>${s.name}</b>(${s.positions.map(p => p.short).join("·")}) — ${s.desc}</li>`).join("") + `</ul>`;
   }
+  s4 += `<p class="nob-note">신살은 이름으로 길흉을 단정하는 자리가 아니라, 격국·오행을 바탕에 둔 보조 표지로 읽어요. 역마는 이동·확장, 도화·홍염은 매력과 과한 주목의 양면으로 봐요.</p>`;
   sections.push({ h: "귀인 · 12신살 발현 시기", b: s4 });
 
   /* 5) 합·충·형·파·해 */
@@ -1483,19 +1533,21 @@ function buildWealth(parts) {
     g.bi = features.biCount || 0;
   }
 
-  /* 2) 오행 균형 · 용신 · 조후 */
+  /* 2) 오행 균형 · 용신 · 조후 — 만세력·오늘의 운세와 같은 기준(억부 용신 · 궁통보감 120칸 조후) */
   const elSorted = [...ELEMENTS].sort((a, b) => (counts[a] || 0) - (counts[b] || 0));
-  const yongEl = features.weakestEl || elSorted[0];
+  const yongEl = features.yongEl || features.weakestEl || elSorted[0];
+  const yongRel = features.yongRel || "";
   const secondEl = elSorted.find(e => e !== yongEl) || yongEl;
   const jaeEl = CTRL_NEXT[dayEl];
   const foodEl = GEN_NEXT[dayEl];
   const inEl = elementOfTenGod(dayEl, "인성");
   const gwanEl = elementOfTenGod(dayEl, "관성");
   const mB = isFull ? palja.mB : "";
-  const johu = mB ? SEASON_JOHU[mB] : null;
-  const johuEl = johu ? johu.el : "";
+  const johuEl = mB && features.johuEl ? features.johuEl : "";
+  const johuChar = johuEl ? (features.johuChar || "") : "";
+  const johu = johuEl ? { el: johuEl, char: johuChar } : null;
   const johuNeed = johuEl && (counts[johuEl] || 0) <= 1 ? johuEl : "";
-  const singang = !!(gk.seongpae && gk.seongpae.singang);
+  const singang = typeof features.singang === "boolean" ? features.singang : !!(gk.seongpae && gk.seongpae.singang);
 
   /* 3) 재고(창고) — 辰戌丑未 · 재성의 庫 · 충·합 */
   const STORE_CHARS = ["辰", "戌", "丑", "未"];
@@ -1564,9 +1616,12 @@ function buildWealth(parts) {
     const whyTg = [];
     if (def.el === yongEl) {
       sc += 32;
-      whyEl.push(`원국에서 ${yongEl}(${ELEMENT_HAN[yongEl]}) 기운이 ${counts[yongEl] || 0}개로 가장 얇아, ${yongEl} 기운의 자산이 사주의 빈칸을 채워요.`);
-      if (yongEl === foodEl) whyEl.push(`부족한 식상(${yongEl}) 기운이 재성(${jaeEl}) 기운을 낳는 씨앗이라 수익의 통로가 열려요.`);
-      else if (yongEl === gwanEl) whyEl.push(`관성(${yongEl}) 기운이 살아나 명예·직급·신뢰로 이어져요.`);
+      whyEl.push(`${yongEl}(${ELEMENT_HAN[yongEl]}) 기운은 이 사주의 용신 자리 — 구조의 불균형을 조절해 강점이 성과로 이어지게 하는 핵심 기능이에요.`);
+      if (yongEl === foodEl) whyEl.push(`식상(${yongEl}) 용신이 재성(${jaeEl})으로 흐르는 통로라 표현과 재능이 수익으로 이어져요.`);
+      else if (yongEl === gwanEl) whyEl.push(`관성(${yongEl}) 용신이 살아나 명예·직급·신뢰로 이어져요.`);
+      else if (yongEl === jaeEl) whyEl.push(`재성(${yongEl}) 용신이 살아나 현실 감각과 결실로 이어져요.`);
+      else if (yongEl === inEl) whyEl.push(`인성(${yongEl}) 용신이 배움과 회복의 힘을 보태요.`);
+      else if (yongEl === dayEl) whyEl.push(`비겁(${yongEl}) 용신이 같은 편에서 힘을 보태요.`);
     } else if (def.el === secondEl) {
       sc += 18;
       whyEl.push(`두 번째로 얇은 ${secondEl}(${ELEMENT_HAN[secondEl]}) 기운(${counts[secondEl] || 0}개)을 채워 주는 자산이라 균형이 잡혀요.`);
@@ -1657,7 +1712,7 @@ function buildWealth(parts) {
   if (g.in >= 3) s1b.push(`<b>인성 ${g.in}개</b> — 배움과 생각의 기운이 두터워 공부는 잘하지만 행동이 늦어지기 쉬워요. 결정을 자동이체 같은 규칙에 맡기세요.`);
   if (jaeSaengGwan) s1b.push(`<b>재생관(財生官)</b> — 재성 ${g.jae}개가 관성 ${g.gwan}개를 살려, 돈이 명예·직급·신뢰로 이어지는 구조예요.`);
   if (gk && gk.name) s1b.push(`<b>격국 ${gk.name}</b> — ${gk.line}`);
-  s1b.push(`<b>용신</b> — ${yongEl}(${ELEMENT_HAN[yongEl]}) 기운이 ${counts[yongEl] || 0}개로 가장 얇아 ${singang ? "넘치는 기운을 덜어 주는" : "부족한 일간을 받쳐 주는"} 자리예요.${johu ? ` ${mB}(${BRANCH_KO[mB] || mB})월생 조후로는 ${johuEl}(${ELEMENT_HAN[johuEl]}) 기운이 ${johu.why} 역할을 해요.` : ""}`);
+  s1b.push(`<b>용신</b> — ${yongEl}(${ELEMENT_HAN[yongEl]}) 기운${yongRel ? `(${yongRel})` : ""}이 ${singang ? "넘치는 기운을 덜어 주는" : "부족한 일간을 받쳐 주는"} 자리예요. 용신은 가장 약한 곳을 메우는 기운이라기보다, 구조의 불균형을 조절해 강점이 성과로 이어지는 통로를 여는 핵심 기능이에요.${johu ? ` ${mB}(${BRANCH_KO[mB] || mB})월생 조후로는 궁통보감 표 기준 ${johuChar ? johuChar + "·" : ""}${johuEl}(${ELEMENT_HAN[johuEl]}) 기운을 함께 봐요.` : ""}`);
   s1 += `<ul class="nob-ul nob-w-ul">${s1b.map(t => `<li>${t}</li>`).join("")}</ul>`;
 
   /* ② 내 사주에 맞는 추천 투자 대상 */
@@ -2029,14 +2084,13 @@ function finalizeNoble(parts) {
   const zeroCount = ELEMENTS.filter(e => (counts[e] || 0) === 0).length;
   if (zeroCount === 0) C += 3;
   else if (zeroCount === 1) C += 1;
-  else if (zeroCount >= 3) C -= 2;
+  // 오행이 비어 있는 것은 결함 감점이 아니라 뚜렷한 개성의 결로 본다(현대 해석 기준).
   let chainPairs = 0;
   ELEMENTS.forEach(e => { const nx = GEN_NEXT[e]; if ((counts[e] || 0) >= 1 && (counts[nx] || 0) >= 1) chainPairs++; });
   C += Math.min(4, chainPairs);
-  if (maxCount >= 5) C -= chainPairs >= 2 ? 1 : 3;
-  if (scope === "full" && palja && SEASON_JOHU[palja.mB]) {
-    const needEl = SEASON_JOHU[palja.mB].el;
-    C += (counts[needEl] || 0) >= 1 ? 2 : -2;
+  if (maxCount >= 5) C -= chainPairs >= 2 ? 0 : 1; // 한 오행으로 깊은 만큼 과열의 부담만 작게 반영
+  if (scope === "full" && palja && features.johuEl) {
+    C += (counts[features.johuEl] || 0) >= 1 ? 2 : 0;
   }
   if (nap && nap.day) {
     const nEl = nap.day.el;
@@ -2046,7 +2100,7 @@ function finalizeNoble(parts) {
   }
   C = Math.max(0, Math.min(26, Math.round(C)));
 
-  let D = 6;
+  let D = 5;
   (twelve || []).forEach(t => { const info = SINSAL12_INFO[t.name]; if (info) D += info.score; });
   (special || []).forEach(s => { const info = SPECIAL_SINSAL_INFO[s.name]; if (info) D += info.score; });
   const dohwaSp = (special || []).find(s => s.name === "도화살");
@@ -2096,10 +2150,18 @@ export function evaluateNobleSaju(palja, opts = {}) {
   const dohwaHit = !!((fromYear && [palja.mB, palja.dB, palja.hB].includes(fromYear)) || (fromDay && [palja.yB, palja.mB, palja.hB].includes(fromDay)));
   const hongTarget = HONGYEOM_BY_STEM[palja.dS] || "";
   const hongyeomCount = hongTarget ? branches.filter(b => b === hongTarget).length : 0;
+  const ws = strengthYongsinOf(palja);
   const features = buildFeatures({
     scope: "full", counts, dayEl, dS: palja.dS, dB: palja.dB, dbEl: ELEMENTS_KR[palja.dB] || "",
     branches, monthEl: ELEMENTS_KR[palja.mB] || "",
-    dohwaBranches: [...new Set(dohwaList)], dohwaCount: dohwaList.length, dohwaHit, hongTarget, hongyeomCount
+    dohwaBranches: [...new Set(dohwaList)], dohwaCount: dohwaList.length, dohwaHit, hongTarget, hongyeomCount,
+    singang: ws ? ws.st.label === "신강" : null,
+    strengthLabel: ws ? ws.st.label : "", strengthRatioPct: ws ? ws.st.ratioPct : 0,
+    yongEl: ws && ws.ys ? ws.ys.eokbu.element : undefined,
+    yongRel: ws && ws.ys ? ws.ys.eokbu.relation : "",
+    johuEl: ws && ws.ys ? ws.ys.johu.element : "", johuChar: ws && ws.ys ? (ws.ys.johu.char || "") : "",
+    tonggwanEl: ws && ws.ys && ws.ys.tonggwan ? ws.ys.tonggwan.element : "",
+    heeEl: ws && ws.ys ? ws.ys.hee.element : "", giEl: ws && ws.ys ? ws.ys.gi.element : ""
   });
   const gk = computeGyeokguk(palja, counts);
   const nap = computeNaeum(palja, dayEl);
@@ -2130,9 +2192,14 @@ export function evaluateNobleFromSummary(summary, opts = {}) {
   });
   const tg = summary.dominantTenGod || "비겁";
   const gk = summaryGyeokguk(tg, dS);
-  const inEl = elementOfTenGod(dayEl, "인성");
-  const mySide = (counts[dayEl] || 0) + (inEl ? (counts[inEl] || 0) : 0);
-  const singang = mySide >= 4;
+  const wsy = summaryStrengthYongsin(counts, dS);
+  const singang = wsy ? wsy.st.label === "신강" : false;
+  Object.assign(features, {
+    singang, strengthLabel: wsy ? wsy.st.label : "", strengthRatioPct: wsy ? wsy.st.ratioPct : 0,
+    yongEl: wsy && wsy.ys ? wsy.ys.eokbu.element : features.weakestEl,
+    yongRel: wsy && wsy.ys ? wsy.ys.eokbu.relation : "",
+    heeEl: wsy && wsy.ys ? wsy.ys.hee.element : "", giEl: wsy && wsy.ys ? wsy.ys.gi.element : ""
+  });
   gk.dayEl = dayEl;
   gk.seongpae = { singang, ok: true, label: "요약 기준", text: "공개된 요약(일간·일지·오행 분포)만으로 읽은 근사치예요 — 원국 전체가 공개되면 격국 성패를 더 정확히 볼 수 있어요." };
   const dayPillar = dS + dB;
@@ -2141,7 +2208,8 @@ export function evaluateNobleFromSummary(summary, opts = {}) {
   const guiin = detectGuiinSummary(dS, branches);
   const twelve = [];
   const special = [];
-  if (dohwaBranches.length) special.push({ name: "도화살", desc: SPECIAL_SINSAL_INFO["도화살"].desc, positions: [{ key: dB, name: "일주", short: "일" }] });
+  // 공개 요약에는 년지·월지가 없어 삼합 도화살을 단정할 수 없다 — 왕지는 '도화지(가도화)'로만 표기
+  if (dohwaBranches.length) special.push({ name: "도화지(가도화)", desc: SPECIAL_SINSAL_INFO["도화지(가도화)"].desc, positions: [{ key: dB, name: "일주", short: "일" }] });
   if (hongyeomCount) special.push({ name: "홍염살", desc: SPECIAL_SINSAL_INFO["홍염살"].desc, positions: [{ key: dB, name: "일주", short: "일" }] });
   const harmony = {
     mw: pairHarmonyInfo(counts, null, null, "금", "수"),

@@ -10,7 +10,7 @@
 import {
   ELEMENTS_KR, ELEMENT_HAN, isValidDate, dateToToken, dateFromToken,
   pastlifeResult, seedIndex
-} from "./pastlife-calc.js";
+} from "./pastlife-calc.js?v=2";
 import { ROLES, BONDS, TIES, tieKeyFor, TEN_GOD_LABEL } from "./pastlife-data.js";
 
 /* ---------- 1) 언어 ---------- */

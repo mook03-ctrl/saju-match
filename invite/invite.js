@@ -20,7 +20,7 @@ import {
 import {
   buildSajuSummaryFromInputs, computeCompat, buildReport,
   personalityScoreLabel, wealthScoreLabel, sexualScoreLabel, elementLineText, E_SYNERGY, ELEMENT_HAN, esc
-} from "/compat-engine.js?v=5";
+} from "/compat-engine.js?v=6";
 import { shareElement, copyText, prepareShareImage, captureToCanvas, canvasToShareFile } from "/saju-share.js?v=1";
 
 /* ------------------------------------------------------------

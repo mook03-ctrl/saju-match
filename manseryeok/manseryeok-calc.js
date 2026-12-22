@@ -10,7 +10,7 @@ import {
   STEMS, BRANCHES, ELEMENTS, ELEMENT_HAN, ELEMENT_HAN_JA,
   STEM_ELEMENT, BRANCH_ELEMENT, HIDDEN_STEMS,
   TEN_GOD_MAP, DI_SHI_MAP, DI_SHI_ORDER, NAYIN_30, SINSAL_INFO
-} from "./manseryeok-data.js";
+} from "./manseryeok-data.js?v=4";
 
 const GEN = { "목": "화", "화": "토", "토": "금", "금": "수", "수": "목" };
 const CTRL = { "목": "토", "토": "수", "수": "화", "화": "금", "금": "목" };
@@ -131,9 +131,10 @@ const CHEONEUL = {
   "壬": ["卯", "巳"], "癸": ["卯", "巳"]
 };
 const MUNCHANG = { "甲": "巳", "乙": "午", "丙": "申", "丁": "酉", "戊": "申", "己": "酉", "庚": "亥", "辛": "子", "壬": "寅", "癸": "卯" };
+/* 紅艶殺 — 한국 통용표(일간→지지 1자): 甲乙午, 丙寅, 丁未, 戊己辰, 庚戌, 辛酉, 壬子, 癸申 */
 const HONGYEOM = {
-  "甲": ["午"], "乙": ["午", "申"], "丙": ["寅"], "丁": ["未"], "戊": ["辰"],
-  "己": ["辰"], "庚": ["戌"], "辛": ["酉"], "壬": ["子", "申"], "癸": ["申"]
+  "甲": ["午"], "乙": ["午"], "丙": ["寅"], "丁": ["未"], "戊": ["辰"],
+  "己": ["辰"], "庚": ["戌"], "辛": ["酉"], "壬": ["子"], "癸": ["申"]
 };
 const YANGIN = { "甲": "卯", "丙": "午", "戊": "午", "庚": "酉", "壬": "子" };
 const GOEGANG = ["戊戌", "庚戌", "庚辰", "壬辰"];
@@ -167,8 +168,8 @@ function computeSinsal(palja) {
   const out = [[], [], [], []];
   const push = (i, key) => { if (key && !out[i].includes(key)) out[i].push(key); };
 
-  // 12신살 — 년지 삼합 기준 (십이신살)
-  const grp = triadGroup(palja.yB);
+  // 12신살 — 일지 삼합 기준 (십이신살) · 귀격·성향 카드와 같은 기준(현대 한국 통용)
+  const grp = triadGroup(palja.dB);
   if (grp) {
     const map = {};
     TWELVE_SINSAL[grp].forEach(([key, branch]) => { map[branch] = key; });
@@ -379,7 +380,32 @@ const SEASON_OF_BRANCH = {
   "申": "autumn", "酉": "autumn", "戌": "autumn",
   "亥": "winter", "子": "winter", "丑": "winter"
 };
-const JOHU_EL = { spring: "화", summer: "수", autumn: "수", winter: "화" };
+/* 궁통보감(窮通寶鑑) 조후용신 120칸 — 일간(10) × 월지(12, 寅~丑)의 1순위 천간.
+ *  이전의 계절 4칸 고정표(봄→화, 여름→수, 가을→수, 겨울→화)를 대신한다. */
+const JOHU_MONTHS = ["寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥", "子", "丑"];
+const JOHU_120 = {
+  "甲": ["丙", "庚", "庚", "癸", "癸", "癸", "庚", "庚", "庚", "庚", "丁", "丁"],
+  "乙": ["丙", "丙", "癸", "癸", "癸", "癸", "丙", "癸", "癸", "丙", "丙", "丙"],
+  "丙": ["壬", "壬", "壬", "壬", "壬", "壬", "壬", "壬", "甲", "甲", "壬", "壬"],
+  "丁": ["甲", "庚", "甲", "甲", "壬", "甲", "甲", "甲", "甲", "甲", "甲", "甲"],
+  "戊": ["丙", "丙", "甲", "甲", "壬", "癸", "丙", "丙", "甲", "甲", "丙", "丙"],
+  "己": ["丙", "甲", "丙", "癸", "癸", "癸", "丙", "丙", "甲", "丙", "丙", "丙"],
+  "庚": ["戊", "丁", "甲", "壬", "壬", "丁", "丁", "丁", "甲", "丁", "丁", "丙"],
+  "辛": ["己", "壬", "壬", "壬", "壬", "壬", "壬", "壬", "壬", "壬", "丙", "丙"],
+  "壬": ["庚", "戊", "甲", "壬", "癸", "辛", "戊", "甲", "甲", "戊", "戊", "丙"],
+  "癸": ["辛", "庚", "丙", "辛", "庚", "庚", "丁", "辛", "辛", "庚", "丙", "丙"]
+};
+const JOHU_WHY = {
+  "목": "기운의 뿌리를 내려 주는", "화": "찬 기운을 데워 주는", "토": "중심을 잡아 주는",
+  "금": "메마름을 다스려 결을 세우는", "수": "뜨거움을 식혀 주는"
+};
+export function johuOf(dayStem, monthBranch) {
+  const row = JOHU_120[dayStem];
+  const idx = JOHU_MONTHS.indexOf(monthBranch);
+  if (!row || idx < 0) return null;
+  const char = row[idx];
+  return { char, element: elOfChar(char) };
+}
 const REL_JA = { "비겁": "比劫", "식상": "食傷", "재성": "財星", "관성": "官星", "인성": "印星" };
 
 const HEE_GI = {
@@ -438,22 +464,24 @@ export function computeYongsin(palja, strength) {
     ja: `喜神は${REL_JA[rule.hee]}・${elJa(heeEl)}（${rule.heeWhy.ja}）、忌神は${REL_JA[rule.gi]}・${elJa(giEl)}（${rule.giWhy.ja}）です。`
   };
 
-  // 조후용신 — 월지 계절 기준
+  // 조후용신 — 궁통보감 120칸 표(일간 × 월지)의 1순위 천간
   const season = SEASON_OF_BRANCH[palja.mB] || "spring";
-  const johuEl = JOHU_EL[season];
+  const johuInfo = johuOf(palja.dS, palja.mB) || { char: "", element: "" };
+  const johuEl = johuInfo.element || "";
+  const johuChar = johuInfo.char || "";
   const seasonKo = { spring: "봄(寅卯辰)", summer: "여름(巳午未)", autumn: "가을(申酉戌)", winter: "겨울(亥子丑)" }[season];
   const seasonJa = { spring: "春（寅卯辰）", summer: "夏（巳午未）", autumn: "秋（申酉戌）", winter: "冬（亥子丑）" }[season];
-  const johuWhyKo = {
-    spring: "남은 찬기를 데워 싹을 틔우는", summer: "뜨거운 기운을 식히는",
-    autumn: "메마른 기운을 촉촉하게 눌러 주는", winter: "얼어붙은 기운을 녹이는"
-  }[season];
+  const johuWhyKo = JOHU_WHY[johuEl] || "계절 균형을 맞춰 주는";
   const johuWhyJa = {
-    spring: "残る寒さを温めて芽を育てる", summer: "暑さを冷ます",
-    autumn: "乾きを潤す", winter: "凍えた気を溶かす"
-  }[season];
-  const johuReason = {
-    ko: `${seasonKo} 사주라 ${johuWhyKo} ${elKo(johuEl)}${josa(johuEl, "을")} 조후용신으로 봐요.`,
-    ja: `${seasonJa}生まれなので、${johuWhyJa}${elJa(johuEl)}を調候用神と見ます。`
+    "목": "気の根を下ろす", "화": "冷えを温める", "토": "中心を整える",
+    "금": "乾きを整え筋を通す", "수": "熱を冷ます"
+  }[johuEl] || "季節のバランスを整える";
+  const johuReason = johuChar ? {
+    ko: `궁통보감 조후용신 표 기준으로 ${palja.dS}일간 ${palja.mB}월생은 ${johuChar}${elKo(johuEl)} — ${johuWhyKo} 기운을 조후용신으로 봐요.`,
+    ja: `窮通宝鑑の調候用神表で ${palja.dS}日干・${palja.mB}月生まれは ${johuChar}${elJa(johuEl)} — ${johuWhyJa}気を調候用神と見ます。`
+  } : {
+    ko: `${seasonKo} 사주라 조후용신을 계산하지 못했어요.`,
+    ja: `${seasonJa}生まれの調候用神を計算できませんでした。`
   };
 
   // 통관용신 — 두 오행이 맞서는 원국일 때
@@ -490,7 +518,7 @@ export function computeYongsin(palja, strength) {
 
   return {
     eokbu: { relation: rel, element: el, reason: eokbuReason },
-    johu: { element: johuEl, season, inChartCount: strength ? (strength.scores[johuEl] > 0 ? "has" : "none") : "", reason: johuReason },
+    johu: { element: johuEl, char: johuChar, season, inChartCount: strength ? ((strength.scores[johuEl] || 0) > 0 ? "has" : "none") : "", reason: johuReason },
     tonggwan,
     hee: { relation: rule.hee, element: heeEl },
     gi: { relation: rule.gi, element: giEl },

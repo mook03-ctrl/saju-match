@@ -25,12 +25,12 @@ import {
   evaluateNobleSaju, evaluateNobleFromSummary,
   renderNobleBlock, nobleFreeCardHtml, nobleMiniHtml, nobleMeCardHtml,
   requestNobleUnlock, makeNobleSpecs
-} from "../saju-noble.js?v=11";
+} from "../saju-noble.js?v=12";
 import {
   TEN_GOD_SEX, SEX_TAG, EL_OVER_SEX, TOUCH_LABEL, TOUCH_PAIR_SEX, EL_STAMINA,
   SEDUCE_TEMPO, SEDUCE_TG, SEDUCE_TOUCH, SEDUCE_EL
-} from "../saju-noble-data.js?v=6";
-import { evaluateTendency, tendencyCardHtml } from "../saju-tendency.js?v=6";
+} from "../saju-noble-data.js?v=7";
+import { evaluateTendency, tendencyCardHtml } from "../saju-tendency.js?v=7";
 import { initShareActions } from "../saju-share.js?v=1";
 
 /* ------------------------------------------------------------
@@ -188,13 +188,13 @@ function buildSajuSummaryFromInputs(birthDate, birthTime, opts = {}) {
   };
 }
 
-/* 궁합 계산 — 기존 app.js calculateFourCompatibilities 와 같은 공식 */
+/* 궁합 계산 — compat-engine.js 와 같은 규칙(대칭 E_SYNERGY · 충·합 고정점수 폐기 · 코드값 해시 제거) */
 const E_SYNERGY = {
-  "목": { "수": 90, "화": 85, "목": 70, "토": 50, "금": 40 },
-  "화": { "목": 90, "토": 85, "화": 70, "금": 50, "수": 40 },
-  "토": { "화": 90, "금": 85, "토": 70, "수": 50, "목": 40 },
-  "금": { "토": 90, "수": 85, "금": 70, "목": 50, "화": 40 },
-  "수": { "금": 90, "목": 85, "수": 70, "화": 50, "토": 40 }
+  "목": { "목": 70, "화": 88, "토": 50, "금": 50, "수": 88 },
+  "화": { "목": 88, "화": 70, "토": 88, "금": 50, "수": 50 },
+  "토": { "목": 50, "화": 88, "토": 70, "금": 88, "수": 50 },
+  "금": { "목": 50, "화": 50, "토": 88, "금": 70, "수": 88 },
+  "수": { "목": 88, "화": 50, "토": 50, "금": 88, "수": 70 }
 };
 const YUKHAP = { "子": "丑", "丑": "子", "寅": "亥", "亥": "寅", "卯": "戌", "戌": "卯", "辰": "酉", "酉": "辰", "巳": "申", "申": "巳", "午": "未", "未": "午" };
 const CHUNG = { "子": "午", "午": "子", "丑": "未", "未": "丑", "寅": "申", "申": "寅", "卯": "酉", "酉": "卯", "辰": "戌", "戌": "辰", "巳": "亥", "亥": "巳" };
@@ -307,24 +307,77 @@ function normGender(v) {
   return "";
 }
 
+/* compat-engine.js computeCompat 와 동일 규칙 — 순서를 바꿔도 같은 점수(대칭), 해시 없음 */
+const WANG_BRANCHES = ["子", "午", "卯", "酉"];
+const PA_BRANCH_SET = new Set(["子酉", "酉子", "丑辰", "辰丑", "寅亥", "亥寅", "卯午", "午卯", "巳申", "申巳", "未戌", "戌未"]);
+const HAE_BRANCH_SET = new Set(["子未", "未子", "丑午", "午丑", "寅巳", "巳寅", "卯辰", "辰卯", "申亥", "亥申", "酉戌", "戌酉"]);
 function computeCompat(my, other) {
   if (!my || !other || !my.dS || !other.dS || !my.dB || !other.dB) return null;
-  const personality = (E_SYNERGY[my.primaryElement] && E_SYNERGY[my.primaryElement][other.primaryElement]) || 50;
-  const p1 = my.dS.charCodeAt(0);
-  const p2 = other.dS.charCodeAt(0);
-  const wealth = 60 + ((p1 * p2) % 36);
-  let sexual = 50;
-  const myDb = my.dB;
-  const pDb = other.dB;
-  if (YUKHAP[myDb] === pDb) sexual = 98;
-  else if (CHUNG[myDb] === pDb) sexual = 40;
-  else {
-    let isSamhap = false;
-    SAMHAP.forEach(group => { if (group.includes(myDb) && group.includes(pDb)) isSamhap = true; });
-    if (isSamhap) sexual = 85;
-    else sexual = 65 + ((myDb.charCodeAt(0) + pDb.charCodeAt(0)) % 25);
+  const clampPct = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number.isFinite(v) ? v : 50)));
+  const el1 = my.primaryElement, el2 = other.primaryElement;
+  const s1 = my.dS, s2 = other.dS, b1 = my.dB, b2 = other.dB;
+
+  /* 1) 성격 궁합 — 일간 오행 관계(대칭) + 천간합·천간충·비화 음양 */
+  let personality = (E_SYNERGY[el1] && E_SYNERGY[el1][el2]) || 55;
+  if (CHEONGAN_HAP[s1] === s2) personality += 22;         // 천간합 — 오행은 상극이어도 서로 묶여 채워 주는 짝
+  else if (CHEONGAN_CHUNG[s1] === s2) personality -= 6;   // 천간충 — 말의 온도가 달라 조율이 필요한 자리
+  if (el1 === el2) {
+    const yy1 = (STEM_ATTR[s1] || {}).yy, yy2 = (STEM_ATTR[s2] || {}).yy;
+    personality += yy1 !== yy2 ? 4 : -2;                   // 비화 — 음양이 다르면 서로 받쳐 주고, 같으면 주도권 조율
   }
-  const overall = Math.round((personality + wealth + sexual) / 3);
+  personality = clampPct(personality, 30, 96);
+
+  /* 2) 재물 시너지 — 일간 오행의 재성·식상 관계와 원국 오행 분포(각자 재성 개수) */
+  const c1 = my.elementCounts || {}, c2 = other.elementCounts || {};
+  const hasC1 = Object.keys(c1).length > 0, hasC2 = Object.keys(c2).length > 0;
+  const cnt = (c, e) => Number(c && e && c[e] ? c[e] : 0);
+  const wEl1 = CTRL_NEXT[el1], wEl2 = CTRL_NEXT[el2], fEl1 = GEN_NEXT[el1], fEl2 = GEN_NEXT[el2];
+  let wealth = 62;
+  if (el1 === el2) wealth += 4;
+  if (CTRL_NEXT[el1] === el2 || CTRL_NEXT[el2] === el1) wealth += 14;   // 상대 일간이 내 재성 — 재물 감각이 살아나는 짝
+  else if (GEN_NEXT[el1] === el2 || GEN_NEXT[el2] === el1) wealth += 8; // 식상생재로 이어지는 흐름
+  if (hasC2 && cnt(c2, wEl1) >= 2) wealth += 5;
+  if (hasC1 && cnt(c1, wEl2) >= 2) wealth += 5;
+  if (hasC1 && hasC2) {
+    const a = cnt(c1, wEl1) + cnt(c1, fEl1) >= 3;
+    const b = cnt(c2, wEl2) + cnt(c2, fEl2) >= 3;
+    if (a && b) wealth += 4; else if (!a && !b) wealth -= 3;
+  }
+  wealth = clampPct(wealth, 35, 95);
+
+  /* 3) 속궁합 — 일지의 합·충·방합·오행 관계(대칭) */
+  const b1el = (BRANCH_ATTR[b1] || {}).el || ELEMENTS_KR[b1] || "", b2el = (BRANCH_ATTR[b2] || {}).el || ELEMENTS_KR[b2] || "";
+  const yukhap = YUKHAP[b1] === b2;
+  const chung = CHUNG[b1] === b2;
+  const sam = SAMHAP_GROUPS.find(g => g.branches.includes(b1) && g.branches.includes(b2));
+  const bang = BANGHAP_GROUPS.find(g => g.branches.includes(b1) && g.branches.includes(b2));
+  let sexual = 66;
+  if (b1 === b2) {
+    sexual = 68;
+  } else if (yukhap) {
+    const rough = (b1 === "巳" && b2 === "申") || (b1 === "申" && b2 === "巳") || (b1 === "寅" && b2 === "亥") || (b1 === "亥" && b2 === "寅");
+    sexual = rough ? 84 : 92;
+  } else if (sam && (WANG_BRANCHES.includes(b1) || WANG_BRANCHES.includes(b2))) {
+    sexual = 88;
+  } else if (bang) {
+    sexual = 80;
+  } else if (sam) {
+    sexual = 72;
+  } else if (chung) {
+    const fourStore = (b1 === "辰" && b2 === "戌") || (b1 === "戌" && b2 === "辰") || (b1 === "丑" && b2 === "未") || (b1 === "未" && b2 === "丑");
+    if (fourStore) sexual = 70;
+    else if (WANG_BRANCHES.includes(b1) && WANG_BRANCHES.includes(b2)) sexual = 56;
+    else sexual = 60;
+  } else {
+    const rel = b1el === b2el ? "same" : (GEN_NEXT[b1el] === b2el || GEN_NEXT[b2el] === b1el ? "gen" : "ctl");
+    const yyDiff = ((BRANCH_ATTR[b1] || {}).yy || "") !== ((BRANCH_ATTR[b2] || {}).yy || "");
+    sexual = 66 + (rel === "same" ? 2 : rel === "gen" ? 6 : -4) + (yyDiff ? 4 : 0);
+    if (PA_BRANCH_SET.has(b1 + b2)) sexual -= 4;
+    if (HAE_BRANCH_SET.has(b1 + b2)) sexual -= 3;
+  }
+  sexual = clampPct(sexual, 40, 96);
+
+  const overall = clampPct((personality + wealth + sexual) / 3, 20, 99);
   return { overall, personality, wealth, sexual };
 }
 
@@ -333,7 +386,8 @@ function computeCompat(my, other) {
  *  - 절대 평가: 도화 기운(원국 지지의 子·午·卯·酉 개수, 일지·월지 도화, 삼합 도화)을
  *    가장 큰 비중의 핵심 기본 점수로 삼고, 금수쌍청(金水雙淸)·목화통명(木火通明) 조화,
  *    식상(食神·傷官) 발달, 홍염살(눈웃음·말투·다정함), 월지 첫인상·일지 조화는 가점(+),
- *    오행 편중·결핍과 조화 부재는 감점(-)으로 반영한다.
+ *    오행 편중·결핍은 결함이 아니라 개성의 결로 보고 감점하지 않는다(과잉의 부담만 아주 작게).
+ *    도화는 삼합 기준 도화살과 도화지(子·午·卯·酉, 가도화)를 구분해 표기한다.
  *  - v4(연예인 사주 표본 캘리브레이션): 도화 개수 하나로 갈리던 낙차를 줄이고
  *    일간별 타고난 미감(辛金 등)·천을귀인·일간 통근·일지 육합·화개살·지지 합·식상 투출·
  *    재관(財官) 인기·홍염살 가중을 가감점으로 반영한다.
@@ -650,17 +704,17 @@ function calcAppearancePopularity(sajuSummary, opts = {}) {
   const minusNotes = [];
   const maxCount = Math.max(...ELEMENTS.map(e => counts[e] || 0));
   const zeroCount = ELEMENTS.filter(e => (counts[e] || 0) === 0).length;
+  // 치우침·결핍 — 편중은 결함이 아니라 뚜렷한 개성·전문성의 결로 본다. 과잉의 부담만 아주 작게 반영.
   if (maxCount >= 5) {
-    look -= 5; pop -= 5;
+    look -= 1; pop -= 1;
     const dom = ELEMENTS.find(e => (counts[e] || 0) === maxCount);
-    minusNotes.push(`${dom}(${ELEMENT_HAN[dom]}) ${maxCount}개로 과다 편중`);
+    minusNotes.push(`${dom}(${ELEMENT_HAN[dom]}) ${maxCount}개로 한 방향이 깊은 결(과열만 살펴요)`);
   } else if (maxCount === 4) {
-    look -= 3; pop -= 3;
     const dom = ELEMENTS.find(e => (counts[e] || 0) === maxCount);
-    minusNotes.push(`${dom}(${ELEMENT_HAN[dom]}) ${maxCount}개로 편중`);
+    minusNotes.push(`${dom}(${ELEMENT_HAN[dom]}) ${maxCount}개로 뚜렷한 개성의 결`);
   }
-  if (zeroCount >= 3) { look -= 3; pop -= 2; minusNotes.push(`오행 ${zeroCount}개가 비어 있는 결핍`); }
-  else if (zeroCount === 2 && maxCount <= 2) { look -= 1; pop -= 1; minusNotes.push("오행 2개가 비어 있는 약한 결핍"); }
+  if (zeroCount >= 3) { minusNotes.push(`오행 ${zeroCount}개가 비어 있는 대비가 뚜렷한 구조`); }
+  else if (zeroCount === 2 && maxCount <= 2) { minusNotes.push("오행 2개가 비어 있는 담백한 구조"); }
   const noSupport = !mw.harmony && !mok.harmony && foodLevel === 0 && hongyeomCount === 0 && cheonCount === 0 && socialTop < 2;
   if (noSupport) { look += CHARM_W.noSupport[0]; pop += CHARM_W.noSupport[1]; minusNotes.push("뚜렷한 조화·표현 요소가 적은 담백한 구조"); }
 
@@ -717,7 +771,10 @@ function calcAppearancePopularity(sajuSummary, opts = {}) {
     if (sig.dayDohwa) extras.push("일지");
     if (sig.monthDohwa) extras.push("월지");
     if (dohwaHit) extras.push("삼합");
-    const baseTag = dohwaCount >= 2 ? "도화살 강함" : "도화살";
+    // 도화살(삼합 기준)과 도화지(가도화, 子·午·卯·酉)를 구분해 표기한다.
+    const baseTag = dohwaHit
+      ? (dohwaCount >= 2 ? "도화살(삼합)·도화지 강함" : "도화살(삼합)")
+      : (dohwaCount >= 2 ? "도화지(가도화) 강함" : "도화지(가도화)");
     tags.push(extras.length ? `${baseTag}(${extras.join("·")})` : baseTag);
     dohwaBranches.forEach(b => { if (DOHWA_FLAVOR[b]) tags.push(`도화 ${DOHWA_FLAVOR[b].tag}`); });
   }
@@ -749,18 +806,19 @@ function calcAppearancePopularity(sajuSummary, opts = {}) {
   // 도화살 — 핵심 축 (표현·인기 매력)
   if (sig.scope === "summary") {
     if (dohwaCount >= 1) {
-      reasons.push({ k: "표현·인기 · 도화살", t: `일지 ${dB}(${BRANCH_KO[dB] || dB})가 도화지(子·午·卯·酉)에 해당해요. ${DOHWA_FLAVOR[dB] ? DOHWA_FLAVOR[dB].desc + "로 " : ""}시선을 끄는 도화 기운이 은은하게 드러나는 구조예요.` });
+      reasons.push({ k: "표현·인기 · 도화지(가도화)", t: `일지 ${dB}(${BRANCH_KO[dB] || dB})가 도화지(子·午·卯·酉)에 해당해요. ${DOHWA_FLAVOR[dB] ? DOHWA_FLAVOR[dB].desc + "로 " : ""}시선을 끄는 도화지 기운이 은은하게 드러나는 구조예요. 주목이 커지는 만큼 과한 관심·오해도 함께 살펴요.` });
     } else {
-      reasons.push({ k: "표현·인기 · 도화살", t: `일지 ${dB}(${BRANCH_KO[dB] || dB})${branchJosa(dB, "은", "는")} 도화지(子·午·卯·酉)가 아니에요. 도화 기운이 없으면 화려하게 시선을 끌기보다 차분한 매력으로 다가가는 편이에요.` });
+      reasons.push({ k: "표현·인기 · 도화지(가도화)", t: `일지 ${dB}(${BRANCH_KO[dB] || dB})${branchJosa(dB, "은", "는")} 도화지(子·午·卯·酉)가 아니에요. 도화 기운이 없으면 화려하게 시선을 끌기보다 차분한 매력으로 다가가는 편이에요.` });
     }
   } else if (dohwaCount >= 1) {
     const flavorLines = dohwaBranches.map(b => `${BRANCH_KO[b]}(${b}) — ${DOHWA_FLAVOR[b].desc}`).join(", ");
     const posParts = [];
     if (sig.dayDohwa) posParts.push("일지(배우자 궁)에 자리해 가까운 사람을 끄는 힘이 특히 강해요.");
     if (sig.monthDohwa) posParts.push("월지 도화라 첫인상부터 시선을 끌어요.");
-    reasons.push({ k: "표현·인기 · 도화살", t: `원국 지지에 도화지(子·午·卯·酉)가 ${dohwaCount}개${dohwaHit ? "이고 삼합 도화도 성립해요" : " 있어요"}. 도화는 이 평가에서 가장 큰 비중을 차지하는 핵심 매력이에요.${flavorLines ? ` 글자별 결은 ${flavorLines}.` : ""}${posParts.length ? ` ${posParts.join(" ")}` : ""}` });
+    const dohwaLabel = dohwaHit ? "도화살(삼합)" : "도화지(가도화)";
+    reasons.push({ k: `표현·인기 · ${dohwaLabel}`, t: `원국 지지에 도화지(子·午·卯·酉)가 ${dohwaCount}개${dohwaHit ? " 있고, 년지·일지 기준 삼합 도화살도 성립해요" : " 있어요"}. ${dohwaHit ? "도화살(삼합 기준)은" : "도화지(가도화)는"} 이 평가의 핵심 축 — 시선을 끄는 매력이자 표현력이지만, 주목이 커지는 만큼 과한 관심·오해도 함께 살펴요.${flavorLines ? ` 글자별 결은 ${flavorLines}.` : ""}${posParts.length ? ` ${posParts.join(" ")}` : ""}` });
   } else {
-      reasons.push({ k: "표현·인기 · 도화살", t: "원국에 도화지(子·午·卯·酉)가 없어 도화 점수는 기본 수준이에요. 대신 아래 가감점(금수쌍청·목화통명, 식상, 홍염살, 일간·천을귀인·월지 첫인상)이 인상과 인기를 갈라요." });
+      reasons.push({ k: "표현·인기 · 도화지(가도화)", t: "원국에 도화지(子·午·卯·酉)가 없어 도화 점수는 기본 수준이에요. 대신 아래 가감점(금수쌍청·목화통명, 식상, 홍염살, 일간·천을귀인·월지 첫인상)이 인상과 인기를 갈라요." });
   }
   // 금수쌍청 · 목화통명 (타고난 인상)
   if (mw.harmony) {
@@ -784,7 +842,7 @@ function calcAppearancePopularity(sajuSummary, opts = {}) {
   }
   // 홍염살 (표현·인기 매력)
   if (hongyeomCount >= 1) {
-    reasons.push({ k: "표현·인기 · 홍염살", t: `일간 ${dS}의 홍염지 ${hongTarget}(${BRANCH_KO[hongTarget] || hongTarget})${branchJosa(hongTarget, "이", "가")} 원국에 ${hongyeomCount >= 2 ? `${hongyeomCount}개 ` : ""}있어요. 도화가 '모두가 쳐다보는 아우라'라면 홍염은 눈웃음·말투·특유의 다정함으로 상대를 녹이는 매력 — 가까이 있을수록 인기를 끌어요.` });
+    reasons.push({ k: "표현·인기 · 홍염살", t: `일간 ${dS}의 홍염지 ${hongTarget}(${BRANCH_KO[hongTarget] || hongTarget})${branchJosa(hongTarget, "이", "가")} 원국에 ${hongyeomCount >= 2 ? `${hongyeomCount}개 ` : ""}있어요. 도화가 '모두가 쳐다보는 아우라'라면 홍염은 눈웃음·말투·특유의 다정함으로 상대를 녹이는 매력 — 가까이 있을수록 인기를 끌지만, 과한 친밀감은 오해로 번질 수 있어 속도 조절이 좋아요.` });
   } else {
     reasons.push({ k: "표현·인기 · 홍염살", t: `일간 ${dS}의 홍염지 ${hongTarget}(${BRANCH_KO[hongTarget] || hongTarget})${branchJosa(hongTarget, "은", "는")} 원국에 없어요. 홍염살은 눈웃음·말투·다정함으로 상대를 녹이는 매력이라, 없으면 인기는 도화와 식상 표현력에서 나와요.` });
   }
@@ -829,7 +887,7 @@ function calcAppearancePopularity(sajuSummary, opts = {}) {
     reasons.push({ k: "타고난 인상 · 일지(배우자 궁)", t: `일지 ${dB}(${BRANCH_KO[dB] || dB})${branchJosa(dB, "은", "는")} 배우자 궁이자 생활의 자리예요. 일지의 ${sig.dbEl}(${ELEMENT_HAN[sig.dbEl]}) 오행이 ${dayHarmony ? `일간 ${dayEl}(${ELEMENT_HAN[dayEl]})${koJosa(dayEl, "을", "를")} 받쳐 주는 조화로 가까운 사람에게 편안하고 든든한 매력을 보여요.` : `자리해 친밀한 관계에서 ${MONTH_FIRST_IMPRESSION[sig.dbEl].short} 느낌이 드러나요.`}` });
   }
   if (minusNotes.length) {
-    reasons.push({ k: "균형 감점", t: `${minusNotes.join(", ")} — 도화 핵심 점수와 가점 요소에 이 감점을 더해 변별력을 줬어요.` });
+    reasons.push({ k: "오행의 결", t: `${minusNotes.join(", ")} — 치우침은 결함이 아니라 뚜렷한 개성의 결로 보고, 감점은 거의 두지 않았어요.` });
   }
 
   const lackingElement = ELEMENTS.includes(s.lackingElement) ? s.lackingElement
@@ -1136,7 +1194,7 @@ function charmDetailInnerHtml(target, myCharm) {
       ${vs}
       ${fit}
       <ul class="advice-list mt10">${reasons}</ul>
-      <p class="hint mt10">도화살(子·午·卯·酉) 기운을 가장 큰 핵심 축으로 두고, 금수쌍청·목화통명 조화·식상 발달·홍염살·일간별 미감·천을귀인·일간 통근·일지 육합·화개살·지지 합·재관 인기·월지 첫인상·오행 균형을 가감점해 사주에서 읽은 참고용 재미 콘텐츠예요. 태어난 시간을 모르면 년·월·일 삼주로 계산하고 도화는 지지 수에 비례해 환산해요.</p>`;
+      <p class="hint mt10">도화지(子·午·卯·酉, 가도화) 기운을 핵심 축으로 두고 삼합 도화살·금수쌍청·목화통명 조화·식상 발달·홍염살·일간별 미감·천을귀인·일간 통근·일지 육합·화개살·지지 합·재관 인기·월지 첫인상·오행의 결을 함께 봐요. 오행의 치우침은 개성으로 보고 감점하지 않아요. 참고용 재미 콘텐츠이고, 태어난 시간을 모르면 년·월·일 삼주로 계산해 도화는 지지 수에 비례해 환산해요.</p>`;
 }
 function charmDetailSectionHtml(target, myCharm) {
   const inner = charmDetailInnerHtml(target, myCharm);
@@ -2060,7 +2118,7 @@ function wealthScoreLabel(n) {
   return "꾸준히 관리하면 좋아지는 재물이에요";
 }
 function sexualScoreLabel(n) {
-  if (n >= 95) return "육합급 최고의 끌림이에요";
+  if (n >= 90) return "육합급 최고의 끌림이에요";
   if (n >= 80) return "에너지 호흡이 잘 맞는 끌림이에요";
   if (n >= 65) return "천천히 깊어지는 친밀감이에요";
   return "조율이 필요한 팽팽한 긴장이에요";
@@ -2095,7 +2153,7 @@ function buildPersonalityInsight(my, other, compat) {
     const yyPart = a1.yy !== a2.yy
       ? `<b>${a1.yy}간과 ${a2.yy}간</b>이 짝을 이룬 음양 균형도 좋아요 — 한쪽이 앞서 나가도 다른 쪽이 부드럽게 받쳐 줘요.`
       : `두 사람 모두 ${a1.yy}간이라 기세는 비슷하지만, 합이 이를 눌러 주어 주도권 다툼이 크게 번지지 않아요.`;
-    body = `일간 ${L1}${elJosa(el1, "과", "와")} ${L2}${elJosa(el2, "은", "는")} 천간합(<b>${s1}${s2}合${hh}</b>)을 이루는 짝이에요. 원래 <b>${el1}(${h1})</b>과 <b>${el2}(${h2})</b>라는 서로 다른 기운인데, 합으로 묶이면서 <b>${hapEl}(${hh}) 기운</b>으로 수렴하는 구조예요. 그래서 상대에게 없는 결을 내가 자연스럽게 채워 주고, 말이 잘 통하며 함께 있을 때 서로의 성격 장점이 살아나요. ${yyPart}`;
+    body = `일간 ${L1}${elJosa(el1, "과", "와")} ${L2}${elJosa(el2, "은", "는")} 천간합(<b>${s1}${s2}合${hh}</b>)을 이루는 짝이에요. 원래 <b>${el1}(${h1})</b>과 <b>${el2}(${h2})</b>라는 서로 다른 기운인데, 합으로 묶이면서 <b>${hapEl}(${hh}) 기운</b>으로 수렴하는 구조예요. 그래서 상대에게 없는 결을 내가 자연스럽게 채워 주고, 말이 잘 통하며 함께 있을 때 서로의 성격 장점이 살아나요. 다만 합에도 마땅한 합과 그렇지 않은 합이 있어(합유의불의), 묶인 만큼 서로의 속도와 경계는 확인하는 게 좋아요. ${yyPart}`;
   } else if (el1 === el2) {
     if (a1.yy !== a2.yy) {
       title = "비화 — 같은 오행의 음양 배합, 편하게 통하는 성격";
@@ -2289,24 +2347,42 @@ function buildSexualInsight(my, other, compat) {
   const yuk = YUKHAP_EL[`${b1}${b2}`];
   const sam = SAMHAP_GROUPS.find(g => g.branches.includes(b1) && g.branches.includes(b2));
   const bang = BANGHAP_GROUPS.find(g => g.branches.includes(b1) && g.branches.includes(b2));
+  const isWang = (x) => ["子", "午", "卯", "酉"].includes(x);
+  const samWithWang = !!(sam && b1 !== b2 && (isWang(b1) || isWang(b2)));
+  const doesRoughYuk = (b1 === "巳" && b2 === "申") || (b1 === "申" && b2 === "巳") || (b1 === "寅" && b2 === "亥") || (b1 === "亥" && b2 === "寅");
+  const fourStoreChung = (b1 === "辰" && b2 === "戌") || (b1 === "戌" && b2 === "辰") || (b1 === "丑" && b2 === "未") || (b1 === "未" && b2 === "丑");
+  const isChung = CHUNG[b1] === b2;
 
-  if (yuk) {
+  if (b1 === b2) {
+    relLabel = `일지 ${B1} ↔ ${B2} · 같은 지지`;
+    title = `일지 겹침(${b1}) — 같은 결끼리 편하게 통하는 사이`;
+    body = `두 사람의 일지가 같은 <b>${b1}</b>이에요. 같은 결끼리라 서로의 리듬을 설명하지 않아도 통하고, 함께 있을 때 편안함이 먼저 들어요. 다만 같은 곳에서 부딪히면 같은 방식으로 물러서지 않으려는 힘도 함께 커지니, 한 번은 양보하고 한 번은 맡기는 번갈아 리듬이 좋아요. ${dohwaLine} ${yyLine}`;
+  } else if (yuk) {
     const hh = ELEMENT_HAN[yuk] || "";
     relLabel = `일지 ${B1} ↔ ${B2} · 육합 ${b1}${b2}合${hh}`;
-    title = `일지 육합(${b1}${b2}合${hh}) — 말없이도 리듬이 맞는 대표적인 밀착 궁합`;
-    body = `일지(日支)는 배우자궁이자 친밀감·속궁합을 보는 자리예요. 내 일지 ${B1}${elJosa(el1, "과", "와")} 상대 일지 ${B2}${elJosa(el2, "이", "가")} <b>육합(${b1}${b2}合${hh})</b>을 이뤄 두 기운이 서로 단단히 묶이는 구조예요. 여섯 육합 가운데서도 끌림과 정서적 밀착이 가장 자연스럽게 나타나는 배열이라, 함께 있으면 말없이도 리듬이 맞고 스킨십·표현의 온도가 빠르게 올라가요. ${dohwaLine} ${yyLine}`;
-  } else if (sam) {
-    relLabel = `일지 ${B1} ↔ ${B2} · 삼합 ${sam.el}局`;
-    title = `일지 삼합(${sam.el}局) — 같은 계절 기운으로 에너지 호흡이 잘 맞아요`;
-    body = `일지 ${B1}${elJosa(el1, "과", "와")} ${B2}${elJosa(el2, "이", "가")} <b>${sam.branches.join("·")} 삼합의 ${sam.el}局</b>을 함께 이루는 관계예요. 같은 계절의 기운을 나눠 쓰는 배열이라 성향의 방향이 맞고, 친밀감에서도 굳이 설명하지 않아도 통해요. ${sam.el} 기운이 강하게 모이면서 서로의 에너지를 자연스럽게 끌어올리는 편이에요. ${dohwaLine} ${yyLine}`;
+    title = doesRoughYuk
+      ? `일지 육합(${b1}${b2}合${hh}) — 끌림과 부딪힘이 함께 겹친 합`
+      : `일지 육합(${b1}${b2}合${hh}) — 말없이도 리듬이 맞는 밀착 궁합`;
+    body = `일지(日支)는 배우자궁이자 친밀감·속궁합을 보는 자리예요. 내 일지 ${B1}${elJosa(el1, "과", "와")} 상대 일지 ${B2}${elJosa(el2, "이", "가")} <b>육합(${b1}${b2}合${hh})</b>을 이뤄 두 기운이 서로 묶이는 구조예요. 합에는 마땅한 합과 그렇지 않은 합이 있어(적천수 '합유의불의'), 합이 되면 말없이도 리듬이 맞고 스킨십·표현의 온도가 빠르게 올라가요.${doesRoughYuk ? ` 다만 ${b1}${b2}는 육합이면서 ${(b1 === "巳" || b1 === "申") ? "형(三刑)·파(破)" : "파(破)"}도 겹쳐 끌림이 큰 만큼 부딪힘도 함께 다스려야 해요.` : ""} 합으로 묶이는 만큼 서로의 경계와 속도도 함께 확인하면 좋아요. ${dohwaLine} ${yyLine}`;
+  } else if (samWithWang) {
+    relLabel = `일지 ${B1} ↔ ${B2} · 반합 ${sam.el}局`;
+    title = `일지 반합(${sam.el}局) — 旺支(子午卯酉)를 낀 생왕의 합, 에너지 호흡이 잘 맞아요`;
+    body = `일지 ${B1}${elJosa(el1, "과", "와")} ${B2}${elJosa(el2, "이", "가")} <b>${sam.branches.join("·")} 삼합의 ${sam.el}局</b>에서 旺支(子午卯酉)를 낀 두 글자, 곧 반합을 이룬 관계예요. 같은 계절의 기운을 나눠 쓰는 배열이라 성향의 방향이 맞고, 친밀감에서도 굳이 설명하지 않아도 통해요. ${sam.el} 기운이 모이면서 서로의 에너지를 자연스럽게 끌어올리는 편이에요. ${dohwaLine} ${yyLine}`;
   } else if (bang) {
     relLabel = `일지 ${B1} ↔ ${B2} · 방합 ${bang.el}局`;
     title = `일지 방합(${bang.el}局) — 같은 계절 기운, 편안한 동지형 친밀감`;
     body = `일지 ${B1}${elJosa(el1, "과", "와")} ${B2}${elJosa(el2, "은", "는")} 같은 <b>${bang.branches.join("·")} 방합의 ${bang.el}局</b> 계절 기운을 나눠요. 삼합처럼 강하게 타오르기보다는 편안하고 안정된 동지 같은 친밀감이 쌓이는 배열이에요. 함께 있는 시간이 길수록 익숙함과 믿음이 깊어지고, 일상의 리듬을 맞추기 쉬워요. ${dohwaLine} ${yyLine}`;
-  } else if (CHUNG[b1] === b2) {
+  } else if (sam) {
+    relLabel = `일지 ${B1} ↔ ${B2} · 같은 ${sam.el}局 계절 기운(생지·고지)`;
+    title = `일지 ${sam.el}局의 생지·고지 — 旺支 없이도 계절 결이 통하는 사이`;
+    body = `일지 ${B1}${elJosa(el1, "과", "와")} ${B2}${elJosa(el2, "은", "는")} 같은 <b>${sam.branches.join("·")} ${sam.el}局</b>에 속하지만 旺支(子午卯酉)가 없어 반합이라 부르기보다는 같은 계절 기운이 통하는 결로 봐요. 큰 합으로 타오르기보다는 은근히 닮은 리듬이 쌓이는 친밀감이에요. ${dohwaLine} ${yyLine}`;
+  } else if (isChung) {
     relLabel = `일지 ${B1} ↔ ${B2} · 충 ${b1}${b2}沖`;
-    title = `일지 충(${b1}${b2}沖) — 강한 끌림과 부딪힘이 함께 있는 관계`;
-    body = `일지 ${B1}${elJosa(el1, "과", "와")} ${B2}${elJosa(el2, "이", "가")} 정면으로 <b>충(${b1}${b2}沖)</b>하는 배열이에요. 서로 다른 기운이 부딪히는 만큼 끌림 자체는 강하지만, 생활 리듬·표현 방식·취향이 정반대여서 크고 작은 마찰이 생기기 쉬워요. 속궁합 점수가 낮게 나오는 것은 '안 맞는다'기보다 '에너지의 방향이 반대라 조율이 필요하다'는 뜻이에요. 화가 올라올 때 결론을 미루고 하루 뒤에 다시 이야기하는 습관이 이 관계의 친밀감을 살려요. ${dohwaLine} ${yyLine}`;
+    title = fourStoreChung ? `일지 충(${b1}${b2}沖) — 창고를 열어 쓰는 四庫 충` : `일지 충(${b1}${b2}沖) — 강한 끌림과 부딪힘이 함께 있는 관계`;
+    const chungNote = fourStoreChung
+      ? "辰戌·丑未는 四庫 충이라 저장해 둔 것을 꺼내 쓰는 자리로, 오히려 환기와 기회가 돼요."
+      : ((isWang(b1) && isWang(b2)) ? "子午·卯酉는 팽팽한 긴장의 충이에요." : "寅申·巳亥는 생활 리듬의 변화가 큰 충이에요.");
+    body = `일지 ${B1}${elJosa(el1, "과", "와")} ${B2}${elJosa(el2, "이", "가")} 정면으로 <b>충(${b1}${b2}沖)</b>하는 배열이에요. 서로 다른 기운이 부딪히는 만큼 끌림 자체는 강하지만, 생활 리듬·표현 방식·취향이 정반대여서 크고 작은 마찰이 생기기 쉬워요. 충에는 길흉이 있어 일률적으로 나쁘게 보지 않아요 — ${chungNote} 속궁합 점수는 '안 맞는다'기보다 '에너지의 방향이 반대라 조율이 필요하다'는 뜻이에요. 화가 올라올 때 결론을 미루고 하루 뒤에 다시 이야기하는 습관이 이 관계의 친밀감을 살려요. ${dohwaLine} ${yyLine}`;
   } else {
     let relText = "", relKind = "";
     if (el1 === el2) { relText = `같은 <b>${el1}</b> 기운끼리라 결이 비슷해 편안하게 끌리는 배열`; relKind = "비화"; }

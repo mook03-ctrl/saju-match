@@ -6,12 +6,12 @@
  *  - 로그인: account.js / signin-widget.js(기존 Google 원클릭) 재사용, 저장된 사주는 읽기만 한다.
  * ============================================================ */
 
-import { ELEMENTS_KR, ELEMENT_HAN } from "../compat-engine.js";
+import { ELEMENTS_KR, ELEMENT_HAN } from "../compat-engine.js?v=6";
 import {
   ILJU_LIST, ILJU_BY_HANJA, resolveIlju,
   iljuSummary, mySummaryFromInputs, compatFor, topIlju, rankAll,
   reasonFor, relationTags, nextDateForIlju, formatDate, checkFriendDate, dayIljuFromDate
-} from "./ilju-calc.js";
+} from "./ilju-calc.js?v=2";
 
 /* ---------- 1) 언어 ---------- */
 const LANG_KEY = "sajuSiteLang";

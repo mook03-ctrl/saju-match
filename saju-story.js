@@ -15,10 +15,10 @@
 import {
   ELEMENTS, ELEMENTS_KR, EL_INDEX, ELEMENT_HAN, GEN_NEXT, CTRL_NEXT, TEN_GODS_MAP,
   JIJANGGAN, NOBLE_COMBO_PM, YUKHAP_PAIRS, CHUNG_PAIRS, PA_PAIRS, HAE_PAIRS
-} from "./saju-noble-data.js?v=6";
-import { SINSAL_INFO } from "./manseryeok/manseryeok-data.js";
-import { describePalja, computeStrength, computeYongsin } from "./manseryeok/manseryeok-calc.js";
-import { getSectionMode, isSectionUnlocked, requestNobleUnlock } from "./saju-noble.js?v=11";
+} from "./saju-noble-data.js?v=7";
+import { SINSAL_INFO } from "./manseryeok/manseryeok-data.js?v=4";
+import { describePalja, computeStrength, computeYongsin } from "./manseryeok/manseryeok-calc.js?v=4";
+import { getSectionMode, isSectionUnlocked, requestNobleUnlock } from "./saju-noble.js?v=12";
 
 const GROUP_ORDER = ["비겁", "식상", "재성", "관성", "인성"];
 const EL_CLASS = { "목": "wood", "화": "fire", "토": "earth", "금": "metal", "수": "water" };
@@ -154,13 +154,13 @@ const SINSAL_SHORT = {
 
 /* 기둥에 표시되는 살 배지의 한 줄 뜻풀이 — SINSAL_PRIORITY 32종 전부 커버 */
 const SINSAL_MEANING = {
-  dohwa: "가만히 있어도 눈에 띄는 매력·인기",
+  dohwa: "가만히 있어도 눈에 띄는 매력·인기 — 주목이 큰 만큼 과한 관심·오해도 살피자",
   cheoneul: "막힐 때 누가 손을 내미는 귀인복",
   gwimun: "촉이 좋은 직감 — 생각이 많아지기 쉬움",
   hyeonchim: "콕 집어 말하는 분석력·언변·손재주",
   cheonmun: "남다른 아이디어·통찰·철학적 감각",
-  hongyeom: "무심한 척해도 시선을 끄는 은근한 매력",
-  yeokma: "자꾸 밖으로 나가는 활동성·이동운",
+  hongyeom: "무심한 척해도 시선을 끄는 은근한 매력 — 과한 친밀감은 오해로 번질 수 있음",
+  yeokma: "자꾸 밖으로 나가는 활동성·이동운 — 출장·이사·유학처럼 무대를 넓힐 때 빛남",
   hwagae: "혼자만의 세계가 깊은 예술·집중 기운",
   jangseong: "판을 잡으면 밀고 나가는 리더십",
   munchang: "글과 말로 빛나는 표현력·학문운",
@@ -178,12 +178,12 @@ const SINSAL_MEANING = {
   wonjin: "가까울수록 더 아끼고 부딪히는 애증",
   cheonra: "테두리 안에서 오히려 힘이 나는 규율운",
   cheonsal: "하늘이 막아도 밀고 나가는 끈기",
-  mangsin: "실수 하나가 오래 남는 말조심",
+  mangsin: "실수 하나가 오래 남는 말조심 — 소문보다 신뢰로 바꾸는 자리",
   jisal: "발밑에서 기회가 열리는 이동·새 출발",
   wolsal: "힘든 시기를 혼자 견디는 인내·내실",
   geopsal: "갑작스러운 변화·위기를 견디는 힘",
-  jaesal: "다툼·사고를 조심해야 하는 살",
-  yukhae: "인연의 엇갈림 — 건강·관계를 챙길 살",
+  jaesal: "말과 계약을 다듬으면 오히려 실력이 되는 자리",
+  yukhae: "인연의 매듭 — 정기 점검으로 건강·관계를 챙길 살",
   gosin: "혼자만의 시간이 필요한 독립·고독",
   gwasuk: "혼자만의 자리를 지키는 절제·독립"
 };
@@ -211,8 +211,8 @@ const SINSAL_LINE = {
   cheonui: "천의가 {p}에 붙어 — 아픈 곳을 먼저 알아채는 사람",
   banan: "반안이 {p}에 놓여 — 편히 앉으려 해도 자존심이 허락 않는 사람",
   wonjin: "원진이 {p}에 얽혀 — 가까울수록 더 아끼고 더 부딪히는 사람",
-  cheonsal: "천살이 {p}에 걸려 — 하늘이 막는 곳을 자꾸 밀어붙이는 사람",
-  mangsin: "망신이 {p}에 스쳐 — 실수 하나가 오래 기억에 남는 사람"
+  cheonsal: "천살이 {p}에 걸려 — 내 힘 밖의 변수를 받아들이며 버티는 힘이 큰 사람",
+  mangsin: "망신이 {p}에 스쳐 — 한 번의 실수를 오래 곱씹는 사람"
 };
 
 const SINSAL_CONTRA = {

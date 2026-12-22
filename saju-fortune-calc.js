@@ -9,7 +9,7 @@
  *  - DOM·저장소와 무관한 순수 함수만 담는다(단위 검증 대상).
  * ============================================================ */
 
-import { computeStrength, computeYongsin } from "./manseryeok/manseryeok-calc.js";
+import { computeStrength, computeYongsin } from "./manseryeok/manseryeok-calc.js?v=4";
 
 /* ---------- 0. 천간·지지 기본 상수 ---------- */
 export const ELEMENTS_KR = {

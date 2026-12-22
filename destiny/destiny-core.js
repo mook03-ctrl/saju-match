@@ -13,6 +13,8 @@
  *    계절과 나라 안배로 도시 풀에서 도시를 고른다.
  * ============================================================ */
 
+import { computeStrength, computeYongsin } from "../manseryeok/manseryeok-calc.js?v=4";
+
 export const ELS = ["목", "화", "토", "금", "수"];
 export const EL_HAN = { 목: "木", 화: "火", 토: "土", 금: "金", 수: "水" };
 export const EL_KR_READ = { 목: "목", 화: "화", 토: "토", 금: "금", 수: "수" };
@@ -112,16 +114,21 @@ export function analyzePalja(palja, opts = {}) {
   const jaeEl = CTRL[dayEl];          // 재성
   const gwanEl = CONTROLLER[dayEl];   // 관성
 
-  /* 신강/신약 — 사이트 기존 규칙: (비겁 + 인성) >= 전체 글자의 절반 */
+  /* 신강/신약 · 억부 용신 — 상세 만세력·오늘의 운세와 같은 가중 판정·용신을 쓴다.
+   *  (지장간 가중 · 월지 1.5배 강약 / 억부 용신) — 실패 시 글자 수 근사로 대체 */
   const mySide = counts[dayEl] + counts[inEl];
-  const singang = mySide >= Math.ceil(total / 2);
-
-  /* 억부(抑扶) 용신
-   *  - 신강: 넘치는 기운을 덜어 주는 식상·재성·관성 중 가장 얇은 오행 (동점이면 식상 → 재성 → 관성)
-   *  - 신약: 힘을 받쳐 주는 인성·비겁 중 가장 얇은 오행 (동점이면 인성 → 비겁) */
-  const cands = singang ? [childEl, jaeEl, gwanEl] : [inEl, dayEl];
-  let yongEl = cands[0];
-  for (const el of cands) if (counts[el] < counts[yongEl]) yongEl = el;
+  let singang = mySide >= Math.ceil(total / 2);
+  let yongEl = singang ? childEl : inEl;
+  try {
+    const st = computeStrength(p);
+    const ys = computeYongsin(p, st);
+    singang = st.label === "신강";
+    yongEl = (ys && ys.eokbu && ys.eokbu.element) || yongEl;
+  } catch (_) {
+    const cands = singang ? [childEl, jaeEl, gwanEl] : [inEl, dayEl];
+    yongEl = cands[0];
+    for (const el of cands) if (counts[el] < counts[yongEl]) yongEl = el;
+  }
 
   const rankedEls = [...ELS].sort((a, b) => counts[a] - counts[b]); // 안정 정렬: 동점이면 목화토금수 순
   const weakestEl = rankedEls[0];

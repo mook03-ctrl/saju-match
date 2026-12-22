@@ -1,16 +1,17 @@
 import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
 import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, where, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
-import { evaluateNobleSaju, renderNobleBlock } from "./saju-noble.js?v=11";
-import { evaluateTendency, setTendencyCard, tendencyShareUrl, tendencyCardHtml, decodeTendencyCode, tendencyCodeOf } from "./saju-tendency.js?v=6";
-import { renderFortuneStory } from "./saju-story.js?v=8";
-import { computeTodayFortune, scoreBand } from "./saju-fortune-calc.js?v=1";
+import { evaluateNobleSaju, renderNobleBlock } from "./saju-noble.js?v=12";
+import { evaluateTendency, setTendencyCard, tendencyShareUrl, tendencyCardHtml, decodeTendencyCode, tendencyCodeOf } from "./saju-tendency.js?v=7";
+import { renderFortuneStory } from "./saju-story.js?v=9";
+import { computeTodayFortune, scoreBand } from "./saju-fortune-calc.js?v=2";
 import { shareElement, prepareShareImage, initShareActions } from "./saju-share.js?v=1";
-import { pickHook, FORTUNE_HOOKS, APPEARANCE_HOOKS } from "./saju-hook-data.js?v=3";
+import { pickHook, FORTUNE_HOOKS, APPEARANCE_HOOKS } from "./saju-hook-data.js?v=4";
 import {
     initAccount, onAccountChange, getCurrentUser, loadSavedProfile, saveSavedProfile,
     signInWithGoogle, googleAuthErrorMessage
 } from "./account.js?v=1";
-import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=13";
+import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=14";
+import { computeStrength, computeYongsin } from "./manseryeok/manseryeok-calc.js?v=4";
 
 // Firebase configuration (reused from Todac)
 const firebaseConfig = {
@@ -97,10 +98,10 @@ const YIN_YANG_ALL = {
 };
 
 const SINSAL_DATA = {
-    "도화살": { label: "시선을 끄는 매력", desc: "눈빛이 강하고 이성에게 큰 매력으로 작용하는 색기와 인기를 지녔습니다." },
-    "홍염살": { label: "치명적인 분위기", desc: "화려하고 섹시한 느낌으로 얼굴이 눈에 띄며 무대형 매력을 발산합니다." },
+    "도화살": { label: "시선을 끄는 매력", desc: "눈빛이 강하고 사람을 끄는 인기·매력을 지녔습니다. 시선이 모이는 만큼 과한 관심·오해도 함께 살펴보세요." },
+    "홍염살": { label: "다정한 분위기", desc: "화려하고 다정한 분위기로 얼굴이 눈에 띄며 무대형 매력을 발산합니다. 가까워질수록 호감이 커지지만, 과한 친밀감은 오해로 번질 수 있어요." },
     "천을귀인": { label: "고급스러운 귀티", desc: "고급스럽고 귀티가 흐르며 깨끗하고 단정한 인상을 줍니다." },
-    "역마살": { label: "이국적인 개성", desc: "이국적이고 흔하지 않은 얼굴 구조로 톡톡 튀는 매력이 있습니다." },
+    "역마살": { label: "이국적인 개성", desc: "이국적이고 톡톡 튀는 개성 — 출장·이사·해외처럼 무대를 넓힐 때 기회가 열립니다." },
     "괴강살": { label: "압도적인 카리스마", desc: "선이 굵고 카리스마가 강하며 남녀 불문 압도감을 주는 인상을 남깁니다." }
 };
 
@@ -216,17 +217,22 @@ function calculateSaju(year, month, day, hour) {
 
     let primaryElement = ELEMENTS_KR[palja.dS];
 
-    // Singang / Sinyak
-    let inSeongEl = Object.keys(EL_INDEX).find(key => getTenGod(primaryElement, key) === "인성");
-    let mySideCount = counts[primaryElement] + counts[inSeongEl];
-    let isSingang = mySideCount >= 4 ? "신강 (에너지 강함)" : "신약 (에너지 유연함)";
-
-    // Johu Yongsin (조후 용신: 월지 기준 온도/습도 조절)
+    // Singang / Sinyak — 상세 만세력·오늘의 운세와 같은 가중 판정(지장간 가중 · 월지 1.5배)
+    let isSingang = "신약 (쓰임이 넓은 결)";
     let yongsin = "";
-    if (["巳", "午", "未"].includes(palja.mB)) yongsin = "수 기운 (사주를 시원하게 식혀줌)";
-    else if (["亥", "子", "丑"].includes(palja.mB)) yongsin = "화 기운 (사주를 따뜻하게 녹여줌)";
-    else if (["寅", "卯", "辰"].includes(palja.mB)) yongsin = "화/수 기운 (봄의 조화와 온도 조절)";
-    else if (["申", "酉", "戌"].includes(palja.mB)) yongsin = "화/수 기운 (가을의 결실과 온도 조절)";
+    try {
+        const st = computeStrength(palja);
+        const ys = computeYongsin(palja, st);
+        isSingang = st.label === "신강" ? "신강 (힘이 모인 결)" : "신약 (쓰임이 넓은 결)";
+        const yEl = ys.eokbu.element;
+        yongsin = `${yEl}(${ELEMENT_HAN[yEl]}) 기운 · ${ys.eokbu.relation}`;
+    } catch (_) {
+        // 예외 시 기존 글자 수 근사로 대체
+        const inSeongEl2 = Object.keys(EL_INDEX).find(key => getTenGod(primaryElement, key) === "인성");
+        const mySideCount = counts[primaryElement] + (inSeongEl2 ? counts[inSeongEl2] : 0);
+        isSingang = mySideCount >= 4 ? "신강 (힘이 모인 결)" : "신약 (쓰임이 넓은 결)";
+        yongsin = "계산하지 못함";
+    }
 
     // Genuine Sinsal Analysis
     let branches = [palja.yB, palja.mB, palja.dB, palja.hB];
@@ -277,9 +283,10 @@ function calculateSaju(year, month, day, hour) {
     if (branches.includes(DOHWA_MAP[palja.yB]) || branches.includes(DOHWA_MAP[palja.dB])) foundSinsal.push("도화살");
 
     // 5. 홍염살
+    // 홍염살 — 한국 통용표(일간→지지 1자): 乙·壬에 申을 더하던 비표준 표는 통일(제거)
     const HONG_MAP = {
-        "甲":["午"], "乙":["午","申"], "丙":["寅"], "丁":["未"], "戊":["辰"],
-        "己":["辰"], "庚":["戌"], "辛":["酉"], "壬":["子","申"], "癸":["申"]
+        "甲":["午"], "乙":["午"], "丙":["寅"], "丁":["未"], "戊":["辰"],
+        "己":["辰"], "庚":["戌"], "辛":["酉"], "壬":["子"], "癸":["申"]
     };
     if (HONG_MAP[palja.dS] && HONG_MAP[palja.dS].some(b => branches.includes(b))) foundSinsal.push("홍염살");
 
@@ -617,9 +624,10 @@ function calculateLoveScore(sajuResult, gender) {
     };
     if (DOHWA_MAP[palja.yB] === cYearBranch || DOHWA_MAP[dB] === cYearBranch) score += 1.0;
     
+    // 홍염살 — 한국 통용표(일간→지지 1자): 乙·壬에 申을 더하던 비표준 표는 통일(제거)
     const HONG_MAP = {
-        "甲":["午"], "乙":["午","申"], "丙":["寅"], "丁":["未"], "戊":["辰"],
-        "己":["辰"], "庚":["戌"], "辛":["酉"], "壬":["子","申"], "癸":["申"]
+        "甲":["午"], "乙":["午"], "丙":["寅"], "丁":["未"], "戊":["辰"],
+        "己":["辰"], "庚":["戌"], "辛":["酉"], "壬":["子"], "癸":["申"]
     };
     if (HONG_MAP[dS] && HONG_MAP[dS].includes(cYearBranch)) score += 1.0;
 
@@ -678,9 +686,10 @@ function calculateTodayLoveScore(sajuResult, gender) {
     };
     if (DOHWA_MAP[palja.yB] === cDayBranch || DOHWA_MAP[dB] === cDayBranch) score += 1.0;
     
+    // 홍염살 — 한국 통용표(일간→지지 1자): 乙·壬에 申을 더하던 비표준 표는 통일(제거)
     const HONG_MAP = {
-        "甲":["午"], "乙":["午","申"], "丙":["寅"], "丁":["未"], "戊":["辰"],
-        "己":["辰"], "庚":["戌"], "辛":["酉"], "壬":["子","申"], "癸":["申"]
+        "甲":["午"], "乙":["午"], "丙":["寅"], "丁":["未"], "戊":["辰"],
+        "己":["辰"], "庚":["戌"], "辛":["酉"], "壬":["子"], "癸":["申"]
     };
     if (HONG_MAP[dS] && HONG_MAP[dS].includes(cDayBranch)) score += 1.0;
 
@@ -738,9 +747,10 @@ function calculateMonthLoveScore(sajuResult, gender) {
     };
     if (DOHWA_MAP[palja.yB] === cMonthBranch || DOHWA_MAP[dB] === cMonthBranch) score += 1.0;
     
+    // 홍염살 — 한국 통용표(일간→지지 1자): 乙·壬에 申을 더하던 비표준 표는 통일(제거)
     const HONG_MAP = {
-        "甲":["午"], "乙":["午","申"], "丙":["寅"], "丁":["未"], "戊":["辰"],
-        "己":["辰"], "庚":["戌"], "辛":["酉"], "壬":["子","申"], "癸":["申"]
+        "甲":["午"], "乙":["午"], "丙":["寅"], "丁":["未"], "戊":["辰"],
+        "己":["辰"], "庚":["戌"], "辛":["酉"], "壬":["子"], "癸":["申"]
     };
     if (HONG_MAP[dS] && HONG_MAP[dS].includes(cMonthBranch)) score += 1.0;
 
@@ -2040,8 +2050,9 @@ function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod, todaySt
         let jaeCount = 0;
         chars.forEach(ch => { if (getTenGod(ELEMENTS_KR[dayStem], ELEMENTS_KR[ch]) === "재성") jaeCount++; });
         const inSeongEl = EL_ORDER.find(el => getTenGod(ELEMENTS_KR[dayStem], el) === "인성");
-        const mySideCount = counts[ELEMENTS_KR[dayStem]] + (inSeongEl ? counts[inSeongEl] : 0);
-        const isSinyak = mySideCount < 4;
+        let isSinyak = false;
+        try { isSinyak = computeStrength(palja).label === "신약"; }
+        catch (_) { isSinyak = (counts[ELEMENTS_KR[dayStem]] + (inSeongEl ? counts[inSeongEl] : 0)) < 4; }
 
         const insItems = [];
         const used = new Set();
@@ -2069,7 +2080,7 @@ function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod, todaySt
 
         const insSummary = flat
             ? `오행이 고르게 퍼진 사주라 ${FIN_ELEMENT_INFO[weakest].han}(${weakest}) ${counts[weakest]}개 축부터 보장의 우선순위를 잡았습니다.${move ? " 역마·충의 움직임이 있어 이동·변동 보장도 함께 봅니다." : ""}`
-            : `${FIN_ELEMENT_INFO[weakest].han}(${weakest}) ${counts[weakest]}개, ${FIN_ELEMENT_INFO[second].han}(${second}) ${counts[second]}개로 약한 축을 기준으로 우선순위를 잡았습니다.${move ? " 역마·충의 움직임이 있어 이동·변동 보장도 함께 봅니다." : ""}${isSinyak ? " 신약(에너지 유연함) 구조라 노후 대비 보장의 비중을 조금 더 두었습니다." : ""}`;
+            : `${FIN_ELEMENT_INFO[weakest].han}(${weakest}) ${counts[weakest]}개, ${FIN_ELEMENT_INFO[second].han}(${second}) ${counts[second]}개로 약한 축을 기준으로 우선순위를 잡았습니다.${move ? " 역마·충의 움직임이 있어 이동·변동 보장도 함께 봅니다." : ""}${isSinyak ? " 신약(쓰임이 넓은 결) 구조라 노후 대비 보장의 비중을 조금 더 두었습니다." : ""}`;
 
         document.getElementById('ins-summary').innerHTML = insSummary;
         document.getElementById('ins-list').innerHTML = insItems.map(it =>

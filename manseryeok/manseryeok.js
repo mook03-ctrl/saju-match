@@ -8,11 +8,11 @@
 
 import {
   computeManseryeok, adjustSolarTime, tenGodLabel, elOfChar
-} from "./manseryeok-calc.js?v=3";
+} from "./manseryeok-calc.js?v=4";
 import {
   ELEMENTS, ELEMENT_HAN, ELEMENT_HAN_JA, ELEMENT_CLASS,
   SINSAL_INFO, DI_SHI_MAP, glossEntry
-} from "./manseryeok-data.js?v=3";
+} from "./manseryeok-data.js?v=4";
 
 /* ---------- 1) 언어 ---------- */
 const LANG_KEY = "sajuSiteLang";
@@ -73,7 +73,7 @@ const I18N = {
     aboutTitle: "만세력은 이렇게 읽어요",
     aboutL1: "원국표는 태어난 연·월·일·시 네 기둥이에요. 일주(日柱)의 천간인 일간이 ‘나’를 뜻하고, 그 자리에서 다른 글자와의 관계를 읽어요.",
     aboutL2: "십신·십이운성·신살·공망·납음은 원국의 결을 읽는 보조 열쇠예요. 어려운 용어 옆의 돋보기를 누르면 짧은 설명이 열려요.",
-    aboutL3: "신강·신약은 일간을 돕는 기운(비겁·인성)이 절반을 넘는지로 판정하고, 용신은 억부(메인)·조후(계절)·통관(오행의 다리) 셋으로 나눠 잡아요.",
+    aboutL3: "신강·신약은 지장간까지 가중해(월지 1.5배) 일간을 돕는 기운(비겁·인성)이 절반을 넘는지로 보고, 용신은 억부(메인)·조후(궁통보감 일간×월지 표)·통관(오행의 다리) 셋으로 나눠 잡아요. 십이신살은 일지 기준이에요.",
     aboutL4: "대운·세운·월운은 10년·1년·1달 단위로 바뀌는 흐름이에요. 대운은 성별과 생년월일을 바탕으로 절기까지의 거리로 시작 시기를 정해요.",
     aboutL5: "태양시 보정은 표준시 경선(135°E)과 출생지 경도의 차이를 시각에 반영하는 것이에요. 한국은 −30분, 일본은 0분이고, 끄면 표준시 그대로 계산해요.",
     disclaimer: "사주 해석은 전통 상징 체계에 기반한 참고·재미용 콘텐츠이며, 사람이나 미래를 단정하지 않아요. 같은 입력에는 늘 같은 답이 나와요.",
@@ -111,7 +111,7 @@ const I18N = {
 
     pillarYear: "년주", pillarMonth: "월주", pillarDay: "일주", pillarTime: "시주",
     lblTenGod: "십신", lblHidden: "지장간", lblDiShi: "십이운성", lblSinsal: "신살",
-    lblSinsal12: "십이신살", lblSinsalEtc: "기타신살",
+    lblSinsal12: "십이신살(일지 기준)", lblSinsalEtc: "기타신살",
     lblGongmang: "공망", lblNaYin: "납음", lblUnknown: "모름",
     gongmangNote: (gz, kong) => `일주(${gz}) 기준 공망은 ${kong}. 그 글자가 있는 자리를 ●로 표시했어요.`,
     paljaTitle: "사주팔자 원국표",
@@ -200,7 +200,7 @@ const I18N = {
     aboutTitle: "万年暦の読み方",
     aboutL1: "命式表は生まれた年・月・日・時刻の四本の柱です。日柱の天干である日干が「自分」を表し、その位置から他の文字との関係を読みます。",
     aboutL2: "通変星・十二運星・神殺・空亡・納音は命式の結び目を読む補助の鍵です。難しい用語の横の虫めがねを押すと短い説明が開きます。",
-    aboutL3: "身強・身弱は日干を助ける気（比劫・印星）が半分を超えるかで判定し、用神は抑扶（メイン）・調候（季節）・通関（五行の橋）の三つに分けて取ります。",
+    aboutL3: "身強・身弱は蔵干まで重みを付けて（月支1.5倍）日干を助ける気（比劫・印星）が半分を超えるかで見て、用神は抑扶（メイン）・調候（窮通宝鑑の日干×月支表）・通関（五行の橋）の三つに分けて取ります。十二神殺は日支基準です。", 
     aboutL4: "大運・年運・月運は十年・一年・一か月ごとに移り変わる流れです。大運は性別と生年月日をもとに、節気までの距離から始まる時期を決めます。",
     aboutL5: "真太陽時の補正は、標準時の経線（135°E）と出生地の経度の差を時刻に反映することです。韓国は−30分、日本は0分で、オフなら標準時のまま計算します。",
     disclaimer: "四柱推命の解釈は伝統的な象徴体系にもとづく参考・娯楽のコンテンツで、人や未来を決めつけるものではありません。同じ入力にはいつも同じ答えが出ます。",
@@ -238,7 +238,7 @@ const I18N = {
 
     pillarYear: "年柱", pillarMonth: "月柱", pillarDay: "日柱", pillarTime: "時柱",
     lblTenGod: "通変星", lblHidden: "蔵干", lblDiShi: "十二運星", lblSinsal: "神殺",
-    lblSinsal12: "十二神殺", lblSinsalEtc: "その他神殺",
+    lblSinsal12: "十二神殺（日支基準）", lblSinsalEtc: "その他神殺",
     lblGongmang: "空亡", lblNaYin: "納音", lblUnknown: "不明",
     gongmangNote: (gz, kong) => `日柱（${gz}）基準の空亡は${kong}。その文字がある場所を●で示しています。`,
     paljaTitle: "四柱八字の命式表",

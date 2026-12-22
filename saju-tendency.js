@@ -12,10 +12,11 @@ import {
   CHEONEUL_MAP, DOHWA_BRANCHES, DOHWA_BY_SAMHAP, HONGYEOM_BY_STEM, SINSAL12_START, SINSAL12_NAMES,
   GOEGANG_PILLARS, YANGIN_MAP, BAECKHO_PILLARS, YUKHAP_PAIRS, CHUNG_PAIRS, CHEONGAN_HAP,
   TEN_GODS_MAP, GEN_NEXT, CTRL_NEXT
-} from "./saju-noble-data.js?v=6";
+} from "./saju-noble-data.js?v=7";
 import {
   TENDENCY_TYPES, TRAIT_META, TRAIT_HOOKS, GOD_PHRASE, hookHash, pickHook
-} from "./saju-hook-data.js?v=3";
+} from "./saju-hook-data.js?v=4";
+import { computeStrength } from "./manseryeok/manseryeok-calc.js?v=4";
 
 const EXACT_GODS = ["비견", "겁재", "식신", "상관", "편재", "정재", "편관", "정관", "편인", "정인"];
 const GROUPS = ["비겁", "식상", "재성", "관성", "인성"];
@@ -158,7 +159,8 @@ function extractFeatures(palja) {
   const yangin = !!YANGIN_MAP[dS] && branches.includes(YANGIN_MAP[dS]);
 
   const salSet = new Set();
-  [yB, dB].forEach(ref => {
+  // 12신살 — 일지 삼합 기준으로 통일(귀격 카드·만세력과 같은 기준)
+  [dB].forEach(ref => {
     const start = SINSAL12_START[ref]; if (!start) return;
     const si = BRANCHES_ORDER.indexOf(start);
     branches.forEach(b => { const bi = BRANCHES_ORDER.indexOf(b); if (si >= 0 && bi >= 0) salSet.add(SINSAL12_NAMES[(bi - si + 12) % 12]); });
@@ -173,7 +175,9 @@ function extractFeatures(palja) {
   const samhapN = [["申", "子", "辰"], ["寅", "午", "戌"], ["巳", "酉", "丑"], ["亥", "卯", "未"]].filter(g => g.filter(b => branches.includes(b)).length >= 2).length;
 
   const inEl = elementOfGroup(dayEl, "인성");
-  const singang = (counts[dayEl] || 0) + (inEl ? (counts[inEl] || 0) : 0) >= 4;
+  // 신강·신약 — 상세 만세력·오늘의 운세와 같은 가중 판정(지장간 가중 · 월지 1.5배)
+  let singang = (counts[dayEl] || 0) + (inEl ? (counts[inEl] || 0) : 0) >= 4;
+  try { singang = computeStrength({ yS, yB, mS, mB, dS, dB, hS, hB }).label === "신강"; } catch (_) { /* 근사 유지 */ }
   const yinStem = YIN_YANG_STEM[dS] === "음";
   const yangStem = !yinStem;
   const storeChars = ["辰", "戌", "丑", "未"];
