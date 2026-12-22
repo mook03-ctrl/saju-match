@@ -7,6 +7,8 @@
  *  - 단정적 예언·불안 자극 없이 전통 상징을 완곡하게 풀어 쓴다.
  * ============================================================ */
 
+import { computeStrength, computeYongsin } from "../manseryeok/manseryeok-calc.js?v=4";
+
 export const ELS = ["목", "화", "토", "금", "수"];
 export const EL_HAN = { 목: "木", 화: "火", 토: "土", 금: "金", 수: "水" };
 
@@ -196,10 +198,19 @@ export function analyzeNatal(palja) {
   const dayEl = EL[dayStem];
   const inEl = MOTHER[dayEl], childEl = GEN[dayEl], jaeEl = CTRL[dayEl], gwanEl = CONTROLLER[dayEl];
   const mySide = counts[dayEl] + counts[inEl];
-  const singang = mySide >= Math.ceil(total / 2);
-  const cands = singang ? [childEl, jaeEl, gwanEl] : [inEl, dayEl];
-  let yongEl = cands[0];
-  for (const el of cands) if (counts[el] < counts[yongEl]) yongEl = el;
+  /* 신강/신약 · 억부 용신 — 상세 만세력·오늘의 운세와 같은 가중 판정·용신 */
+  let singang = mySide >= Math.ceil(total / 2);
+  let yongEl = singang ? childEl : inEl;
+  try {
+    const st = computeStrength(p);
+    const ys = computeYongsin(p, st);
+    singang = st.label === "신강";
+    yongEl = (ys && ys.eokbu && ys.eokbu.element) || yongEl;
+  } catch (_) {
+    const cands = singang ? [childEl, jaeEl, gwanEl] : [inEl, dayEl];
+    yongEl = cands[0];
+    for (const el of cands) if (counts[el] < counts[yongEl]) yongEl = el;
+  }
   const rankedEls = [...ELS].sort((a, b) => counts[a] - counts[b]);
   const weakestEl = rankedEls[0], strongestEl = rankedEls[rankedEls.length - 1];
   const lackingEls = ELS.filter((e) => counts[e] === 0);

@@ -8,7 +8,7 @@
 
 import {
   buildSeun2027, paljaFromBirth, paljaString, paljaFromString
-} from "./seun2027-core.js?v=1";
+} from "./seun2027-core.js?v=2";
 
 const $ = (id) => document.getElementById(id);
 
