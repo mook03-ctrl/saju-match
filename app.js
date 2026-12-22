@@ -872,9 +872,9 @@ function decorateFortuneAnalysisCards(palja, today) {
         const hookEntry = FORTUNE_HOOKS[d.key];
         const hookPool = Array.isArray(hookEntry) ? hookEntry : (hookEntry[band] || hookEntry.mid || []);
         const hook = pickHook(hookPool, `${seedBase}|${d.key}|${band}`);
-        const oldQ = box.querySelector('.hook-quote'); if (oldQ) oldQ.remove();
+        // 재조회·탭 이동으로 다시 장식될 때마다 이전 후킹 문구·워터마크·공유 버튼을 전부 걷어낸 뒤 새로 1개씩만 넣는다
+        box.querySelectorAll(':scope > .hook-quote, :scope > .share-card-brand, :scope > .sec-share-row').forEach(n => n.remove());
         box.insertAdjacentHTML('afterbegin', `<p class="hook-quote">“${escHook(hook)}”</p>`);
-        const oldRow = box.querySelector('.sec-share-row'); if (oldRow) oldRow.remove();
         const shareTenGod = (today && (today.tenGodLabel || today.tenGod)) || '';
         box.insertAdjacentHTML('beforeend', shareBtnHtml({
             target: '#' + d.id,
@@ -891,10 +891,9 @@ function decorateFortuneAnalysisCards(palja, today) {
         remedyBox.id = 'c-box-remedy';
         remedyBox.setAttribute('data-share-scope', '1');
         const hookR = pickHook(FORTUNE_HOOKS.remedy, `${seedBase}|remedy`);
-        const oldRQ = remedyBox.querySelector('.hook-quote'); if (oldRQ) oldRQ.remove();
+        remedyBox.querySelectorAll(':scope > .hook-quote, :scope > .share-card-brand, :scope > .sec-share-row').forEach(n => n.remove());
         const h4 = remedyBox.querySelector('h4');
         if (h4) h4.insertAdjacentHTML('afterend', `<p class="hook-quote small">“${escHook(hookR)}”</p>`);
-        const oldRRow = remedyBox.querySelector('.sec-share-row'); if (oldRRow) oldRRow.remove();
         remedyBox.insertAdjacentHTML('beforeend', shareBtnHtml({
             target: '#c-box-remedy',
             title: '오늘의 개운법 — 사주 매치',
@@ -921,9 +920,8 @@ function decorateAppearanceBoxes(name, sajuResult) {
         if (!box) return;
         box.setAttribute('data-share-scope', '1');
         const hook = pickHook(APPEARANCE_HOOKS[d.key], `${seed}|${d.key}`);
-        const oldQ = box.querySelector(':scope > .hook-quote'); if (oldQ) oldQ.remove();
+        box.querySelectorAll(':scope > .hook-quote, :scope > .share-card-brand, :scope > .sec-share-row').forEach(n => n.remove());
         box.insertAdjacentHTML('afterbegin', `<p class="hook-quote">“${escHook(hook)}”</p>`);
-        const oldRow = box.querySelector('.sec-share-row'); if (oldRow) oldRow.remove();
         box.insertAdjacentHTML('beforeend', shareBtnHtml({
             target: '#' + d.id,
             title: `${d.label} — 사주 매치`,
@@ -2181,6 +2179,21 @@ document.getElementById('btn-open-consulting').addEventListener('click', async (
     );
 });
 
+/* 💡 종합 조언 문장 조합 — 사주 총평(마침표 포함)을 그대로 살리고, 점성학 달 무드의 두 번째 문장을 '한편 …'으로 잇는다.
+   문장을 잘라 이어 붙이던 방식(replace('날입니다.', '') / split('.')[1])이 만든 어색한 이음과 빠진 마침표를 없앤다. */
+function buildFortuneAdvice(tenGodLabel, astroData, sajuData) {
+    const traitLine = String((sajuData && sajuData.overall) || '').trim();
+    const moodParts = String((astroData && astroData.mood_desc) || '')
+        .split('.')
+        .map(s => s.trim())
+        .filter(Boolean);
+    const moodTail = moodParts.length > 1 ? moodParts.slice(1).join('. ') : '';
+    const parts = [`사주에서 보여지는 [${tenGodLabel}]의 사건이 점성학의 [${astroData && astroData.key}] 무드와 만납니다.`];
+    if (traitLine) parts.push(/[.!?]$/.test(traitLine) ? traitLine : `${traitLine}.`);
+    if (moodTail) parts.push(`한편 ${moodTail}${/[.!?]$/.test(moodTail) ? '' : '.'}`);
+    return parts.join(' ').replace(/\s+/g, ' ').replace(/\s+\./g, '.');
+}
+
 async function startConsultingAnalysis(opts = {}) {
     const name = document.getElementById('user-name').value.trim();
     const genderEl = document.querySelector('input[name="gender"]:checked');
@@ -2311,7 +2324,7 @@ async function startConsultingAnalysis(opts = {}) {
     document.getElementById('c-desc-overall').innerHTML = renderScoreBar(s_overall)
         + `<strong>사주 기반:</strong> 천간 ${todayStem}(${stemTenGod}) — ${stemSajuData.overall} 지지 ${todayBranch}(${branchTenGod}) — ${sajuData.overall}<br><br>`
         + `<strong>점성학 기반:</strong> ${astroData.mood_desc}<br><br>`
-        + `<strong>💡 종합 조언:</strong> 사주에서 보여지는 [${tenGodLabel}]의 사건이 점성학의 [${astroData.key}] 무드와 만납니다. ${sajuData.overall.replace('날입니다.', '')} 동시에 ${astroData.mood_desc.split('.')[1]}`;
+        + `<strong>💡 종합 조언:</strong> ${buildFortuneAdvice(tenGodLabel, astroData, sajuData)}`;
 
     // --- Outfit Suggestion Logic — 용신·희신 기준, 기신 색은 권하지 않는다 (saju-fortune-calc.js) ---
     const outfit = fortune.outfit;
