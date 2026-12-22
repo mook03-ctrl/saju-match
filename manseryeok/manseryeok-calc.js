@@ -10,7 +10,7 @@ import {
   STEMS, BRANCHES, ELEMENTS, ELEMENT_HAN, ELEMENT_HAN_JA,
   STEM_ELEMENT, BRANCH_ELEMENT, HIDDEN_STEMS,
   TEN_GOD_MAP, DI_SHI_MAP, DI_SHI_ORDER, NAYIN_30, SINSAL_INFO
-} from "./manseryeok-data.js?v=4";
+} from "./manseryeok-data.js?v=5";
 
 const GEN = { "목": "화", "화": "토", "토": "금", "금": "수", "수": "목" };
 const CTRL = { "목": "토", "토": "수", "수": "화", "화": "금", "금": "목" };
@@ -297,11 +297,15 @@ export function computeStrength(palja) {
   const resourceEl = relElement(dayEl, "인성");
   const peerEl = dayEl;
   const scores = { "목": 0, "화": 0, "토": 0, "금": 0, "수": 0 };
-  const HIDDEN_W = [1.0, 0.5, 0.3];
+  /* 지장간 가중치 — 정기 1.0 · 중기 0.5 · 여기 0.3. HIDDEN_STEMS 는 [정기, 중기, 여기] 순이라
+   * 3개(정기·중기·여기)는 [1.0, 0.5, 0.3], 2개(정기·여기 — 子·卯·酉)는 [1.0, 0.3], 1개면 [1.0]. */
+  const HIDDEN_W_BY_LEN = { 1: [1.0], 2: [1.0, 0.3], 3: [1.0, 0.5, 0.3] };
   const addStem = (c, w) => { if (c && elOfChar(c)) scores[elOfChar(c)] += w; };
   const addBranch = (c, mult) => {
     if (!c || !HIDDEN_STEMS[c]) return;
-    HIDDEN_STEMS[c].forEach((h, i) => { scores[elOfChar(h)] += HIDDEN_W[i] * mult; });
+    const hs = HIDDEN_STEMS[c];
+    const ws = HIDDEN_W_BY_LEN[hs.length] || [1.0];
+    hs.forEach((h, i) => { scores[elOfChar(h)] += ws[i] * mult; });
   };
   addStem(palja.yS, 1); addStem(palja.mS, 1); addStem(palja.dS, 1); addStem(palja.hS, 1);
   addBranch(palja.yB, 1); addBranch(palja.mB, 1.5); addBranch(palja.dB, 1); addBranch(palja.hB, 1);

@@ -13,7 +13,7 @@
  *    계절과 나라 안배로 도시 풀에서 도시를 고른다.
  * ============================================================ */
 
-import { computeStrength, computeYongsin } from "../manseryeok/manseryeok-calc.js?v=4";
+import { computeStrength, computeYongsin } from "../manseryeok/manseryeok-calc.js?v=5";
 
 export const ELS = ["목", "화", "토", "금", "수"];
 export const EL_HAN = { 목: "木", 화: "火", 토: "土", 금: "金", 수: "水" };

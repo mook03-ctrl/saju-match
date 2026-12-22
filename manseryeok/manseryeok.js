@@ -8,11 +8,11 @@
 
 import {
   computeManseryeok, adjustSolarTime, tenGodLabel, elOfChar
-} from "./manseryeok-calc.js?v=4";
+} from "./manseryeok-calc.js?v=5";
 import {
   ELEMENTS, ELEMENT_HAN, ELEMENT_HAN_JA, ELEMENT_CLASS,
   SINSAL_INFO, DI_SHI_MAP, glossEntry
-} from "./manseryeok-data.js?v=4";
+} from "./manseryeok-data.js?v=5";
 
 /* ---------- 1) 언어 ---------- */
 const LANG_KEY = "sajuSiteLang";
@@ -620,7 +620,8 @@ function renderPalja(result) {
         <div class="ms-none">${esc(T("lblUnknown"))}</div>
       </div>`;
     }
-    const hiddenHtml = pillar.hidden.map((h) =>
+    // 내부 계산 배열은 정기→중기→여기 순, 화면에는 국내 통설대로 여기→중기→정기 순(위→아래)으로 보여 준다.
+    const hiddenHtml = [...pillar.hidden].reverse().map((h) =>
       `<span class="ms-hidden-row"><span class="ms-h-char ${elClass(h.el)}">${esc(h.char)}</span>${termBtn("tg_" + h.tenGod, tenGodLabel(h.tenGod, LANG))}</span>`
     ).join("");
     const sinsalChips = (keys) => (keys && keys.length

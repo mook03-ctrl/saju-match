@@ -29,7 +29,7 @@ import {
   NOBLE_STRUCTURE_INFO, NOBLE_COMBO_PM, NOBLE_CALIBRATION
 } from "./saju-noble-data.js?v=7";
 import { pickHook, NOBLE_GRADE_HOOKS, CLASSIC_HOOKS, WEALTH_HOOKS, SECRET_HOOKS } from "./saju-hook-data.js?v=4";
-import { computeStrength, computeYongsin } from "./manseryeok/manseryeok-calc.js?v=4";
+import { computeStrength, computeYongsin } from "./manseryeok/manseryeok-calc.js?v=5";
 
 /* ------------------------------------------------------------
  * 1) 수익화 설정 — 버튼(섹션)별 독립 정책 스위치

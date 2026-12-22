@@ -16,7 +16,7 @@ import {
 import {
   TENDENCY_TYPES, TRAIT_META, TRAIT_HOOKS, GOD_PHRASE, hookHash, pickHook
 } from "./saju-hook-data.js?v=4";
-import { computeStrength } from "./manseryeok/manseryeok-calc.js?v=4";
+import { computeStrength } from "./manseryeok/manseryeok-calc.js?v=5";
 
 const EXACT_GODS = ["비견", "겁재", "식신", "상관", "편재", "정재", "편관", "정관", "편인", "정인"];
 const GROUPS = ["비겁", "식상", "재성", "관성", "인성"];

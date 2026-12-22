@@ -7,7 +7,7 @@
 
 import {
   EL_HAN, EL_KR_READ, EL_JA_READ, STEM_KR, BRANCH_KR, STEM_JA, BRANCH_JA
-} from "./destiny-core.js?v=2";
+} from "./destiny-core.js?v=3";
 import { VENUES, COUNTRY_LABEL, SEASON_LABEL } from "./destiny-data.js";
 
 export const TEN_GOD_INFO = {

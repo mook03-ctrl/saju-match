@@ -10,9 +10,9 @@
 import {
   computeDestiny, paljaString, paljaFromString, paljaFromBirthInputs,
   currentYearMonth, EL_HAN, EL_KR_READ, EL_JA_READ, STEM_KR, STEM_JA, romanceGods
-} from "./destiny-core.js?v=2";
+} from "./destiny-core.js?v=3";
 import { CITIES } from "./destiny-data.js";
-import { buildCardCopy } from "./destiny-copy.js?v=2";
+import { buildCardCopy } from "./destiny-copy.js?v=3";
 import { shareElement, copyText, captureToCanvas } from "/saju-share.js?v=1";
 
 /* ---------- 1) 언어: ?lang= → localStorage(sajuSiteLang) → 브라우저 언어 ---------- */
