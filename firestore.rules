@@ -950,5 +950,32 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // -----------------------------------------------------------------
+    // 4부) 사주 해석 자기평가 (saju_feedback) — 2026-12-22
+    //   * saju_feedback/{uid} : #fortune 결과 맨 아래 1곳의 자기평가
+    //       { uid, overall(1~5), label, matchedSections[], unmatchedSections[], sajuSignature, updatedAt }
+    //     로그인한 본인만 읽기/쓰기(다시 평가하면 같은 문서 덮어쓰기), 관리자는 읽기.
+    // -----------------------------------------------------------------
+
+    function validSajuFeedback(d, uid) {
+      return d.keys().hasOnly(['uid', 'overall', 'label', 'matchedSections', 'unmatchedSections', 'sajuSignature', 'updatedAt'])
+        && d.uid == uid
+        && d.overall is int && d.overall >= 1 && d.overall <= 5
+        && d.label is string && d.label.size() >= 1 && d.label.size() <= 60
+        && d.matchedSections is list && d.matchedSections.size() <= 5
+        && d.unmatchedSections is list && d.unmatchedSections.size() <= 5
+        && d.sajuSignature is string && d.sajuSignature.size() >= 2 && d.sajuSignature.size() <= 64
+        && d.updatedAt == request.time;
+    }
+
+    match /saju_feedback/{uid} {
+      allow get: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+      allow list: if isAdmin();
+      allow create, update: if isSignedIn()
+        && request.auth.uid == uid
+        && validSajuFeedback(request.resource.data, uid);
+      allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+    }
+
   }
 }

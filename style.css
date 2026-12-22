@@ -1710,3 +1710,149 @@ input:focus {
         margin-right: 0.9rem;
     }
 }
+
+/* ============================================================
+   ⭐ 내 사주 해석 자기평가(일치율) — #fortune 결과 맨 아래 · 로그인 회원만
+   ============================================================ */
+.ffb-wrap {
+    margin-top: 1.4rem;
+}
+
+.ffb-card {
+    padding: 0.95rem 1rem;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+}
+
+.ffb-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: 0.5rem;
+    row-gap: 0.15rem;
+    flex-wrap: wrap;
+}
+
+.ffb-title {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--text-main);
+    line-height: 1.4;
+}
+
+.ffb-status {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #15803d;
+    white-space: nowrap;
+}
+
+.ffb-status.is-error {
+    color: #b91c1c;
+}
+
+.ffb-status.is-saving {
+    color: var(--text-light);
+    font-weight: 500;
+}
+
+.ffb-rates {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.3rem;
+    margin-top: 0.65rem;
+}
+
+.ffb-rate {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 10px;
+    padding: 0.45rem 0.12rem;
+    font-family: inherit;
+    font-size: 0.68rem;
+    line-height: 1.25;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    cursor: pointer;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.ffb-rate:hover {
+    border-color: #94a3b8;
+}
+
+.ffb-rate.is-on {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+}
+
+.ffb-sections {
+    margin-top: 0.75rem;
+}
+
+.ffb-sec-guide {
+    font-size: 0.68rem;
+    color: var(--text-light);
+    line-height: 1.4;
+    margin-bottom: 0.4rem;
+}
+
+.ffb-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.ffb-chip {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #475569;
+    border-radius: 999px;
+    padding: 0.32rem 0.6rem;
+    font-family: inherit;
+    font-size: 0.72rem;
+    line-height: 1.2;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    cursor: pointer;
+    word-break: keep-all;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.ffb-chip:hover {
+    border-color: #94a3b8;
+}
+
+.ffb-chip.is-yes {
+    background: #ecfdf5;
+    border-color: #34d399;
+    color: #047857;
+}
+
+.ffb-chip.is-no {
+    background: #fef2f2;
+    border-color: #fca5a5;
+    color: #b91c1c;
+}
+
+.ffb-note {
+    margin-top: 0.65rem;
+    font-size: 0.68rem;
+    color: var(--text-light);
+    line-height: 1.45;
+}
+
+@media (max-width: 420px) {
+    .ffb-card {
+        padding: 0.9rem 0.85rem;
+    }
+}

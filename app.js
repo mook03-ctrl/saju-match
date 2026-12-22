@@ -1,5 +1,5 @@
 import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
-import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, where } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, where, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 import { evaluateNobleSaju, renderNobleBlock } from "./saju-noble.js?v=11";
 import { evaluateTendency, setTendencyCard, tendencyShareUrl, tendencyCardHtml, decodeTendencyCode, tendencyCodeOf } from "./saju-tendency.js?v=6";
 import { renderFortuneStory } from "./saju-story.js?v=8";
@@ -2359,6 +2359,10 @@ async function startConsultingAnalysis(opts = {}) {
     // 📜 내 사주 스토리텔링 요약 — 별명·희소성 종 곡선·모순·핵심 미니카드 3종·숙제 3+3
     renderFortuneStory(name, fortunePalja, fortuneNoble);
 
+    // ⭐ 내 사주 해석 자기평가(로그인 회원만) — #fortune 결과 맨 아래 1곳
+    fortuneFeedbackPalja = fortunePalja;
+    paintFortuneFeedback();
+
     if (navToken !== sajuNavToken) return false;
 
     // Switch to Result Screen
@@ -2389,6 +2393,200 @@ document.querySelectorAll('.c-tab-btn').forEach(btn => {
 document.getElementById('consulting-back-btn').addEventListener('click', () => {
     goSajuHome();
 });
+
+/* ============================================================
+ * ⭐ 내 사주 해석 자기평가(일치율) — 로그인 회원 · #fortune 결과 맨 아래 1곳
+ *   - 5단계 일치율(overall 1~5)을 한 번 누르면 바로 저장, 섹션 칩(5개)은
+ *     맞음(✓) → 안 맞음(✕) → 해제 를 한 번씩 눌러 고친다.
+ *   - saju_feedback/{uid} 한 문서에 덮어쓴다(다시 평가하면 같은 문서 갱신).
+ *   - 로그인하지 않은 방문자에게는 아무것도 보이지 않는다.
+ * ============================================================ */
+const FEEDBACK_COLLECTION = 'saju_feedback';
+const FEEDBACK_RATINGS = [
+    { value: 5, label: '매우 정확' },
+    { value: 4, label: '비슷한 편' },
+    { value: 3, label: '반반' },
+    { value: 2, label: '다른 편' },
+    { value: 1, label: '전혀 다름' }
+];
+const FEEDBACK_SECTIONS = [
+    { key: 'trait', label: '성격·기질' },
+    { key: 'romance', label: '연애·대인' },
+    { key: 'wealth', label: '재물·투자' },
+    { key: 'health', label: '건강·심리' },
+    { key: 'secret', label: '속궁합·비밀' }
+];
+let fortuneFeedbackPalja = null;
+let fbState = { key: '', uid: '', sig: '', overall: 0, matched: [], unmatched: [] };
+let fbSaveChain = Promise.resolve();
+let fbSaveSeq = 0;
+
+function feedbackSignature(palja) {
+    if (!palja) return '';
+    return `${palja.yS || ''}${palja.yB || ''}${palja.mS || ''}${palja.mB || ''}${palja.dS || ''}${palja.dB || ''}${palja.hS || ''}${palja.hB || ''}`;
+}
+function feedbackRatingLabel(v) {
+    const r = FEEDBACK_RATINGS.find(x => x.value === v);
+    return r ? r.label : '';
+}
+function setFortuneFeedbackStatus(kind) {
+    const el = document.getElementById('ffb-status');
+    if (!el) return;
+    el.classList.toggle('is-error', kind === 'error');
+    el.classList.toggle('is-saving', kind === 'saving');
+    el.textContent = kind === 'saving' ? '저장 중…'
+        : kind === 'saved' ? '✓ 평가 저장 완료'
+        : kind === 'error' ? '저장 실패 · 다시 눌러 주세요'
+        : '';
+}
+function fortuneFeedbackHtml() {
+    const rateBtns = FEEDBACK_RATINGS.map(r =>
+        `<button type="button" class="ffb-rate" data-fb-rate="${r.value}" aria-pressed="false">${r.label}</button>`
+    ).join('');
+    const chips = FEEDBACK_SECTIONS.map(s =>
+        `<button type="button" class="ffb-chip" data-fb-sec="${s.key}" aria-pressed="false">${s.label}</button>`
+    ).join('');
+    return `<div class="ffb-card">
+        <div class="ffb-head">
+            <span class="ffb-title">이 해석, 나와 얼마나 비슷한가요?</span>
+            <span class="ffb-status" id="ffb-status" role="status" aria-live="polite"></span>
+        </div>
+        <div class="ffb-rates" role="group" aria-label="일치율 5단계">${rateBtns}</div>
+        <div class="ffb-sections hidden" id="ffb-sections">
+            <div class="ffb-sec-guide">잘 맞으면 ✓, 안 맞으면 ✕ · 한 번 더 누르면 해제</div>
+            <div class="ffb-chips" role="group" aria-label="섹션별 잘 맞음·안 맞음">${chips}</div>
+        </div>
+        <p class="ffb-note">이 평가는 해석 정확도를 높이는 데 쓰여요.</p>
+    </div>`;
+}
+function syncFortuneFeedbackUI() {
+    const wrap = document.getElementById('fortune-feedback');
+    if (!wrap) return;
+    wrap.querySelectorAll('[data-fb-rate]').forEach(btn => {
+        const on = Number(btn.dataset.fbRate) === fbState.overall;
+        btn.classList.toggle('is-on', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    const secBox = document.getElementById('ffb-sections');
+    if (secBox) secBox.classList.toggle('hidden', fbState.overall <= 0);
+    wrap.querySelectorAll('[data-fb-sec]').forEach(btn => {
+        const key = btn.dataset.fbSec;
+        const sec = FEEDBACK_SECTIONS.find(s => s.key === key);
+        const yes = fbState.matched.includes(key);
+        const no = fbState.unmatched.includes(key);
+        const label = sec ? sec.label : key;
+        btn.classList.toggle('is-yes', yes);
+        btn.classList.toggle('is-no', no);
+        btn.setAttribute('aria-pressed', (yes || no) ? 'true' : 'false');
+        btn.setAttribute('aria-label', `${label} — ${yes ? '잘 맞음' : (no ? '안 맞음' : '선택 안 함')}`);
+        btn.textContent = `${yes ? '✓ ' : (no ? '✕ ' : '')}${label}`;
+    });
+}
+async function loadFortuneFeedback() {
+    const key = fbState.key;
+    const uid = fbState.uid;
+    const sig = fbState.sig;
+    if (!uid || !key) return;
+    try {
+        const snap = await getDoc(doc(db, FEEDBACK_COLLECTION, uid));
+        if (fbState.key !== key || !snap.exists()) return;
+        const d = snap.data() || {};
+        if (d.sajuSignature !== sig) return;
+        const overall = Number(d.overall);
+        if (!Number.isInteger(overall) || overall < 1 || overall > 5) return;
+        const validKeys = (arr) => Array.isArray(arr)
+            ? arr.filter(k => FEEDBACK_SECTIONS.some(s => s.key === k))
+            : [];
+        fbState.overall = overall;
+        fbState.matched = validKeys(d.matchedSections);
+        fbState.unmatched = validKeys(d.unmatchedSections).filter(k => !fbState.matched.includes(k));
+        syncFortuneFeedbackUI();
+        setFortuneFeedbackStatus('saved');
+    } catch (err) {
+        console.debug('[feedback] load skipped:', (err && err.code) || err);
+    }
+}
+function paintFortuneFeedback() {
+    const wrap = document.getElementById('fortune-feedback');
+    if (!wrap) return;
+    const user = sajuAccountUser;
+    const sig = feedbackSignature(fortuneFeedbackPalja);
+    if (!user || !sig) {
+        wrap.classList.add('hidden');
+        wrap.innerHTML = '';
+        fbState = { key: '', uid: '', sig: '', overall: 0, matched: [], unmatched: [] };
+        return;
+    }
+    const key = `${user.uid}|${sig}`;
+    const changed = fbState.key !== key;
+    if (changed) {
+        fbState = { key, uid: user.uid, sig, overall: 0, matched: [], unmatched: [] };
+    }
+    if (changed || !wrap.querySelector('.ffb-card')) {
+        wrap.innerHTML = fortuneFeedbackHtml();
+    }
+    wrap.classList.remove('hidden');
+    syncFortuneFeedbackUI();
+    if (changed) loadFortuneFeedback();
+}
+function saveFortuneFeedback() {
+    const st = fbState;
+    if (!st.uid || !st.sig || st.overall <= 0) return;
+    const payload = {
+        uid: st.uid,
+        overall: st.overall,
+        label: feedbackRatingLabel(st.overall),
+        matchedSections: st.matched.slice(),
+        unmatchedSections: st.unmatched.slice(),
+        sajuSignature: st.sig,
+        updatedAt: serverTimestamp()
+    };
+    const uid = st.uid;
+    const key = st.key;
+    const seq = ++fbSaveSeq;
+    setFortuneFeedbackStatus('saving');
+    fbSaveChain = fbSaveChain.then(async () => {
+        try {
+            await setDoc(doc(db, FEEDBACK_COLLECTION, uid), payload);
+            if (fbState.key === key && seq === fbSaveSeq) setFortuneFeedbackStatus('saved');
+        } catch (err) {
+            console.warn('[feedback] save failed:', (err && err.code) || err);
+            if (fbState.key === key && seq === fbSaveSeq) setFortuneFeedbackStatus('error');
+        }
+    });
+    return fbSaveChain;
+}
+function onFortuneFeedbackClick(e) {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const rateBtn = t.closest('[data-fb-rate]');
+    if (rateBtn) {
+        const v = Number(rateBtn.dataset.fbRate);
+        if (!Number.isInteger(v) || v < 1 || v > 5) return;
+        if (fbState.overall !== v) fbState.overall = v;
+        syncFortuneFeedbackUI();
+        saveFortuneFeedback();
+        return;
+    }
+    const chip = t.closest('[data-fb-sec]');
+    if (!chip || fbState.overall <= 0) return;
+    const key = chip.dataset.fbSec;
+    if (!FEEDBACK_SECTIONS.some(s => s.key === key)) return;
+    if (fbState.matched.includes(key)) {
+        fbState.matched = fbState.matched.filter(k => k !== key);
+        fbState.unmatched = [...fbState.unmatched.filter(k => k !== key), key];
+    } else if (fbState.unmatched.includes(key)) {
+        fbState.unmatched = fbState.unmatched.filter(k => k !== key);
+    } else {
+        fbState.matched = [...fbState.matched, key];
+    }
+    syncFortuneFeedbackUI();
+    saveFortuneFeedback();
+}
+(function initFortuneFeedback() {
+    const wrap = document.getElementById('fortune-feedback');
+    if (wrap) wrap.addEventListener('click', onFortuneFeedbackClick);
+})();
 
 /* ============================================================
  * Google 로그인 · 저장된 내 사주 / 기존 로그인 정보로 조회
@@ -2543,6 +2741,7 @@ async function onSajuAccountChanged(u) {
     // (저장된 사주는 '기존 로그인 정보로 조회' 바와 빈칸 조회에서만 사용한다.)
     applySavedProfileUI();
     refreshPairFormIfOpen();
+    paintFortuneFeedback();
     settleAuthWaiters();
     if (waitingAuthView) handleSajuRouteEvent();
 }
