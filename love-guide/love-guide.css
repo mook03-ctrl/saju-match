@@ -318,6 +318,8 @@
     overflow-wrap: break-word;
 }
 .lg-card-shot::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: linear-gradient(90deg, #e8b84a 0%, #d96a9a 50%, #7a5cd6 100%); }
+/* 이미지 캐처(html2canvas) 중에는 큰 box-shadow가 보라빛으로 번지므로 잠시 끈다 */
+.lg-card-shot.is-capturing { box-shadow: none; }
 .lg-card-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .lg-card-kicker { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.05em; color: #8a2c6a; }
 .lg-card-badge { flex: 0 0 auto; font-size: 0.64rem; font-weight: 800; color: #ffffff; background: linear-gradient(135deg, #3d1d63 0%, #8a2c6a 100%); padding: 0.18rem 0.55rem; border-radius: 999px; letter-spacing: 0.03em; white-space: nowrap; }

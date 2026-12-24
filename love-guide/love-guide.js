@@ -628,7 +628,9 @@ async function saveImage() {
   toast(T("imgSaving"));
   try {
     if (typeof html2canvas === "undefined") throw new Error("html2canvas missing");
-    const canvas = await captureToCanvas(shot, SHOT_BG);
+    shot.classList.add("is-capturing"); /* 캐처 시 카드 그림자(보라 번짐) 제거 */
+    let canvas = null;
+    try { canvas = await captureToCanvas(shot, SHOT_BG); } finally { shot.classList.remove("is-capturing"); }
     const blob = await new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/png"));
     if (!blob) throw new Error("toBlob failed");
     const url = URL.createObjectURL(blob);
@@ -649,15 +651,20 @@ async function shareCard(btn) {
   const shot = $("lg-card-shot");
   const r = state.result;
   if (!shot || !r) return;
-  await shareElement({
-    element: shot,
-    filename: "saju-match-love-guide.png",
-    title: T("shareTitle"),
-    text: shareTextOf(),
-    button: btn,
-    backgroundColor: SHOT_BG,
-    url: shareUrl()
-  }).catch(() => {});
+  shot.classList.add("is-capturing"); /* 캐처 시 카드 그림자(보라 번짐) 제거 */
+  try {
+    await shareElement({
+      element: shot,
+      filename: "saju-match-love-guide.png",
+      title: T("shareTitle"),
+      text: shareTextOf(),
+      button: btn,
+      backgroundColor: SHOT_BG,
+      url: shareUrl()
+    }).catch(() => {});
+  } finally {
+    shot.classList.remove("is-capturing");
+  }
   if (btn) {
     const label = T("actionShare");
     setTimeout(() => { try { btn.innerHTML = label; } catch (_) { /* ignore */ } }, 2100);
