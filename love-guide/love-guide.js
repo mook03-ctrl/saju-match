@@ -7,7 +7,7 @@
  * ============================================================ */
 
 import { paljaFromBirthInputs, paljaString, paljaFromString } from "../destiny/destiny-core.js?v=3";
-import { buildLoveGuide } from "./love-guide-core.js?v=1";
+import { buildLoveGuide } from "./love-guide-core.js?v=2";
 import { shareElement, copyText, captureToCanvas } from "/saju-share.js?v=1";
 
 /* ---------- 1) 언어: ?lang= → localStorage(sajuSiteLang) → 브라우저 언어 ---------- */

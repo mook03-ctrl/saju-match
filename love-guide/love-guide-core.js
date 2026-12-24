@@ -267,7 +267,7 @@ export function buildLoveGuide(opts = {}) {
     rows: [
       { k: T("내 사주", "自分の四柱"), v: paljaText },
       { k: T("일간", "日干"), v: `${dS}(${ELEMENT_HAN[dayEl]})` },
-      { k: T("인연의 별", "ご縁の星"), v: `${P(godMeta, "label")} · ${starHan} · ${starCount === 0 ? T("드러난 별 없음", "表れた星なし") : T(`사주에 ${starCount}개 (정 ${cntZheng} · 편 ${cntPian})`, `命式に${starCount}個（正 ${cntZheng}・偏 ${cntPian}）`)} · ${starStem}${starHan}` },
+      { k: T("인연의 별", "ご縁の星"), v: `${P(godMeta, "label")} · ${starHan} · ${starCount === 0 ? T("드러난 별 없음", "表れた星なし") : T(`사주에 ${starCount}개 (정 ${cntZheng} · 편 ${cntPian})`, `命式に${starCount}個（正 ${cntZheng}・偏 ${cntPian}）`)}` },
       { k: T("배우자궁(일지)", "配偶者宮（日支）"), v: `${dB}(${palaceHan}) · ${palaceGodLabel}${palaceStage ? ` · ${T(`${palaceStageHan}(${palaceStage})`, palaceStageHan || palaceStage)}` : ""}` },
       { k: T("오행 분포", "五行の分布"), v: elDist },
       { k: T("필요한 기운", "必要な気"), v: `${ELEMENT_HAN[yongEl]}${ELEMENT_HAN[yongEl] === starHan ? T(" (인연의 별과 같음)", "（ご縁の星と同じ）") : ""}` },
@@ -291,7 +291,7 @@ export function buildLoveGuide(opts = {}) {
       T(`밤의 온도 — ${P(elMeta, "nightTemp")}`, `夜の温度 — ${P(elMeta, "nightTemp")}`)
     ],
     keys: (P(elMeta, "keys") || []).concat(P(godMeta, "keys") || []),
-    footer: T("사주매치 · saju-match.com/love-guide/", "四柱推命マッチ · saju-match.com/love-guide/")
+    footer: "saju-match.com/love-guide/"
   };
 
   return {
