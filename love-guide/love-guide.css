@@ -452,6 +452,23 @@
 .lg-toast { position: fixed; left: 50%; bottom: 1.4rem; transform: translateX(-50%); max-width: min(90vw, 22rem); background: rgba(33, 18, 58, 0.94); color: #ffffff; font-size: 0.8rem; font-weight: 600; line-height: 1.5; padding: 0.6rem 0.95rem; border-radius: 999px; box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.5); z-index: 50; text-align: center; }
 .lg-toast[hidden] { display: none; }
 
+/* ── 한눈에 보는 인연 단서 (STEP 1) ───────────────────────── */
+.lg-clues { margin-top: 0.6rem; background: linear-gradient(165deg, #f6f1ff 0%, #fdf4f9 100%); border: 1px solid #e9dcf5; border-radius: 15px; padding: 0.58rem 0.55rem 0.6rem; }
+.lg-clues-title { font-family: 'Noto Serif KR', 'Noto Serif JP', serif; font-size: 0.94rem; font-weight: 700; color: #23123a; line-height: 1.4; word-break: keep-all; }
+.lg-clues-sub { margin-top: 0.08rem; font-size: 0.68rem; line-height: 1.5; color: #7a6788; word-break: keep-all; }
+.lg-clues-grid { margin-top: 0.45rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.38rem; }
+.lg-clue { min-width: 0; background: rgba(255, 255, 255, 0.92); border: 1px solid #efe1f0; border-radius: 12px; padding: 0.42rem 0.48rem 0.46rem; }
+.lg-clue-wide { grid-column: 1 / -1; }
+.lg-clue-k { display: inline-block; max-width: 100%; font-size: 0.64rem; font-weight: 800; letter-spacing: 0.02em; color: #8a2c6a; background: #fdf0f6; border: 1px solid #f6d5e3; border-radius: 999px; padding: 0.05rem 0.42rem; line-height: 1.5; word-break: keep-all; }
+.lg-clue-chips { margin-top: 0.32rem; display: flex; flex-wrap: wrap; gap: 0.26rem; }
+.lg-clue-chip { display: inline-flex; align-items: baseline; gap: 0.2rem; max-width: 100%; background: #ffffff; border: 1px solid #e6d6f2; border-radius: 10px; padding: 0.16rem 0.4rem; line-height: 1.35; }
+.lg-clue-chip b { font-size: 0.8rem; font-weight: 800; color: #2b1b46; word-break: keep-all; }
+.lg-clue-chip i { font-style: normal; font-size: 0.6rem; font-weight: 600; color: #8b7798; white-space: nowrap; }
+.lg-clue-main { margin-top: 0.26rem; font-size: 0.84rem; font-weight: 800; color: #23123a; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+.lg-clue-chars { margin-top: 0.26rem; font-family: 'Noto Serif KR', 'Noto Serif JP', serif; font-size: 0.9rem; font-weight: 700; color: #2b1b46; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.lg-clue-why { margin-top: 0.2rem; font-size: 0.64rem; line-height: 1.5; color: #7a6788; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
+.lg-clue-link { display: inline-block; margin-top: 0.22rem; font-size: 0.64rem; font-weight: 800; color: #6a3fb0; text-decoration: underline; text-underline-offset: 2px; }
+
 /* ── 좁은 화면(≤ 370px) 미세 조정 ───────────────────────────── */
 @media (max-width: 370px) {
     .lg-actions-main .lg-btn { font-size: 0.76rem; }
@@ -460,4 +477,6 @@
     .lg-like-card p { font-size: 0.76rem; }
     .lg-axis-k { flex-basis: 4.9em; }
     .lg-grab-sig { font-size: 0.82rem; }
+    .lg-clue-main { font-size: 0.8rem; }
+    .lg-clue-chars { font-size: 0.84rem; }
 }

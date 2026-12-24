@@ -1,5 +1,5 @@
 /* ============================================================
- * 사주매치 · 「운명의 상대 꼬시기 가이드」/「運命の人を落とす恋愛ガイド」 계산 모듈 (love-guide-core.js v2)
+ * 사주매치 · 「운명의 상대 꼬시기 가이드」/「運命の人を落とす恋愛ガイド」 계산 모듈 (love-guide-core.js v3)
  *  - DOM·저장소와 무관한 순수 함수. 같은 사주·성별·언어 → 늘 같은 결과.
  *  - 내 사주(원국)에서 '인연의 별(배우자성)'과 '배우자궁(일지)'을 읽어
  *    운명의 상대의 성향·겉모습·직업 결·취향·연애 스타일·진도·은밀한 전략을 만든다.
@@ -16,7 +16,7 @@ import {
   JIJANGGAN, ELEMENTS_KR, YIN_YANG_STEM, CTRL_NEXT, ELEMENTS, ELEMENT_HAN
 } from "../saju-noble-data.js?v=7";
 import { diShiOf } from "../manseryeok/manseryeok-calc.js?v=5";
-import { EL_META, GOD_META, TG_META, SINSAL_META, STAGE_META, AXES_META, GRAB_META } from "./love-guide-data.js?v=2";
+import { EL_META, GOD_META, TG_META, SINSAL_META, STAGE_META, AXES_META, GRAB_META, CLUES_META } from "./love-guide-data.js?v=3";
 
 /* 나를 극하는 오행(관성) — 여성의 인연의 별 */
 const CONTROLLER = { "목": "금", "화": "수", "토": "목", "금": "화", "수": "토" };
@@ -28,6 +28,31 @@ const STEM_OF = {
 const SINSAL_ORDER = ["도화살", "홍염살", "역마살", "화개살", "양인살", "괴강살", "백호살", "천을귀인", "문창귀인", "학당귀인", "장성살", "반안살"];
 /* 일본어 문장에 넣을 인연의 별 한자 이름 */
 const GOD_JA = { "정재": "正財", "편재": "偏財", "정관": "正官", "편관": "偏官" };
+
+/* ── 한눈에 보는 인연 단서용 상수 ─────────────────────────── */
+/* 지지 육합(六合) */
+const YUKHAP = { "子": "丑", "丑": "子", "寅": "亥", "亥": "寅", "卯": "戌", "戌": "卯", "辰": "酉", "酉": "辰", "巳": "申", "申": "巳", "午": "未", "未": "午" };
+/* 지지 삼합(三合) 4국 */
+const SAMHAP_GROUPS = [["申", "子", "辰"], ["寅", "午", "戌"], ["亥", "卯", "未"], ["巳", "酉", "丑"]];
+const BRANCH_ORDER = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+/* 천간 합(甲己·乙庚·丙辛·丁壬·戊癸) */
+const CHEONGAN_HAP = { "甲": "己", "己": "甲", "乙": "庚", "庚": "乙", "丙": "辛", "辛": "丙", "丁": "壬", "壬": "丁", "戊": "癸", "癸": "戊" };
+/* 지지 → 띠 이름 */
+const ZODIAC_KO = { "子": "쥐", "丑": "소", "寅": "호랑이", "卯": "토끼", "辰": "용", "巳": "뱀", "午": "말", "未": "양", "申": "원숭이", "酉": "닭", "戌": "개", "亥": "돼지" };
+const ZODIAC_JA = { "子": "ねずみ", "丑": "うし", "寅": "とら", "卯": "うさぎ", "辰": "たつ", "巳": "へび", "午": "うま", "未": "ひつじ", "申": "さる", "酉": "とり", "戌": "いぬ", "亥": "いのしし" };
+/* 띠별 대표 출생연도(성인 기준, 1984~1995년 기준으로 ±12년) */
+const ZODIAC_BASE_YEAR = { "子": 1984, "丑": 1985, "寅": 1986, "卯": 1987, "辰": 1988, "巳": 1989, "午": 1990, "未": 1991, "申": 1992, "酉": 1993, "戌": 1994, "亥": 1995 };
+/* 한자 읽기(한국어·일본어) */
+const STEM_READ = {
+  ko: { "甲": "갑", "乙": "을", "丙": "병", "丁": "정", "戊": "무", "己": "기", "庚": "경", "辛": "신", "壬": "임", "癸": "계" },
+  ja: { "甲": "こう", "乙": "おつ", "丙": "へい", "丁": "てい", "戊": "ぼ", "己": "き", "庚": "こう", "辛": "しん", "壬": "じん", "癸": "き" }
+};
+const BRANCH_READ = {
+  ko: { "子": "자", "丑": "축", "寅": "인", "卯": "묘", "辰": "진", "巳": "사", "午": "오", "未": "미", "申": "신", "酉": "유", "戌": "술", "亥": "해" },
+  ja: { "子": "ね", "丑": "うし", "寅": "とら", "卯": "う", "辰": "たつ", "巳": "み", "午": "うま", "未": "ひつじ", "申": "さる", "酉": "とり", "戌": "いぬ", "亥": "い" }
+};
+/* 용신 오행의 대표 지지(旺支)와 보조 지지 — 육합 지지와 겹치면 보조를 쓴다 */
+const YONG_BRANCH = { "목": ["卯", "寅"], "화": ["午", "巳"], "토": ["辰", "戌"], "금": ["酉", "申"], "수": ["子", "亥"] };
 
 function normSinsal(nm) {
   const s = String(nm || "");
@@ -240,6 +265,45 @@ export function buildLoveGuide(opts = {}) {
     tip: gTime
   };
 
+  /* ── 6-C) 한눈에 보는 인연 단서 — 잘 맞는 띠·몇월생·일주 글자 ──────── */
+  const yukB = YUKHAP[dB];
+  const samOthers = (SAMHAP_GROUPS.filter((g) => g.indexOf(dB) >= 0)[0] || [])
+    .filter((b) => b !== dB)
+    .sort((a, b) => BRANCH_ORDER.indexOf(a) - BRANCH_ORDER.indexOf(b));
+  const zodiacOf = (b) => {
+    const years = [ZODIAC_BASE_YEAR[b] - 12, ZODIAC_BASE_YEAR[b], ZODIAC_BASE_YEAR[b] + 12]
+      .map((y) => pad2(y % 100)).join(isJa ? "・" : "·");
+    return {
+      branch: b, animal: isJa ? ZODIAC_JA[b] : ZODIAC_KO[b],
+      label: isJa ? `${ZODIAC_JA[b]}年` : `${ZODIAC_KO[b]}띠`,
+      years, relation: b === yukB ? T("육합", "六合") : T("삼합", "三合")
+    };
+  };
+  const zodiacList = [yukB].concat(samOthers).map(zodiacOf);
+  const yongMonthMeta = CLUES_META.month.els[yongEl] || CLUES_META.month.els["목"];
+  const yongMonth = S(yongMonthMeta);
+  const yongWhy = S((counts[yongEl] || 0) === 0 ? CLUES_META.month.whyNone : CLUES_META.month.whyWeak).replace("{EL}", yongHan);
+  const hapStem = CHEONGAN_HAP[dS] || "";
+  const yBranches = YONG_BRANCH[yongEl] || [];
+  const yongB = yBranches.find((b) => b !== yukB) || yBranches[0] || "";
+  const readOf = (ch) => (STEM_READ[lang] && STEM_READ[lang][ch]) || (BRANCH_READ[lang] && BRANCH_READ[lang][ch]) || "";
+  const charOf = (ch) => (isJa ? `${ch}（${readOf(ch)}）` : `${ch}(${readOf(ch)})`);
+  const iljuChars = [
+    hapStem ? { ch: hapStem, kind: "stem", text: charOf(hapStem), why: T(`일간 ${dS}와 천간합`, `日干 ${dS} と干合`) } : null,
+    { ch: yukB, kind: "branch", text: charOf(yukB), why: T(`일지 ${dB}와 육합`, `日支 ${dB} と六合`) },
+    yongB ? { ch: yongB, kind: "branch", text: charOf(yongB), why: T(`용신 ${yongHan} 기운`, `用神 ${yongHan} の気`) } : null
+  ].filter(Boolean);
+  const clues = {
+    title: S(CLUES_META.title),
+    sub: S(CLUES_META.sub),
+    zodiac: { ico: CLUES_META.zodiac.ico, label: S(CLUES_META.zodiac.label), why: S(CLUES_META.zodiac.why), items: zodiacList },
+    month: { ico: CLUES_META.month.ico, label: S(CLUES_META.month.label), main: yongMonth, why: yongWhy },
+    ilju: {
+      ico: CLUES_META.ilju.ico, label: S(CLUES_META.ilju.label), why: S(CLUES_META.ilju.why),
+      link: S(CLUES_META.ilju.link), chars: iljuChars, text: iljuChars.map((c) => c.text).join(" · ")
+    }
+  };
+
   /* ── 7) STEP 2 — 첫 연락·첫 만남에서 먹히는 말과 방식 ──────── */
   const talk = {
     firstMsg: P(godMeta, "firstMsg"),
@@ -320,6 +384,9 @@ export function buildLoveGuide(opts = {}) {
       { k: T("배우자궁(일지)", "配偶者宮（日支）"), v: `${dB}(${palaceHan}) · ${palaceGodLabel}${palaceStage ? ` · ${T(`${palaceStageHan}(${palaceStage})`, palaceStageHan || palaceStage)}` : ""}` },
       { k: T("오행 분포", "五行の分布"), v: elDist },
       { k: T("필요한 기운", "必要な気"), v: `${ELEMENT_HAN[yongEl]}${ELEMENT_HAN[yongEl] === starHan ? T(" (인연의 별과 같음)", "（ご縁の星と同じ）") : ""}` },
+      { k: T("잘 맞는 띠", "相性のいい干支"), v: zodiacList.map((z) => `${z.animal}(${z.branch}·${z.relation})`).join(" · ") },
+      { k: T("잘 맞는 달", "相性のいい月"), v: `${yongMonth} — ${yongWhy}` },
+      { k: T("일주에 좋은 글자", "日柱に良い文字"), v: iljuChars.map((c) => `${c.ch}(${c.why})`).join(" · ") },
       { k: T("인연의 색(신살)", "ご縁の色（神殺）"), v: sinKeys.length ? sinKeys.join(" · ") : T("두드러진 신살 없음", "目立つ神殺なし") }
     ],
     note: T(
@@ -361,6 +428,6 @@ export function buildLoveGuide(opts = {}) {
       stage: palaceStage, stageHan: palaceStageHan, stageText: palaceStageText
     },
     sinKeys, sinLines,
-    who, likes, grab, talk, steps, secret, detail, share
+    who, likes, grab, clues, talk, steps, secret, detail, share
   };
 }

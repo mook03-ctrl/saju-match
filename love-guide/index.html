@@ -30,7 +30,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;800&family=Noto+Serif+KR:wght@600;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/content.css?v=2">
     <link rel="stylesheet" href="/noble.css?v=17">
-    <link rel="stylesheet" href="/love-guide/love-guide.css?v=6">
+    <link rel="stylesheet" href="/love-guide/love-guide.css?v=7">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -163,6 +163,30 @@
                 <div id="lg-sin-wrap" class="lg-sin-wrap" hidden>
                     <span class="lg-info-k" data-i18n="whoSin">인연의 색 — 사주에 함께 놓인 신살</span>
                     <div id="lg-sin-chips" class="lg-sin-chips"></div>
+                </div>
+
+                <!-- 한눈에 보는 인연 단서 — 잘 맞는 띠· 몇월생·일주 글자 -->
+                <div id="lg-clues" class="lg-clues" aria-labelledby="lg-clues-title">
+                    <h4 id="lg-clues-title" class="lg-clues-title"></h4>
+                    <p id="lg-clues-sub" class="lg-clues-sub"></p>
+                    <div class="lg-clues-grid">
+                        <div class="lg-clue lg-clue-wide" id="lg-clue-zodiac">
+                            <span class="lg-clue-k"><span aria-hidden="true">🐾</span> <span id="lg-clue-zodiac-label"></span></span>
+                            <div id="lg-clue-zodiac-chips" class="lg-clue-chips"></div>
+                            <p id="lg-clue-zodiac-why" class="lg-clue-why"></p>
+                        </div>
+                        <div class="lg-clue" id="lg-clue-month">
+                            <span class="lg-clue-k"><span aria-hidden="true">🗓️</span> <span id="lg-clue-month-label"></span></span>
+                            <p id="lg-clue-month-main" class="lg-clue-main"></p>
+                            <p id="lg-clue-month-why" class="lg-clue-why"></p>
+                        </div>
+                        <div class="lg-clue" id="lg-clue-ilju">
+                            <span class="lg-clue-k"><span aria-hidden="true">✍️</span> <span id="lg-clue-ilju-label"></span></span>
+                            <p id="lg-clue-ilju-chars" class="lg-clue-chars"></p>
+                            <p id="lg-clue-ilju-why" class="lg-clue-why"></p>
+                            <a id="lg-clue-ilju-link" class="lg-clue-link" href="/manseryeok/"></a>
+                        </div>
+                    </div>
                 </div>
             </article>
 
@@ -336,6 +360,6 @@
     <!-- 만세력 계산 라이브러리(기존 사이트와 동일) · 카드 이미지 저장 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/lunar-javascript/1.7.4/lunar.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script type="module" src="/love-guide/love-guide.js?v=5"></script>
+    <script type="module" src="/love-guide/love-guide.js?v=6"></script>
 </body>
 </html>
