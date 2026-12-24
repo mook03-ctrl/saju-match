@@ -330,6 +330,55 @@ html[lang="ja"] .pl-hero h1 { font-size: clamp(1.3rem, 5.6vw, 1.8rem); }
 }
 html[lang="ja"] .pl-result-title { font-size: clamp(1.32rem, 5.8vw, 1.75rem); }
 
+/* 역할 배지 — 누가 스승·제자, 군주·부하, 은인 쪽이었는지 2칸 */
+.pl-role-map {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.28rem;
+    margin: 0.55rem 0 0;
+}
+.pl-role-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.06rem 0.26rem;
+    min-width: 0;
+    padding: 0.34rem 0.36rem 0.38rem;
+    background: #ffffff;
+    border: 1px solid #fbcfe8;
+    border-radius: 12px;
+    box-shadow: 0 6px 14px -12px rgba(190, 24, 93, 0.45);
+    line-height: 1.35;
+}
+.pl-role-cell.is-a { border-color: #f9a8d4; }
+.pl-role-from {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    min-width: 0;
+    max-width: 100%;
+}
+.pl-role-who {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #0f172a;
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+.pl-role-to { font-size: 0.72rem; font-weight: 800; color: #f472b6; line-height: 1; }
+.pl-role-what {
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: #9d174d;
+    letter-spacing: -0.01em;
+    word-break: keep-all;
+}
+.pl-role-mid { font-size: 0.86rem; font-weight: 800; color: #f472b6; line-height: 1; }
+html[lang="ja"] .pl-role-who { font-size: 0.74rem; }
+html[lang="ja"] .pl-role-what { font-size: 0.78rem; letter-spacing: 0; }
+
 .pl-card-names {
     display: flex;
     align-items: center;
@@ -434,6 +483,9 @@ html[lang="ja"] .pl-result-title { font-size: clamp(1.32rem, 5.8vw, 1.75rem); }
     white-space: nowrap;
 }
 .pl-evidence span { min-width: 0; overflow-wrap: anywhere; }
+.pl-evidence-body { display: flex; flex-direction: column; gap: 0.28rem; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.pl-evidence-role { color: #334155; }
+.pl-evidence-role em { font-style: normal; font-weight: 800; color: #9d174d; margin-right: 0.3rem; }
 
 .pl-now {
     margin: 0.55rem 0 0;

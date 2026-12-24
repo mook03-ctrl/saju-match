@@ -115,6 +115,36 @@ export function roleKeyOf(tenGod) {
   return null;
 }
 
+/* ---------- 3.5) 역할 배분 — 두 사람 중 누가 어느 쪽이었는지 ----------
+ * 비대칭 관계(십성 생극 방향):
+ *   재성(A가 B를 극)   → A = 스승(master), B = 제자(disciple)
+ *   식상(A가 B를 생)   → A = 가르친 스승(teacher), B = 배운 제자(learner)
+ *   관성(B가 A를 극)   → B = 군주·상사(ruler), A = 신하·부하(subject)
+ *   인성(B가 A를 생)   → B = 은인(benefactor), A = 은혜 받은 쪽(recipient)
+ * 대칭 관계:
+ *   비견(같은 오행·같은 음양) → 둘 다 쌍둥이 동반자(twin)
+ *   겁재(같은 오행·다른 음양) → 양간 = 먼저 덤비는 쪽(challenger), 음간 = 받아치는 쪽(responder)
+ *     — 각자 일간의 음양으로 정하므로 A·B 순서를 바꿔도 사람별 역할이 그대로 따라간다. */
+export function roleCastOf(aStem, bStem) {
+  const tg = tenGodOf(aStem, bStem);
+  const roleKey = roleKeyOf(tg);
+  if (!roleKey) return null;
+  if (roleKey === "jaeseong") return { roleKey, same: false, a: "master", b: "disciple" };
+  if (roleKey === "siksang") return { roleKey, same: false, a: "teacher", b: "learner" };
+  if (roleKey === "gwanseong") return { roleKey, same: false, a: "subject", b: "ruler" };
+  if (roleKey === "inseong") return { roleKey, same: false, a: "recipient", b: "benefactor" };
+  if (roleKey === "bigyeon") return { roleKey, same: true, a: "twin", b: "twin" };
+  if (roleKey === "geomjae") {
+    return {
+      roleKey,
+      same: false,
+      a: tg.myYy === "양" ? "challenger" : "responder",
+      b: tg.otherYy === "양" ? "challenger" : "responder"
+    };
+  }
+  return null;
+}
+
 /* ---------- 4) 일지 관계 → 인연의 결 ---------- */
 
 /* 형(刑): 삼형(寅巳申·丑戌未)의 두 글자, 상형(子卯), 자형(辰辰·午午·酉酉·亥亥) */
@@ -181,6 +211,7 @@ export function pastlifeResult(a, b) {
   if (!ia || !ib) return null;
   const tenGod = tenGodOf(ia.stem, ib.stem);
   const roleKey = roleKeyOf(tenGod);
+  const cast = roleCastOf(ia.stem, ib.stem);
   const bondKey = branchRelation(ia.branch, ib.branch);
   const compat = compatBetween(ia, ib);
   return {
@@ -188,6 +219,7 @@ export function pastlifeResult(a, b) {
     b: { name: String(b.name || "").trim().slice(0, 16), dob: b.dob, ilju: ib, summary: iljuSummary(ib) },
     tenGod,
     roleKey,
+    cast,
     bondKey,
     compat
   };

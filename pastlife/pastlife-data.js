@@ -171,6 +171,79 @@ export const ROLES = {
   }
 };
 
+/* ---------- 역할 배정 — 두 사람 중 누가 어느 쪽이었는지 ----------
+ *  calc.roleCastOf 가 돌려준 의미 키(master·disciple·teacher·learner·subject·ruler·
+ *  recipient·benefactor·twin·challenger·responder)의 짧은 이름과, 왜 그런지 한 줄.
+ *  이유 문장의 {SA}·{SB} = 두 사람 일간+오행(예: 甲(목)), {A}·{B} = 이름,
+ *  {Y} = 양간 쪽 사람, {M} = 음간 쪽 사람. */
+export const ROLE_CAST = {
+  jaeseong: {
+    same: false,
+    labels: {
+      master: { ko: "스승", ja: "師匠" },
+      disciple: { ko: "제자", ja: "弟子" }
+    },
+    reason: {
+      ko: "일간 {SA}의 기운이 {SB}를 다스리는 재성 흐름이라, {A}가 스승 · {B}가 제자",
+      ja: "日干 {SA} が {SB} を剋す財星の流れ — {A}が師匠、{B}が弟子"
+    }
+  },
+  siksang: {
+    same: false,
+    labels: {
+      teacher: { ko: "가르친 스승", ja: "教えた師匠" },
+      learner: { ko: "배운 제자", ja: "教わった弟子" }
+    },
+    reason: {
+      ko: "일간 {SA}의 기운이 {SB}를 낳아 주는 식상 흐름이라, {A}가 가르친 스승 · {B}가 배운 제자",
+      ja: "日干 {SA} が {SB} を生む食傷の流れ — {A}が教えた師匠、{B}が教わった弟子"
+    }
+  },
+  gwanseong: {
+    same: false,
+    labels: {
+      subject: { ko: "신하·부하", ja: "臣下・部下" },
+      ruler: { ko: "군주·상사", ja: "君主・上司" }
+    },
+    reason: {
+      ko: "일간 {SB}의 기운이 {SA}를 다스리는 관성 흐름이라, {B}가 군주·상사 · {A}가 신하·부하",
+      ja: "日干 {SB} が {SA} を剋す官星の流れ — {B}が君主・上司、{A}が臣下・部下"
+    }
+  },
+  inseong: {
+    same: false,
+    labels: {
+      recipient: { ko: "은혜 받은 쪽", ja: "恩を受けた人" },
+      benefactor: { ko: "은인", ja: "恩人" }
+    },
+    reason: {
+      ko: "일간 {SB}의 기운이 {SA}를 낳아 주는 인성 흐름이라, {B}가 은인 · {A}가 은혜 받은 쪽",
+      ja: "日干 {SB} が {SA} を生む印星の流れ — {B}が恩人、{A}が恩を受けた人"
+    }
+  },
+  bigyeon: {
+    same: true,
+    labels: {
+      twin: { ko: "쌍둥이 동반자", ja: "双子の相棒" }
+    },
+    reason: {
+      ko: "두 사람의 일간은 같은 오행에 음양까지 같아(비견 · {SA}) — 둘 다 쌍둥이 동반자",
+      ja: "二人の日干は同じ五行・同じ陰陽（比肩・{SA}）— 二人とも双子の相棒"
+    }
+  },
+  geomjae: {
+    same: false,
+    labels: {
+      challenger: { ko: "먼저 덤비는 쪽", ja: "先に挑む側" },
+      responder: { ko: "받아치는 쪽", ja: "受けて立つ側" }
+    },
+    reason: {
+      ko: "두 사람의 일간은 같은 오행에 음양만 달라(겁재 · {SA} ↔ {SB}) — 양간 {Y}가 먼저 덤비는 쪽, 음간 {M}가 받아치는 쪽",
+      ja: "二人の日干は同じ五行で陰陽だけが違い（劫財・{SA} ↔ {SB}）— 陽干の{Y}が先に挑む側、陰干の{M}が受けて立つ側"
+    }
+  }
+};
+
 export const BONDS = {
   yukhap: {
     chip: { ko: "육합 · 부부·연인", ja: "六合・夫婦と恋人" },

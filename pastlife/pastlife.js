@@ -10,8 +10,8 @@
 import {
   ELEMENTS_KR, ELEMENT_HAN, isValidDate, dateToToken, dateFromToken,
   pastlifeResult, seedIndex
-} from "./pastlife-calc.js?v=2";
-import { ROLES, BONDS, TIES, tieKeyFor, TEN_GOD_LABEL } from "./pastlife-data.js";
+} from "./pastlife-calc.js?v=3";
+import { ROLES, ROLE_CAST, BONDS, TIES, tieKeyFor, TEN_GOD_LABEL } from "./pastlife-data.js?v=2";
 
 /* ---------- 1) 언어 ---------- */
 const LANG_KEY = "sajuSiteLang";
@@ -73,6 +73,8 @@ const I18N = {
     cardKicker: "전생 인연 풀이",
     cardLead: "전생의 우리는 —",
     evidenceLabel: "근거",
+    roleLabel: "역할",
+    roleMapAria: "전생 역할",
     nowLabel: "지금 궁합",
     cardLegend: "이 풀이는 두 사람의 일주(태어난 날의 두 글자)만으로 봐요. 같은 생일이면 언제나 같은 전생이 나와요.",
     defaultA: "나",
@@ -86,7 +88,7 @@ const I18N = {
     relInvite: "궁합 초대장", relInviteSub: "생일만 넣고 확인하는 양방향 궁합 초대",
     aboutTitle: "전생 인연 풀이는 이렇게 봐요",
     aboutP1: "사주에서 태어난 날의 천간과 지지, 두 글자를 일주(日柱)라고 해요. 전생 인연 풀이는 두 사람의 일간(천간)이 어떤 십성 관계인지, 일지(지지)가 어떤 합·충·형으로 얽혀 있는지만으로 전생의 관계를 풀어요.",
-    aboutL1: "일간 십성 — 재성은 스승과 제자, 관성은 군신·상사와 부하, 인성은 은인(어머니 같은), 식상은 가르쳐 준 제자, 비견·겁재는 쌍둥이 같은 동반자나 의형제 라이벌로 이어요.",
+    aboutL1: "일간 십성 — 재성은 스승과 제자, 관성은 군신·상사와 부하, 인성은 은인(어머니 같은), 식상은 가르쳐 준 제자, 비견·겁재는 쌍둥이 같은 동반자나 의형제 라이벌로 이어요. 두 사람 중 누가 어느 역할이었는지도 결과 카드에 나와요.",
     aboutL2: "일지 관계 — 육합은 부부·연인, 삼합은 한 배를 탄 동료, 충은 애증의 원수, 형은 서로 괴롭힌 인연, 그 밖에는 스쳐 지나간 인연이나 같은 배를 탄 객으로 이어요.",
     aboutL3: "같은 이름·생일을 넣으면 언제나 같은 결과가 나오고, 결과 링크를 다시 열어도 같은 카드가 보여요. 전생 관계는 태어난 날짜만으로 정해져 시각은 받지 않아요.",
     disclaimer: "전생 인연 풀이는 전통 상징 체계에 기반한 재미·공유용 콘텐츠예요. 사람이나 관계를 단정하지 않고, 실제 인연은 지금 서로의 마음으로 만들어 가는 거예요.",
@@ -134,6 +136,8 @@ const I18N = {
     cardKicker: "前世のご縁",
     cardLead: "前世の二人は —",
     evidenceLabel: "根拠",
+    roleLabel: "役割",
+    roleMapAria: "前世の役割",
     nowLabel: "今の相性",
     cardLegend: "この解釈は二人の日柱（生まれた日の二文字）だけで読みます。同じ誕生日なら、いつも同じ前世が現れます。",
     defaultA: "あなた",
@@ -147,7 +151,7 @@ const I18N = {
     relInvite: "相性の招待状", relInviteSub: "リンクを送るだけの両方向・ご縁占い",
     aboutTitle: "前世のご縁の読み方",
     aboutP1: "四柱推命では、生まれた日の十干と十二支の二文字を「日柱」と呼びます。前世のご縁は、二人の日干がどの通変星（十神）の関係か、日支がどの合・沖・刑で結ばれているかだけで読み解きます。",
-    aboutL1: "日干の通変星 — 財星は師匠と弟子、官星は君主と臣下・上司と部下、印星は恩人（母のような）、食傷は教えを授けた弟子、比肩・劫財は双子のような相棒や義兄弟にしてライバルにつながります。",
+    aboutL1: "日干の通変星 — 財星は師匠と弟子、官星は君主と臣下・上司と部下、印星は恩人（母のような）、食傷は教えを授けた弟子、比肩・劫財は双子のような相棒や義兄弟にしてライバルにつながります。二人のうち誰がどちらの役だったかも結果カードに表示されます。",
     aboutL2: "日支の関係 — 六合は夫婦・恋人、三合は同じ舟に乗る仲間、沖は愛憎の宿敵、刑は互いに困らせ合った間柄、それ以外はすれ違ったご縁や同じ舟に乗った旅人になります。",
     aboutL3: "同じ名前・誕生日でいつも同じ結果になり、結果リンクを開き直しても同じカードが表示されます。前世の関係は生まれた日付だけで決まるので、時刻は伺いません。",
     disclaimer: "前世のご縁は伝統的な象徴体系にもとづく娯楽・共有用のコンテンツです。人や関係を決めつけるものではなく、実際のご縁は今の二人の気持ちで育てていくものです。",
@@ -187,9 +191,9 @@ const JOSA_PAIRS = { "는": ["는", "은"], "가": ["가", "이"], "를": ["를"
 function fillTpl(tpl, names, lang) {
   const s = String(tpl || "");
   if (lang === "ja") {
-    return s.replace(/\{([AB])\}/g, (_, w) => names[w]);
+    return s.replace(/\{([ABYM])\}/g, (_, w) => names[w]);
   }
-  return s.replace(/\{([AB])\}([는가를와야])?/g, (_, w, josa) => {
+  return s.replace(/\{([ABYM])\}([는가를와야])?/g, (_, w, josa) => {
     const name = names[w];
     if (!josa) return name;
     const pair = JOSA_PAIRS[josa] || [josa, josa];
@@ -346,6 +350,28 @@ function pickFrom(arr, aHanja, bHanja, salt) {
   return arr[seedIndex(aHanja, bHanja, salt, arr.length)];
 }
 
+/* 두 사람 중 누가 어느 역할이었는지 — 배지 글자와 근거 한 줄 */
+function castFor(res) {
+  const cast = res && res.cast;
+  const def = cast && ROLE_CAST[res.roleKey];
+  if (!cast || !def) return null;
+  const label = (k) => {
+    const o = def.labels && def.labels[k];
+    return o ? (o[LANG] || o.ko) : "";
+  };
+  const names = namesFor(res);
+  const ha = res.a.ilju.hanja, hb = res.b.ilju.hanja;
+  const tg = res.tenGod;
+  const SA = LANG === "ja" ? `${ha[0]}(${ELEMENT_HAN[tg.myEl] || tg.myEl})` : `${ha[0]}(${tg.myEl})`;
+  const SB = LANG === "ja" ? `${hb[0]}(${ELEMENT_HAN[tg.otherEl] || tg.otherEl})` : `${hb[0]}(${tg.otherEl})`;
+  const fill = { ...names, Y: tg.myYy === "양" ? names.A : names.B, M: tg.myYy === "음" ? names.A : names.B };
+  const tpl = (def.reason && (def.reason[LANG] || def.reason.ko)) || "";
+  const aLabel = label(cast.a), bLabel = label(cast.b);
+  const same = !!(def.same || aLabel === bLabel);
+  const reason = fillTpl(tpl, fill, LANG).replace(/\{SA\}/g, SA).replace(/\{SB\}/g, SB);
+  return { aLabel, bLabel, same, reason };
+}
+
 function renderCard() {
   const card = $("pl-card");
   const res = state.result;
@@ -372,6 +398,15 @@ function renderCard() {
     ? `日干 ${ha[0]}(${elA}) → ${hb[0]}(${elB}) は${tgLabel[tg.category]}（${tgLabel[tg.exact]}）・日支 ${ha[1]}–${hb[1]} は${bond.evidence.ja}`
     : `일간 ${ha[0]}(${elA}) → ${hb[0]}(${elB}) = ${tgLabel[tg.category]}(${tgLabel[tg.exact]}) · 일지 ${ha[1]}–${hb[1]} = ${bond.evidence.ko}`;
 
+  const cast = castFor(res);
+  const castHtml = cast ? `
+      <div class="pl-role-map" role="group" aria-label="${esc(T("roleMapAria"))}">
+        <div class="pl-role-cell is-a"><span class="pl-role-from"><b class="pl-role-who">${esc(names.A)}</b><span class="pl-role-to" aria-hidden="true">→</span></span><span class="pl-role-what">${esc(cast.aLabel)}</span></div>
+        <span class="pl-role-mid" aria-hidden="true">${cast.same ? "＝" : "⇄"}</span>
+        <div class="pl-role-cell is-b"><span class="pl-role-from"><b class="pl-role-who">${esc(names.B)}</b><span class="pl-role-to" aria-hidden="true">→</span></span><span class="pl-role-what">${esc(cast.bLabel)}</span></div>
+      </div>` : "";
+  const castEvidenceHtml = cast ? `<span class="pl-evidence-role"><em>${esc(T("roleLabel"))}</em>${esc(cast.reason)}</span>` : "";
+
   const chipRole = LANG === "ja"
     ? `${TEN_GOD_LABEL.ja[tg.category]}・${tgLabel[tg.exact]}`
     : `${tgLabel[tg.category]} · ${tgLabel[tg.exact]}`;
@@ -389,6 +424,7 @@ function renderCard() {
       <p class="pl-card-kicker">${esc(T("cardKicker"))}</p>
       <p class="pl-card-lead">${esc(T("cardLead"))}</p>
       <h2 class="pl-result-title">${esc(roleTitle)}</h2>
+      ${castHtml}
       <p class="pl-card-names">
         <span class="pl-person-name"><b>${esc(names.A)}</b><span class="pl-ilju">${esc(ha)}<small>${esc(iljuSub(res.a.ilju))}</small></span></span>
         <span class="pl-name-x" aria-hidden="true">×</span>
@@ -404,7 +440,7 @@ function renderCard() {
       <p>${esc(line2)}</p>
       <p>${esc(line3)}</p>
     </div>
-    <p class="pl-evidence"><b>${esc(T("evidenceLabel"))}</b><span>${esc(evidence)}</span></p>
+    <p class="pl-evidence"><b>${esc(T("evidenceLabel"))}</b><span class="pl-evidence-body"><span>${esc(evidence)}</span>${castEvidenceHtml}</span></p>
     <div class="pl-now">
       <p class="pl-now-head"><b>${esc(tieHead || T("nowLabel"))}</b></p>
       <p class="pl-now-text">${esc(tieBody)}</p>
@@ -423,6 +459,7 @@ function resultText() {
   const tg = res.tenGod;
   const tgLabel = TEN_GOD_LABEL[LANG] || TEN_GOD_LABEL.ko;
   const roleTitle = role.title[LANG] || role.title.ko;
+  const cast = castFor(res);
   const scene = fillTpl(pickFrom(role.scenes[LANG] || role.scenes.ko, ha, hb, `${res.roleKey}-scene`), names, LANG);
   const bondLine = fillTpl(pickFrom(bond.lines[LANG] || bond.lines.ko, ha, hb, `${res.bondKey}-line`), names, LANG);
   const punch = fillTpl(pickFrom(role.punches[LANG] || role.punches.ko, ha, hb, `${res.roleKey}-punch`), names, LANG);
@@ -432,6 +469,9 @@ function resultText() {
   lines.push(LANG === "ja"
     ? `🔮 前世の二人は — ${roleTitle}（${names.A} ${ha} × ${names.B} ${hb}）`
     : `🔮 전생의 우리는 — ${roleTitle} (${names.A} ${ha} × ${names.B} ${hb})`);
+  if (cast) lines.push(LANG === "ja"
+    ? `👤 役割: ${names.A} → ${cast.aLabel} ／ ${names.B} → ${cast.bLabel}`
+    : `👤 역할: ${names.A} → ${cast.aLabel} · ${names.B} → ${cast.bLabel}`);
   lines.push("");
   lines.push(scene);
   lines.push(bondLine);
@@ -440,6 +480,7 @@ function resultText() {
   lines.push(LANG === "ja"
     ? `根拠: 日干 ${ha[0]}→${hb[0]} は${tgLabel[tg.category]}（${tgLabel[tg.exact]}）・日支 ${bond.evidence.ja}`
     : `근거: 일간 ${ha[0]}→${hb[0]} = ${tgLabel[tg.category]}(${tgLabel[tg.exact]}) · 일지 ${bond.evidence.ko}`);
+  if (cast) lines.push(`${T("roleLabel")}: ${cast.reason}`);
   lines.push(tieText);
   lines.push("");
   lines.push(shareUrl());
