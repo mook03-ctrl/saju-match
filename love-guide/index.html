@@ -29,7 +29,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;800&family=Noto+Serif+KR:wght@600;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/content.css?v=2">
-    <link rel="stylesheet" href="/love-guide/love-guide.css?v=4">
+    <link rel="stylesheet" href="/noble.css?v=17">
+    <link rel="stylesheet" href="/love-guide/love-guide.css?v=5">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -226,6 +227,11 @@
                     <h3 class="lg-step-title" id="lg-step4-title" data-i18n="step4Title">마지막 — 은밀한 진도 전략</h3>
                     <p class="lg-step-sub" data-i18n="step4Sub">밤의 온도·경계·좋아하는 방식 — 은유로만 읽은 19+ 참고</p>
                 </header>
+                <div id="lg-step4-gate" class="lg-secret-gate">
+                    <p id="lg-step4-teaser" class="lg-secret-teaser" data-i18n="step4Teaser">밤에 마음을 여는 순간 — 은밀한 3가지 신호</p>
+                    <button type="button" id="lg-step4-toggle" class="lg-secret-toggle" aria-expanded="false" aria-controls="lg-step4-body">🔒 은밀한 진도 전략 펼쳐 보기</button>
+                </div>
+                <div id="lg-step4-body" class="lg-step4-body" hidden>
                 <div id="lg-axes" class="lg-axes"></div>
                 <div class="lg-secret-grid">
                     <div class="lg-secret-block lg-secret-wide"><span class="lg-talk-k" data-i18n="secTemp">🌙 밤의 온도</span><p id="lg-sec-temp"></p></div>
@@ -236,6 +242,7 @@
                     <div class="lg-secret-block lg-secret-wide lg-caution"><span class="lg-talk-k" data-i18n="secCaution">🛡 조심할 선</span><p id="lg-sec-caution"></p></div>
                 </div>
                 <p class="lg-19-note" data-i18n="secNote">19세 이상 참고 콘텐츠 — 사주 상징으로 풀어낸 재미 해석이에요. 모든 것은 말로 확인한 합의 위에서.</p>
+                </div>
             </article>
 
             <!-- 요약 카드(이미지 저장) · 공유 -->
@@ -329,6 +336,6 @@
     <!-- 만세력 계산 라이브러리(기존 사이트와 동일) · 카드 이미지 저장 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/lunar-javascript/1.7.4/lunar.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script type="module" src="/love-guide/love-guide.js?v=4"></script>
+    <script type="module" src="/love-guide/love-guide.js?v=5"></script>
 </body>
 </html>

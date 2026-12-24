@@ -1,5 +1,5 @@
 /* ============================================================
- * 사주매치 · 「운명의 상대 꼬시기 가이드」/「運命の人を落とす恋愛ガイド」 페이지 (love-guide.js v4)
+ * 사주매치 · 「운명의 상대 꼬시기 가이드」/「運命の人を落とす恋愛ガイド」 페이지 (love-guide.js v5)
  *  - 입력(이름·성별·생년월일·시간/모름) → buildLoveGuide() → 네 단계 카드 + 좋아하는 것들 + 요약 카드.
  *  - 계산은 destiny-core(사주 여덟 글자) · saju-noble(evaluateNobleSaju) · love-guide-core 재사용.
  *  - 결과는 URL에 사주 글자(p)만 담는다(생년월일·시각 원문은 담지 않는다). ?lang=ko/ja.
@@ -7,7 +7,8 @@
  * ============================================================ */
 
 import { paljaFromBirthInputs, paljaString, paljaFromString } from "../destiny/destiny-core.js?v=3";
-import { buildLoveGuide } from "./love-guide-core.js?v=3";
+import { buildLoveGuide } from "./love-guide-core.js?v=4";
+import { getSectionMode, isSectionUnlocked, requestNobleUnlock } from "../saju-noble.js?v=15";
 import { shareElement, copyText, captureToCanvas } from "/saju-share.js?v=1";
 
 /* ---------- 1) 언어: ?lang= → localStorage(sajuSiteLang) → 브라우저 언어 ---------- */
@@ -97,6 +98,13 @@ const I18N = {
     stepSignal: "다음 신호",
     step4Title: "마지막 — 은밀한 진도 전략",
     step4Sub: "밤의 온도·경계·좋아하는 방식 — 은유로만 읽은 19+ 참고",
+    step4Teaser: "밤에 마음을 여는 순간 — 은밀한 3가지 신호",
+    step4Open: "🔒 은밀한 진도 전략 펼쳐 보기",
+    step4Close: "접기",
+    step4AdOpen: "🔓 광고 보고 은밀한 진도 전략 펼쳐 보기",
+    step4Loading: "여는 중…",
+    step4AdDismissed: "광고를 끝까지 보면 잠금이 풀려요.",
+    step4AdUnavailable: "지금은 광고를 불러올 수 없어요. 잠시 후 다시 시도해 주세요.",
     axisInit: "주도성",
     axisReact: "반응·리액션",
     axisNov: "새로운 시도",
@@ -222,6 +230,13 @@ const I18N = {
     stepSignal: "次の合図",
     step4Title: "最後 — 密やかな進め方の作戦",
     step4Sub: "夜の温度・境界・好きなやり方 — 比喩だけで読む19歳以上の参考",
+    step4Teaser: "夜に心を開く瞬間 — 秘密の3つのサイン",
+    step4Open: "🔒 秘密のステップを開いて見る",
+    step4Close: "閉じる",
+    step4AdOpen: "🔓 広告を見て秘密のステップを開く",
+    step4Loading: "準備中…",
+    step4AdDismissed: "広告を最後まで見るとロックが解除されます。",
+    step4AdUnavailable: "今は広告を読み込めません。しばらくしてからもう一度お試しください。",
     axisInit: "主導性",
     axisReact: "反応・リアクション",
     axisNov: "新しい試み",
@@ -334,6 +349,76 @@ const state = {
   result: null,
   saved: null /* { palja, gender, name, source } */
 };
+
+/* STEP 4 — 은밀한 진도 전략: 기본 접힘 + SAJU_MONETIZATION.sections.loveGuideStep4 게이트 */
+const STEP4_SECTION = "loveGuideStep4";
+const STEP4_KEY = "love-guide:step4";
+let step4Open = false;
+let step4Busy = false;
+function step4Locked() {
+  return getSectionMode(STEP4_SECTION) !== "free" && !isSectionUnlocked(STEP4_SECTION, STEP4_KEY);
+}
+function updateStep4Ui() {
+  const article = $("lg-step-secret");
+  const teaser = $("lg-step4-teaser");
+  const body = $("lg-step4-body");
+  const btn = $("lg-step4-toggle");
+  if (!article || !body || !btn) return;
+  article.classList.toggle("is-open", step4Open);
+  if (teaser) teaser.hidden = step4Open;
+  body.hidden = !step4Open;
+  btn.setAttribute("aria-expanded", step4Open ? "true" : "false");
+  btn.disabled = step4Busy;
+  btn.classList.toggle("is-loading", step4Busy);
+  btn.textContent = step4Busy ? T("step4Loading") : (step4Open ? T("step4Close") : (step4Locked() ? T("step4AdOpen") : T("step4Open")));
+}
+function trackStep4(eventName, via) {
+  try {
+    if (typeof window.gtag !== "function") return;
+    window.gtag("event", eventName, {
+      page_lang: LANG,
+      gate_mode: getSectionMode(STEP4_SECTION),
+      unlock_via: via || ""
+    });
+  } catch (_) { /* ignore */ }
+}
+async function toggleStep4() {
+  if (step4Busy) return;
+  if (step4Open) {
+    step4Open = false;
+    updateStep4Ui();
+    trackStep4("love_guide_step4_close", "toggle");
+    return;
+  }
+  if (step4Locked()) {
+    step4Busy = true;
+    updateStep4Ui();
+    let res = null;
+    try {
+      res = await requestNobleUnlock(STEP4_SECTION, STEP4_KEY, {
+        title: LANG === "ja" ? "秘密のステップ" : "은밀한 진도 전략",
+        heading: LANG === "ja" ? "秘密のステップを準備しています" : "은밀한 진도 전략을 준비하고 있어요",
+        desc: LANG === "ja" ? "少し待つと鍵が開きます。" : "잠시만 기다리면 잠금이 풀려요.",
+        fallbackSec: 3,
+        timeoutMs: 8000
+      });
+    } catch (_) { res = null; }
+    step4Busy = false;
+    if (res && res.ok) {
+      step4Open = true;
+      updateStep4Ui();
+      trackStep4("love_guide_step4_open", res.via || "gate");
+    } else {
+      updateStep4Ui();
+      if (res && res.reason === "ad-dismissed") toast(T("step4AdDismissed"));
+      else if (res && res.reason === "ad-unavailable") toast(T("step4AdUnavailable"));
+    }
+    return;
+  }
+  step4Open = true;
+  updateStep4Ui();
+  trackStep4("love_guide_step4_open", "free");
+}
 
 /* URL: ?p=<사주 글자 6~8>&g=m|f&n=<이름>  (생년월일·시각은 담지 않는다) */
 function buildParams({ withLang = false, p = state.palja, g = state.gender, n = state.name } = {}) {
@@ -585,6 +670,9 @@ function renderResult() {
   setText("lg-sec-scene", r.secret.scene);
   setText("lg-sec-whisper", r.secret.whisper);
   setText("lg-sec-caution", r.secret.caution);
+  step4Open = false;
+  step4Busy = false;
+  updateStep4Ui();
 
   /* 요약 카드(이미지 저장) */
   renderShareCard(r);
@@ -804,6 +892,7 @@ function applyI18n() {
   if (hook) hook.setAttribute("href", LANG === "ja" ? "/2027/?lang=ja" : "/2027/");
   if (state.saved) setSavedBar(state.saved.palja, state.saved.gender, state.saved.name, state.saved.source);
   if (state.result) renderResult();
+  updateStep4Ui();
   updateLangLinks();
 }
 
@@ -857,6 +946,8 @@ function init() {
     if (card && card.scrollIntoView) { try { card.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (_) { card.scrollIntoView(); } }
     const n = $("lg-name"); if (n) setTimeout(() => { try { n.focus({ preventScroll: true }); } catch (_) {} }, 420);
   });
+  const step4Toggle = $("lg-step4-toggle");
+  if (step4Toggle) step4Toggle.addEventListener("click", toggleStep4);
   const savedUse = $("lg-saved-use");
   if (savedUse) savedUse.addEventListener("click", () => {
     if (!state.saved) return;

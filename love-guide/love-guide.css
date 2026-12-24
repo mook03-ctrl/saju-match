@@ -1,5 +1,5 @@
 /* ============================================================
- * 사주매치 · 「운명의 상대 꼬시기 가이드」/「運命の人を落とす恋愛ガイド」 (/love-guide/) — love-guide.css v3
+ * 사주매치 · 「운명의 상대 꼬시기 가이드」/「運命の人を落とす恋愛ガイド」 (/love-guide/) — love-guide.css v5
  *  - content.css 토큰(--bg-soft·--line·--accent 등) 위에 얹는다. 모바일 우선(360/375px).
  * ============================================================ */
 
@@ -311,6 +311,47 @@
 .lg-step-secret .lg-step-title { color: #ffffff; }
 .lg-step-secret .lg-step-sub { color: #d9c6ea; }
 .lg-step-secret .lg-step-no { background: rgba(255, 255, 255, 0.16); }
+.lg-secret-gate { text-align: center; padding: 0.35rem 0 0.15rem; }
+.lg-secret-teaser { margin: 0 0 0.6rem; font-size: 0.82rem; font-weight: 600; line-height: 1.65; letter-spacing: -0.01em; color: #f3dff5; word-break: keep-all; overflow-wrap: anywhere; }
+.lg-secret-teaser[hidden] { display: none !important; }
+.lg-secret-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    width: 100%;
+    max-width: 22rem;
+    min-height: 48px;
+    padding: 0.66rem 0.9rem;
+    border: 1px solid rgba(255, 255, 255, 0.38);
+    border-radius: 999px;
+    background: linear-gradient(135deg, #ffe7b0 0%, #f7bfd6 48%, #d6b8ff 100%);
+    color: #2b123f;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 800;
+    line-height: 1.3;
+    box-shadow: 0 16px 30px -16px rgba(255, 214, 170, 0.55);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: transform 0.1s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+.lg-secret-toggle:active { transform: translateY(1px); }
+.lg-secret-toggle:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+.lg-secret-toggle:disabled { opacity: 0.7; cursor: default; }
+.lg-step-secret.is-open .lg-secret-toggle {
+    max-width: 10rem;
+    min-height: 40px;
+    padding: 0.42rem 0.8rem;
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+    font-size: 0.8rem;
+    box-shadow: none;
+}
+.lg-step4-body { display: block; margin-top: 0.55rem; }
+.lg-step4-body[hidden] { display: none !important; }
 .lg-axes { display: flex; flex-direction: column; gap: 0.32rem; margin-bottom: 0.55rem; }
 .lg-axis { display: flex; align-items: baseline; gap: 0.45rem; background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 11px; padding: 0.38rem 0.55rem; }
 .lg-axis-k { flex: 0 0 5.6em; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.02em; color: #f0d3ea; }
