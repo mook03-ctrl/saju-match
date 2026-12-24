@@ -1,5 +1,5 @@
 /* ============================================================
- * 사주매치 · 「운명의 상대 꼬시기 가이드」/「運命の人を落とす恋愛ガイド」 페이지 (love-guide.js v6)
+ * 사주매치 · 「운명의 상대 꼬시기 가이드」/「運命の人を落とす恋愛ガイド」 페이지 (love-guide.js v7)
  *  - 입력(이름·성별·생년월일·시간/모름) → buildLoveGuide() → 네 단계 카드 + 좋아하는 것들 + 요약 카드.
  *  - 계산은 destiny-core(사주 여덟 글자) · saju-noble(evaluateNobleSaju) · love-guide-core 재사용.
  *  - 결과는 URL에 사주 글자(p)만 담는다(생년월일·시각 원문은 담지 않는다). ?lang=ko/ja.
@@ -7,7 +7,7 @@
  * ============================================================ */
 
 import { paljaFromBirthInputs, paljaString, paljaFromString } from "../destiny/destiny-core.js?v=3";
-import { buildLoveGuide } from "./love-guide-core.js?v=5";
+import { buildLoveGuide } from "./love-guide-core.js?v=6";
 import { getSectionMode, isSectionUnlocked, requestNobleUnlock } from "../saju-noble.js?v=15";
 import { shareElement, copyText, captureToCanvas } from "/saju-share.js?v=1";
 
@@ -620,7 +620,8 @@ function renderResult() {
     if (zc) zc.innerHTML = clues.zodiac.items.map((z) =>
       `<span class="lg-clue-chip"><b>${esc(z.label)}</b><i>${esc(z.years)}</i></span>`).join("");
     setText("lg-clue-month-label", clues.month.label);
-    setText("lg-clue-month-main", clues.month.main);
+    setText("lg-clue-month-season", clues.month.season);
+    setText("lg-clue-month-months", clues.month.months);
     setText("lg-clue-month-why", clues.month.why);
     setText("lg-clue-ilju-label", clues.ilju.label);
     setText("lg-clue-ilju-chars", clues.ilju.text);

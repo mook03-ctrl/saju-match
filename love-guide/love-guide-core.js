@@ -1,5 +1,5 @@
 /* ============================================================
- * 사주매치 · 「운명의 상대 꼬시기 가이드」/「運命の人を落とす恋愛ガイド」 계산 모듈 (love-guide-core.js v3)
+ * 사주매치 · 「운명의 상대 꼬시기 가이드」/「運命の人を落とす恋愛ガイド」 계산 모듈 (love-guide-core.js v4)
  *  - DOM·저장소와 무관한 순수 함수. 같은 사주·성별·언어 → 늘 같은 결과.
  *  - 내 사주(원국)에서 '인연의 별(배우자성)'과 '배우자궁(일지)'을 읽어
  *    운명의 상대의 성향·겉모습·직업 결·취향·연애 스타일·진도·은밀한 전략을 만든다.
@@ -16,7 +16,7 @@ import {
   JIJANGGAN, ELEMENTS_KR, YIN_YANG_STEM, CTRL_NEXT, ELEMENTS, ELEMENT_HAN
 } from "../saju-noble-data.js?v=7";
 import { diShiOf } from "../manseryeok/manseryeok-calc.js?v=5";
-import { EL_META, GOD_META, TG_META, SINSAL_META, STAGE_META, AXES_META, GRAB_META, CLUES_META } from "./love-guide-data.js?v=3";
+import { EL_META, GOD_META, TG_META, SINSAL_META, STAGE_META, AXES_META, GRAB_META, CLUES_META } from "./love-guide-data.js?v=4";
 
 /* 나를 극하는 오행(관성) — 여성의 인연의 별 */
 const CONTROLLER = { "목": "금", "화": "수", "토": "목", "금": "화", "수": "토" };
@@ -281,7 +281,8 @@ export function buildLoveGuide(opts = {}) {
   };
   const zodiacList = [yukB].concat(samOthers).map(zodiacOf);
   const yongMonthMeta = CLUES_META.month.els[yongEl] || CLUES_META.month.els["목"];
-  const yongMonth = S(yongMonthMeta);
+  const yongMonthEntry = yongMonthMeta[lang] || yongMonthMeta.ko;
+  const yongMonth = `${yongMonthEntry.season} · ${yongMonthEntry.months}`;
   const yongWhy = S((counts[yongEl] || 0) === 0 ? CLUES_META.month.whyNone : CLUES_META.month.whyWeak).replace("{EL}", yongHan);
   const hapStem = CHEONGAN_HAP[dS] || "";
   const yBranches = YONG_BRANCH[yongEl] || [];
@@ -297,7 +298,7 @@ export function buildLoveGuide(opts = {}) {
     title: S(CLUES_META.title),
     sub: S(CLUES_META.sub),
     zodiac: { ico: CLUES_META.zodiac.ico, label: S(CLUES_META.zodiac.label), why: S(CLUES_META.zodiac.why), items: zodiacList },
-    month: { ico: CLUES_META.month.ico, label: S(CLUES_META.month.label), main: yongMonth, why: yongWhy },
+    month: { ico: CLUES_META.month.ico, label: S(CLUES_META.month.label), season: yongMonthEntry.season, months: yongMonthEntry.months, main: yongMonth, why: yongWhy },
     ilju: {
       ico: CLUES_META.ilju.ico, label: S(CLUES_META.ilju.label), why: S(CLUES_META.ilju.why),
       link: S(CLUES_META.ilju.link), chars: iljuChars, text: iljuChars.map((c) => c.text).join(" · ")
