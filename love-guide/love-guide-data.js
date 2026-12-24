@@ -667,7 +667,7 @@ export const CLUES_META = {
   month: {
     ico: "🗓️",
     label: { ko: "잘 맞는 몇월생", ja: "相性のいい誕生月" },
-    whyNone: { ko: "사주에 없는 {EL} 기운을 채워 주는 달", ja: "命式にない{EL}の気を補う月" },
+    whyNone: { ko: "사주에 없는 {EL} 기운을 채워 주는 달", ja: "足りない{EL}の気を補う月" },
     whyWeak: { ko: "부족한 {EL} 기운을 채워 주는 달", ja: "足りない{EL}の気を補う月" },
     els: {
       "목": { ko: { season: "봄", months: "2~4월생" }, ja: { season: "春", months: "2〜4月生まれ" } },
