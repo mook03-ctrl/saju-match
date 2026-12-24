@@ -30,7 +30,6 @@ import {
   TEN_GOD_SEX, SEX_TAG, EL_OVER_SEX, TOUCH_LABEL, TOUCH_PAIR_SEX, EL_STAMINA,
   SEDUCE_TEMPO, SEDUCE_TG, SEDUCE_TOUCH, SEDUCE_EL
 } from "../saju-noble-data.js?v=7";
-import { evaluateTendency, tendencyCardHtml } from "../saju-tendency.js?v=8";
 import { initShareActions } from "../saju-share.js?v=1";
 
 /* ------------------------------------------------------------
@@ -987,16 +986,6 @@ function myNobleHtml(basis) {
   const n = nobleForBasis(basis || getSampleBasis());
   if (!n) return "";
   return nobleMeCardHtml(n, { palja: myNoblePalja(basis || getSampleBasis()) });
-}
-/* 🌗 낮사밤사 — 내(또는 체험 기준) 사주의 반전 성향 카드 + 섹션 공유 */
-function myTendencyCardHtml(basis) {
-  const b = basis || getSampleBasis();
-  const palja = myNoblePalja(b);
-  if (!palja) return "";
-  let t = null;
-  try { t = evaluateTendency(palja); } catch (_) { t = null; }
-  if (!t) return "";
-  return `<div class="tendency-wrap" id="match-tendency-wrap">${tendencyCardHtml(t, { key: "match", variant: "full", name: S.myProfile?.nickname || "" })}</div>`;
 }
 /* 매칭 상세 아코디언 스펙 본문들 — 궁합 리포트·관계 조언·프로필 */
 function matchReportBodyHtml(report, barMe, barOther) {
@@ -3720,7 +3709,6 @@ function paintList() {
     <h1 class="mt18">오늘 나와 잘 맞는 인연</h1>
     <p class="lead">궁합 점수가 높은 인연부터 차례대로 보여 드려요. 마음에 드는 인연을 찾아 보세요.</p>
     ${myCharmCardHtml(basis)}
-    ${myTendencyCardHtml(basis)}
     ${myNobleHtml(basis)}
     ${receivedBanner}
     <div class="section-title">오늘의 추천 인연 <span class="cnt">${countNote}</span></div>
@@ -4493,7 +4481,6 @@ function samplePreviewHtml(opts = {}) {
         <span class="hint">${esc(basis.basisText)}</span>
       </div>
       ${myCharmCardHtml(basis)}
-      ${myTendencyCardHtml(basis)}
       ${myNobleHtml(basis)}
       ${deck}
       <div class="note note-lock mt10 sample-real-note">
@@ -5115,7 +5102,6 @@ function renderProfile() {
     </div>
 
     ${myCharmCardHtml()}
-    ${myTendencyCardHtml()}
     ${myNobleHtml()}
 
     ${isPublic
