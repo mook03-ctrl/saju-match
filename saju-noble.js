@@ -2140,7 +2140,8 @@ function finalizeNoble(parts) {
  * 10) 공개 함수 — 원국(전체) / 요약(근사)
  * ------------------------------------------------------------ */
 export function evaluateNobleSaju(palja, opts = {}) {
-  if (!palja || !palja.dS || !palja.dB || !palja.mS || !palja.mB || !palja.yS || !palja.yB || !palja.hS || !palja.hB) return null;
+  /* 시주(時柱)가 비어 있는 '시간 모름' 원국(여섯 글자)도 계산한다 — 있는 글자만으로 오행·십성·신살을 읽는다 */
+  if (!palja || !palja.dS || !palja.dB || !palja.mS || !palja.mB || !palja.yS || !palja.yB) return null;
   const { counts, stemCounts, branchCounts } = countPalja(palja);
   const dayEl = ELEMENTS_KR[palja.dS];
   const branches = PILLAR_META.map(p => palja[p.b]);

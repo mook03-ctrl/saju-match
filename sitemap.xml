@@ -31,6 +31,15 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://saju-match.com/love-guide/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://saju-match.com/love-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://saju-match.com/love-guide/?lang=ja"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://saju-match.com/love-guide/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://saju-match.com/ilju/</loc>
     <lastmod>2026-12-21</lastmod>
     <changefreq>daily</changefreq>
