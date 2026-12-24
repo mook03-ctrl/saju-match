@@ -460,8 +460,8 @@
 .lg-clue { min-width: 0; background: rgba(255, 255, 255, 0.92); border: 1px solid #efe1f0; border-radius: 12px; padding: 0.42rem 0.48rem 0.46rem; }
 .lg-clue-wide { grid-column: 1 / -1; }
 .lg-clue-k { display: inline-block; max-width: 100%; font-size: 0.64rem; font-weight: 800; letter-spacing: 0.02em; color: #8a2c6a; background: #fdf0f6; border: 1px solid #f6d5e3; border-radius: 999px; padding: 0.05rem 0.42rem; line-height: 1.5; word-break: keep-all; }
-.lg-clue-chips { margin-top: 0.32rem; display: flex; flex-wrap: wrap; gap: 0.22rem; }
-.lg-clue-chip { display: inline-flex; align-items: baseline; gap: 0.2rem; max-width: 100%; background: #ffffff; border: 1px solid #e6d6f2; border-radius: 10px; padding: 0.15rem 0.34rem; line-height: 1.35; }
+.lg-clue-chips { margin-top: 0.3rem; display: flex; flex-wrap: wrap; gap: 0.2rem; }
+.lg-clue-chip { display: inline-flex; align-items: baseline; gap: 0.18rem; max-width: 100%; background: #ffffff; border: 1px solid #e6d6f2; border-radius: 10px; padding: 0.15rem 0.3rem; line-height: 1.35; }
 .lg-clue-chip b { font-size: 0.8rem; font-weight: 800; color: #2b1b46; word-break: keep-all; }
 .lg-clue-chip i { font-style: normal; font-size: 0.6rem; font-weight: 600; color: #8b7798; white-space: nowrap; }
 .lg-clue-main { margin-top: 0.26rem; font-weight: 800; color: #23123a; word-break: keep-all; overflow-wrap: anywhere; }
