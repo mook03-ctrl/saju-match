@@ -1,5 +1,5 @@
 /* ============================================================
- * 사주매치 · 「운명의 상대 꼬시기 가이드」/「運命の人を落とす恋愛ガイド」 계산 모듈 (love-guide-core.js v1)
+ * 사주매치 · 「운명의 상대 꼬시기 가이드」/「運命の人を落とす恋愛ガイド」 계산 모듈 (love-guide-core.js v2)
  *  - DOM·저장소와 무관한 순수 함수. 같은 사주·성별·언어 → 늘 같은 결과.
  *  - 내 사주(원국)에서 '인연의 별(배우자성)'과 '배우자궁(일지)'을 읽어
  *    운명의 상대의 성향·겉모습·직업 결·취향·연애 스타일·진도·은밀한 전략을 만든다.
@@ -16,7 +16,7 @@ import {
   JIJANGGAN, ELEMENTS_KR, YIN_YANG_STEM, CTRL_NEXT, ELEMENTS, ELEMENT_HAN
 } from "../saju-noble-data.js?v=7";
 import { diShiOf } from "../manseryeok/manseryeok-calc.js?v=5";
-import { EL_META, GOD_META, TG_META, SINSAL_META, STAGE_META, AXES_META } from "./love-guide-data.js?v=1";
+import { EL_META, GOD_META, TG_META, SINSAL_META, STAGE_META, AXES_META, GRAB_META } from "./love-guide-data.js?v=2";
 
 /* 나를 극하는 오행(관성) — 여성의 인연의 별 */
 const CONTROLLER = { "목": "금", "화": "수", "토": "목", "금": "화", "수": "토" };
@@ -116,40 +116,40 @@ export function buildLoveGuide(opts = {}) {
   let elExtra = "";
   if (starEl === yongEl) {
     elExtra = T(
-      `내게 필요한 기운(용신 ${starHan})을 가진 인연 — 곁에 있으면 마음이 놓이는 사람이에요.`,
-      `自分に必要な気（用神 ${starHan}）を持つご縁 — そばにいると心が落ち着く人です。`
+      `내 용신 ${starHan} 인연 — 곁에 있으면 마음이 놓여요.`,
+      `自分の用神 ${starHan} のご縁 — そばにいると心が落ち着きます。`
     );
   } else if (lacking.includes(starEl)) {
     elExtra = T(
-      `내 사주에 없는 ${starHan} 기운을 가진 사람 — 그래서 더 끌릴 수밖에 없는 인연이에요.`,
-      `自分の命式にない ${starHan} の気を持つ人 — だからこそ惹かれずにいられないご縁です。`
+      `내 사주에 없는 ${starHan} 기운 — 그래서 더 끌리는 인연이에요.`,
+      `自分の命式にない ${starHan} の気 — だからこそ惹かれるご縁です。`
     );
   }
 
   /* ── 5) STEP 1 — 당신의 인연은 이런 사람 ─────────────────── */
   const starNote = starCount === 0
     ? T(
-      `사주에 인연의 별(${zhengKey}·${pianKey})이 드러나 있지 않아요. 이런 사주는 인연이 조금 늦게, 그러나 한 번 맺으면 깊게 간다고 봐요 — 그래서일까요, 배우자궁(일지 ${dB}·${palaceHan})이 그 사람의 결을 더 또렷하게 말해 줘요.`,
-      `命式にご縁の星（${GOD_JA[zhengKey]}・${GOD_JA[pianKey]}）が表れていません。こうした四柱はご縁が少し遅く、しかし一度結ぶと深く続くと読みます — だからでしょうか、配偶者宮（日支 ${dB}・${palaceHan}）が相手の結をよりはっきり語ってくれます。`
+      `인연의 별이 드러나 있지 않아요 — 조금 늦되 한 번 맺으면 깊게. 배우자궁 ${dB}(${palaceHan})이 그 사람의 결을 대신 말해요.`,
+      `ご縁の星が表れていません — 少し遅いけれど一度結ぶと深く。配偶者宮 ${dB}（${palaceHan}）が相手の結を代わりに語ります。`
     )
     : (cntZheng > 0 && cntPian > 0)
       ? T(
-        `사주에 인연의 별이 ${starCount}개 — 정(${zhengKey})과 편(${pianKey})이 함께 있어요. 한 사람에게는 안정적으로, 어떤 순간에는 설레게 만드는 양면이 있는 인연이에요.`,
-        `命式にご縁の星が${starCount}個 — 正（${GOD_JA[zhengKey]}）と偏（${GOD_JA[pianKey]}）が同居しています。あるときは安定して、あるときはときめかせる、二面性のあるご縁です。`
+        `인연의 별 ${starCount}개 — 정과 편이 함께. 안정과 설렘을 오가는 양면의 인연이에요.`,
+        `ご縁の星が${starCount}個 — 正と偏が同居。安定とときめきを行き来する二面のご縁。`
       )
       : starCount === 1
         ? T(
-          "사주에 인연의 별이 한 개 — 곁에 한 사람이 또렷하게 자리하는 결이에요. 눈을 돌리기보다 한 사람에게 깊게 마음을 쏟는 편이 잘 맞아요.",
-          "命式にご縁の星が一つ — そばに一人がはっきりと座る結です。気を散らすより、一人に深く心を注ぐのが似合います。"
+          "인연의 별 한 개 — 한 사람에게 깊게 마음을 쏟는 결이에요.",
+          "ご縁の星が一つ — 一人に深く心を注ぐ結です。"
         )
         : T(
-          `사주에 인연의 별이 ${starCount}개 — 인복이 있는 편이에요. 선택지가 넓을수록 마음이 흔들릴 수 있으니, 기준이 되어 줄 배우자궁(일지 ${dB})을 기억하세요.`,
-          `命式にご縁の星が${starCount}個 — 人に恵まれやすい方です。選択肢が広いほど心が揺れやすいので、基準になる配偶者宮（日支 ${dB}）を覚えておいてください。`
+          `사주에 인연의 별이 ${starCount}개 — 인복이 있는 편. 기준은 배우자궁 ${dB}(${palaceHan})이에요.`,
+          `ご縁の星が${starCount}個 — 人に恵まれやすい方。基準は配偶者宮 ${dB}（${palaceHan}）です。`
         );
 
   const palaceLine = T(
-    `배우자궁은 일지 ${dB}(${palaceHan}) · ${palaceGodLabel}이고, 12운성은 ${palaceStageHan ? `${palaceStageHan}(${palaceStage})` : palaceStage}이에요. ${palaceStageText}`,
-    `配偶者宮は日支 ${dB}（${palaceHan}）・${palaceGodLabel}で、十二運星は${palaceStageHan || palaceStage}です。${palaceStageText}`
+    `일지 ${dB}(${palaceHan}) · ${palaceGodLabel} · ${palaceStageHan ? `${palaceStageHan}(${palaceStage})` : palaceStage} — ${palaceStageText}`,
+    `日支 ${dB}（${palaceHan}）・${palaceGodLabel}・${palaceStageHan || palaceStage} — ${palaceStageText}`
   );
 
   const who = {
@@ -169,14 +169,15 @@ export function buildLoveGuide(opts = {}) {
   let hobby = P(elMeta, "likeDate");
   if (sinNamesKo.length) {
     const bonus = sinNamesKo.map((k) => {
-      if (k === "역마살") return T("낯선 곳으로의 즉흥 여행·드라이브", "慣れない場所への思いつきの旅・ドライブ");
-      if (k === "화개살") return T("혼자 몰입하는 전시·독서·음악", "一人で没頭する展示・読書・音楽");
-      return T("사진·스타일링·분위기 있는 핫플", "写真・スタイリング・雰囲気のあるスポット");
+      if (k === "역마살") return T("낯선 여행·드라이브", "見知らぬ旅・ドライブ");
+      if (k === "화개살") return T("전시·독서·음악", "展示・読書・音楽");
+      return T("사진·핫플", "写真・スポット");
     });
     if (isJa) {
-      hobby += ` 命式に${sinNamesKo.map((k) => sinNamesJa[k]).join("・")}が重なり、${bonus.join("・")}にも心が動きます。`;
+      hobby += ` 命式の${sinNamesKo.map((k) => sinNamesJa[k]).join("・")}が${bonus.join("・")}へも。`;
     } else {
-      hobby += ` 사주에 ${sinNamesKo.join("·")}이 함께해 ${bonus.join(" · ")}에도 마음이 가요.`;
+      const sinHan = { "도화살": "桃花", "역마살": "驛馬殺", "화개살": "華蓋殺" };
+      hobby += ` ${sinNamesKo.map((k) => sinHan[k] || k).join("·")}가 있어 ${bonus.join("·")}도 좋아해요.`;
     }
   }
   const likes = [
@@ -191,6 +192,54 @@ export function buildLoveGuide(opts = {}) {
     { id: "avoid", text: P(elMeta, "avoid") }
   ];
 
+  /* ── 6-B) 💘 이런 사람이면 당장 잡으셔야 돼요 — 결정적 시그널 5 + 한 줄 팁 ── */
+  const yongHan = ELEMENT_HAN[yongEl];
+  const gPick = (entry) => ({ sig: P(entry, "sig"), why: P(entry, "why") });
+  const gLbl = (k) => S(GRAB_META.labels[k]);
+  const gAct = gPick(GRAB_META.action[starEl]);
+  const gTalk = gPick(GRAB_META.talk[exact]);
+  const gMoney = gPick(GRAB_META.money[exact]);
+  const gToward = gPick(GRAB_META.toward[palaceEl]);
+  const gFate = gPick(GRAB_META.fate[yongEl]);
+  const gRel = starEl === yongEl
+    ? T(
+      `인연의 별이 용신 ${starHan} 그대로 — `,
+      `ご縁の星が用神 ${starHan} そのもの — `
+    )
+    : lacking.includes(starEl)
+      ? T(
+        `내 사주에 없는 ${starHan} 기운이 인연의 별 — `,
+        `自分の命式にない ${starHan} の気がご縁の星 — `
+      )
+      : T(
+        `용신 ${yongHan} · 인연의 별 ${starHan} — `,
+        `用神 ${yongHan}・ご縁の星 ${starHan} — `
+      );
+  const gSinBonus = ["도화살", "홍염살", "역마살", "화개살", "천을귀인"].filter((k) => sinKeys.includes(k));
+  const gSinLine = gSinBonus.length ? S(GRAB_META.sinsal[gSinBonus[0]]) : "";
+  const gTowardWhy = T(
+    `배우자궁 ${dB}(${palaceHan}) · ${palaceGodLabel} · `,
+    `配偶者宮 ${dB}（${palaceHan}）・${palaceGodLabel}・`
+  ) + gToward.why + (palaceStageText ? " " + palaceStageText : "");
+  const grabItems = [
+    { id: "action", label: gLbl("action"), signal: gAct.sig, why: gAct.why },
+    { id: "talk", label: gLbl("talk"), signal: gTalk.sig, why: gTalk.why },
+    { id: "money", label: gLbl("money"), signal: gMoney.sig, why: gMoney.why },
+    { id: "toward", label: gLbl("toward"), signal: gToward.sig, why: gTowardWhy },
+    { id: "fate", label: gLbl("fate"), signal: gFate.sig, why: gRel + gFate.why + (gSinLine ? " " + gSinLine : "") }
+  ];
+  const gTimeSin = ["역마살", "화개살", "도화살", "홍염살", "천을귀인"].filter((k) => sinKeys.includes(k));
+  const gTime = gTimeSin.length
+    ? P(GRAB_META.timing.sinsal[gTimeSin[0]], "tip")
+    : P(GRAB_META.timing.el[starEl], "tip");
+  const grab = {
+    title: S(GRAB_META.title),
+    sub: S(GRAB_META.sub),
+    tipLabel: S(GRAB_META.tipLabel),
+    items: grabItems,
+    tip: gTime
+  };
+
   /* ── 7) STEP 2 — 첫 연락·첫 만남에서 먹히는 말과 방식 ──────── */
   const talk = {
     firstMsg: P(godMeta, "firstMsg"),
@@ -203,12 +252,12 @@ export function buildLoveGuide(opts = {}) {
   /* ── 8) STEP 3 — 단계별 진도 ───────────────────────────── */
   const paceLine = isPian
     ? T(
-      "빠르게 가까워질 수 있는 결이지만, 속도만큼 꾸준한 관심이 이어져야 오래가요.",
-      "早く近づける結ですが、速さと同じくらい変わらない関心が続いてこそ長続きします。"
+      "빨리 달아올라도, 꾸준한 관심이 이어져야 오래가요.",
+      "早く熱くなる代わりに、変わらない関心が続いてこそ長続きします。"
     )
     : T(
-      "그래서 급하지 않게 두세 번의 만남으로 신뢰를 쌓는 속도가 잘 맞아요.",
-      "だから急がず、二、三度の出会いで信頼を積む速さが似合います。"
+      "급하지 않게, 두세 번의 만남으로 신뢰를 쌓는 속도가 맞아요.",
+      "急がず、二、三度の出会いで信頼を積む速さが似合います。"
     );
   const steps = [
     {
@@ -217,7 +266,7 @@ export function buildLoveGuide(opts = {}) {
         `첫 톡은 짧고 가볍게, 질문 하나를 남겨요. ${P(godMeta, "contact")}`,
         `最初のメッセージは短く軽やかに、質問を一つ残します。${P(godMeta, "contact")}`
       ),
-      signal: T("답장이 오고 대화가 두세 번 이어지면 다음 단계로.", "返信があり、会話が二、三度続いたら次の段階へ。")
+      signal: T("답장이 오고 대화가 두세 번 이어지면 다음 단계.", "返信があり会話が二、三度続いたら次へ。")
     },
     {
       id: "step2",
@@ -254,8 +303,8 @@ export function buildLoveGuide(opts = {}) {
     scene: P(elMeta, "nightScene"),
     whisper: P(godMeta, "whisper"),
     caution: T(
-      "어떤 순간이든 서로의 한계를 말로 확인한 합의 위에서 움직일 때 가장 짜릿해요. 멈춤 신호가 보이면 바로 속도를 낮춰 주세요.",
-      "どんな瞬間も、お互いの限界を言葉で確かめた合意の上で動くときが一番ときめきます。止まれの合図が見えたら、すぐ速度を落としてください。"
+      "한계를 말로 확인한 합의 위에서 움직일 때 가장 짜릿해요. 멈춤 신호가 보이면 바로 속도를 낮춰요.",
+      "限界を言葉で確かめた合意の上で動くときが一番ときめきます。止まれの合図が見えたら、すぐ速度を落として。"
     )
   };
 
@@ -274,8 +323,8 @@ export function buildLoveGuide(opts = {}) {
       { k: T("인연의 색(신살)", "ご縁の色（神殺）"), v: sinKeys.length ? sinKeys.join(" · ") : T("두드러진 신살 없음", "目立つ神殺なし") }
     ],
     note: T(
-      "전통적으로 남성은 재성(정재·편재)을 아내의 별로, 여성은 관성(정관·편관)을 남편의 별로 보고, 일지(배우자궁)를 배우자의 자리로 읽습니다. 여기에 인연의 별 오행·12운성·신살을 겹쳐 문장을 만들었어요. 같은 사주면 늘 같은 결과가 나옵니다.",
-      "伝統的に、男性は財星（正財・偏財）を妻の星、女性は官星（正官・偏官）を夫の星とし、日支（配偶者宮）を配偶者の席として読みます。そこにご縁の星の五行・十二運星・神殺を重ねて文章を作りました。同じ四柱ならいつも同じ結果になります。"
+      "남성은 재성(정재·편재)을 아내의 별, 여성은 관성(정관·편관)을 남편의 별로 보고 일지(배우자궁)를 배우자의 자리로 읽어요. 인연의 별 오행·12운성·신살을 겹쳐 문장을 만들었고, 같은 사주면 늘 같은 결과가 나옵니다.",
+      "男性は財星（正財・偏財）を妻の星、女性は官星（正官・偏官）を夫の星とし、日支（配偶者宮）を配偶者の席として読みます。ご縁の星の五行・十二運星・神殺を重ねた文で、同じ四柱ならいつも同じ結果になります。"
     )
   };
 
@@ -312,6 +361,6 @@ export function buildLoveGuide(opts = {}) {
       stage: palaceStage, stageHan: palaceStageHan, stageText: palaceStageText
     },
     sinKeys, sinLines,
-    who, likes, talk, steps, secret, detail, share
+    who, likes, grab, talk, steps, secret, detail, share
   };
 }

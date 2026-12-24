@@ -1,5 +1,5 @@
 /* ============================================================
- * 사주매치 · 「운명의 상대 꼬시기 가이드」/「運命の人を落とす恋愛ガイド」 (/love-guide/) — love-guide.css v1
+ * 사주매치 · 「운명의 상대 꼬시기 가이드」/「運命の人を落とす恋愛ガイド」 (/love-guide/) — love-guide.css v3
  *  - content.css 토큰(--bg-soft·--line·--accent 등) 위에 얹는다. 모바일 우선(360/375px).
  * ============================================================ */
 
@@ -203,12 +203,12 @@
     background: #ffffff;
     border: 1px solid #ece2f1;
     border-radius: 18px;
-    padding: 0.95rem 0.85rem 0.85rem;
+    padding: 0.85rem 0.8rem 0.8rem;
     box-shadow: 0 22px 46px -34px rgba(61, 29, 99, 0.4);
-    margin-bottom: 0.8rem;
+    margin-bottom: 0.6rem;
     scroll-margin-top: 0.8rem;
 }
-.lg-step-head { margin-bottom: 0.65rem; }
+.lg-step-head { margin-bottom: 0.5rem; }
 .lg-step-no {
     display: inline-flex;
     align-items: center;
@@ -231,41 +231,64 @@
     color: #23123a;
     line-height: 1.42;
 }
-.lg-step-sub { margin-top: 0.2rem; font-size: 0.74rem; color: #8b7798; line-height: 1.6; word-break: keep-all; }
+.lg-step-sub { margin-top: 0.15rem; font-size: 0.72rem; color: #8b7798; line-height: 1.55; word-break: keep-all; }
 .lg-info-k { display: inline-block; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.05em; color: #8a2c6a; background: #fdf0f6; border: 1px solid #f6d5e3; border-radius: 999px; padding: 0.08rem 0.5rem; margin-bottom: 0.28rem; }
-.lg-info p { font-size: 0.86rem; line-height: 1.72; color: #33223f; word-break: keep-all; }
+.lg-info p { font-size: 0.84rem; line-height: 1.62; color: #33223f; word-break: keep-all; }
 
 /* ── STEP 1 ───────────────────────────── */
 .lg-who-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
 .lg-info { background: #faf7fd; border: 1px solid #efe6f6; border-radius: 13px; padding: 0.55rem 0.65rem; }
 .lg-info-wide { grid-column: 1 / -1; }
 .lg-palace-box { margin-top: 0.5rem; background: #faf7fd; border: 1px solid #efe6f6; border-radius: 13px; padding: 0.55rem 0.65rem; }
-.lg-palace-box p { font-size: 0.84rem; line-height: 1.7; color: #33223f; word-break: keep-all; }
+.lg-palace-box p { font-size: 0.82rem; line-height: 1.62; color: #33223f; word-break: keep-all; }
 .lg-extra { margin-top: 0.25rem; color: #6a3f7a !important; font-weight: 600; }
 .lg-extra[hidden] { display: none; }
-.lg-note-box { margin-top: 0.5rem; font-size: 0.78rem; line-height: 1.68; color: #5a466b; background: #fffaf1; border: 1px solid #f2e3c8; border-radius: 12px; padding: 0.5rem 0.65rem; word-break: keep-all; }
+.lg-note-box { margin-top: 0.45rem; font-size: 0.76rem; line-height: 1.6; color: #5a466b; background: #fffaf1; border: 1px solid #f2e3c8; border-radius: 12px; padding: 0.45rem 0.6rem; word-break: keep-all; }
 .lg-sin-wrap { margin-top: 0.55rem; }
 .lg-sin-wrap[hidden] { display: none; }
 .lg-sin-chips { display: flex; flex-direction: column; gap: 0.28rem; }
 .lg-sin-item { display: flex; align-items: flex-start; gap: 0.4rem; background: #faf7fd; border: 1px solid #efe6f6; border-radius: 11px; padding: 0.4rem 0.55rem; }
 .lg-sin-name { flex: 0 0 auto; font-size: 0.68rem; font-weight: 800; color: #6a3f7a; background: #ffffff; border: 1px solid #ead9e6; border-radius: 999px; padding: 0.08rem 0.45rem; line-height: 1.5; white-space: nowrap; }
-.lg-sin-text { font-size: 0.78rem; line-height: 1.62; color: #4a3a5c; word-break: keep-all; }
+.lg-sin-text { font-size: 0.76rem; line-height: 1.55; color: #4a3a5c; word-break: keep-all; }
 
-/* ── STEP 1.5 — 좋아하는 것들 ───────────────────────────── */
+/* ── STEP 1.5 — 좋아하는 것들 (2열 컴팩트 카드) ───────────────────────────── */
 .lg-step-likes { background: linear-gradient(168deg, #fffaf3 0%, #fff6f9 55%, #f8f4ff 100%); border-color: #f2dfe9; }
-.lg-likes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; }
-.lg-like-card { background: rgba(255, 255, 255, 0.82); border: 1px solid #f0e2ec; border-radius: 13px; padding: 0.5rem 0.55rem 0.52rem; min-width: 0; }
-.lg-like-head { display: flex; align-items: center; gap: 0.28rem; }
-.lg-like-ico { flex: 0 0 auto; font-size: 0.95rem; line-height: 1; }
-.lg-like-title { font-size: 0.74rem; font-weight: 800; color: #3b1d63; line-height: 1.35; }
-.lg-like-card p { margin-top: 0.25rem; font-size: 0.76rem; line-height: 1.62; color: #3f2d51; word-break: keep-all; }
+.lg-likes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.38rem; }
+.lg-like-card { background: rgba(255, 255, 255, 0.86); border: 1px solid #f0e2ec; border-radius: 12px; padding: 0.42rem 0.5rem 0.44rem; min-width: 0; }
+.lg-like-head { display: flex; align-items: center; gap: 0.25rem; }
+.lg-like-ico { flex: 0 0 auto; font-size: 0.86rem; line-height: 1; }
+.lg-like-title { font-size: 0.68rem; font-weight: 800; color: #3b1d63; line-height: 1.3; }
+.lg-like-card p { margin-top: 0.16rem; font-size: 0.8rem; font-weight: 600; line-height: 1.5; color: #2f1d44; word-break: keep-all; }
 .lg-like-card.lg-like-wide { grid-column: 1 / -1; }
+
+/* ── 💘 이런 사람이면 당장 잡으셔야 돼요 (MUST CATCH) ───────────────────────────── */
+.lg-grab {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(165deg, #fff6e6 0%, #fff0f6 50%, #f6f0ff 100%);
+    border: 1.5px solid #efc4d8;
+    box-shadow: 0 26px 48px -28px rgba(194, 65, 125, 0.55);
+}
+.lg-grab::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, #e8a23a 0%, #d9538f 50%, #7a5cd6 100%); }
+.lg-grab-badge { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.1em; color: #ffffff; background: linear-gradient(135deg, #c2417d 0%, #e08a2e 100%); border-radius: 999px; padding: 0.16rem 0.6rem; line-height: 1.5; }
+.lg-grab-title { margin-top: 0.38rem; font-family: 'Noto Serif KR', 'Noto Serif JP', serif; font-size: 1.18rem; font-weight: 700; color: #23123a; line-height: 1.4; letter-spacing: -0.01em; word-break: keep-all; }
+.lg-grab-sub { margin-top: 0.2rem; font-size: 0.74rem; line-height: 1.58; color: #7a5568; word-break: keep-all; }
+.lg-grab-list { list-style: none; margin: 0.65rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.lg-grab-item { display: flex; align-items: flex-start; gap: 0.5rem; background: rgba(255, 255, 255, 0.9); border: 1px solid #f1d8e2; border-radius: 13px; padding: 0.5rem 0.55rem 0.5rem 0.5rem; }
+.lg-grab-check { flex: 0 0 1.5rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: linear-gradient(135deg, #d9538f 0%, #e8a23a 100%); color: #ffffff; font-size: 0.8rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; line-height: 1; margin-top: 0.05rem; }
+.lg-grab-body { min-width: 0; flex: 1 1 auto; }
+.lg-grab-cat { display: inline-block; font-size: 0.6rem; font-weight: 800; letter-spacing: 0.04em; color: #a13a6a; background: #fdeef4; border: 1px solid #f5d3e0; border-radius: 999px; padding: 0.02rem 0.42rem; line-height: 1.55; }
+.lg-grab-sig { margin-top: 0.18rem; font-size: 0.86rem; font-weight: 700; line-height: 1.56; color: #24143a; word-break: keep-all; }
+.lg-grab-why { margin-top: 0.16rem; font-size: 0.68rem; line-height: 1.5; color: #8a6a80; font-weight: 600; word-break: keep-all; }
+.lg-grab-tip { margin-top: 0.55rem; background: linear-gradient(135deg, #3d1d63 0%, #8a2c6a 100%); border-radius: 13px; padding: 0.55rem 0.65rem 0.58rem; box-shadow: 0 14px 26px -18px rgba(61, 29, 99, 0.7); }
+.lg-grab-tip-k { display: block; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.04em; color: #f4cfe4; margin-bottom: 0.12rem; }
+.lg-grab-tip p { font-size: 0.82rem; font-weight: 600; line-height: 1.6; color: #ffffff; word-break: keep-all; }
 
 /* ── STEP 2 ───────────────────────────── */
 .lg-talk-list { display: flex; flex-direction: column; gap: 0.4rem; }
 .lg-talk-block { background: #faf7fd; border: 1px solid #efe6f6; border-radius: 13px; padding: 0.55rem 0.65rem; position: relative; }
 .lg-talk-k { display: inline-block; font-size: 0.68rem; font-weight: 800; color: #6a3f7a; letter-spacing: 0.02em; margin-bottom: 0.15rem; }
-.lg-talk-block p { font-size: 0.85rem; line-height: 1.72; color: #33223f; word-break: keep-all; }
+.lg-talk-block p { font-size: 0.84rem; line-height: 1.62; color: #33223f; word-break: keep-all; }
 .lg-talk-msg { background: linear-gradient(160deg, #fff5fa 0%, #f7f1ff 100%); border-color: #f0d9e8; }
 .lg-quote { font-family: 'Noto Serif KR', 'Noto Serif JP', serif; font-size: 0.92rem !important; font-weight: 600; color: #2b1b46 !important; line-height: 1.7 !important; padding-right: 3.4rem; }
 .lg-copy-btn { position: absolute; right: 0.55rem; top: 0.5rem; border: 1px solid #d9c9f0; background: #ffffff; color: #5b2ea6; font-family: inherit; font-size: 0.68rem; font-weight: 800; padding: 0.26rem 0.55rem; border-radius: 999px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -279,7 +302,7 @@
 .lg-tl-num { flex: 0 0 1.6rem; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: linear-gradient(135deg, #3d1d63 0%, #8a2c6a 100%); color: #ffffff; font-size: 0.78rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; line-height: 1; margin-top: 0.05rem; }
 .lg-tl-body { min-width: 0; flex: 1 1 auto; }
 .lg-tl-title { font-size: 0.86rem; font-weight: 800; color: #23123a; line-height: 1.45; }
-.lg-tl-text { margin-top: 0.15rem; font-size: 0.82rem; line-height: 1.68; color: #33223f; word-break: keep-all; }
+.lg-tl-text { margin-top: 0.12rem; font-size: 0.82rem; line-height: 1.6; color: #33223f; word-break: keep-all; }
 .lg-tl-signal { margin-top: 0.3rem; display: inline-block; font-size: 0.72rem; font-weight: 700; color: #6a3f7a; background: #ffffff; border: 1px dashed #d9c9f0; border-radius: 999px; padding: 0.1rem 0.55rem; line-height: 1.55; word-break: keep-all; }
 .lg-tl-signal b { font-weight: 800; color: #8a2c6a; margin-right: 0.25rem; }
 
@@ -296,7 +319,7 @@
 .lg-secret-block { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 13px; padding: 0.5rem 0.6rem; min-width: 0; }
 .lg-secret-wide { grid-column: 1 / -1; }
 .lg-step-secret .lg-talk-k { color: #f4cfe4; }
-.lg-secret-block p { font-size: 0.83rem; line-height: 1.7; color: #f3ecfa; word-break: keep-all; }
+.lg-secret-block p { font-size: 0.82rem; line-height: 1.62; color: #f3ecfa; word-break: keep-all; }
 .lg-whisper { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.24); }
 .lg-whisper p { font-family: 'Noto Serif KR', 'Noto Serif JP', serif; font-size: 0.92rem; font-weight: 600; color: #ffffff; }
 .lg-caution { background: rgba(255, 214, 220, 0.1); border-color: rgba(255, 214, 220, 0.25); }
@@ -371,16 +394,15 @@
 .lg-detail-rows dt { font-size: 0.7rem; font-weight: 700; color: #8b7798; line-height: 1.6; }
 .lg-detail-rows dd { font-size: 0.74rem; color: #33223f; line-height: 1.6; overflow-wrap: anywhere; }
 .lg-detail-note { margin-top: 0.4rem; font-size: 0.68rem; line-height: 1.6; color: #9b86ab; word-break: keep-all; }
+.lg-about-detail { margin-top: 0.5rem; background: #fbf9fe; }
+.lg-about-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.lg-about-list li { font-size: 0.74rem; line-height: 1.66; color: #4a3a5c; background: #ffffff; border: 1px solid #efe6f6; border-radius: 10px; padding: 0.42rem 0.55rem; word-break: keep-all; overflow-wrap: break-word; }
 
-/* ── 관련 메뉴 · 소개 · 푸터 ───────────────────────────── */
-.lg-related { margin-top: 1.6rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
-.lg-related h2 { font-size: 1rem; font-weight: 700; color: #23123a; margin-bottom: 0.5rem; }
+/* ── 관련 메뉴 · 푸터 ───────────────────────────── */
+.lg-related { margin-top: 1.3rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.lg-related h2 { font-size: 0.95rem; font-weight: 700; color: #23123a; margin-bottom: 0.45rem; }
 .lg-related .card { color: inherit; }
-.lg-about { margin-top: 1.8rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
-.lg-about h2 { font-size: 1rem; font-weight: 700; color: #23123a; margin-bottom: 0.55rem; }
-.lg-about ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.45rem; }
-.lg-about li { font-size: 0.82rem; line-height: 1.72; color: #3d2c4f; background: #faf7fd; border: 1px solid #efe6f6; border-radius: 10px; padding: 0.5rem 0.65rem; word-break: keep-all; overflow-wrap: break-word; }
-.lg-footer { margin-top: 1.8rem; padding: 1rem 0 0.2rem; border-top: 1px solid var(--line); text-align: center; font-size: 0.72rem; color: #8b7798; line-height: 1.7; }
+.lg-footer { margin-top: 1.3rem; padding: 0.9rem 0 0.2rem; border-top: 1px solid var(--line); text-align: center; font-size: 0.72rem; color: #8b7798; line-height: 1.7; }
 .lg-foot-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem 0.8rem; margin: 0.45rem 0 0.5rem; }
 .lg-foot-links a { color: #6a5a7c; text-decoration: underline; text-underline-offset: 2px; }
 .lg-disclaimer { font-size: 0.68rem; color: #9b86ab; word-break: keep-all; }
@@ -392,8 +414,9 @@
 /* ── 좁은 화면(≤ 370px) 미세 조정 ───────────────────────────── */
 @media (max-width: 370px) {
     .lg-actions-main .lg-btn { font-size: 0.76rem; }
-    .lg-step { padding: 0.9rem 0.75rem 0.8rem; }
-    .lg-like-title { font-size: 0.7rem; }
-    .lg-like-card p { font-size: 0.73rem; }
+    .lg-step { padding: 0.8rem 0.7rem 0.72rem; }
+    .lg-like-title { font-size: 0.64rem; }
+    .lg-like-card p { font-size: 0.76rem; }
     .lg-axis-k { flex-basis: 4.9em; }
+    .lg-grab-sig { font-size: 0.82rem; }
 }
