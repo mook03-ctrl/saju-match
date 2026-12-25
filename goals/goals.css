@@ -1,5 +1,5 @@
 /* ============================================================
- * 사주매치 · 「2027 꼭 될 목표 잡기」/「2027年 叶いやすい目標」 (/goals/) — goals.css v2
+ * 사주매치 · 「2027 꼭 될 목표 잡기」/「2027年 叶いやすい目標」 (/goals/) — goals.css v3
  *  - content.css 토큰(--bg-soft·--line 등) 위에 얹는다. 모바일 우선(360/375px).
  *  - 강조색은 2027 페이지와 같은 따뜻한 황토빛 하나 + 반기 비교 바에만 청록을 보조로 쓴다.
  * ============================================================ */
@@ -37,6 +37,7 @@ html[lang="ja"] .gl-doc {
     font-family: 'Inter', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif;
 }
 html[lang="ja"] .gl-doc * { word-break: normal; line-break: strict; }
+html[lang="ja"] .gl-goal-title { word-break: keep-all; }   /* 「ダイエット・ボディメイク」를 ・ 뒤에서 자연스럽게 줄바꿈 */
 
 .gl-nav { max-width: 680px; }
 .gl-nav .site-brand { color: var(--gl-ink); }
