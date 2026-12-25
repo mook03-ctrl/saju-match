@@ -1,5 +1,5 @@
 /* ============================================================
- * 사주매치 · 「2027 꼭 될 목표 잡기」/「2027年 叶いやすい目標」 (/goals/) — goals.css v1
+ * 사주매치 · 「2027 꼭 될 목표 잡기」/「2027年 叶いやすい目標」 (/goals/) — goals.css v2
  *  - content.css 토큰(--bg-soft·--line 등) 위에 얹는다. 모바일 우선(360/375px).
  *  - 강조색은 2027 페이지와 같은 따뜻한 황토빛 하나 + 반기 비교 바에만 청록을 보조로 쓴다.
  * ============================================================ */
@@ -374,32 +374,135 @@ html[lang="ja"] .gl-doc * { word-break: normal; line-break: strict; }
     line-height: 1.1;
 }
 .gl-top3-score small { display: block; font-size: 0.58rem; font-weight: 700; color: var(--gl-soft); letter-spacing: 0.01em; }
-
-.gl-caution {
-    margin-top: 0.6rem;
-    background: #faf7f2;
-    border: 1px dashed var(--gl-card-line);
-    border-radius: 12px;
-    padding: 0.5rem 0.6rem;
-    font-size: 0.74rem;
-    line-height: 1.55;
-    color: #4a3f35;
+.gl-top3-note {
+    display: inline-block;
+    margin-top: 0.22rem;
+    font-size: 0.66rem;
+    font-weight: 700;
+    line-height: 1.45;
+    color: #166534;
+    background: #eefaf3;
+    border: 1px solid #c7ead6;
+    border-radius: 999px;
+    padding: 0.02rem 0.42rem;
 }
-.gl-caution-k {
+
+/* ── WORST 3 (평소보다 노력이 더 필요한 목표) ───────── */
+.gl-worst3 {
+    margin-top: 0.75rem;
+    background: linear-gradient(170deg, #fcfaf6 0%, #f6f1e8 100%);
+    border: 1.5px solid #e2d2ba;
+    border-radius: 20px;
+    padding: 0.95rem 0.85rem 0.85rem;
+    box-shadow: 0 20px 40px -32px rgba(90, 68, 40, 0.45);
+    word-break: keep-all;
+    overflow-wrap: break-word;
+}
+.gl-worst3-head { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem 0.5rem; }
+.gl-worst3-title {
+    font-family: 'Noto Serif KR', 'Noto Serif JP', serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #442c14;
+    line-height: 1.42;
+}
+.gl-worst3-tag {
     display: inline-block;
     font-size: 0.64rem;
     font-weight: 800;
-    color: var(--gl-accent-dark);
-    background: var(--gl-accent-pale);
+    letter-spacing: 0.02em;
+    color: #57534e;
+    background: #ece6dc;
     border-radius: 999px;
-    padding: 0.04rem 0.45rem;
-    margin-right: 0.35rem;
+    padding: 0.13rem 0.5rem;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+.gl-worst3-lead { margin-top: 0.2rem; font-size: 0.73rem; color: var(--gl-soft); line-height: 1.5; }
+.gl-worst3-list { list-style: none; margin: 0.6rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; }
+.gl-worst3-item {
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #e9dfd1;
+    border-radius: 14px;
+    padding: 0.55rem 0.6rem 0.58rem;
+    min-width: 0;
+}
+.gl-worst3-item.is-skip { border-color: #d9c6a8; box-shadow: 0 10px 22px -18px rgba(120, 72, 20, 0.6); }
+.gl-worst3-top { display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
+.gl-worst-rank {
+    flex: 0 0 auto;
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: #57534e;
+    background: #f1ede7;
+    border: 1px solid #e2d9cc;
+    border-radius: 999px;
+    padding: 0.13rem 0.44rem;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+.gl-worst-ico { flex: 0 0 auto; font-size: 1.02rem; line-height: 1; }
+.gl-worst-name { flex: 1 1 auto; min-width: 0; font-size: 0.9rem; font-weight: 800; color: var(--gl-ink); line-height: 1.4; }
+.gl-worst-score { flex: 0 0 auto; text-align: right; font-size: 1.08rem; font-weight: 800; color: #92400e; line-height: 1.1; }
+.gl-worst-score small { font-size: 0.58rem; font-weight: 700; color: var(--gl-soft); margin-left: 0.08rem; }
+.gl-worst-why { margin-top: 0.34rem; font-size: 0.73rem; line-height: 1.55; color: #7a6a58; }
+.gl-worst-why b {
+    display: inline-block;
+    font-size: 0.62rem;
+    font-weight: 800;
+    color: #9a3412;
+    background: #fff1e6;
+    border-radius: 999px;
+    padding: 0.02rem 0.42rem;
+    margin-right: 0.3rem;
     line-height: 1.6;
 }
-.gl-top3 .gl-btn { margin-top: 0.65rem; }
+.gl-worst-boost {
+    margin-top: 0.36rem;
+    background: #eefaf3;
+    border: 1px solid #c7ead6;
+    border-radius: 10px;
+    padding: 0.42rem 0.52rem;
+    font-size: 0.77rem;
+    font-weight: 600;
+    line-height: 1.55;
+    color: #14532d;
+}
+.gl-worst-boost b {
+    display: block;
+    font-size: 0.63rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    color: #15803d;
+    margin-bottom: 0.03rem;
+}
+
+/* ── 10위 꼴찌 면죄부 "올해는 그냥 하지 마세요" ─────── */
+.gl-skip {
+    margin-top: 0.42rem;
+    background: #fff7ed;
+    border: 1.5px dashed #e7b98a;
+    border-radius: 12px;
+    padding: 0.48rem 0.55rem 0.5rem;
+}
+.gl-skip-badge {
+    display: inline-block;
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: #ffffff;
+    background: linear-gradient(135deg, #c2410c 0%, #ea580c 100%);
+    border-radius: 999px;
+    padding: 0.12rem 0.6rem;
+    line-height: 1.55;
+    letter-spacing: 0.01em;
+}
+.gl-skip-line { margin-top: 0.3rem; font-size: 0.79rem; font-weight: 700; line-height: 1.55; color: #7c2d12; }
+
+.gl-copy-area { margin-top: 0.75rem; }
 .gl-copy-note { margin-top: 0.35rem; font-size: 0.68rem; color: var(--gl-soft); text-align: center; line-height: 1.5; }
 
-/* ── 8개 목표 카드 ───────────────────────────────────── */
+/* ── 10개 목표 카드 ──────────────────────────────────── */
 .gl-goals-sec { margin-top: 1.05rem; }
 .gl-goals-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.55rem; }
 .gl-sec-title {
@@ -525,6 +628,43 @@ html[lang="ja"] .gl-doc * { word-break: normal; line-break: strict; }
 .gl-goal-sentence b { display: block; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.04em; color: var(--gl-accent-dark); margin-bottom: 0.04rem; }
 .gl-trap { margin-top: 0.38rem; font-size: 0.72rem; line-height: 1.55; color: #7a6a58; }
 .gl-trap b { display: inline-block; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.04em; color: #9a3412; background: #fff1e6; border-radius: 999px; padding: 0.02rem 0.42rem; margin-right: 0.3rem; line-height: 1.6; }
+
+/* 개운법 — 상위 5개 카드는 컴팩트, WORST 3 카드와 10위는 강조 */
+.gl-boost { margin-top: 0.4rem; font-size: 0.7rem; line-height: 1.55; color: #33604a; }
+.gl-boost b {
+    display: inline-block;
+    font-size: 0.62rem;
+    font-weight: 800;
+    color: #15803d;
+    background: #eefaf3;
+    border: 1px solid #c7ead6;
+    border-radius: 999px;
+    padding: 0.02rem 0.42rem;
+    margin-right: 0.3rem;
+    line-height: 1.6;
+}
+.gl-goal.is-worst { border-color: #e2d2ba; }
+.gl-goal.is-worst .gl-boost {
+    background: #eefaf3;
+    border: 1px solid #c7ead6;
+    border-radius: 10px;
+    padding: 0.45rem 0.55rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #14532d;
+}
+.gl-goal.is-worst .gl-boost b {
+    display: block;
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin: 0 0 0.05rem;
+    font-size: 0.64rem;
+    letter-spacing: 0.03em;
+}
+.gl-goal.is-skip { border-color: #e7b98a; box-shadow: 0 16px 32px -24px rgba(194, 65, 12, 0.5); }
+.gl-goal.is-skip .gl-skip { margin-top: 0.5rem; }
+.gl-goal .gl-skip-badge { font-size: 0.72rem; }
 
 /* ── 면책 · 아래 버튼 · 접기 ─────────────────────────── */
 .gl-disclaimer {

@@ -1,13 +1,13 @@
 /* ============================================================
- * 사주매치 · 「2027 꼭 될 목표 잡기」/「2027年 叶いやすい目標」 (/goals/) — goals.js v2
- *  - 입력(이름·성별·생년월일·시간/모름) → buildGoals2027() → TOP 3 처방전 + 8개 목표 카드.
+ * 사주매치 · 「2027 꼭 될 목표 잡기」/「2027年 叶いやすい目標」 (/goals/) — goals.js v3
+ *  - 입력(이름·성별·생년월일·시간/모름) → buildGoals2027() → TOP 3 처방전 + WORST 3(개운법·8위 면죄부) + 10개 목표 카드.
  *  - 결과는 URL에 사주 글자(p)만 담는다(생년월일·시각 원문은 담지 않는다). ?lang=ko/ja.
  *  - 저장된 사주: Google 로그인(account.js) · 지난번 입력(localStorage) 재사용.
  * ============================================================ */
 
 import {
   buildGoals2027, paljaFromBirth, paljaString, paljaFromString
-} from "./goals-core.js?v=2";
+} from "./goals-core.js?v=3";
 import { copyText } from "/saju-share.js?v=1";
 
 const $ = (id) => document.getElementById(id);
@@ -36,11 +36,11 @@ let LANG = detectLang();
 const I18N = {
   ko: {
     pageTitle: "2027 꼭 될 목표 잡기 — 사주로 미리 보는 새해 목표 설계표 | 사주매치",
-    pageDesc: "2027 丁未년, 내 사주로 미리 되는 목표부터 봅니다. 공부·자격증, 이직·부서이동, 사업, 주식·투자, 이사, 연애, 운동, 다이어트 8가지 새해 목표를 100점 기준으로 짚고 상반기·하반기 실행 시점까지 정해 드려요. 로그인 없이 무료.",
+    pageDesc: "2027 丁未년, 내 사주로 미리 되는 목표부터 봅니다. 공부·자격증, 이직·부서이동, 사업, 주식·투자, 이사, 연애, 건강·체력 관리, 다이어트·몸매관리, 해외여행·유학, 취미·콘텐츠 만들기 10가지 새해 목표를 100점 기준으로 짚고 상반기·하반기 실행 시점까지 정해 드려요. 로그인 없이 무료.",
     kicker: "2027 丁未년 · 새해 목표 설계표",
     h1: "2027 꼭 될 목표 잡기",
-    lead: "남들은 감으로 세우는데, 미리 되는 거 보고 고르는 건 솔직히 반칙입니다. 그래도 당신한테만 몰래 짜 주는 2027년 목표 설계표 — 8가지 새해 목표 가운데 뭐가 잘 될지, 언제 해야 할지 대신 정해 드려요.",
-    heroSub: "로그인 없이 무료 · 8가지 목표 100점 기준 · 상반기·하반기 실행 시점까지",
+    lead: "남들은 감으로 세우는데, 미리 되는 거 보고 고르는 건 솔직히 반칙입니다. 그래도 당신한테만 몰래 짜 주는 2027년 목표 설계표 — 10가지 새해 목표 가운데 뭐가 잘 될지, 언제 해야 할지 대신 정해 드려요.",
+    heroSub: "로그인 없이 무료 · 10가지 목표 100점 기준 · 상반기·하반기 실행 시점까지",
     formTitle: "내 사주 넣기",
     savedLast: "지난번에 입력한 사주로 바로 보기",
     savedGoogle: "Google 로그인 정보로 바로 보기",
@@ -67,16 +67,23 @@ const I18N = {
     resultKicker: "2027 丁未년 · 대신 짜 드린 목표 설계표",
     resultTitleName: (n) => `${n} 님의 2027 목표 3가지`,
     resultTitle: "나의 2027 목표 3가지",
-    topTitle: "2027년 당신의 공식 목표 3가지",
+    topTitle: "의지만 있으면 이룰 수 있는 목표 TOP 3",
     topSub: "대신 정해 드림",
-    topLead: "사주로 미리 되는 것부터 보고 고른 순서예요.",
+    topLead: "2027년 당신의 공식 목표 3가지 — 사주로 미리 되는 것부터 보고 고른 순서예요. 운은 이미 받쳐 줬으니 의지만 얹으면 돼요.",
+    topBoostNote: "운이 이미 받쳐 줌 · 의지만 있으면 OK",
     rankSuffix: "순위",
-    cautionLabel: "가장 조심할 목표",
+    worstTitle: "평소보다 노력이 더 필요한 목표 WORST 3",
+    worstTag: "한 번 더 챙기기",
+    worstLead: "점수 낮은 하위 3개예요. 걸리기 쉬운 함정을 피하고 개운법 한 줄을 얹으면 충분히 해 볼 만해요.",
+    worstWhyLabel: "⚠ 왜 노력이 더 필요한가",
+    boostLabel: "🍀 개운법",
+    skipBadge: "🙅 올해는 그냥 하지 마세요",
+    skipBoostLabel: "🍀 그래도 굳이 하겠다면 · 개운법",
     copyPlan: "📋 내 2027 목표 복사",
     copyNote: "복사해서 메모장이나 카톡에 붙여 넣어 두세요.",
     copiedPlan: "내 2027 목표를 복사했어요! 메모장이나 카톡에 붙여 넣어 두세요.",
     copyFail: "복사가 안 됐어요. 주소창의 주소를 길게 눌러 복사해 주세요.",
-    goalsTitle: "8가지 목표, 하나씩 보기",
+    goalsTitle: "10가지 목표, 하나씩 보기",
     sortScore: "점수 높은 순",
     sortDefault: "기본 순서",
     scoreBasis: "100점 기준",
@@ -95,6 +102,7 @@ const I18N = {
     note1: "2027년 丁未(丁火·未土) 세운과 1~12월 월건(절기 기준)을 내 일간의 십성으로 놓고, 원국의 오행 분포·부족한 기운(용신)·지지의 합충형해·문창·학당·역마·도화를 함께 계산했어요.",
     note2: "상반기(1~6월)는 辛丑·壬寅·癸卯·甲辰·乙巳·丙午, 하반기(7~12월)는 丁未·戊申·己酉·庚戌·辛亥·壬子 월건으로 비교했어요. 1월은 입춘 전이라 전년도 丑月 월건을 따릅니다.",
     note3: "점수는 100점 기준이며 사주가 다르면 점수도 달라져요. 같은 사주·성별이면 늘 같은 결과가 나와요.",
+    note4: "🍀 개운법은 내 사주에서 부족한 기운(용신)을 채우는 방향으로, 목표 성격에 맞춘 현실적인 행동 한 줄이에요.",
     relatedTitle: "다른 메뉴로 이어 보기",
     rel2027: "2027년 운세",
     rel2027Sub: "丁未년 한 해와 12달의 흐름",
@@ -112,11 +120,11 @@ const I18N = {
   },
   ja: {
     pageTitle: "2027年 叶いやすい目標 — 四柱推命で先にわかる新年の目標設計表 | 四柱推命マッチ",
-    pageDesc: "2027 丁未年、自分の四柱で叶いやすい目標を先に見ます。資格・勉強、転職・異動、起業、株式・投資、引っ越し、恋愛、運動、ダイエットの8つの新年目標を100点満点で診断し、上半期・下半期の動く時期まで決めます。ログイン不要・無料。",
+    pageDesc: "2027 丁未年、自分の四柱で叶いやすい目標を先に見ます。資格・勉強、転職・異動、起業、株式・投資、引っ越し、恋愛、健康・体力づくり、ダイエット・ボディメイク、海外旅行・留学、趣味・発信を始める。10個の新年目標を100点満点で診断し、上半期・下半期の動く時期まで決めます。ログイン不要・無料。",
     kicker: "2027 丁未年 · 新年の目標設計表",
     h1: "2027年 叶いやすい目標",
-    lead: "みんなは勘で決めるのに、叶うかどうかを先に見てから選ぶのは、正直ちょっと反則です。それでもあなたにだけこっそり用意する2027年の目標設計表 — 8つの新年目標のうち、どれが叶いやすく、いつ動くといいかを代わりに決めます。",
-    heroSub: "ログイン不要・無料 · 8つの目標を100点満点で · 上半期・下半期の時期まで",
+    lead: "みんなは勘で決めるのに、叶うかどうかを先に見てから選ぶのは、正直ちょっと反則です。それでもあなたにだけこっそり用意する2027年の目標設計表 — 10個の新年目標のうち、どれが叶いやすく、いつ動くといいかを代わりに決めます。",
+    heroSub: "ログイン不要・無料 · 10個の目標を100点満点で · 上半期・下半期の時期まで",
     formTitle: "自分の四柱を入れる",
     savedLast: "前回入力した四柱ですぐ見る",
     savedGoogle: "Googleログインの情報ですぐ見る",
@@ -143,16 +151,23 @@ const I18N = {
     resultKicker: "2027 丁未年 · 代わりに組んだ目標設計表",
     resultTitleName: (n) => `${n}さんの2027年 目標3つ`,
     resultTitle: "私の2027年 目標3つ",
-    topTitle: "2027年の公式目標 3つ",
+    topTitle: "意思があれば叶えやすい目標 TOP 3",
     topSub: "代わりに決めます",
-    topLead: "四柱で先に叶いやすさを見てから選んだ順番です。",
+    topLead: "2027年の公式目標3つ — 四柱で先に叶いやすさを見てから選んだ順番です。運はもう味方しているので、あとは意思を足すだけ。",
+    topBoostNote: "運はもう味方 · あとは意思だけ",
     rankSuffix: "位",
-    cautionLabel: "いちばん注意したい目標",
+    worstTitle: "いつもより努力が必要な目標 WORST 3",
+    worstTag: "もうひと工夫",
+    worstLead: "点数の低い下位3つです。引っかかりやすい落とし穴を避け、開運アクションをひとつ足せば十分狙えます。",
+    worstWhyLabel: "⚠ なぜ努力が必要？",
+    boostLabel: "🍀 開運アクション",
+    skipBadge: "🙅 今年はやらなくてOK",
+    skipBoostLabel: "🍀 それでもやるなら · 開運アクション",
     copyPlan: "📋 2027年の目標をコピー",
     copyNote: "コピーして、メモ帳やLINEに貼っておいてください。",
     copiedPlan: "2027年の目標をコピーしました。メモ帳やLINEに貼っておいてください。",
     copyFail: "コピーできませんでした。アドレス欄のURLを長押ししてコピーしてください。",
-    goalsTitle: "8つの目標をひとつずつ",
+    goalsTitle: "10個の目標をひとつずつ",
     sortScore: "点数の高い順",
     sortDefault: "基本の順",
     scoreBasis: "100点満点",
@@ -171,6 +186,7 @@ const I18N = {
     note1: "2027年 丁未（丁火・未土）の年運と1〜12月の月建（節気基準）を自分の日干の十神に置き、命式の五行の偏り・足りない気（用神）・地支の合沖刑害・文昌・学堂・駅馬・桃花を合わせて計算しています。",
     note2: "上半期（1〜6月）は辛丑・壬寅・癸卯・甲辰・乙巳・丙午、下半期（7〜12月）は丁未・戊申・己酉・庚戌・辛亥・壬子の月建で比べました。1月は立春前なので前年の丑月の月建に従います。",
     note3: "点数は100点満点で、四柱が違えば点数も変わります。同じ四柱・性別ならいつも同じ結果になります。",
+    note4: "🍀 開運アクションは、自分の四柱で足りない気（用神）を補う方向で、目標に合わせた現実的な一歩です。",
     relatedTitle: "ほかのメニューも見る",
     rel2027: "2027年の運勢",
     rel2027Sub: "丁未年の一年と12か月の流れ",
@@ -356,13 +372,37 @@ function renderResult() {
         `<div class="gl-top3-main">` +
           `<p class="gl-top3-line">${esc(g.chipLine)}</p>` +
           `<p class="gl-top3-meta">${esc(g.goalSentence)}</p>` +
+          `<p class="gl-top3-note">🍀 ${esc(T("topBoostNote"))}</p>` +
         `</div>` +
         `<span class="gl-top3-score">${g.score}<small>${esc(T("scoreUnit"))}</small></span>` +
       `</li>`
     )).join("");
   }
-  const ct = $("gl-caution-text");
-  if (ct) ct.textContent = `${r.caution.icon} ${r.caution.title} · ${r.caution.trap}`;
+
+  /* WORST 3 — 점수 정렬 하위 3개(8·9·10위). 10위엔 '올해는 그냥 하지 마세요' 딱지 */
+  const wl = $("gl-worst3-list");
+  if (wl) {
+    const skipKey = r.skip ? r.skip.key : "";
+    wl.innerHTML = r.worst3.map((g) => {
+      const isSkip = g.key === skipKey;
+      const boostLabel = isSkip ? T("skipBoostLabel") : T("boostLabel");
+      return (
+        `<li class="gl-worst3-item${isSkip ? " is-skip" : ""}" data-key="${esc(g.key)}">` +
+          `<div class="gl-worst3-top">` +
+            `<span class="gl-worst-rank">${g.rank}${esc(T("rankSuffix"))}</span>` +
+            `<span class="gl-worst-ico" aria-hidden="true">${g.icon}</span>` +
+            `<h4 class="gl-worst-name">${esc(g.title)}</h4>` +
+            `<span class="gl-worst-score">${g.score}<small>${esc(T("scoreUnit"))}</small></span>` +
+          `</div>` +
+          `<p class="gl-worst-why"><b>${esc(T("worstWhyLabel"))}</b>${esc(g.trap)}</p>` +
+          (isSkip
+            ? `<div class="gl-skip"><span class="gl-skip-badge">${esc(T("skipBadge"))}</span><p class="gl-skip-line">${esc(g.skipLine)}</p></div>`
+            : "") +
+          `<p class="gl-worst-boost"><b>${esc(boostLabel)} · ${esc(g.boost.elLabel)}</b>${esc(g.boost.text)}</p>` +
+        `</li>`
+      );
+    }).join("");
+  }
 
   renderGoals();
 }
@@ -372,37 +412,48 @@ function renderGoals() {
   if (!r) return;
   const list = state.sort === "default" ? r.goals : r.sorted;
   const topKeys = r.top3.map((g) => g.key);
+  const worstKeys = r.worst3.map((g) => g.key);
+  const skipKey = r.skip ? r.skip.key : "";
   const root = $("gl-goals");
   if (!root) return;
-  root.innerHTML = list.map((g) => (
-    `<li class="gl-goal${topKeys.includes(g.key) ? " is-top" : ""}" data-key="${esc(g.key)}">` +
-      `<div class="gl-goal-head">` +
-        `<span class="gl-goal-ico" aria-hidden="true">${g.icon}</span>` +
-        `<h4 class="gl-goal-title">${esc(g.title)}</h4>` +
-        `<span class="gl-timing gl-timing-${esc(g.timing)}">${esc(g.timingLabel)}</span>` +
-        `<span class="gl-score"><b>${g.score}</b><small>${esc(T("scoreUnit"))}</small></span>` +
-      `</div>` +
-      `<div class="gl-bar" role="img" aria-label="${esc(g.title)} ${g.score}${esc(T("scoreUnit"))}"><span style="width:${g.score}%"></span></div>` +
-      `<p class="gl-score-note">${esc(T("scoreBasis"))}</p>` +
-      `<p class="gl-reason">${esc(g.reason)}</p>` +
-      `<div class="gl-half">` +
-        `<div class="gl-half-labels">` +
-          `<span class="is-h1">${esc(T("h1Label"))} <b>${g.h1}</b></span>` +
-          `<span class="is-h2">${esc(T("h2Label"))} <b>${g.h2}</b></span>` +
+  root.innerHTML = list.map((g) => {
+    const isWorst = worstKeys.includes(g.key);
+    const isSkip = g.key === skipKey;
+    const boostLabel = isSkip ? T("skipBoostLabel") : T("boostLabel");
+    return (
+      `<li class="gl-goal${topKeys.includes(g.key) ? " is-top" : ""}${isWorst ? " is-worst" : ""}${isSkip ? " is-skip" : ""}" data-key="${esc(g.key)}">` +
+        `<div class="gl-goal-head">` +
+          `<span class="gl-goal-ico" aria-hidden="true">${g.icon}</span>` +
+          `<h4 class="gl-goal-title">${esc(g.title)}</h4>` +
+          `<span class="gl-timing gl-timing-${esc(g.timing)}">${esc(g.timingLabel)}</span>` +
+          `<span class="gl-score"><b>${g.score}</b><small>${esc(T("scoreUnit"))}</small></span>` +
         `</div>` +
-        `<div class="gl-half-bar" aria-hidden="true">` +
-          `<span class="gl-half-h1" style="width:${g.h1Share}%"></span>` +
-          `<span class="gl-half-h2" style="width:${100 - g.h1Share}%"></span>` +
+        `<div class="gl-bar" role="img" aria-label="${esc(g.title)} ${g.score}${esc(T("scoreUnit"))}"><span style="width:${g.score}%"></span></div>` +
+        `<p class="gl-score-note">${esc(T("scoreBasis"))}</p>` +
+        `<p class="gl-reason">${esc(g.reason)}</p>` +
+        `<div class="gl-half">` +
+          `<div class="gl-half-labels">` +
+            `<span class="is-h1">${esc(T("h1Label"))} <b>${g.h1}</b></span>` +
+            `<span class="is-h2">${esc(T("h2Label"))} <b>${g.h2}</b></span>` +
+          `</div>` +
+          `<div class="gl-half-bar" aria-hidden="true">` +
+            `<span class="gl-half-h1" style="width:${g.h1Share}%"></span>` +
+            `<span class="gl-half-h2" style="width:${100 - g.h1Share}%"></span>` +
+          `</div>` +
+          `<ul class="gl-half-actions">` +
+            `<li><i class="a-h1">${esc(T("h1Short"))}</i><span>${esc(g.h1Action)}</span></li>` +
+            `<li><i class="a-h2">${esc(T("h2Short"))}</i><span>${esc(g.h2Action)}</span></li>` +
+          `</ul>` +
         `</div>` +
-        `<ul class="gl-half-actions">` +
-          `<li><i class="a-h1">${esc(T("h1Short"))}</i><span>${esc(g.h1Action)}</span></li>` +
-          `<li><i class="a-h2">${esc(T("h2Short"))}</i><span>${esc(g.h2Action)}</span></li>` +
-        `</ul>` +
-      `</div>` +
-      `<p class="gl-goal-sentence"><b>${esc(T("sentenceLabel"))}</b>${esc(g.goalSentence)}</p>` +
-      `<p class="gl-trap"><b>${esc(T("trapLabel"))}</b>${esc(g.trap)}</p>` +
-    `</li>`
-  )).join("");
+        `<p class="gl-goal-sentence"><b>${esc(T("sentenceLabel"))}</b>${esc(g.goalSentence)}</p>` +
+        `<p class="gl-trap"><b>${esc(T("trapLabel"))}</b>${esc(g.trap)}</p>` +
+        (isSkip
+          ? `<div class="gl-skip"><span class="gl-skip-badge">${esc(T("skipBadge"))}</span><p class="gl-skip-line">${esc(g.skipLine)}</p></div>`
+          : "") +
+        `<p class="gl-boost"><b>${esc(boostLabel)} · ${esc(g.boost.elLabel)}</b>${esc(g.boost.text)}</p>` +
+      `</li>`
+    );
+  }).join("");
 }
 
 function runResult({ scroll = false } = {}) {
