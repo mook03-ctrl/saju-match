@@ -12,7 +12,7 @@
 
 import {
   getCurrentUser, onAccountChange, signInWithGoogle, googleAuthErrorMessage, saveSavedProfile
-} from "./account.js?v=1";
+} from "./account.js?v=2";
 import {
   buildSajuSummaryFromInputs, computeCompat, buildReport, calcAppearancePopularity,
   charmDetailInnerHtml, matchReportBodyHtml, matchAdviceBodyHtml, elementBarsHtml,
@@ -22,6 +22,12 @@ import { evaluateNobleSaju, makeNobleSpecs, renderNobleBlock } from "./saju-nobl
 import { evaluateTendency, pairTendencyHtml, tendencyShareUrl } from "./saju-tendency.js?v=8";
 import { prepareShareImage } from "./saju-share.js?v=1";
 import { pickHook, PAIR_HOOKS } from "./saju-hook-data.js?v=4";
+import { logSajuSearch } from "./saju-search-log.js?v=1";
+
+/* 검색 히스토리 기록용 언어(홈 페이지는 sajuSiteLang 저장값으로 판단) */
+function pairLogLang() {
+  try { return localStorage.getItem("sajuSiteLang") === "ja" ? "ja" : "ko"; } catch (_) { return "ko"; }
+}
 
 const LAST_INPUT_KEY = "sajuMatchLastInput";
 const DRAFT_KEY = "sajuMatchPairDraft";
@@ -513,6 +519,14 @@ export function renderPairResult(data) {
     };
     const report = compat ? buildReport(my.summary, partner.summary, target, null) : null;
     if (!compat || !report) { showPairError("궁합을 계산하지 못했어요. 입력값을 확인해 주세요."); HOST.showScreen("pair-section"); return false; }
+
+    // 검색 히스토리 저장(공통 로거 · saju-search-log.js) — 나와 상대방 궁합 조회(내 정보 1건)
+    logSajuSearch({
+      name: data.me.name, dob: data.me.dob, time: data.me.time, gender: data.me.gender,
+      source: "pair", lang: pairLogLang(),
+      primaryElement: my.summary && my.summary.primaryElement,
+      dominantTenGod: my.summary && my.summary.dominantTenGod
+    });
 
     const myNoble = evaluateNobleSaju(my.palja);
     const targetNoble = evaluateNobleSaju(partner.palja);

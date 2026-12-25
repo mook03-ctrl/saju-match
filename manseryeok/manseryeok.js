@@ -13,6 +13,7 @@ import {
   ELEMENTS, ELEMENT_HAN, ELEMENT_HAN_JA, ELEMENT_CLASS,
   SINSAL_INFO, DI_SHI_MAP, glossEntry
 } from "./manseryeok-data.js?v=5";
+import { logSajuSearch } from "/saju-search-log.js?v=1";
 
 /* ---------- 1) 언어 ---------- */
 const LANG_KEY = "sajuSiteLang";
@@ -946,6 +947,7 @@ function submitForm() {
   state.profile = null;
   clearProfileParam();
   show($("ms-profile-banner"), false);
+  logSajuSearch({ name, dob, time, timeUnknown: unknown, gender, source: "manseryeok", lang: LANG });
   saveLastInput({ name, gender, birthDate: dob, birthTime: time, timeUnknown: unknown, solarOn: $("ms-solar-on").checked, birthplace: $("ms-birthplace").value === "jp" ? "jp" : "kr" });
   renderResult(result);
   const res = $("ms-result");

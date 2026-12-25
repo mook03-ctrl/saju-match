@@ -57,7 +57,7 @@
       if (msg) { msg.hidden = true; msg.textContent = ''; }
       var mod = null;
       try {
-        mod = await import('/signin-widget.js?v=1');
+        mod = await import('/signin-widget.js?v=2');
         var user = await mod.startGoogleSignIn();
         if (!user) return; // 같은 탭 redirect 로 이동 중
         // 로그인 완료 — 저장된 내 사주가 있으면 홈에서 #fortune 결과가 바로 열린다
@@ -79,7 +79,7 @@
     var pending = false;
     try { pending = sessionStorage.getItem('sajuGoogleRedirectPending') === '1'; } catch (e) { pending = false; }
     if (!pending) return;
-    import('/signin-widget.js?v=1').then(function (mod) {
+    import('/signin-widget.js?v=2').then(function (mod) {
       return mod.resumeRedirect();
     }).then(function (user) {
       try { sessionStorage.removeItem('sajuGoogleRedirectPending'); } catch (e) { /* ignore */ }

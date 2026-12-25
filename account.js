@@ -1,11 +1,13 @@
 /* ============================================================
- * 사주매치 · Google 계정 연결 공통 모듈 (account.js v1)
+ * 사주매치 · Google 계정 연결 공통 모듈 (account.js v2)
  *  - 홈(#pair 궁합·내 사주 보기·외모 이상형)과 정적 글의 'Google로 로그인' 버튼이 함께 쓴다.
  *  - Firebase Auth(Google 원클릭 로그인) + 이미 저장된 내 사주 불러오기/저장.
  *      · 같은 기기: localStorage 'sajuMatchSavedProfile:{uid}' 에 이름·성별·생년월일·시간 저장
  *      · 다른 기기·재방문: Firestore match_private/{uid} (기존 매칭 비공개 문서: birthDate·birthTime)
  *        와 match_profiles/{uid} (있다면 nickname·gender) 에서 이어 불러온다.
  *  - Firestore 규칙(이메일 인증 회원 본인만 읽기/쓰기)에 맞춰 실패해도 localStorage 저장은 유지한다.
+ *  - v2: 어느 페이지에서 Google 로그인해도 /admin/ '매칭 회원가입' 목록에 남도록
+ *        match_users/{uid} 최소 기록(uid·email·emailVerified·createdAt·updatedAt)을 함께 동기화한다.
  * ============================================================ */
 
 import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
@@ -138,6 +140,65 @@ export async function saveSavedProfile(user, input) {
 /* ---------- 로그인 상태 ---------- */
 export function getCurrentUser() { return currentUser; }
 
+/* ---------- 회원가입 기록 match_users/{uid} ----------
+ *  /matching/ 밖에서 Google 로그인해도 /admin/ '매칭 회원가입' 목록에 보이도록
+ *  같은 형식(uid·email·emailVerified·createdAt·updatedAt)의 최소 기록만 남긴다.
+ *  firestore.rules match_users.validSignupFields 와 같은 조건(이메일·인증 여부는 Auth 토큰 값과 일치,
+ *  updatedAt·createdAt 은 serverTimestamp)을 그대로 따른다. 공개 프로필(match_profiles)에는 이메일을 넣지 않는다. */
+const SIGNUP_SYNC_KEY = "sajuSignupRecordSynced:";
+const signupSyncMem = new Set();
+
+async function syncSignupRecord(user) {
+  if (!user || !user.uid || !user.email) return false;
+  if (signupSyncMem.has(user.uid)) return false;
+  try {
+    if (sessionStorage.getItem(SIGNUP_SYNC_KEY + user.uid) === "1") { signupSyncMem.add(user.uid); return false; }
+  } catch (_) { /* ignore */ }
+  try {
+    let verified = !!user.emailVerified;
+    try {
+      let tr = await user.getIdTokenResult();
+      let claim = !!(tr && tr.claims && tr.claims.email_verified === true);
+      if (tr && tr.claims && tr.claims.email_verified !== user.emailVerified) {
+        // 캐시된 토큰의 인증 클레임이 Auth 상태와 어긋나면 최신 토큰으로 맞춘다(규칙이 토큰 값을 요구)
+        await user.getIdToken(true);
+        tr = await user.getIdTokenResult();
+        claim = !!(tr && tr.claims && tr.claims.email_verified === true);
+      }
+      verified = claim;
+    } catch (_) { /* 토큰 확인 실패 시 user.emailVerified 사용 */ }
+
+    const ref = doc(db, "match_users", user.uid);
+    let snap = null;
+    try { snap = await getDoc(ref); } catch (_) { snap = null; }
+    if (!snap || !snap.exists()) {
+      await setDoc(ref, {
+        uid: user.uid,
+        email: user.email,
+        emailVerified: verified,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+    } else {
+      const prev = snap.data() || {};
+      if (prev.email !== user.email || prev.emailVerified !== verified) {
+        await setDoc(ref, {
+          uid: user.uid, email: user.email, emailVerified: verified, updatedAt: serverTimestamp()
+        }, { merge: true });
+      }
+    }
+    signupSyncMem.add(user.uid);
+    try { sessionStorage.setItem(SIGNUP_SYNC_KEY + user.uid, "1"); } catch (_) { /* ignore */ }
+    return true;
+  } catch (e) {
+    console.warn("signup record sync skipped:", e && e.code ? e.code : e);
+    return false;
+  }
+}
+
+/* 이 모듈을 불러온 어느 페이지에서든 Google 로그인(팝업·리다이렉트·복원)이 끝나면 1회 동기화 */
+onAuthStateChanged(auth, (u) => { if (u) syncSignupRecord(u); });
+
 /* redirect 로그인 결과 확인 + 첫 로그인 상태 대기 */
 export function initAccount() {
   return new Promise((resolve) => {
@@ -145,7 +206,7 @@ export function initAccount() {
     const finish = (u) => { if (!settled) { settled = true; resolve(u || null); } };
     if (!redirectChecked) {
       redirectChecked = true;
-      getRedirectResult(auth).catch((e) => {
+      getRedirectResult(auth).then((res) => { if (res && res.user) syncSignupRecord(res.user); }).catch((e) => {
         console.warn("google redirect result skipped:", e?.code || e);
       });
     }
@@ -175,6 +236,7 @@ export async function signInWithGoogle(opts = {}) {
     const cred = await signInWithPopup(auth, provider);
     currentUser = cred.user;
     try { await cred.user.getIdToken(true); } catch (_) { /* ignore */ }
+    syncSignupRecord(cred.user); // 매칭 회원가입 기록(match_users) — 관리자 페이지 목록용 최소 기록
     return cred.user;
   } catch (e) {
     const code = e?.code || "";

@@ -14,6 +14,7 @@ import {
 import { CITIES } from "./destiny-data.js";
 import { buildCardCopy } from "./destiny-copy.js?v=3";
 import { shareElement, copyText, captureToCanvas } from "/saju-share.js?v=1";
+import { logSajuSearch } from "/saju-search-log.js?v=1";
 
 /* ---------- 1) 언어: ?lang= → localStorage(sajuSiteLang) → 브라우저 언어 ---------- */
 const LANG_KEY = "sajuSiteLang";
@@ -330,6 +331,7 @@ function submitForm(e) {
   state.name = ($("dg-name").value || "").trim().slice(0, 20);
   state.baseYM = nowYM();
   state.activeRank = 1;
+  logSajuSearch({ name: state.name, dob, time, timeUnknown: unknown, gender: state.gender, source: "destiny", lang: LANG });
   try { localStorage.setItem("sajuDestinyLast", JSON.stringify({ palja: paljaString(palja), g: state.gender === "female" ? "f" : "m", n: state.name })); } catch (_) { /* ignore */ }
   runResult({ scroll: true });
 }
@@ -596,7 +598,7 @@ async function copyResultLink() {
 let accountMod = null;
 async function getAccount() {
   if (accountMod) return accountMod;
-  accountMod = await import("/account.js?v=1");
+  accountMod = await import("/account.js?v=2");
   return accountMod;
 }
 function paljaFromProfile(prof) {
@@ -643,7 +645,7 @@ async function initLogin() {
   try {
     const mod = await getAccount();
     try {
-      const sw = await import("/signin-widget.js?v=1");
+      const sw = await import("/signin-widget.js?v=2");
       sw.resumeRedirect().then(u => { if (u) onSignedIn(u); }).catch(() => {});
     } catch (_) { /* ignore */ }
     mod.onAccountChange((u) => { if (u) onSignedIn(u); });
@@ -654,7 +656,7 @@ async function initLogin() {
         const msg = $("dg-login-msg");
         if (msg) { msg.textContent = T("loginOpening"); show(msg, true); }
         try {
-          const sw = await import("/signin-widget.js?v=1");
+          const sw = await import("/signin-widget.js?v=2");
           const u = await sw.startGoogleSignIn();
           if (u) {
             if (msg) { msg.textContent = T("loginLoading"); show(msg, true); }

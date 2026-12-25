@@ -16,12 +16,13 @@ import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.
 import { getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 import {
   initAccount, onAccountChange, getCurrentUser, signInWithGoogle, googleAuthErrorMessage, loadSavedProfile
-} from "/account.js?v=1";
+} from "/account.js?v=2";
 import {
   buildSajuSummaryFromInputs, computeCompat, buildReport,
   personalityScoreLabel, wealthScoreLabel, sexualScoreLabel, elementLineText, E_SYNERGY, ELEMENT_HAN, esc
 } from "/compat-engine.js?v=6";
 import { shareElement, copyText, prepareShareImage, captureToCanvas, canvasToShareFile } from "/saju-share.js?v=1";
+import { logSajuSearch } from "/saju-search-log.js?v=1";
 
 /* ------------------------------------------------------------
  * 0) Firebase (account.js 와 같은 설정·같은 앱 인스턴스)
@@ -915,19 +916,24 @@ async function submitCreate(e) {
   e.preventDefault();
   hideErr("#create-error");
   let card = null;
+  let logDob = "", logTime = "", logTimeUnknown = false, logGender = "", logName = "";
   const useSaved = !!(USER && SAVED && !manualMode);
   if (useSaved) {
     card = cardFromInputs(SAVED.dob, SAVED.time, false);
+    logDob = SAVED.dob || ""; logTime = SAVED.time || ""; logGender = SAVED.gender || ""; logName = SAVED.name || "";
   } else {
     const dob = readDob("create");
     if (!dob) { showErr("#create-error", T("errDob")); return; }
     const tm = readTime("create");
     if (tm.invalid) { showErr("#create-error", T("errTime")); return; }
     card = cardFromInputs(dob, tm.time, tm.timeUnknown);
+    logDob = dob; logTime = tm.time; logTimeUnknown = tm.timeUnknown;
   }
   if (!card) { showErr("#create-error", T("errMancal")); return; }
 
   const alias = ($("#create-alias").value || "").trim().slice(0, 20);
+  // 검색 히스토리 저장(공통 로거) — 궁합 초대장 만들기(내 사주)
+  logSajuSearch({ name: logName || alias, dob: logDob, time: logTime, timeUnknown: logTimeUnknown, gender: logGender, source: "invite", lang: LANG });
   const token = genToken();
   const aliasKey = alias ? "" : pickAliasKey(token);
   const btn = $("#create-submit");
@@ -1027,6 +1033,9 @@ async function submitInvite(e) {
   if (tm.invalid) { showErr("#invite-error", T("errTime")); return; }
   const card = cardFromInputs(dob, tm.time, tm.timeUnknown);
   if (!card) { showErr("#invite-error", T("errMancal")); return; }
+
+  // 검색 히스토리 저장(공통 로거) — 궁합 초대장을 받은 사람이 내 사주 조회
+  logSajuSearch({ name: "", dob, time: tm.time, timeUnknown: tm.timeUnknown, gender: "", source: "invite", lang: LANG });
 
   const btn = $("#invite-submit");
   setBtnBusy(btn, true, T("inviting"));
@@ -1279,6 +1288,8 @@ function submitLock(e) {
   if (tm.invalid) { showErr("#lock-error", T("errTime")); return; }
   const card = cardFromInputs(dob, tm.time, tm.timeUnknown);
   if (!card) { showErr("#lock-error", T("errMancal")); return; }
+  // 검색 히스토리 저장(공통 로거) — 궁합 초대장 확인 화면에서 내 사주 조회
+  logSajuSearch({ name: "", dob, time: tm.time, timeUnknown: tm.timeUnknown, gender: "", source: "invite", lang: LANG });
   const key = paljaKey(card);
   const isInviter = key === paljaKey(st.inviterCard);
   const isInvitee = st.inviteeCard && key === paljaKey(st.inviteeCard);

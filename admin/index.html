@@ -78,6 +78,9 @@
         .badge-ok { background: #dcfce7; color: #166534; }
         .badge-wait { background: #fef3c7; color: #92400e; }
         .badge-unknown { background: #f1f5f9; color: #64748b; }
+        .badge-src { background: #e0f2fe; color: #075985; margin-left: 0.15rem; }
+        .badge-src.badge-legacy { background: #f1f5f9; color: #64748b; }
+        .badge-ja { background: #fef3c7; color: #92400e; font-size: 0.6rem; letter-spacing: 0.02em; }
         .row .contact.mail { word-break: break-all; }
         .tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
         .bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
@@ -175,7 +178,7 @@
         </div>
 
         <div class="tabs" role="tablist">
-            <button id="tab-searches" role="tab" aria-selected="true">단순 분석 기록</button>
+            <button id="tab-searches" role="tab" aria-selected="true">검색 기록</button>
             <button id="tab-partners" role="tab" aria-selected="false">사주 단자 목록</button>
             <button id="tab-members" role="tab" aria-selected="false">매칭 회원가입</button>
         </div>
@@ -240,6 +243,32 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const COLLECTIONS = { searches: "saju_searches", partners: "saju_partners" };
 const MATCH_COLLECTIONS = { users: "match_users", profiles: "match_profiles", privates: "match_private" };
+
+/* 검색 기록(saju_searches)의 source 키 → 화면용 한글 라벨. source 가 없는 과거 문서는 '기존' */
+const SOURCE_LABELS = {
+    "home/appearance": "이상형",
+    "appearance": "이상형",
+    "fortune": "오늘의운세",
+    "charm": "낮사밤사",
+    "tendency": "낮사밤사",
+    "pair": "궁합",
+    "goals": "2027목표",
+    "love-guide": "꼬시기가이드",
+    "pastlife": "전생인연",
+    "2027": "2027운세",
+    "manseryeok": "만세력",
+    "destiny": "운명여행",
+    "ilju": "인연일주",
+    "invite": "궁합초대장",
+    "ja": "일본어"
+};
+function sourceBadges(d) {
+    const src = String((d && d.source) || "").trim();
+    const label = src ? (SOURCE_LABELS[src] || src) : "기존";
+    let html = '<span class="badge badge-src' + (src ? "" : " badge-legacy") + '">' + esc(label) + "</span>";
+    if (d && d.lang === "ja") html += ' <span class="badge badge-ja">JA</span>';
+    return html;
+}
 
 const el = (id) => document.getElementById(id);
 const views = { login: el("login-view"), loading: el("loading-view"), panel: el("panel-view") };
@@ -395,7 +424,7 @@ async function loadData() {
                 : "";
             return '<div class="row" data-id="' + esc(d.id) + '">'
                 + '<div class="info">'
-                + '<div class="nm">' + esc(d.name || "(이름 없음)") + ' <span class="sex">(' + sex + ")</span></div>"
+                + '<div class="nm">' + esc(d.name || "(이름 없음)") + ' <span class="sex">(' + sex + ")</span>" + (currentTab === "searches" ? " " + sourceBadges(d) : "") + "</div>"
                 + '<div class="meta">' + esc(d.dob || "-") + " " + esc(d.time || "") + (saju ? " · " + esc(saju) : "")
                 + "</div>"
                 + '<div class="stamp"><span class="k">입력</span> ' + esc(when) + "</div>"

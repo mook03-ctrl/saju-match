@@ -12,6 +12,7 @@ import {
   pastlifeResult, seedIndex
 } from "./pastlife-calc.js?v=3";
 import { ROLES, ROLE_CAST, BONDS, TIES, tieKeyFor, TEN_GOD_LABEL } from "./pastlife-data.js?v=2";
+import { logSajuSearch } from "/saju-search-log.js?v=1";
 
 /* ---------- 1) 언어 ---------- */
 const LANG_KEY = "sajuSiteLang";
@@ -517,6 +518,8 @@ function submitForm() {
   state.aDob = aDob; state.bDob = bDob;
   state.aName = aName; state.bName = bName;
   state.result = res;
+  // 검색 히스토리 저장(공통 로거) — 전생 인연 풀이는 시각·성을 받지 않아 내 쪽 생년월일 1건만 남긴다
+  logSajuSearch({ name: aName, dob: aDob, time: "", gender: "", source: "pastlife", lang: LANG });
   showResult({ scroll: true });
 }
 
@@ -651,7 +654,7 @@ function retry() {
 let accountMod = null;
 async function loadAccount() {
   if (accountMod) return accountMod;
-  accountMod = await import("/account.js?v=1");
+  accountMod = await import("/account.js?v=2");
   return accountMod;
 }
 function setLoginMsg(msg, isError) {
@@ -695,7 +698,7 @@ function initAuth() {
       if (label) label.textContent = T("loginOpening");
       setLoginMsg(T("loginOpening"), false);
       try {
-        const sw = await import("/signin-widget.js?v=1");
+        const sw = await import("/signin-widget.js?v=2");
         const user = await sw.startGoogleSignIn();
         if (!user) return; // 같은 탭 redirect 로 이동 중
         setLoginMsg(T("loginLoading"), false);

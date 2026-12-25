@@ -9,9 +9,10 @@ import { pickHook, FORTUNE_HOOKS, APPEARANCE_HOOKS } from "./saju-hook-data.js?v
 import {
     initAccount, onAccountChange, getCurrentUser, loadSavedProfile, saveSavedProfile,
     signInWithGoogle, googleAuthErrorMessage
-} from "./account.js?v=1";
-import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=15";
+} from "./account.js?v=2";
+import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=16";
 import { computeStrength, computeYongsin } from "./manseryeok/manseryeok-calc.js?v=5";
+import { logSajuSearch } from "./saju-search-log.js?v=1";
 
 // Firebase configuration (reused from Todac)
 const firebaseConfig = {
@@ -25,7 +26,18 @@ const firebaseConfig = {
 
 const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 const db = getFirestore(app);
-const sajuSearches = collection(db, "saju_searches");
+
+/* 검색 히스토리(saju_searches) 기록용 — 현재 언어 설정과 사주 요약(오행·십신) */
+function currentSajuLang() {
+    try { return localStorage.getItem('sajuSiteLang') === 'ja' ? 'ja' : 'ko'; } catch (_) { return 'ko'; }
+}
+function sajuLogMeta(palja) {
+    try {
+        const primaryElement = ELEMENTS_KR[palja.dS];
+        const dominantTenGod = getTenGod(primaryElement, ELEMENTS_KR[palja.mB]) || "비겁";
+        return { primaryElement, dominantTenGod };
+    } catch (_) { return {}; }
+}
 
 window.currentUserSession = null;
 
@@ -1088,22 +1100,21 @@ async function startAppearanceAnalysis(opts = {}) {
     sajuViewRendered.appearance = false;
     showOnlySajuScreen('loading-section');
 
-    // 파이어베이스에 검색 기록 저장(같은 탭에서 되돌아와 다시 그릴 때는 중복 저장하지 않는다)
-    // 기록 저장을 기다리느라 화면 전환이 늦어지지 않도록 백그라운드로 보낸다.
-    if (opts.save !== false) {
-        addDoc(sajuSearches, {
-            name: name,
-            dob: dob,
-            time: time,
-            gender: gender,
-            timestamp: serverTimestamp()
-        }).catch(err => console.error("Failed to save search history:", err));
-    }
-
     const [year, month, day] = dob.split('-').map(Number);
     const [hour] = time.split(':').map(Number);
 
     const sajuResult = calculateSaju(year, month, day, hour);
+
+    // 검색 히스토리 저장(공통 로거 · saju-search-log.js) — 화면 전환을 막지 않도록 백그라운드로 보내고,
+    // 같은 탭에서 30초 안에 같은 입력이 다시 들어오면(더블클릭·뒤로가기 복원) 한 번만 남긴다.
+    if (opts.save !== false) {
+        logSajuSearch({
+            name: name, dob: dob, time: time, gender: gender,
+            source: "home/appearance", lang: currentSajuLang(),
+            primaryElement: sajuResult.primaryElement,
+            dominantTenGod: sajuResult.dominantTenGod
+        });
+    }
     window.currentUserSession = {
         name: name,
         gender: gender,
@@ -2278,6 +2289,16 @@ async function startConsultingAnalysis(opts = {}) {
     };
     let userDayStem = baZi.getDayGan();
 
+    // 검색 히스토리 저장(공통 로거) — 오늘의 운세(내 사주 보기) 조회
+    if (opts.save !== false) {
+        const hhmm = String(cleanTime).substring(0, 2).padStart(2, '0') + ':' + String(cleanTime).substring(2, 4);
+        logSajuSearch({
+            name: name, dob: dob, time: hhmm, gender: gender,
+            source: "fortune", lang: currentSajuLang(),
+            ...sajuLogMeta(fortunePalja)
+        });
+    }
+
     let now = new Date();
     let todaySolar = Solar.fromYmdHms(now.getFullYear(), now.getMonth() + 1, now.getDate(), now.getHours(), now.getMinutes(), 0);
     let todayLunar = todaySolar.getLunar();
@@ -3221,6 +3242,16 @@ async function startTendencyAnalysis(opts = {}) {
     const t = evaluateTendency(palja);
     const host = document.getElementById('tendency-card-standalone');
     if (!t || !host) { showFormHint('낮사밤사 계산에 실패했어요. 잠시 후 다시 시도해 주세요.', 'notice'); return false; }
+
+    // 검색 히스토리 저장(공통 로거) — 낮사밤사 반전 분석 조회
+    if (opts.save !== false) {
+        logSajuSearch({
+            name: name, dob: dob,
+            time: cleanTime.substring(0, 2).padStart(2, '0') + ':' + cleanTime.substring(2, 4),
+            gender: gender, source: "charm", lang: currentSajuLang(),
+            ...sajuLogMeta(palja)
+        });
+    }
 
     beginSajuView('tendency', opts.push !== false);
     setTendencyCard(host, t, { key: 'standalone', name, variant: 'full' });

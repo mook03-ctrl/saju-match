@@ -9,6 +9,7 @@
 import {
   buildSeun2027, paljaFromBirth, paljaString, paljaFromString
 } from "./seun2027-core.js?v=3";
+import { logSajuSearch } from "/saju-search-log.js?v=1";
 
 const $ = (id) => document.getElementById(id);
 
@@ -311,6 +312,7 @@ function submitForm(e) {
   if (errEl) errEl.hidden = true;
   state.palja = palja; state.gender = inp.gender; state.name = inp.name;
   state.dob = inp.dob; state.time = inp.time; state.timeUnknown = inp.timeUnknown;
+  logSajuSearch({ name: inp.name, dob: inp.dob, time: inp.time, timeUnknown: inp.timeUnknown, gender: inp.gender, source: "2027", lang: LANG });
   try {
     localStorage.setItem(LAST_KEY, JSON.stringify({
       palja: paljaString(palja), dob: inp.dob, time: inp.time, timeUnknown: inp.timeUnknown,
@@ -545,7 +547,7 @@ async function onGateClick() {
 let accountMod = null;
 async function getAccount() {
   if (accountMod) return accountMod;
-  accountMod = await import("/account.js?v=1");
+  accountMod = await import("/account.js?v=2");
   return accountMod;
 }
 async function onSignedIn(user) {
@@ -573,7 +575,7 @@ async function initLogin() {
   try {
     const mod = await getAccount();
     try {
-      const sw = await import("/signin-widget.js?v=1");
+      const sw = await import("/signin-widget.js?v=2");
       sw.resumeRedirect().then((u) => { if (u) onSignedIn(u); }).catch(() => {});
     } catch (_) { /* ignore */ }
     mod.onAccountChange((u) => { if (u) onSignedIn(u); });
@@ -584,7 +586,7 @@ async function initLogin() {
         const msg = $("yr-login-msg");
         if (msg) { msg.textContent = T("loginOpening"); msg.hidden = false; }
         try {
-          const sw = await import("/signin-widget.js?v=1");
+          const sw = await import("/signin-widget.js?v=2");
           const u = await sw.startGoogleSignIn();
           if (u) {
             if (msg) { msg.textContent = T("loginLoading"); msg.hidden = false; }
@@ -685,6 +687,7 @@ function init() {
     state.gender = state.saved.gender;
     state.name = state.saved.name;
     state.dob = state.saved.dob || ""; state.time = state.saved.time || ""; state.timeUnknown = !!state.saved.timeUnknown;
+    logSajuSearch({ name: state.name, dob: state.dob, time: state.time, timeUnknown: state.timeUnknown, gender: state.gender, source: "2027", lang: LANG });
     runResult({ scroll: true });
   });
   const gateBtn = $("yr-gate-btn");

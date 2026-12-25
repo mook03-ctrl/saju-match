@@ -12,6 +12,7 @@ import {
   iljuSummary, mySummaryFromInputs, compatFor, topIlju, rankAll,
   reasonFor, relationTags, nextDateForIlju, formatDate, checkFriendDate, dayIljuFromDate
 } from "./ilju-calc.js?v=2";
+import { logSajuSearch } from "/saju-search-log.js?v=1";
 
 /* ---------- 1) 언어 ---------- */
 const LANG_KEY = "sajuSiteLang";
@@ -447,9 +448,13 @@ function submitMine() {
   if (!summary) { err.textContent = T("errCalc"); show(err, true); return; }
   const hanja = summary.dS + summary.dB;
   const name = ($("ilju-name").value || "").trim().slice(0, 20);
+  const gEl = document.querySelector('input[name="ilju-gender"]:checked');
+  const gender = gEl && gEl.value === "female" ? "female" : "male";
   state.userAction = true;
   state.myDob = dob;
   setMy(hanja, name);
+  // 검색 히스토리 저장(공통 로거) — 내 사주로 찰떡 일주 TOP 5 조회
+  logSajuSearch({ name, dob, time, timeUnknown: unknown, gender, source: "ilju", lang: LANG });
   showResult({ scroll: true });
 }
 
@@ -467,6 +472,8 @@ function submitFriend() {
   const res = checkFriendDate(state.mySummary, dob);
   const box = $("ilju-friend-result");
   if (!res) { err.textContent = T("errFriendDate"); show(err, true); return; }
+  // 검색 히스토리 저장(공통 로거) — 친구 생일로 일주·궁합 확인(날짜만 받으므로 시각·성별은 비움)
+  logSajuSearch({ name: "", dob, time: "", gender: "", source: "ilju", lang: LANG });
   const tx = res.item.text[LANG] || res.item.text.ko;
   const tagLabel = TAG_LABEL[LANG] || TAG_LABEL.ko;
   const pct = Math.max(1, Math.ceil((res.rank / res.total) * 100));
@@ -571,7 +578,7 @@ function retry() {
 let accountMod = null;
 async function loadAccount() {
   if (accountMod) return accountMod;
-  accountMod = await import("/account.js?v=1");
+  accountMod = await import("/account.js?v=2");
   return accountMod;
 }
 function setLoginMsg(msg, isError) {
@@ -618,7 +625,7 @@ function initAuth() {
       if (label) label.textContent = T("loginOpening");
       setLoginMsg(T("loginOpening"), false);
       try {
-        const sw = await import("/signin-widget.js?v=1");
+        const sw = await import("/signin-widget.js?v=2");
         const user = await sw.startGoogleSignIn();
         if (!user) { // 같은 탭 redirect 로 이동 중
           return;
