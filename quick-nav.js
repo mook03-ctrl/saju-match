@@ -38,7 +38,7 @@
     box.innerHTML =
       '<span class="qlp-kicker">✨ Google 로그인 한 번이면</span>' +
       '<strong class="qlp-title">다음부터 생년월일 입력 없이 바로 내 사주 조회 + 상대방 궁합 무료 열람</strong>' +
-      '<p class="qlp-desc">한 번 입력한 내 사주를 Google 계정에 저장해 두고 <b>내 사주 보기·오늘 운세</b>·<b>외모·이상형</b>·<b>나와 상대방 궁합 보기</b>를 버튼만 눌러 바로 열어 보세요. 비회원도 직접 입력하면 내 사주·외모·이상형은 그대로 무료예요.</p>' +
+      '<p class="qlp-desc">한 번 입력한 내 사주를 Google 계정에 저장해 두고 <b>오늘 운세·내 사주 보기</b>·<b>외모·이상형</b>·<b>나와 상대방 궁합 보기</b>를 버튼만 눌러 바로 열어 보세요. 비회원도 직접 입력하면 내 사주·외모·이상형은 그대로 무료예요.</p>' +
       '<button type="button" class="qn-login-btn" data-qn-google>' + GOOGLE_LOGO + '<span>Google로 로그인</span></button>' +
       '<p class="qn-login-msg" data-qn-google-msg hidden role="status"></p>';
     var related = document.querySelector('.qn-related');

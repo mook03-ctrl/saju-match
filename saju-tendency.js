@@ -521,7 +521,7 @@ export function tendencyCardHtml(t, opts = {}) {
 
   const ownCta = (variant === "standalone" && opts.standaloneLinks !== false)
     ? `<div class="tend-standalone-links">
-        <a class="tend-link-btn" href="/#fortune" data-saju-nav="fortune">☀️ 내 사주 보기·오늘 운세 전체 보기</a>
+        <a class="tend-link-btn" href="/#fortune" data-saju-nav="fortune">☀️ 오늘 운세·내 사주 보기 전체 보기</a>
         <a class="tend-link-btn" href="/#appearance" data-saju-nav="appearance">🔮 사주 외모·이상형 보기</a>
       </div>`
     : "";

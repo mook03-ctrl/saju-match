@@ -1468,8 +1468,8 @@ document.getElementById('consulting-share-btn').addEventListener('click', () => 
     shareCaptureResult({
         element: document.querySelector('#consulting-result-section .consulting-cards'),
         filename: 'saju-match-daily.png',
-        title: '내 사주 보기·오늘 운세 - 사주 매치',
-        text: `“${hook}” ${title ? `${title} ` : ''}내 사주 보기·오늘 운세 — 너는 오늘 몇 점?`,
+        title: '오늘 운세·내 사주 보기 - 사주 매치',
+        text: `“${hook}” ${title ? `${title} ` : ''}오늘 운세·내 사주 보기 — 너는 오늘 몇 점?`,
         button: document.getElementById('consulting-share-btn'),
         backgroundColor: '#ffffff',
         cacheKey: 'consulting',
@@ -2839,7 +2839,7 @@ function screenIdForView(view) {
     return 'consulting-result-section';
 }
 function hintForView(view) {
-    if (view === 'fortune') return '이름·생년월일·태어난 시간을 입력하면 내 사주 보기·오늘 운세가 바로 열려요.';
+    if (view === 'fortune') return '이름·생년월일·태어난 시간을 입력하면 오늘 운세·내 사주 보기가 바로 열려요.';
     if (view === 'tendency') return '이름·생년월일·태어난 시간을 입력하면 낮사밤사 반전 분석이 바로 열려요.';
     return '이름·생년월일·태어난 시간을 입력하면 외모·이상형 결과가 바로 열려요.';
 }
@@ -2867,7 +2867,7 @@ function entryHintFor(view) {
     if (need.missing.length) {
         const labels = { name: '이름', dob: '생년월일', time: '태어난 시간' };
         const needText = need.missing.map(k => labels[k]).join('·');
-        const target = view === 'fortune' ? '내 사주 보기·오늘 운세' : view === 'tendency' ? '낮사밤사 반전 분석' : '사주 외모·이상형 결과';
+        const target = view === 'fortune' ? '오늘 운세·내 사주 보기' : view === 'tendency' ? '낮사밤사 반전 분석' : '사주 외모·이상형 결과';
         const last = target.charCodeAt(target.length - 1);
         const particle = (last >= 0xAC00 && last <= 0xD7A3 && (last - 0xAC00) % 28 !== 0) ? '이' : '가';
         return `${needText}을 입력하면 ${target}${particle} 바로 열려요.`;
