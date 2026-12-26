@@ -1,9 +1,11 @@
 /* ============================================================
- * 사주매치 · 「2027 꼭 될 목표 잡기」/「2027年 叶いやすい目標」 계산 모듈 (goals-core.js v3)
+ * 사주매치 · 「2027 꼭 될 목표 잡기」/「2027年 叶いやすい目標」 계산 모듈 (goals-core.js v4)
  *  - DOM·저장소와 무관한 순수 계산. 같은 사주·성별·언어 → 늘 같은 결과.
  *  - 2027 丁未년 세운 + 2027년 1~12월 월건(절기 기준)을 원국의 십성·오행·용신·합충형해·
- *    문창·학당·역마·도화와 겹쳐 새해 목표(10가지)의 100점 기준 점수와 상반기/하반기 실행 시점을 낸다.
+ *    문창·학당·역마·도화·홍염·천간합과 겹쳐 새해 목표(10가지)의 100점 기준 점수와 상반기/하반기 실행 시점을 낸다.
  *  - 상반기 = 1~6월 월건(辛丑·壬寅·癸卯·甲辰·乙巳·丙午), 하반기 = 7~12월 월건(丁未·戊申·己酉·庚戌·辛亥·壬子).
+ *  - v4: 월별 합충형해의 12개월 평균을 빼고 공통 기본량(BASE_REL 평균)만 깔아 '충·형이 있으면 상시 가점' 구조를 제거.
+ *        연애 = 배우자성 + 도화·홍염 + 일간합 + 배우자궁(일지) 合/動, 이직 = 관성 + 역마·충·월지 동정·일간 변화.
  *  - 원국 계산은 2027 페이지의 seun2027-core(analyzeNatal·getMonthPillars2027)를 그대로 재사용한다.
  * ============================================================ */
 
@@ -40,6 +42,8 @@ const MUNCHANG = { 甲: "巳", 乙: "午", 丙: "申", 丁: "酉", 戊: "申", �
 const HAKDANG = { 甲: "亥", 乙: "午", 丙: "寅", 丁: "酉", 戊: "寅", 己: "酉", 庚: "巳", 辛: "子", 壬: "申", 癸: "卯" };
 const YEOKMA_BY_GROUP = { 수: "寅", 화: "申", 금: "亥", 목: "巳" };  /* 申子辰→寅 · 寅午戌→申 · 巳酉丑→亥 · 亥卯未→巳 */
 const DOHWA_BY_GROUP = { 수: "酉", 화: "卯", 금: "午", 목: "子" };   /* 申子辰→酉 · 寅午戌→卯 · 巳酉丑→午 · 亥卯未→子 */
+const HONGYEOM_BY_STEM = { 甲: "午", 乙: "午", 丙: "寅", 丁: "未", 戊: "辰", 己: "辰", 庚: "戌", 辛: "酉", 壬: "子", 癸: "申" }; /* 홍염살 — saju-noble-data.js 와 같은 표 */
+const STEM_COMBINE = { 甲: "己", 己: "甲", 乙: "庚", 庚: "乙", 丙: "辛", 辛: "丙", 丁: "壬", 壬: "丁", 戊: "癸", 癸: "戊" }; /* 천간합(天干合) — 일간과 合하는 천간 */
 
 const GOD_JA = { 비견: "比肩", 겁재: "劫財", 식신: "食神", 상관: "傷官", 편재: "偏財", 정재: "正財", 편관: "偏官", 정관: "正官", 편인: "偏印", 정인: "正印" };
 /* 십성 이름 뒤에 붙는 쉬운 풀이 — 어려운 한자 대신 한 단어 */
@@ -366,23 +370,27 @@ function profileOf(key, gender, natal) {
     case "study":
       return { w: { 인성: 1.0, 관성: 0.5, 식상: 0.15, 비겁: 0.05, 재성: -0.25 }, keyEl: inEl, relW: { ...BASE_REL, 충: -0.8, 해: -1.2 }, sinsal: ["study"], heat: false };
     case "job":
-      return { w: { 관성: 1.0, 식상: 0.55, 인성: 0.35, 재성: 0.2, 비겁: -0.15 }, keyEl: gwanEl, relW: { ...BASE_REL, 충: 3.5, 형: 1.5, 해: 1.0, 육합: 2.2, 반합: 1.5 }, sinsal: ["yeokma"], heat: false };
+      /* 관성(직위·조직) + 식상(새 재능) — 역마·충(이동·변화)·월지 동정·일간 변화 신호에 더 반응 */
+      return { w: { 관성: 0.95, 식상: 0.5, 인성: 0.25, 재성: 0.15, 비겁: -0.1 }, keyEl: gwanEl, relW: { ...BASE_REL, 충: 4.0, 형: 1.5, 해: 0.6, 육합: 1.8, 반합: 1.2 }, sinsal: ["yeokma"], heat: false };
     case "biz":
       return { w: { 재성: 0.9, 식상: 0.85, 비겁: 0.35, 관성: 0.1, 인성: -0.3 }, keyEl: jaeEl, relW: { ...BASE_REL, 충: 0.5, 해: -0.5, 형: -1, 육합: 2.5, 반합: 2 }, sinsal: [], heat: false };
     case "invest":
-      return { w: { 재성: 1.0, 식상: 0.55, 비겁: -0.75, 인성: -0.2, 관성: -0.15 }, keyEl: jaeEl, relW: { ...BASE_REL, 충: -1, 해: -1.5, 형: -1.5, 육합: 2, 반합: 1.5 }, sinsal: [], heat: false };
+      /* 적립·분산 투자 — 재성(돈) + 식상(생산)에 관성(원칙·분산)·인성(공부·분석)이 받치고 비겁(과열·빚)은 감점 */
+      return { w: { 재성: 1.0, 식상: 0.5, 인성: 0.3, 관성: 0.2, 비겁: -0.6 }, keyEl: jaeEl, relW: { ...BASE_REL, 충: -1, 해: -1.5, 형: -1.5, 육합: 2, 반합: 1.5 }, sinsal: [], heat: false };
     case "move":
       return { w: { 인성: 0.55, 재성: 0.35, 관성: 0.2, 식상: 0.1, 비겁: 0.05 }, keyEl: inEl, relW: { ...BASE_REL, 충: 4, 형: 2, 해: 0.5, 육합: 2.2, 반합: 1.6, 겹침: 0.3 }, sinsal: ["yeokma"], heat: false };
     case "love": {
+      /* 배우자성(여: 관성 · 남: 재성) + 도화·홍염(매력) + 일간합·배우자궁(일지) 合/動 */
       const w = gender === "female"
         ? { 관성: 1.0, 식상: 0.5, 인성: 0.15, 비겁: -0.45, 재성: 0.1 }
         : { 재성: 1.0, 식상: 0.5, 인성: 0.15, 비겁: -0.45, 관성: 0.1 };
-      return { w, keyEl: gender === "female" ? gwanEl : jaeEl, relW: { ...BASE_REL, 육합: 4, 반합: 1.5, 충: -2.5, 해: -2.5, 형: -1.5 }, sinsal: ["dohwa"], heat: false };
+      return { w, keyEl: gender === "female" ? gwanEl : jaeEl, relW: { ...BASE_REL, 육합: 4.5, 반합: 1.8, 충: 0.8, 해: -1.2, 형: -0.8 }, sinsal: ["dohwa", "hongyeom"], heat: false };
     }
     case "health":
       return { w: { 비겁: 0.9, 관성: 0.45, 식상: 0.3, 재성: 0, 인성: -0.2 }, keyEl: d, relW: { ...BASE_REL, 충: 1.5, 형: 0.5, 해: -1, 육합: 1.5, 반합: 1.5 }, sinsal: [], heat: true };
     case "diet":
-      return { w: { 식상: 0.9, 관성: 0.45, 비겁: 0.3, 재성: -0.25, 인성: -0.4 }, keyEl: childEl, relW: { ...BASE_REL, 충: 0.8 }, sinsal: [], heat: true };
+      /* 다이어트·몸매관리 — 식상(배출·절제) + 관성(자기관리) + 도화(외모·매력) */
+      return { w: { 식상: 0.95, 관성: 0.5, 비겁: 0.35, 재성: -0.2, 인성: -0.3 }, keyEl: childEl, relW: { ...BASE_REL, 충: 0.8 }, sinsal: ["dohwa"], heat: true };
     case "travel":
       /* 이동·역마 — 편재(활동)·상관(표현) 가중, 충·역마를 반기고 水·木 이동 기운을 봄 */
       return { w: { 재성: 0.8, 식상: 0.7, 비겁: 0.25, 관성: 0.05, 인성: -0.1 }, keyEl: childEl, relW: { ...BASE_REL, 충: 3.2, 형: 0.8, 해: -0.5, 육합: 1.8, 반합: 1.5, 겹침: 0.3 }, sinsal: ["yeokma"], heat: false };
@@ -458,7 +466,14 @@ function buildReason(ctx, prof, w, lang) {
     const rw = prof.relW[dayRel.rel];
     if (rw != null && Math.abs(rw) >= 1.0) {
       const moving = ["충", "해", "형"].includes(dayRel.rel);
-      if (rw > 0 && !moving) {
+      if (ctx.key === "love" && rw > 0 && (dayRel.rel === "육합" || dayRel.rel === "삼합" || dayRel.rel === "반합")) {
+        items.push({
+          pri: 5 + rw * 0.05,
+          text: isJa
+            ? `未が日支（配偶者宮）と${REL_OBJ.ja[dayRel.rel]}なし、ご縁が結ばれやすい年`
+            : `未가 일지(배우자궁)와 ${REL_OBJ.ko[dayRel.rel]} 이뤄 인연이 맺어지기 쉬워요`
+        });
+      } else if (rw > 0 && !moving) {
         items.push({
           pri: 5 + rw * 0.05,
           text: isJa
@@ -506,6 +521,47 @@ function buildReason(ctx, prof, w, lang) {
       pri: 3.2,
       text: isJa ? "生まれ持つ桃花で人目を引きやすいほう" : "타고난 도화로 눈에 띄기 쉬운 편"
     });
+  }
+  if (prof.sinsal.includes("hongyeom") && ctx.natalBranches.includes(ctx.hongyeom)) {
+    items.push({
+      pri: 3.3,
+      text: isJa ? "生まれ持つ紅艶で近づくほど惹きつけるほう" : "타고난 홍염(紅艶)으로 가까울수록 매력이 녹아드는 편"
+    });
+  }
+  if (ctx.key === "love" && ctx.yearStem === ctx.combineStem) {
+    items.push({
+      pri: 5.8,
+      text: isJa
+        ? `2027年 ${ctx.yearStem}が日干と${STEM_COMBINE[ctx.dayStem]}合 — ご縁が結ばれやすい年`
+        : `2027년 ${ctx.yearStem}이 일간과 ${ctx.yearStem}${ctx.dayStem}合을 이뤄 인연의 끈이 맺어지는 해`
+    });
+  }
+  if (ctx.key === "invest") {
+    const yh = [ctx.g1, ctx.g2, ctx.g3];
+    if (yh.includes("정재")) {
+      items.push({
+        pri: 3.5,
+        text: isJa ? "2027年の正財（こつこつ貯めるお金）が巡る年 — 積立・分散投資と相性がいいほう" : "세운에 정재(꾸준히 모으는 돈)가 들어 적립·분산 투자와 잘 맞는 해"
+      });
+    } else if ([ctx.grp1, ctx.grp2, ctx.grp3].includes("식상") && [ctx.grp1, ctx.grp2, ctx.grp3].includes("재성")) {
+      items.push({
+        pri: 3.4,
+        text: isJa ? "食傷が財を生む流れ（食傷生財）— 稼いだお金が投資に回りやすいほう" : "식상이 재성을 낳는 식상생재 흐름 — 번 돈을 투자로 이어 가기 좋은 해"
+      });
+    }
+  }
+  if (ctx.key === "job") {
+    if (ctx.g1 === "상관" || ctx.g1 === "겁재") {
+      items.push({
+        pri: 3.5,
+        text: isJa ? "2027年の天干が傷官・劫財 — 今の枠を破って動きたくなる気運" : "2027년 천간이 상관·겁재 — 지금 틀을 깨고 움직이고 싶어지는 기운"
+      });
+    } else if (ctx.dayStem === "癸") {
+      items.push({
+        pri: 3.5,
+        text: isJa ? "2027年の天干と日干が丁癸沖 — 職場・肩書きに変化が入りやすい年" : "세운 천간과 일간이 丁癸沖 — 일터·자리에 변화가 들어오기 쉬운 해"
+      });
+    }
   }
   if (prof.sinsal.includes("yeokma") && ctx.natalBranches.includes(ctx.yeokma)) {
     items.push({
@@ -596,23 +652,51 @@ function scoreGoal(key, ctx, lang) {
   }
   if (prof.sinsal.includes("yeokma") && ctx.natalBranches.includes(ctx.yeokma)) yearAdj += 2;
   if (prof.sinsal.includes("dohwa") && ctx.natalBranches.includes(ctx.dohwa)) yearAdj += 3;
+  if (prof.sinsal.includes("hongyeom") && ctx.natalBranches.includes(ctx.hongyeom)) yearAdj += 3;
+  /* 이직 — 타고난 역마(이동) + 세운 천간이 일간의 상관·겁재이거나 丁癸沖이면 기존 틀을 깨는 변화 신호
+   *      + 월지(일터·사회적 자리)가 세운 未와 충·형·합으로 동하는 변화 신호 */
+  if (key === "job") {
+    if (ctx.natalBranches.includes(ctx.yeokma)) yearAdj += 1;
+    if (ctx.g1 === "상관" || ctx.g1 === "겁재") yearAdj += 1.5;
+    if (ctx.dayStem === "癸") yearAdj += 1.5;   /* 丁癸沖 — 세운 천간이 일간을 치는 변화 */
+    if (ctx.palja.mB) {
+      const mRel = branchRel("未", ctx.palja.mB, ctx.natalBranches);
+      if (mRel === "충" || mRel === "형") yearAdj += 1.5;
+      else if (mRel === "육합" || mRel === "반합" || mRel === "삼합") yearAdj += 0.8;
+    }
+  }
+  /* 연애 — 세운 천간 丁이 일간과 合(丁壬合 등)하면 인연·결합의 기운 */
+  if (key === "love" && ctx.yearStem === ctx.combineStem) yearAdj += 4;
+  /* 주식·투자 — 적립식 투자는 정재(꾸준히 모으는 돈)·식상생재(생산이 재물을 낳는 흐름)에 반응 */
+  if (key === "invest") {
+    if ([ctx.g1, ctx.g2, ctx.g3].includes("정재")) yearAdj += 2.5;
+    const hasSik = [ctx.grp1, ctx.grp2, ctx.grp3].includes("식상");
+    const hasJae = [ctx.grp1, ctx.grp2, ctx.grp3].includes("재성");
+    if (hasSik && hasJae) yearAdj += 1.5;
+  }
 
-  /* 월별 적합도 — 상반기 1~6월 / 하반기 7~12월 */
-  const fits = ctx.months.map((m) => {
+  /* 월별 적합도 — 상반기 1~6월 / 하반기 7~12월
+   * 월별 합·충·형·해는 '어느 달이 좋은지'를 가르는 시점 신호다.
+   * 목표별 관계 가중치의 12개월 평균을 빼고, 모든 목표 공통의 기본 관계 기운(ctx.relNeutral)만 깔아서
+   * 어느 목표든 '충·형이 있어서', '합이 있어서' 식의 상시 가점이 구조적으로 쏠리지 않게 한다. */
+  const relPts = ctx.months.map((m) => relationPoints(ctx, m.zhi, prof.relW).pts);
+  const relBase = relPts.reduce((s, v) => s + v, 0) / relPts.length;
+  const fits = ctx.months.map((m, mi) => {
     let e = 0;
     e += (w[m.ganGroup] || 0) * 2.4;
     e += (w[m.zhiGroup] || 0) * 3.0;
     const zel = m.zhiEl;
     if (ctx.needEls.includes(zel)) e += zel === prof.keyEl ? 1.8 : 0.7;
     if (zel === prof.keyEl && ctx.counts[zel] >= 3) e -= 1.0;
-    const rel = relationPoints(ctx, m.zhi, prof.relW);
-    e += rel.pts;
+    e += (relPts[mi] - relBase) + ctx.relNeutral;
     if (prof.sinsal.includes("study")) {
       if (m.zhi === ctx.munchang) e += 2.5;
       if (m.zhi === ctx.hakdang) e += 1.5;
     }
     if (prof.sinsal.includes("yeokma") && m.zhi === ctx.yeokma) e += 2.0;
     if (prof.sinsal.includes("dohwa") && m.zhi === ctx.dohwa) e += 2.5;
+    if (prof.sinsal.includes("hongyeom") && m.zhi === ctx.hongyeom) e += 2.0;
+    if (key === "love" && m.gan === ctx.combineStem) e += 2.0;
     return { month: m.month, pillar: m.pillar, fit: e };
   });
   const h1Fits = fits.filter((f) => f.month <= 6);
@@ -722,9 +806,14 @@ export function buildGoals2027(opts = {}) {
     natalBranches, months,
     needEls: natal.needEls, yongEl: natal.yongEl, counts: natal.counts,
     yearEls: ["화", "토"],
+    yearStem: "丁", dayStem: natal.dayStem,
     munchang: MUNCHANG[natal.dayStem], hakdang: HAKDANG[natal.dayStem],
-    yeokma: YEOKMA_BY_GROUP[dayGroup], dohwa: DOHWA_BY_GROUP[dayGroup]
+    yeokma: YEOKMA_BY_GROUP[dayGroup], dohwa: DOHWA_BY_GROUP[dayGroup],
+    hongyeom: HONGYEOM_BY_STEM[natal.dayStem], combineStem: STEM_COMBINE[natal.dayStem]
   };
+  /* 모든 목표 공통의 기본 관계 기운 — BASE_REL 가중치의 12개월 평균 (한 해에 깔린 합·충·형·해의 기본량) */
+  const neutralPts = months.map((m) => relationPoints(baseCtx, m.zhi, BASE_REL).pts);
+  baseCtx.relNeutral = neutralPts.reduce((s, v) => s + v, 0) / neutralPts.length;
 
   const goals = GOAL_ORDER.map((key) => {
     const prof = profileOf(key, gender, natal);
@@ -798,4 +887,4 @@ export function buildGoals2027(opts = {}) {
 
 /* 페이지 밖에서도 검증할 수 있게 내보낸다 */
 export { paljaFromBirth, paljaString, paljaFromString };
-export const __internals = { GOAL_META, TIMING_LABEL, GOAL_ORDER, BOOST_EL_LABEL, BOOST_TIP, SKIP_LINE, profileOf, branchRel, groupOf, MUNCHANG, HAKDANG, YEOKMA_BY_GROUP, DOHWA_BY_GROUP, round1 };
+export const __internals = { GOAL_META, TIMING_LABEL, GOAL_ORDER, BOOST_EL_LABEL, BOOST_TIP, SKIP_LINE, profileOf, branchRel, groupOf, MUNCHANG, HAKDANG, YEOKMA_BY_GROUP, DOHWA_BY_GROUP, HONGYEOM_BY_STEM, STEM_COMBINE, round1 };

@@ -7,7 +7,7 @@
 
 import {
   buildGoals2027, paljaFromBirth, paljaString, paljaFromString
-} from "./goals-core.js?v=3";
+} from "./goals-core.js?v=4";
 import { copyText } from "/saju-share.js?v=1";
 import { logSajuSearch } from "/saju-search-log.js?v=1";
 
