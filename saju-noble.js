@@ -2247,7 +2247,7 @@ function maskHtml() {
 function unlockBtnHtml(section, key, adultLocked) {
   if (adultLocked) {
     return `<button type="button" class="nob-unlock-btn nob-adult-btn" data-adult-unlock="${escHtml(section)}" data-adult-key="${escHtml(key || "")}">` +
-      `<span class="nob-unlock-main">🔓 Google 3초 무료 로그인으로 19+ 바로 열기</span>` +
+      `<span class="nob-unlock-main">🔓 Google 무료 로그인으로 19+ 바로 열기</span>` +
       `<span class="nob-unlock-sub">성적 기질·속궁합 심층 — 로그인하면 바로 열려요 (+ 무료 인연 매칭)</span></button>` +
       `<p class="nob-adult-trust">🔒 비밀번호 입력·저장 없음 · Google 공식 인증만 사용</p>`;
   }
@@ -2614,7 +2614,7 @@ function buildAccordionHtml(spec, ctx, prefix, openMap, extraAttrs = "") {
     if (adultLocked) {
       /* 19+ 비밀 해석 — 비로그인: 본문은 만들지 않고 잠금 안내 카드만 보여 준다 */
       bodyHtml = `<div class="nob-lock-body nob-adult-lock">
-        <p class="nob-teaser">🔒 19금 속궁합·성적 기질 — Google 3초 무료 로그인 후 바로 열람</p>
+        <p class="nob-teaser">🔒 19금 속궁합·성적 기질 — Google 무료 로그인 후 바로 열람</p>
         ${maskHtml()}
         ${unlockBtnHtml(section, key, true)}
         <p class="nob-adult-note">${escHtml(spec.adultNote || "19세 이상 성인을 위한 참고 콘텐츠예요. 사주 오행·도화·홍염·일지를 근거로 한 재미 해석이며, 관계를 단정하지 않아요.")}</p>

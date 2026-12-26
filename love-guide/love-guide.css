@@ -508,7 +508,7 @@
     .lg-clue-chars { font-size: 0.84rem; }
 }
 
-/* ── STEP 4 (19+) 비로그인 소프트 잠금: 본문 블러 + Google 3초 로그인 해제 ── */
+/* ── STEP 4 (19+) 비로그인 소프트 잠금: 본문 블러 + Google 로그인 해제 ── */
 .lg-step4-body { position: relative; }
 .lg-step4-body.is-locked > .lg-step4-inner {
     filter: blur(6px);

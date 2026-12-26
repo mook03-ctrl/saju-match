@@ -8,7 +8,7 @@
 
 import { paljaFromBirthInputs, paljaString, paljaFromString } from "../destiny/destiny-core.js?v=3";
 import { buildLoveGuide } from "./love-guide-core.js?v=7";
-import { getSectionMode, isSectionUnlocked, requestNobleUnlock } from "../saju-noble.js?v=16";
+import { getSectionMode, isSectionUnlocked, requestNobleUnlock } from "../saju-noble.js?v=17";
 import { shareElement, copyText, captureToCanvas } from "/saju-share.js?v=1";
 import { logSajuSearch } from "/saju-search-log.js?v=1";
 
@@ -36,11 +36,11 @@ let LANG = detectLang();
 const I18N = {
   ko: {
     pageTitle: "운명의 상대 꼬시기 가이드 — 내 사주로 읽는 인연의 취향·진도·은밀한 전략 | 사주매치",
-    pageDesc: "내 사주만 넣으면 운명의 상대의 성향·결정적 시그널·첫 연락·단계별 진도·은밀한 전략까지 카드로. 1~3단계는 가입비 없이 무료, 4단계 은밀한 진도 전략(19+)은 Google 3초 로그인으로 무료로 열려요.",
+    pageDesc: "내 사주만 넣으면 운명의 상대의 성향·결정적 시그널·첫 연락·단계별 진도·은밀한 전략까지 카드로. 1~3단계는 가입비 없이 무료, 4단계 은밀한 진도 전략(19+)은 Google 로그인으로 무료로 열려요.",
     kicker: "내 사주에 적힌 그 사람",
     h1: "운명의 상대 꼬시기 가이드",
     lead: "내 사주 여덟 글자로 ‘운명의 상대’를 읽어요. 어떤 사람인지, 어떤 순간 잡아야 하는지, 첫 연락부터 마지막 은밀한 전략까지 한눈에.",
-    heroSub: "가입비 없음 · Google 3초 무료 · 결과 링크 공유 · 2027 신년운세 연결",
+    heroSub: "가입비 없음 · Google 로그인 무료 · 결과 링크 공유 · 2027 신년운세 연결",
     formTitle: "내 사주 넣기",
     savedLast: "지난번에 입력한 사주로 바로 보기",
     savedGoogle: "Google 로그인 정보로 바로 보기",
@@ -106,12 +106,12 @@ const I18N = {
     step4Loading: "여는 중…",
     step4AdDismissed: "광고를 끝까지 보면 잠금이 풀려요.",
     step4AdUnavailable: "지금은 광고를 불러올 수 없어요. 잠시 후 다시 시도해 주세요.",
-    step4LockBtn: "🔓 Google 3초 로그인으로 공략 4단계 무료 해제",
-    step4LockNote: "🌙 19금 은밀한 진도 전략 · Google 3초 무료 로그인 후 바로 열람 (+ 무료 인연 매칭)",
+    step4LockBtn: "🔓 Google 로그인으로 공략 4단계 무료 해제",
+    step4LockNote: "🌙 19금 은밀한 진도 전략 · Google 무료 로그인 후 바로 열람 (+ 무료 인연 매칭)",
     loginTrust: "🔒 비밀번호 입력·저장 없음 · Google 공식 인증만 사용",
-    saveKicker: "💞 Google 3초 무료 로그인",
+    saveKicker: "💞 Google 무료 로그인",
     saveTitle: "이 가이드 저장 + 무료 인연 매칭",
-    saveBtn: "💞 Google 3초 무료 로그인 → 내 결과 저장 + 무료 인연 매칭 바로 시작",
+    saveBtn: "💞 Google 무료 로그인 → 내 결과 저장 + 무료 인연 매칭 바로 시작",
     saveTrust: "🔒 비밀번호 입력·저장 없음 · Google 공식 인증만 사용",
     savedDone: "✅ 내 계정에 저장됨",
     savedMatching: "💞 무료 인연 매칭 보기 →",
@@ -179,11 +179,11 @@ const I18N = {
   },
   ja: {
     pageTitle: "運命の人を落とす恋愛ガイド — 四柱で読むご縁の好み・進め方・密やかな作戦 | 四柱推命マッチ",
-    pageDesc: "生年月日と時刻を入れるだけで、運命の人の性格・決め手のサイン・最初の連絡・段階ごとの進め方・密やかな作戦までカードで。1〜3ステップは登録料なしで無料、4ステップの密やかな作戦（19+）はGoogle 3秒ログインで無料で開きます。",
+    pageDesc: "生年月日と時刻を入れるだけで、運命の人の性格・決め手のサイン・最初の連絡・段階ごとの進め方・密やかな作戦までカードで。1〜3ステップは登録料なしで無料、4ステップの密やかな作戦（19+）はGoogleログインで無料で開きます。",
     kicker: "自分の四柱に書かれたあの人",
     h1: "運命の人を落とす恋愛ガイド",
     lead: "自分の四柱八字から「運命の人」を読み解きます。どんな人で、どの瞬間に離さないでおくべきか、最初の連絡から最後の密やかな作戦まで一気に。",
-    heroSub: "登録料なし · Google 3秒で無料 ／ 結果リンクでシェア ／ 2027年の運勢へ",
+    heroSub: "登録料なし · Googleログインで無料 ／ 結果リンクでシェア ／ 2027年の運勢へ",
     formTitle: "自分の四柱を入れる",
     savedLast: "前回入力した四柱ですぐ見る",
     savedGoogle: "Googleログインの情報ですぐ見る",
@@ -249,12 +249,12 @@ const I18N = {
     step4Loading: "準備中…",
     step4AdDismissed: "広告を最後まで見るとロックが解除されます。",
     step4AdUnavailable: "今は広告を読み込めません。しばらくしてからもう一度お試しください。",
-    step4LockBtn: "🔓 Google 3秒ログインで作戦ステップ4を無料解除",
-    step4LockNote: "🌙 19歳以上の密やかな作戦 · Google 3秒ログインですぐ閲覧（＋ 無料ご縁マッチング）",
+    step4LockBtn: "🔓 Googleログインで作戦ステップ4を無料解除",
+    step4LockNote: "🌙 19歳以上の密やかな作戦 · Googleログインですぐ閲覧（＋ 無料ご縁マッチング）",
     loginTrust: "🔒 パスワード入力・保存なし · Google公式認証のみ使用",
-    saveKicker: "💞 Google 3秒で無料ログイン",
+    saveKicker: "💞 Googleで無料ログイン",
     saveTitle: "このガイドを保存 ＋ 無料ご縁マッチング",
-    saveBtn: "💞 Google 3秒で無料ログイン → 結果を保存 ＋ 無料ご縁マッチング",
+    saveBtn: "💞 Googleで無料ログイン → 結果を保存 ＋ 無料ご縁マッチング",
     saveTrust: "🔒 パスワード入力・保存なし · Google公式認証のみ使用",
     savedDone: "✅ マイアカウントに保存済み",
     savedMatching: "💞 無料ご縁マッチングを見る →",

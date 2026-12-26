@@ -500,7 +500,7 @@ export function tendencyCardHtml(t, opts = {}) {
     ? `<div class="tend-friend-cta">
         <p class="tend-friend-line">“${esc(type.headline)}” — 너는 어떤 반전형이야?</p>
         <a class="tend-cta-btn" href="/#tendency" data-tend-self="1"><span class="tend-cta-main">나도 내 낮사밤사 보기 →</span><span class="tend-cta-sub">“나는 몇 점?”</span></a>
-        <p class="tend-friend-sub">이름·생년월일·태어난 시간만 넣으면 3초 만에 내 반전형이 나와요. 기본 결과 무료 · Google 3초 로그인하면 자동 저장 + 무료 인연 매칭.</p>
+        <p class="tend-friend-sub">이름·생년월일·태어난 시간만 넣으면 바로 내 반전형이 나와요. 기본 결과 무료 · Google 로그인하면 자동 저장 + 무료 인연 매칭.</p>
       </div>`
     : "";
 

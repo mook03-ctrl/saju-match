@@ -1,8 +1,8 @@
 import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
 import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, where, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
-import { evaluateNobleSaju, renderNobleBlock, setAdultGate, refreshNobleBlocks } from "./saju-noble.js?v=16";
-import { evaluateTendency, setTendencyCard, tendencyShareUrl, tendencyCardHtml, decodeTendencyCode, tendencyCodeOf } from "./saju-tendency.js?v=8";
-import { renderFortuneStory } from "./saju-story.js?v=10";
+import { evaluateNobleSaju, renderNobleBlock, setAdultGate, refreshNobleBlocks } from "./saju-noble.js?v=17";
+import { evaluateTendency, setTendencyCard, tendencyShareUrl, tendencyCardHtml, decodeTendencyCode, tendencyCodeOf } from "./saju-tendency.js?v=9";
+import { renderFortuneStory } from "./saju-story.js?v=11";
 import { computeTodayFortune, scoreBand } from "./saju-fortune-calc.js?v=3";
 import { shareElement, prepareShareImage, initShareActions } from "./saju-share.js?v=1";
 import { pickHook, FORTUNE_HOOKS, APPEARANCE_HOOKS } from "./saju-hook-data.js?v=4";
@@ -10,7 +10,7 @@ import {
     initAccount, onAccountChange, getCurrentUser, loadSavedProfile, saveSavedProfile,
     signInWithGoogle, googleAuthErrorMessage, trackLoginCta, signOutGoogle
 } from "./account.js?v=3";
-import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=17";
+import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=18";
 import { computeStrength, computeYongsin } from "./manseryeok/manseryeok-calc.js?v=5";
 import { logSajuSearch } from "./saju-search-log.js?v=1";
 
@@ -1572,7 +1572,7 @@ const CONSULTING_DATA = {
         "정인": { key: "수용과 보살핌", overall: "누군가의 따뜻한 도움을 받거나 내면의 상처가 치유되는 휴식 같은 날입니다.", work: "윗사람이나 멘토의 훌륭한 조언으로 어려운 문제를 쉽게 해결할 수 있습니다.", romance: "상대방으로부터 포근한 배려를 받으며 사랑받고 있음을 깊이 느낍니다.", health: "지쳤던 심신이 회복되는 시기입니다. 억지로 무리하지 말고 몸을 뉘이세요.", wealth: "계약운이나 문서운이 안정적입니다. 누군가의 지원이나 혜택을 받을 수 있습니다." }
     },
     astro_moods: {
-        "불": { key: "직관과 스피드", mood_desc: "오늘은 달이 불의 자리에 위치해 감정선이 매우 역동적입니다. '당장 행동하고 싶은 충동'과 '뜨거운 열정'이 지배하는 하루입니다.", remedy: "무언가 결정을 내리기 전 속으로 3초만 세어보세요. 템포를 한 박자 늦추는 여유가 화를 면하게 해줍니다." },
+        "불": { key: "직관과 스피드", mood_desc: "오늘은 달이 불의 자리에 위치해 감정선이 매우 역동적입니다. '당장 행동하고 싶은 충동'과 '뜨거운 열정'이 지배하는 하루입니다.", remedy: "무언가 결정을 내리기 전 속으로 셋을 세어보세요. 템포를 한 박자 늦추는 여유가 화를 면하게 해줍니다." },
         "흙": { key: "현실과 신중함", mood_desc: "오늘은 달이 흙의 자리에 위치해 무의식이 지극히 현실적으로 변합니다. '눈에 보이는 결과'에 집착하고 변화를 기피하는 신중한 하루입니다.", remedy: "내 방식만 고집하지 마세요. 타인의 의견에 유연하게 대처하는 '오픈 마인드'가 의외의 행운을 가져옵니다." },
         "공기": { key: "소통과 아이디어", mood_desc: "오늘은 달이 공기의 자리에 위치해 호기심이 폭발합니다. 정보 수집에 능해지지만, 마음이 갈대처럼 산만해지기 쉬운 하루입니다.", remedy: "여기저기 말을 얹기보다 '경청'의 자세를 유지하세요. 말수를 줄이는 것이 불필요한 구설수를 막아줍니다." },
         "물": { key: "감정과 예민함", mood_desc: "오늘은 달이 물의 자리에 위치해 타인의 감정에 깊이 동기화됩니다. 공감 능력이 탁월해지지만, 작은 말에도 상처받기 쉬운 하루입니다.", remedy: "타인의 말이나 행동에 '과도한 의미'를 부여하지 마세요. 혼자만의 조용한 공간에서 마음을 정화하는 것이 좋습니다." }
@@ -3349,7 +3349,7 @@ function initSajuRouting() {
         } finally {
             authBusy = false;
             if (document.body.contains(glbBtn)) glbBtn.disabled = false;
-            if (lbl && document.body.contains(lbl)) lbl.textContent = 'Google로 3초 무료 로그인';
+            if (lbl && document.body.contains(lbl)) lbl.textContent = 'Google로 무료 로그인';
         }
     });
 

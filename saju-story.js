@@ -18,7 +18,7 @@ import {
 } from "./saju-noble-data.js?v=7";
 import { SINSAL_INFO } from "./manseryeok/manseryeok-data.js?v=5";
 import { describePalja, computeStrength, computeYongsin } from "./manseryeok/manseryeok-calc.js?v=5";
-import { getSectionMode, isSectionUnlocked, requestNobleUnlock } from "./saju-noble.js?v=16";
+import { getSectionMode, isSectionUnlocked, requestNobleUnlock } from "./saju-noble.js?v=17";
 
 const GROUP_ORDER = ["비겁", "식상", "재성", "관성", "인성"];
 const EL_CLASS = { "목": "wood", "화": "fire", "토": "earth", "금": "metal", "수": "water" };
@@ -700,7 +700,7 @@ function buildIssues(c) {
     const isStrong = strength.ratioPct >= 68;
     out.push({
       title: `일간이 ${strength.label}(${strength.ratioPct}%) — 기운이 한쪽으로 쏠려 있다`,
-      desc: isStrong ? "밀고 나가는 힘은 좋은데 남의 말이 잘 안 들어온다 — 3초 쉬고 대답하자." : "한 번에 몰아치기보다 나눠서 가야 오래 간다 — 작은 성공을 자주 만들자."
+      desc: isStrong ? "밀고 나가는 힘은 좋은데 남의 말이 잘 안 들어온다 — 잠깐 쉬고 대답하자." : "한 번에 몰아치기보다 나눠서 가야 오래 간다 — 작은 성공을 자주 만들자."
     });
   }
 

@@ -758,7 +758,7 @@ html[lang="ja"] .gl-goal-title { word-break: keep-all; }   /* 「ダイエット
     .gl-trap { font-size: 0.69rem; }
 }
 
-/* ── 결과 직후 자동 저장 CTA + Google 3초 소프트 잠금(개운법·면죄부) ── */
+/* ── 결과 직후 자동 저장 CTA + Google 로그인 소프트 잠금(개운법·면죄부) ── */
 .gl-save-cta { margin-top: 0.7rem; }
 .gl-save-cta[hidden] { display: none !important; }
 .gl-worst-boost.is-locked, .gl-boost.is-locked { color: #334155; }

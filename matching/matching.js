@@ -25,7 +25,7 @@ import {
   evaluateNobleSaju, evaluateNobleFromSummary,
   renderNobleBlock, nobleFreeCardHtml, nobleMiniHtml, nobleMeCardHtml,
   requestNobleUnlock, makeNobleSpecs
-} from "../saju-noble.js?v=16";
+} from "../saju-noble.js?v=17";
 import {
   TEN_GOD_SEX, SEX_TAG, EL_OVER_SEX, TOUCH_LABEL, TOUCH_PAIR_SEX, EL_STAMINA,
   SEDUCE_TEMPO, SEDUCE_TG, SEDUCE_TOUCH, SEDUCE_EL
@@ -4526,7 +4526,7 @@ function grantMoreCandidates(deckId) {
 
 /* '더보기' 해금 — saju-noble.js 의 공통 해금 모듈(requestNobleUnlock)을 섹션별 정책으로 쓴다.
  *  - SAJU_MONETIZATION.sections.matchingMore: 'free'(현재) → 광고 없이 바로 /
- *    'ad_preview' → adBreak 보상형 우선 + 미승인·미응답 시 3초 스폰서 안내 후 해금 /
+ *    'ad_preview' → adBreak 보상형 우선 + 미승인·미응답 시 짧은 스폰서 안내 후 해금 /
  *    'ad' → 보상형 광고 시청(adViewed) 시에만 해금 / 'paid' → 프리미엄 결제 후 해금
  *  - 사용자가 광고·안내를 닫으면 해금하지 않는다.
  */

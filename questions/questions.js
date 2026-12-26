@@ -21,7 +21,7 @@ import {
   googleAuthErrorMessage, loadSavedProfile
 } from "/account.js?v=3";
 import { buildSajuSummaryFromInputs, calcAppearancePopularity, computeCompat } from "/compat-engine.js?v=6";
-import { evaluateNobleSaju, evaluateNobleFromSummary } from "/saju-noble.js?v=16";
+import { evaluateNobleSaju, evaluateNobleFromSummary } from "/saju-noble.js?v=17";
 
 /* ------------------------------------------------------------
  * 0) Firebase (account.js 와 같은 설정·같은 앱 인스턴스)

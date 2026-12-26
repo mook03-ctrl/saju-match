@@ -18,8 +18,8 @@ import {
   charmDetailInnerHtml, matchReportBodyHtml, matchAdviceBodyHtml, elementBarsHtml,
   elementLineHtml, esc
 } from "./compat-engine.js?v=6";
-import { evaluateNobleSaju, makeNobleSpecs, renderNobleBlock, refreshNobleBlocks } from "./saju-noble.js?v=16";
-import { evaluateTendency, pairTendencyHtml, tendencyShareUrl } from "./saju-tendency.js?v=8";
+import { evaluateNobleSaju, makeNobleSpecs, renderNobleBlock, refreshNobleBlocks } from "./saju-noble.js?v=17";
+import { evaluateTendency, pairTendencyHtml, tendencyShareUrl } from "./saju-tendency.js?v=9";
 import { prepareShareImage } from "./saju-share.js?v=1";
 import { pickHook, PAIR_HOOKS } from "./saju-hook-data.js?v=4";
 import { logSajuSearch } from "./saju-search-log.js?v=1";
@@ -342,7 +342,7 @@ function gateHtml() {
         <li>🌙 19금 비밀 해석(성적 기질·속궁합 심층)</li>
         <li>💞 로그인하면 무료 인연 매칭도 바로 시작</li>
       </ul>
-      <button type="button" class="pg-google" data-pair-gate="google">${GOOGLE_LOGO}<span>Google 3초 무료 로그인</span></button>
+      <button type="button" class="pg-google" data-pair-gate="google">${GOOGLE_LOGO}<span>Google 무료 로그인</span></button>
       <p class="pg-trust">🔒 비밀번호 입력·저장 없음 · Google 공식 인증만 사용</p>
       <p class="pg-error hidden" id="pair-gate-error" role="alert"></p>
       <p class="pg-note">입력한 상대방 정보는 저장하지 않아요 · Google 계정은 결과 확인과 다음부터 생년월일 입력 생략에만 쓰여요.</p>
@@ -397,7 +397,7 @@ async function gateGoogleClick() {
   } finally {
     gateBusy = false;
     if (btn && document.body.contains(btn)) btn.disabled = false;
-    if (label && document.body.contains(label)) label.textContent = "Google 3초 무료 로그인";
+    if (label && document.body.contains(label)) label.textContent = "Google 무료 로그인";
   }
 }
 function readPending() {

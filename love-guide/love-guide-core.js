@@ -11,7 +11,7 @@
  * ============================================================ */
 
 import { exactTenGod, paljaString } from "../destiny/destiny-core.js?v=3";
-import { evaluateNobleSaju } from "../saju-noble.js?v=16";
+import { evaluateNobleSaju } from "../saju-noble.js?v=17";
 import {
   JIJANGGAN, ELEMENTS_KR, YIN_YANG_STEM, CTRL_NEXT, ELEMENTS, ELEMENT_HAN
 } from "../saju-noble-data.js?v=7";
