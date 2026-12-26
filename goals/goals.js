@@ -37,11 +37,11 @@ let LANG = detectLang();
 const I18N = {
   ko: {
     pageTitle: "2027 꼭 될 목표 잡기 — 사주로 미리 보는 새해 목표 설계표 | 사주매치",
-    pageDesc: "2027 丁未년, 내 사주로 미리 되는 목표부터 봅니다. 공부·자격증, 이직·부서이동, 사업, 주식·투자, 이사, 연애, 건강·체력 관리, 다이어트·몸매관리, 해외여행·유학, 취미·콘텐츠 만들기 10가지 새해 목표를 100점 기준으로 짚고 상반기·하반기 실행 시점까지 정해 드려요. 로그인 없이 무료.",
+    pageDesc: "2027 丁未년, 내 사주로 미리 되는 목표부터 봅니다. 공부·자격증, 이직·부서이동, 사업, 주식·투자, 이사, 연애, 건강·체력 관리, 다이어트·몸매관리, 해외여행·유학, 취미·콘텐츠 만들기 10가지 새해 목표를 100점 기준으로 짚고 상반기·하반기 실행 시점까지 정해 드려요. 기본 결과는 가입비 없이 무료, 개운법·면죄부 상세는 Google 3초 로그인으로 무료로 열려요.",
     kicker: "2027 丁未년 · 새해 목표 설계표",
     h1: "2027 꼭 될 목표 잡기",
     lead: "남들은 감으로 세우는데, 미리 되는 거 보고 고르는 건 솔직히 반칙입니다. 그래도 당신한테만 몰래 짜 주는 2027년 목표 설계표 — 10가지 새해 목표 가운데 뭐가 잘 될지, 언제 해야 할지 대신 정해 드려요.",
-    heroSub: "로그인 없이 무료 · 10가지 목표 100점 기준 · 상반기·하반기 실행 시점까지",
+    heroSub: "가입비 없음 · Google 3초 무료 · 10가지 목표 100점 기준 · 상반기·하반기 실행 시점까지",
     formTitle: "내 사주 넣기",
     savedLast: "지난번에 입력한 사주로 바로 보기",
     savedGoogle: "Google 로그인 정보로 바로 보기",
@@ -61,6 +61,17 @@ const I18N = {
     loginLoading: "저장된 사주를 불러오는 중…",
     loginNoSaved: "저장된 사주 정보가 없어요. 아래에 생년월일을 입력해 주세요.",
     loginFail: "구글 로그인에 실패했어요. 잠시 후 다시 시도해 주세요.",
+    loginSavedNow: "Google 로그인 완료 — 내 사주를 계정에 저장했어요.",
+    softUnlock: "🔓 Google 3초 로그인으로 무료 해제",
+    softTrust: "🔒 비밀번호 입력·저장 없음 · Google 공식 인증만 사용",
+    saveKicker: "💞 Google 3초 무료 로그인",
+    saveTitle: "이 2027 설계표를 내 계정에 저장 + 무료 인연 매칭",
+    saveSub: "나와 궁합 맞는 인연을 무료로 만나 보세요 · 한 번 로그인하면 다음부터 생년월일 입력 없이 바로 열려요.",
+    saveBtn: "💞 Google 3초 무료 로그인 → 내 결과 저장 + 무료 인연 매칭",
+    saveTrust: "🔒 비밀번호 입력·저장 없음 · Google 공식 인증만 사용",
+    savedDone: "✅ 내 계정에 저장됨",
+    savedMatching: "💞 무료 인연 매칭 보기 →",
+    logout: "로그아웃",
     inputNote: "생년월일과 시각은 이 브라우저 안에서 계산에만 쓰여요. 결과 링크에는 사주 여덟 글자만 담기고, 생년월일은 담기지 않아요.",
     errDob: "생년월일을 정확히 입력해 주세요.",
     errTime: "태어난 시간을 네 자리(예: 1430)로 입력하거나 ‘시간 모름’을 체크해 주세요.",
@@ -121,11 +132,11 @@ const I18N = {
   },
   ja: {
     pageTitle: "2027年 叶いやすい目標 — 四柱推命で先にわかる新年の目標設計表 | 四柱推命マッチ",
-    pageDesc: "2027 丁未年、自分の四柱で叶いやすい目標を先に見ます。資格・勉強、転職・異動、起業、株式・投資、引っ越し、恋愛、健康・体力づくり、ダイエット・ボディメイク、海外旅行・留学、趣味・発信を始める。10個の新年目標を100点満点で診断し、上半期・下半期の動く時期まで決めます。ログイン不要・無料。",
+    pageDesc: "2027 丁未年、自分の四柱で叶いやすい目標を先に見ます。資格・勉強、転職・異動、起業、株式・投資、引っ越し、恋愛、健康・体力づくり、ダイエット・ボディメイク、海外旅行・留学、趣味・発信を始める。10個の新年目標を100点満点で診断し、上半期・下半期の動く時期まで決めます。基本の結果は登録料なしで無料、開運アクション・免罪符の詳細はGoogle 3秒ログインで無料で開きます。",
     kicker: "2027 丁未年 · 新年の目標設計表",
     h1: "2027年 叶いやすい目標",
     lead: "みんなは勘で決めるのに、叶うかどうかを先に見てから選ぶのは、正直ちょっと反則です。それでもあなたにだけこっそり用意する2027年の目標設計表 — 10個の新年目標のうち、どれが叶いやすく、いつ動くといいかを代わりに決めます。",
-    heroSub: "ログイン不要・無料 · 10個の目標を100点満点で · 上半期・下半期の時期まで",
+    heroSub: "登録料なし · Google 3秒で無料 · 10個の目標を100点満点で · 上半期・下半期の時期まで",
     formTitle: "自分の四柱を入れる",
     savedLast: "前回入力した四柱ですぐ見る",
     savedGoogle: "Googleログインの情報ですぐ見る",
@@ -145,6 +156,17 @@ const I18N = {
     loginLoading: "保存した四柱を読み込んでいます…",
     loginNoSaved: "保存された四柱がありません。下に生年月日を入力してください。",
     loginFail: "Googleログインに失敗しました。しばらくしてからもう一度お試しください。",
+    loginSavedNow: "Googleログイン完了 — 自分の四柱をアカウントに保存しました。",
+    softUnlock: "🔓 Google 3秒ログインで無料解除",
+    softTrust: "🔒 パスワード入力・保存なし · Google公式認証のみ使用",
+    saveKicker: "💞 Google 3秒で無料ログイン",
+    saveTitle: "この2027設計表をマイアカウントに保存 ＋ 無料ご縁マッチング",
+    saveSub: "相性のいいご縁を無料で探せます · 一度ログインすれば次から生年月日を入れずにすぐ開きます。",
+    saveBtn: "💞 Google 3秒で無料ログイン → 結果を保存 ＋ 無料ご縁マッチング",
+    saveTrust: "🔒 パスワード入力・保存なし · Google公式認証のみ使用",
+    savedDone: "✅ マイアカウントに保存済み",
+    savedMatching: "💞 無料ご縁マッチングを見る →",
+    logout: "ログアウト",
     inputNote: "生年月日と時刻はこのブラウザの中での計算にだけ使われます。結果のリンクには四柱の八文字だけが入り、生年月日は入りません。",
     errDob: "生年月日を正しく入力してください。",
     errTime: "生まれた時刻を4桁（例：1430）で入力するか、「時刻がわからない」にチェックしてください。",
@@ -227,6 +249,9 @@ const state = {
   result: null, saved: null, sort: "score"
 };
 let accountMod = null;
+let loggedIn = false;   // Google 로그인 상태 — 비로그인일 때만 개운법·면죄부를 블러로 가린다
+let loggedInUid = null;
+let softBusy = false;
 
 /* ---------- 4) 폼 ---------- */
 function pad2(n) { return String(n).padStart(2, "0"); }
@@ -388,6 +413,7 @@ function renderResult() {
     wl.innerHTML = r.worst3.map((g) => {
       const isSkip = g.key === skipKey;
       const boostLabel = isSkip ? T("skipBoostLabel") : T("boostLabel");
+      const boostHead = `<b${loggedIn ? "" : " aria-hidden=\"true\""}>${esc(boostLabel)} · ${esc(g.boost.elLabel)}</b>`;
       return (
         `<li class="gl-worst3-item${isSkip ? " is-skip" : ""}" data-key="${esc(g.key)}">` +
           `<div class="gl-worst3-top">` +
@@ -398,15 +424,50 @@ function renderResult() {
           `</div>` +
           `<p class="gl-worst-why"><b>${esc(T("worstWhyLabel"))}</b>${esc(g.trap)}</p>` +
           (isSkip
-            ? `<div class="gl-skip"><span class="gl-skip-badge">${esc(T("skipBadge"))}</span><p class="gl-skip-line">${esc(g.skipLine)}</p></div>`
+            ? `<div class="gl-skip"><span class="gl-skip-badge">${esc(T("skipBadge"))}</span>` +
+                (loggedIn
+                  ? `<p class="gl-skip-line">${esc(g.skipLine)}</p>`
+                  : `<p class="gl-skip-line sl-soft is-locked"><span class="sl-blur" aria-hidden="true">${esc(g.skipLine)}</span>${softGate(true)}</p>`) +
+              `</div>`
             : "") +
-          `<p class="gl-worst-boost"><b>${esc(boostLabel)} · ${esc(g.boost.elLabel)}</b>${esc(g.boost.text)}</p>` +
+          (loggedIn
+            ? `<p class="gl-worst-boost">${boostHead}${esc(g.boost.text)}</p>`
+            : `<p class="gl-worst-boost sl-soft is-locked">${boostHead}<span class="sl-blur" aria-hidden="true">${esc(g.boost.text)}</span>${softGate(true)}</p>`) +
         `</li>`
       );
     }).join("");
   }
 
+  renderSaveCta();
   renderGoals();
+}
+
+/* Google 3초 로그인 소프트 잠금 — 비회원에겐 개운법·면죄부 본문만 CSS 블러로 가리고 해제 버튼을 붙인다.
+ * 로그인된 사용자에게는 원래 모습 그대로 보인다(블러·버튼 없음). */
+function softGate(withTrust) {
+  if (loggedIn) return "";
+  return `<span class="sl-gate"><button type="button" class="sl-btn" data-sl-unlock>${esc(T("softUnlock"))}</button>` +
+    (withTrust ? `<span class="sl-trust">${esc(T("softTrust"))}</span>` : "") + `</span>`;
+}
+
+/* 결과 직후 자동 저장 + 무료 인연 매칭 배너 (로그인 시 '✅ 내 계정에 저장됨') */
+function renderSaveCta() {
+  const box = $("gl-save-cta");
+  if (!box) return;
+  if (!state.result) { box.hidden = true; return; }
+  if (loggedIn) {
+    box.innerHTML =
+      `<p class="sl-cta-done"><span>${esc(T("savedDone"))}</span><a href="/matching/">${esc(T("savedMatching"))}</a>` +
+      `<button type="button" class="sl-logout" data-gl-logout>${esc(T("logout"))}</button></p>`;
+  } else {
+    box.innerHTML =
+      `<p class="sl-cta-kicker">${esc(T("saveKicker"))}</p>` +
+      `<p class="sl-cta-title">${esc(T("saveTitle"))}</p>` +
+      `<p class="sl-cta-sub">${esc(T("saveSub"))}</p>` +
+      `<button type="button" class="sl-cta-btn" id="gl-save-cta-btn">${esc(T("saveBtn"))}</button>` +
+      `<p class="sl-cta-trust">${esc(T("saveTrust"))}</p>`;
+  }
+  box.hidden = false;
 }
 
 function renderGoals() {
@@ -422,6 +483,7 @@ function renderGoals() {
     const isWorst = worstKeys.includes(g.key);
     const isSkip = g.key === skipKey;
     const boostLabel = isSkip ? T("skipBoostLabel") : T("boostLabel");
+    const boostHead = `<b${loggedIn ? "" : " aria-hidden=\"true\""}>${esc(boostLabel)} · ${esc(g.boost.elLabel)}</b>`;
     return (
       `<li class="gl-goal${topKeys.includes(g.key) ? " is-top" : ""}${isWorst ? " is-worst" : ""}${isSkip ? " is-skip" : ""}" data-key="${esc(g.key)}">` +
         `<div class="gl-goal-head">` +
@@ -450,9 +512,15 @@ function renderGoals() {
         `<p class="gl-goal-sentence"><b>${esc(T("sentenceLabel"))}</b>${esc(g.goalSentence)}</p>` +
         `<p class="gl-trap"><b>${esc(T("trapLabel"))}</b>${esc(g.trap)}</p>` +
         (isSkip
-          ? `<div class="gl-skip"><span class="gl-skip-badge">${esc(T("skipBadge"))}</span><p class="gl-skip-line">${esc(g.skipLine)}</p></div>`
+          ? `<div class="gl-skip"><span class="gl-skip-badge">${esc(T("skipBadge"))}</span>` +
+              (loggedIn
+                ? `<p class="gl-skip-line">${esc(g.skipLine)}</p>`
+                : `<p class="gl-skip-line sl-soft is-locked"><span class="sl-blur" aria-hidden="true">${esc(g.skipLine)}</span>${softGate(true)}</p>`) +
+            `</div>`
           : "") +
-        `<p class="gl-boost"><b>${esc(boostLabel)} · ${esc(g.boost.elLabel)}</b>${esc(g.boost.text)}</p>` +
+        (loggedIn
+          ? `<p class="gl-boost">${boostHead}${esc(g.boost.text)}</p>`
+          : `<p class="gl-boost sl-soft is-locked">${boostHead}<span class="sl-blur" aria-hidden="true">${esc(g.boost.text)}</span>${softGate(false)}</p>`) +
       `</li>`
     );
   }).join("");
@@ -523,7 +591,7 @@ async function copyResultLink() {
 /* ---------- 7) Google 로그인 · 저장된 사주 ---------- */
 async function getAccount() {
   if (accountMod) return accountMod;
-  accountMod = await import("/account.js?v=2");
+  accountMod = await import("/account.js?v=3");
   return accountMod;
 }
 function paljaFromProfile(prof) {
@@ -532,6 +600,9 @@ function paljaFromProfile(prof) {
 }
 async function onSignedIn(user) {
   const mod = await getAccount();
+  const sameUser = loggedIn && loggedInUid === user.uid;
+  loggedIn = true;
+  loggedInUid = user.uid;
   let prof = null;
   try { prof = await mod.loadSavedProfile(user); } catch (_) { prof = null; }
   if (prof && prof.dob && prof.time) {
@@ -547,37 +618,106 @@ async function onSignedIn(user) {
       return;
     }
   }
+  /* 저장된 사주가 없는 새 회원 — 방금 비회원으로 본 결과(입력값)가 있으면 그 사주를 계정에 자동 저장 */
+  let savedNow = false;
+  if (state.palja && state.dob && state.time && !state.timeUnknown) {
+    try {
+      savedNow = await mod.saveSavedProfile(user, { name: state.name, gender: state.gender, dob: state.dob, time: state.time });
+    } catch (_) { savedNow = false; }
+    if (savedNow) {
+      setSavedBar({ palja: state.palja, gender: state.gender, name: state.name, dob: state.dob, time: state.time, timeUnknown: false, source: "google" });
+    }
+  }
+  if (state.result) renderResult();
   const msg = $("gl-login-msg");
-  if (msg) { msg.textContent = T("loginNoSaved"); msg.hidden = false; }
+  if (msg) {
+    if (savedNow) { msg.textContent = T("loginSavedNow"); msg.hidden = false; }
+    else if (!sameUser) { msg.textContent = T("loginNoSaved"); msg.hidden = false; }
+    else msg.hidden = true;
+  }
 }
+/* 로그아웃 — 블러·해제 버튼·저장 CTA 가 다시 비로그인 상태로 돌아간다 */
+function onSignedOut() {
+  loggedIn = false;
+  loggedInUid = null;
+  if (state.saved && state.saved.source === "google") {
+    const last = loadLastGuest();
+    if (last) setSavedBar(last);
+    else { state.saved = null; const bar = $("gl-saved"); if (bar) bar.hidden = true; }
+  }
+  if (state.result) renderResult();
+  const msg = $("gl-login-msg"); if (msg) msg.hidden = true;
+}
+
+/* 로그인 유도 버튼 공통 — GA4 login_cta_click 전송 후 Google 로그인(팝업·필요 시 같은 탭 redirect) */
+async function goalsGoogleLogin(loc, msgEl) {
+  const mod = await getAccount();
+  try { mod.trackLoginCta(loc, location.pathname); } catch (_) { /* ignore */ }
+  if (msgEl) { msgEl.textContent = T("loginOpening"); msgEl.hidden = false; }
+  const sw = await import("/signin-widget.js?v=3");
+  const u = await sw.startGoogleSignIn();
+  if (u) {
+    if (msgEl) { msgEl.textContent = T("loginLoading"); msgEl.hidden = false; }
+    await onSignedIn(u);
+  } else if (msgEl) {
+    msgEl.hidden = true;
+  }
+  return u;
+}
+
 async function initLogin() {
   try {
     const mod = await getAccount();
     try {
-      const sw = await import("/signin-widget.js?v=2");
+      const sw = await import("/signin-widget.js?v=3");
       sw.resumeRedirect().then((u) => { if (u) onSignedIn(u); }).catch(() => {});
     } catch (_) { /* ignore */ }
-    mod.onAccountChange((u) => { if (u) onSignedIn(u); });
+    mod.onAccountChange((u) => { if (u) onSignedIn(u); else onSignedOut(); });
     mod.initAccount().then((u) => { if (u) onSignedIn(u); }).catch(() => {});
     const btn = $("gl-google-btn");
     if (btn) {
       btn.addEventListener("click", async () => {
         const msg = $("gl-login-msg");
-        if (msg) { msg.textContent = T("loginOpening"); msg.hidden = false; }
         try {
-          const sw = await import("/signin-widget.js?v=2");
-          const u = await sw.startGoogleSignIn();
-          if (u) {
-            if (msg) { msg.textContent = T("loginLoading"); msg.hidden = false; }
-            await onSignedIn(u);
-          } else if (msg) {
-            msg.hidden = true;
-          }
+          await goalsGoogleLogin("goals_form_google_btn", msg);
         } catch (_) {
           if (msg) { msg.textContent = T("loginFail"); msg.hidden = false; }
         }
       });
     }
+    /* 소프트 잠금 해제 · 저장 CTA · 로그아웃 (목록은 다시 그려지므로 문서 단위 위임) */
+    document.addEventListener("click", async (e) => {
+      const t = e.target && e.target.closest ? e.target : null;
+      if (!t || !t.closest) return;
+      const msg = $("gl-login-msg");
+      const unlock = t.closest("[data-sl-unlock]");
+      if (unlock) {
+        if (softBusy) return;
+        softBusy = true;
+        document.querySelectorAll("[data-sl-unlock]").forEach((b) => { b.disabled = true; });
+        try { await goalsGoogleLogin("goals_soft_unlock", msg); }
+        catch (_) { if (msg) { msg.textContent = T("loginFail"); msg.hidden = false; } }
+        finally {
+          softBusy = false;
+          document.querySelectorAll("[data-sl-unlock]").forEach((b) => { b.disabled = false; });
+        }
+        return;
+      }
+      if (t.closest("#gl-save-cta-btn")) {
+        if (softBusy) return;
+        softBusy = true;
+        const b = $("gl-save-cta-btn"); if (b) b.disabled = true;
+        try { await goalsGoogleLogin("goals_save_cta", msg); }
+        catch (_) { if (msg) { msg.textContent = T("loginFail"); msg.hidden = false; } }
+        finally { softBusy = false; const b2 = $("gl-save-cta-btn"); if (b2) b2.disabled = false; }
+        return;
+      }
+      const lo = t.closest("[data-gl-logout]");
+      if (lo) {
+        e.preventDefault();
+        try { const m = await getAccount(); await m.signOutGoogle(); } catch (_) { /* ignore */ }
+      }
+    });
   } catch (e) {
     console.warn("goals login init skipped:", e && (e.message || e));
   }

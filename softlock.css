@@ -1,0 +1,139 @@
+/* ============================================================
+ * 사주매치 · Google 3초 무료 로그인 소프트 잠금(블러) + 자동 저장 CTA 공용 스타일 (softlock.css v1)
+ *  - .sl-soft.is-locked : 본문은 DOM에 그대로 두고 CSS filter: blur 로만 가린다(검색 색인·기본 공개 유지)
+ *  - .sl-gate           : 깔끔한 반투명 게이트(해제 버튼 + 신뢰 한 줄)
+ *  - .sl-cta            : 결과 직후 슬림 자동 저장 + 무료 인연 매칭 배너
+ *  - 페이지별 색 변수에 기대지 않도록 색상은 모두 고정값을 쓴다.
+ * ============================================================ */
+
+.sl-soft { position: relative; }
+.sl-cta[hidden], .sl-soft[hidden] { display: none !important; }
+
+/* 잠긴 본문 — 흐리게 */
+.sl-blur {
+    display: block;
+    filter: blur(5px);
+    opacity: 0.55;
+    -webkit-user-select: none;
+    user-select: none;
+    pointer-events: none;
+}
+
+.sl-soft.is-locked {
+    background: linear-gradient(180deg, rgba(248, 250, 252, 0.9) 0%, rgba(239, 245, 255, 0.95) 100%);
+    border: 1px dashed #c7d7ee;
+    border-radius: 12px;
+    padding: 10px 10px 11px;
+}
+
+.sl-gate {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin-top: 8px;
+    text-align: center;
+}
+
+.sl-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    max-width: 100%;
+    min-height: 40px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid #93c5fd;
+    background: #ffffff;
+    color: #1d4ed8;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 8px 18px -10px rgba(37, 99, 235, 0.55);
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+.sl-btn:hover { background: #eff6ff; border-color: #60a5fa; }
+.sl-btn:active { transform: translateY(1px); }
+.sl-btn[disabled] { opacity: 0.65; cursor: default; }
+
+.sl-trust {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 500;
+    color: #64748b;
+    line-height: 1.45;
+    word-break: keep-all;
+}
+
+/* 결과 직후 자동 저장 + 무료 인연 매칭 배너 */
+.sl-cta {
+    border-radius: 14px;
+    border: 1px solid #dbeafe;
+    background: linear-gradient(180deg, #f8fbff 0%, #edf4ff 100%);
+    padding: 13px 13px 12px;
+    text-align: center;
+    box-shadow: 0 12px 26px -20px rgba(37, 99, 235, 0.65);
+    word-break: keep-all;
+}
+.sl-cta-kicker { margin: 0; font-size: 12px; font-weight: 800; color: #2563eb; letter-spacing: 0.01em; }
+.sl-cta-title { margin: 4px 0 0; font-size: 15px; font-weight: 800; color: #0f172a; line-height: 1.42; }
+.sl-cta-title b { color: #be185d; }
+.sl-cta-sub { margin: 5px 0 0; font-size: 12.5px; color: #475569; line-height: 1.55; }
+.sl-cta-sub b { color: #0f172a; }
+.sl-cta-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 999px;
+    border: 1px solid #1d4ed8;
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.3;
+    cursor: pointer;
+    box-shadow: 0 12px 22px -14px rgba(37, 99, 235, 0.85);
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+.sl-cta-btn:active { transform: translateY(1px); }
+.sl-cta-btn[disabled] { opacity: 0.7; cursor: default; }
+.sl-cta-trust { margin: 7px 0 0; font-size: 11px; font-weight: 500; color: #64748b; line-height: 1.45; }
+
+/* 로그인 완료 상태 — ✅ 내 계정에 저장됨 · 무료 인연 매칭 · 로그아웃 */
+.sl-cta-done {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px 10px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 800;
+    color: #166534;
+    line-height: 1.45;
+}
+.sl-cta-done a { color: #1d4ed8; font-weight: 800; text-decoration: underline; }
+.sl-logout {
+    border: none;
+    background: none;
+    padding: 0;
+    color: #64748b;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.sl-logout-note { margin: 4px 0 0; font-size: 11px; color: #64748b; line-height: 1.45; }

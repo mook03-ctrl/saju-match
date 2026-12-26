@@ -30,6 +30,7 @@ import {
 } from "./saju-noble-data.js?v=7";
 import { pickHook, NOBLE_GRADE_HOOKS, CLASSIC_HOOKS, WEALTH_HOOKS, SECRET_HOOKS } from "./saju-hook-data.js?v=4";
 import { computeStrength, computeYongsin } from "./manseryeok/manseryeok-calc.js?v=5";
+import { googleAuthErrorMessage } from "./account.js?v=3";
 
 /* ------------------------------------------------------------
  * 1) 수익화 설정 — 버튼(섹션)별 독립 정책 스위치
@@ -2243,7 +2244,13 @@ function nobleSummaryHtml(n, locked) {
 function maskHtml() {
   return `<div class="nob-mask" aria-hidden="true"><span>██████ ████ ██████ ███ ████</span><span>████ ███████ ████ ██ ███████</span><span>███████ ███ ████ █████</span></div>`;
 }
-function unlockBtnHtml(section, key) {
+function unlockBtnHtml(section, key, adultLocked) {
+  if (adultLocked) {
+    return `<button type="button" class="nob-unlock-btn nob-adult-btn" data-adult-unlock="${escHtml(section)}" data-adult-key="${escHtml(key || "")}">` +
+      `<span class="nob-unlock-main">🔓 Google 3초 무료 로그인으로 19+ 바로 열기</span>` +
+      `<span class="nob-unlock-sub">성적 기질·속궁합 심층 — 로그인하면 바로 열려요 (+ 무료 인연 매칭)</span></button>` +
+      `<p class="nob-adult-trust">🔒 비밀번호 입력·저장 없음 · Google 공식 인증만 사용</p>`;
+  }
   const mode = getSectionMode(section);
   let main, sub;
   if (mode === "paid") {
@@ -2257,6 +2264,75 @@ function unlockBtnHtml(section, key) {
     sub = `${SAJU_MONETIZATION.fallbackCountdownSec}초 스폰서 안내 후 열려요 · 세션 동안 유지`;
   }
   return `<button type="button" class="nob-unlock-btn" data-noble-unlock="${escHtml(section)}" data-noble-key="${escHtml(key || "")}"><span class="nob-unlock-main">${escHtml(main)}</span><span class="nob-unlock-sub">${escHtml(sub)}</span></button>`;
+}
+
+/* ------------------------------------------------------------
+ * 11-B) 19+ 비밀 해석(성적 기질·속궁합) 로그인 게이트
+ *  - SAJU_MONETIZATION.sections.secret 이 'free' 여도, 비로그인 상태에서는 19+ 본문을 잠근다.
+ *  - 잠금 카드·버튼을 누르면 곧바로 Google 로그인(account.js signInWithGoogle)이 열리고,
+ *    로그인 성공(팝업·리다이렉트 복귀 포함) 후 방금 누른 아코디언을 자동으로 펼쳐 보여 준다.
+ *  - 이미 로그인된 사용자에게는 이전과 똑같이 바로 열린다.
+ *  - 로그인 상태 확인 함수는 페이지(app.js · pair.js)가 setAdultGate 로 알려 준다.
+ * ------------------------------------------------------------ */
+let adultLoginCheck = null;   // () => boolean — 로그인돼 있으면 true
+let adultLoginFn = null;      // async () => user|null — Google 로그인 실행(페이지의 account.js 호출)
+const ADULT_PENDING_KEY = "sajuAdultGatePending";
+const ADULT_PENDING_TTL_MS = 20 * 60 * 1000;
+
+export function setAdultGate(opts = {}) {
+  if (typeof opts.isLoggedIn === "function") adultLoginCheck = opts.isLoggedIn;
+  if (typeof opts.login === "function") adultLoginFn = opts.login;
+}
+/* 이 섹션이 19+ 로그인 게이트에 걸려 있는지 — 게이트 미등록 페이지는 기존 동작 유지 */
+export function isAdultGateLocked(section) {
+  if (section !== "secret") return false;
+  if (!adultLoginCheck) return false;
+  try { return !adultLoginCheck(); } catch (_) { return false; }
+}
+function adultPendingPeek() {
+  try {
+    const raw = sessionStorage.getItem(ADULT_PENDING_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    if (!p || !p.section) return null;
+    if (Date.now() - (Number(p.at) || 0) > ADULT_PENDING_TTL_MS) return null;
+    return p;
+  } catch (_) { return null; }
+}
+function adultPendingSet(section) {
+  try { sessionStorage.setItem(ADULT_PENDING_KEY, JSON.stringify({ section: section || "secret", at: Date.now() })); } catch (_) { /* ignore */ }
+}
+function adultPendingTake() {
+  const p = adultPendingPeek();
+  try { sessionStorage.removeItem(ADULT_PENDING_KEY); } catch (_) { /* ignore */ }
+  return p;
+}
+
+/* 19+ 잠금 버튼(아코디언 카드) 클릭 — 설명만 띄우지 않고 곧바로 Google 로그인으로 이어 간다 */
+async function adultUnlockClick(btn, section) {
+  const sec = section || "secret";
+  if (btn && btn.dataset) {
+    if (btn.dataset.busy === "1") return;
+    btn.dataset.busy = "1";
+    btn.classList.add("is-loading");
+  }
+  adultPendingSet(sec);
+  try {
+    const user = adultLoginFn ? await adultLoginFn(sec) : null;
+    if (user) {
+      const pend = adultPendingTake();
+      refreshNobleBlocks(pend ? pend.section : sec);
+      showNobleToast("🔓 Google 로그인 완료 — 19+ 비밀 해석을 열었어요.");
+    } else {
+      // 팝업이 닫혔거나 같은 탭 리다이렉트로 이동 중 — 리다이렉트면 복귀 후 자동으로 열린다
+      try { if (!sessionStorage.getItem("sajuGoogleRedirectPending")) adultPendingTake(); } catch (_) { /* ignore */ }
+    }
+  } catch (e) {
+    adultPendingTake();
+    showNobleToast(googleAuthErrorMessage ? googleAuthErrorMessage(e) : "Google 로그인에 실패했어요. 잠시 후 다시 시도해 주세요.");
+  } finally {
+    if (btn && btn.dataset) { btn.dataset.busy = ""; btn.classList.remove("is-loading"); }
+  }
 }
 
 /* ------------------------------------------------------------
@@ -2529,17 +2605,29 @@ function buildAccordionHtml(spec, ctx, prefix, openMap, extraAttrs = "") {
   const id = spec.id || spec.section;
   const section = spec.section || id;
   const key = spec.key || `${prefix}:${id}`;
-  const locked = !isSectionUnlocked(section, key);
+  const modeUnlocked = isSectionUnlocked(section, key);
+  const adultLocked = modeUnlocked && isAdultGateLocked(section);
+  const locked = !modeUnlocked || adultLocked;
   const open = !!openMap[id];
   let bodyHtml;
   if (locked) {
-    const teaser = typeof spec.teaser === "function" ? spec.teaser(ctx) : (spec.teaser || "잠긴 해석을 펼쳐서 확인해 보세요.");
-    bodyHtml = `<div class="nob-lock-body">
+    if (adultLocked) {
+      /* 19+ 비밀 해석 — 비로그인: 본문은 만들지 않고 잠금 안내 카드만 보여 준다 */
+      bodyHtml = `<div class="nob-lock-body nob-adult-lock">
+        <p class="nob-teaser">🔒 19금 속궁합·성적 기질 — Google 3초 무료 로그인 후 바로 열람</p>
+        ${maskHtml()}
+        ${unlockBtnHtml(section, key, true)}
+        <p class="nob-adult-note">${escHtml(spec.adultNote || "19세 이상 성인을 위한 참고 콘텐츠예요. 사주 오행·도화·홍염·일지를 근거로 한 재미 해석이며, 관계를 단정하지 않아요.")}</p>
+      </div>`;
+    } else {
+      const teaser = typeof spec.teaser === "function" ? spec.teaser(ctx) : (spec.teaser || "잠긴 해석을 펼쳐서 확인해 보세요.");
+      bodyHtml = `<div class="nob-lock-body">
         <p class="nob-teaser">${escHtml(teaser)}</p>
         ${maskHtml()}
         ${unlockBtnHtml(section, key)}
         ${spec.adultNote ? `<p class="nob-adult-note">${escHtml(spec.adultNote)}</p>` : ""}
       </div>`;
+    }
   } else {
     bodyHtml = typeof spec.bodyHtml === "function" ? spec.bodyHtml(ctx, key) : (spec.bodyHtml || "");
   }
@@ -2549,6 +2637,7 @@ function buildAccordionHtml(spec, ctx, prefix, openMap, extraAttrs = "") {
   const bodyId = nobUid(`nob-body-${id}`);
   const classes = ["nob-acc", `nob-acc-${id}`, spec.cardClass || "nob-card"];
   if (locked) classes.push("is-locked");
+  if (adultLocked) classes.push("is-adult-locked");
   if (open) classes.push("is-open");
 
   /* 섹션 카드 하나만 캡처해 공유하는 버튼 — 쌍따옴표 헤드라인·점수 지표·사이트 주소가 카드 안에 함께 보인다 */
@@ -2655,6 +2744,15 @@ function bindNobleEvents() {
       const block = toggle.closest("[data-noble-block]");
       const ctx = block ? blockRegistry.get(block) : null;
       if (ctx) { if (!ctx._open) ctx._open = {}; ctx._open[kind] = willOpen; }
+      /* 19+ 비밀 해석 잠금 카드 — 펼침과 동시에 곧바로 Google 로그인으로 이어 간다 */
+      if (willOpen && kind === "secret" && acc.classList.contains("is-adult-locked")) {
+        adultUnlockClick(toggle, "secret");
+      }
+      return;
+    }
+    const adultBtn = e.target && e.target.closest ? e.target.closest("[data-adult-unlock]") : null;
+    if (adultBtn) {
+      adultUnlockClick(adultBtn, adultBtn.getAttribute("data-adult-unlock") || "secret");
       return;
     }
     const btn = e.target && e.target.closest ? e.target.closest("[data-noble-unlock]") : null;
@@ -2708,6 +2806,7 @@ export function renderNobleBlock(container, ctx, opts = {}) {
   container.setAttribute("data-noble-block", prefix);
   container.classList.add("nob-block");
   blockRegistry.set(container, ctx);
+  blockRegistryList.add(container);
   if (!ctx._open || typeof ctx._open !== "object") ctx._open = {};
   if (opts.justUnlocked) ctx._open[opts.justUnlocked] = true;
   const specs = Array.isArray(ctx.specs) && ctx.specs.length ? ctx.specs : makeNobleSpecs(ctx);
@@ -2722,5 +2821,32 @@ export function renderNobleBlock(container, ctx, opts = {}) {
       setTimeout(() => card.classList.remove("nob-pop"), 900);
       try { card.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (_) { /* ignore */ }
     }
+  }
+  /* 19+ 비밀 해석을 누르다 Google 로그인을 마쳤다면(팝업·리다이렉트 복귀 무관) 자동으로 펼쳐 보여 준다 */
+  if (!opts._fromAdultPending && !isAdultGateLocked("secret")) {
+    const pend = adultPendingPeek();
+    if (pend && container.querySelector('[data-noble-card="secret"]')) {
+      adultPendingTake();
+      if (ctx._open.secret !== true) {
+        ctx._open.secret = true;
+        return renderNobleBlock(container, ctx, { justUnlocked: "secret", _fromAdultPending: true });
+      }
+    }
+  }
+}
+
+/* 로그인 상태가 바뀌었을 때(로그인 성공·로그아웃) 모든 렌더링 블록을 다시 그린다.
+ *  openId 를 주면 그 아코디언을 펼친 상태로 다시 그린다(19+ 비밀 해석이면 팝 효과 + 그 자리로 스크롤). */
+const blockRegistryList = new Set();
+export function refreshNobleBlocks(openId) {
+  for (const container of Array.from(blockRegistryList)) {
+    if (!container.isConnected) { blockRegistryList.delete(container); continue; }
+    const ctx = blockRegistry.get(container);
+    if (!ctx) continue;
+    if (openId) {
+      if (!ctx._open || typeof ctx._open !== "object") ctx._open = {};
+      ctx._open[openId] = true;
+    }
+    renderNobleBlock(container, ctx, openId ? { justUnlocked: openId } : {});
   }
 }

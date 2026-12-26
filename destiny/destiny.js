@@ -40,11 +40,11 @@ let LANG = detectLang();
 const I18N = {
   ko: {
     pageTitle: "운명이 이끄는 여행 — 인연이 오는 달 × 여행지 | 사주 매치",
-    pageDesc: "내 사주가 가장 밝게 빛나는 달과, 그 달에 가 보고 싶어지는 한국·일본 여행지. 앞으로 열두 달 중 인연의 기운이 가장 밝은 세 달과 도시를 골라 카드로 보여 드려요. 로그인 없이 무료.",
+    pageDesc: "내 사주가 가장 밝게 빛나는 달과, 그 달에 가 보고 싶어지는 한국·일본 여행지. 앞으로 열두 달 중 인연의 기운이 가장 밝은 세 달과 도시를 골라 카드로 보여 드려요. 기본 결과는 가입비 없이 무료, Google 3초 로그인하면 내 사주가 계정에 자동 저장돼요.",
     kicker: "四柱가 가리키는 달과 도시",
     h1: "운명이 이끄는 여행",
     lead: "내 사주가 가장 따뜻하게 빛나는 달, 그리고 그 달에 가닿으면 좋은 도시. 앞으로 열두 달 가운데 인연의 기운이 가장 밝은 세 달과, 그 달에 가 보고 싶어지는 도시를 사주로 골라 드려요.",
-    heroSub: "로그인 없이 무료 · 결과 카드는 이미지로 저장하고 공유할 수 있어요",
+    heroSub: "가입비 없음 · Google 3초 무료 · 결과 카드는 이미지로 저장하고 공유할 수 있어요",
     formTitle: "내 사주 넣기",
     savedGoogle: "Google 로그인 정보로 바로 보기",
     savedLast: "지난번에 입력한 사주로 바로 보기",
@@ -106,11 +106,11 @@ const I18N = {
   },
   ja: {
     pageTitle: "運命が導く旅 — ご縁の月 × 旅先 | 四柱推命マッチ",
-    pageDesc: "あなたの四柱がいちばん明るく輝く月と、その月に旅したくなる日本・韓国の街。これから十二か月のうちご縁の気配がいちばん明るい三つの月と街を四柱から選んで、カードでお見せします。ログイン不要・無料。",
+    pageDesc: "あなたの四柱がいちばん明るく輝く月と、その月に旅したくなる日本・韓国の街。これから十二か月のうちご縁の気配がいちばん明るい三つの月と街を四柱から選んで、カードでお見せします。基本の結果は登録料なしで無料、Google 3秒ログインで自分の四柱がアカウントに自動保存されます。",
     kicker: "四柱が指し示す、月と街",
     h1: "運命が導く旅",
     lead: "あなたの四柱がもっともやわらかく輝く月と、その月に足を運びたい街。これから十二か月のうち、ご縁の気配がいちばん明るい三つの月と、その月に旅したくなる街を四柱から選んでお見せします。",
-    heroSub: "ログイン不要・無料 ／ カードは画像で保存してシェアできます",
+    heroSub: "登録料なし・Google 3秒で無料 ／ カードは画像で保存してシェアできます",
     formTitle: "あなたの四柱を入れる",
     savedGoogle: "Googleログインの情報ですぐ見る",
     savedLast: "前回入力した四柱ですぐ見る",
@@ -598,7 +598,7 @@ async function copyResultLink() {
 let accountMod = null;
 async function getAccount() {
   if (accountMod) return accountMod;
-  accountMod = await import("/account.js?v=2");
+  accountMod = await import("/account.js?v=3");
   return accountMod;
 }
 function paljaFromProfile(prof) {
@@ -645,7 +645,7 @@ async function initLogin() {
   try {
     const mod = await getAccount();
     try {
-      const sw = await import("/signin-widget.js?v=2");
+      const sw = await import("/signin-widget.js?v=3");
       sw.resumeRedirect().then(u => { if (u) onSignedIn(u); }).catch(() => {});
     } catch (_) { /* ignore */ }
     mod.onAccountChange((u) => { if (u) onSignedIn(u); });
@@ -656,7 +656,7 @@ async function initLogin() {
         const msg = $("dg-login-msg");
         if (msg) { msg.textContent = T("loginOpening"); show(msg, true); }
         try {
-          const sw = await import("/signin-widget.js?v=2");
+          const sw = await import("/signin-widget.js?v=3");
           const u = await sw.startGoogleSignIn();
           if (u) {
             if (msg) { msg.textContent = T("loginLoading"); show(msg, true); }

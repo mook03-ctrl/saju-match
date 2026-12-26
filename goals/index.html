@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>2027 꼭 될 목표 잡기 — 사주로 미리 보는 새해 목표 설계표 | 사주매치</title>
-    <meta name="description" content="2027 丁未년, 내 사주로 미리 되는 목표부터 봅니다. 공부·자격증, 이직·부서이동, 사업, 주식·투자, 이사, 연애, 건강·체력 관리, 다이어트·몸매관리, 해외여행·유학, 취미·콘텐츠 만들기 10가지 새해 목표를 100점 기준으로 짚고 상반기·하반기 실행 시점까지 정해 드려요. 로그인 없이 무료.">
+    <meta name="description" content="2027 丁未년, 내 사주로 미리 되는 목표부터 봅니다. 공부·자격증, 이직·부서이동, 사업, 주식·투자, 이사, 연애, 건강·체력 관리, 다이어트·몸매관리, 해외여행·유학, 취미·콘텐츠 만들기 10가지 새해 목표를 100점 기준으로 짚고 상반기·하반기 실행 시점까지 정해 드려요. 기본 결과는 가입비 없이 무료, 개운법·면죄부 상세는 Google 3초 로그인으로 무료로 열려요.">
     <meta name="keywords" content="2027 목표, 새해 목표, 신년 목표, 2027년 운세, 꼭 될 목표, 목표 잡기, 사주 목표, 상반기 하반기, 사주매치, 2027年 目標, 四柱推命">
     <meta name="author" content="saju-match.com">
     <meta name="robots" content="index, follow">
@@ -29,7 +29,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;800&family=Noto+Serif+KR:wght@600;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/content.css?v=2">
-    <link rel="stylesheet" href="/goals/goals.css?v=3">
+    <link rel="stylesheet" href="/goals/goals.css?v=4">
+    <link rel="stylesheet" href="/softlock.css?v=1">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -70,7 +71,7 @@
             <p class="gl-kicker" data-i18n="kicker">2027 丁未년 · 새해 목표 설계표</p>
             <h1 id="gl-title" class="gl-h1" data-i18n="h1">2027 꼭 될 목표 잡기</h1>
             <p class="gl-lead" data-i18n="lead">남들은 감으로 세우는데, 미리 되는 거 보고 고르는 건 솔직히 반칙입니다. 그래도 당신한테만 몰래 짜 주는 2027년 목표 설계표 — 10가지 새해 목표 가운데 뭐가 잘 될지, 언제 해야 할지 대신 정해 드려요.</p>
-            <p class="gl-hero-sub" data-i18n="heroSub">로그인 없이 무료 · 10가지 목표 100점 기준 · 상반기·하반기 실행 시점까지</p>
+            <p class="gl-hero-sub" data-i18n="heroSub">가입비 없음 · Google 3초 무료 · 10가지 목표 100점 기준 · 상반기·하반기 실행 시점까지</p>
         </section>
 
         <!-- 입력 -->
@@ -145,6 +146,9 @@
                 <p class="gl-top3-lead" data-i18n="topLead">2027년 당신의 공식 목표 3가지 — 사주로 미리 되는 것부터 보고 고른 순서예요. 운은 이미 받쳐 줬으니 의지만 얹으면 돼요.</p>
                 <ol id="gl-top3-list" class="gl-top3-list"></ol>
             </section>
+
+            <!-- 📌 결과 직후 자동 저장 + 무료 인연 매칭 CTA (goals.js 가 그림 · 로그인 시 '저장됨' 표시) -->
+            <div id="gl-save-cta" class="gl-save-cta sl-cta" hidden></div>
 
             <!-- WORST 3: 평소보다 노력이 더 필요한 목표 3개(8·9·10위) + 10위 면죄부 -->
             <section class="gl-worst3" aria-labelledby="gl-worst3-title">
@@ -243,6 +247,6 @@
 
     <!-- 만세력 계산 라이브러리(기존 사이트와 동일) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/lunar-javascript/1.7.4/lunar.min.js"></script>
-    <script type="module" src="/goals/goals.js?v=5"></script>
+    <script type="module" src="/goals/goals.js?v=6"></script>
 </body>
 </html>

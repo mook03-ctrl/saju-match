@@ -675,3 +675,27 @@ body.pair-gate-open { overflow: hidden; }
 .pair-guest-note { margin: 0; font-size: 0.78rem; line-height: 1.6; color: #334155; }
 .pair-guest-clear { align-self: flex-start; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; font-family: inherit; font-size: 0.74rem; font-weight: 600; padding: 6px 10px; border-radius: 999px; cursor: pointer; }
 .pair-guest-clear:hover { border-color: #94a3b8; color: #0f172a; }
+
+/* ── 홈 Google 로그인 박스: 혜택 칩 · 신뢰 줄 · 로그아웃 ── */
+.glb-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; }
+.glb-chips li {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 0.71rem; font-weight: 700; line-height: 1.45; color: #1e3a8a;
+  background: #ffffff; border: 1px solid #bfdbfe; border-radius: 999px; padding: 3px 9px;
+  word-break: keep-all;
+}
+.glb-trust { margin: 0; font-size: 0.72rem; font-weight: 600; color: #475569; line-height: 1.45; text-align: center; word-break: keep-all; }
+.glb-trust-sub { margin: -0.25rem 0 0; font-size: 0.68rem; color: #64748b; line-height: 1.5; text-align: center; word-break: keep-all; }
+.glb-logout {
+  align-self: center; border: none; background: none; padding: 0; color: #64748b;
+  font-family: inherit; font-size: 0.7rem; font-weight: 600; text-decoration: underline; cursor: pointer;
+}
+.glb-logout.hidden { display: none !important; }
+.saved-saju-logout {
+  border: none; background: none; padding: 0 0 0 4px; margin: 0; color: #64748b;
+  font-family: inherit; font-size: 0.68rem; font-weight: 600; text-decoration: underline; cursor: pointer;
+}
+@media (max-width: 420px) {
+  .saved-saju-logout { display: inline-block; margin-left: 2px; }
+}
+.pg-trust { margin: 7px 0 0; font-size: 0.68rem; font-weight: 600; color: #475569; line-height: 1.45; text-align: center; word-break: keep-all; }

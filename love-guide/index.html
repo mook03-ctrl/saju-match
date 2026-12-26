@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>운명의 상대 꼬시기 가이드 — 내 사주로 읽는 인연의 취향·진도·은밀한 전략 | 사주매치</title>
-    <meta name="description" content="내 사주만 넣으면 운명의 상대의 성향·결정적 시그널·첫 연락·단계별 진도·은밀한 전략까지 카드로. 로그인 없이 무료.">
+    <meta name="description" content="내 사주만 넣으면 운명의 상대의 성향·결정적 시그널·첫 연락·단계별 진도·은밀한 전략까지 카드로. 1~3단계는 가입비 없이 무료, 4단계 은밀한 진도 전략(19+)은 Google 3초 로그인으로 무료로 열려요.">
     <meta name="keywords" content="운명의 상대, 꼬시기 가이드, 연애 가이드, 사주 연애, 인연 궁합, 배우자성, 정관, 정재, 연애 스타일, 이상형, 사주매치, 運命の人, 恋愛ガイド">
     <meta name="author" content="saju-match.com">
     <meta name="robots" content="index, follow">
@@ -15,7 +15,7 @@
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="사주매치">
     <meta property="og:title" content="운명의 상대 꼬시기 가이드 — 내 사주로 읽는 인연의 취향과 진도">
-    <meta property="og:description" content="그 사람은 어떤 사람이고 무엇을 좋아하며 어떤 말에 마음을 여는지 — 첫 연락부터 손이 닿는 순간, 마지막 은밀한 진도 전략까지 네 단계 카드로. 로그인 없이 무료.">
+    <meta property="og:description" content="그 사람은 어떤 사람이고 무엇을 좋아하며 어떤 말에 마음을 여는지 — 첫 연락부터 손이 닿는 순간, 마지막 19금 은밀한 진도 전략까지 네 단계 카드로.">
     <meta property="og:url" content="https://saju-match.com/love-guide/">
     <meta property="og:image" content="https://saju-match.com/og-image.jpg?v=2">
     <meta property="og:locale" content="ko_KR">
@@ -29,8 +29,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;800&family=Noto+Serif+KR:wght@600;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/content.css?v=2">
-    <link rel="stylesheet" href="/noble.css?v=17">
-    <link rel="stylesheet" href="/love-guide/love-guide.css?v=12">
+    <link rel="stylesheet" href="/noble.css?v=18">
+    <link rel="stylesheet" href="/love-guide/love-guide.css?v=13">
+    <link rel="stylesheet" href="/softlock.css?v=1">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -71,7 +72,7 @@
             <p class="lg-kicker" data-i18n="kicker">내 사주에 적힌 그 사람</p>
             <h1 id="lg-title" class="lg-h1" data-i18n="h1">운명의 상대 꼬시기 가이드</h1>
             <p class="lg-lead" data-i18n="lead">내 사주 여덟 글자로 ‘운명의 상대’를 읽어요. 어떤 사람인지, 어떤 순간 잡아야 하는지, 첫 연락부터 마지막 은밀한 전략까지 한눈에.</p>
-            <p class="lg-hero-sub" data-i18n="heroSub">로그인 없이 무료 · 결과 링크 공유 · 2027 신년운세 연결</p>
+            <p class="lg-hero-sub" data-i18n="heroSub">가입비 없음 · Google 3초 무료 · 결과 링크 공유 · 2027 신년운세 연결</p>
         </section>
 
         <!-- 입력 -->
@@ -141,6 +142,9 @@
                     <p id="lg-star-tagline" class="lg-star-tagline"></p>
                 </div>
             </div>
+
+            <!-- 📌 결과 직후 자동 저장 + 무료 인연 매칭 CTA (love-guide.js 가 그림 · 로그인 시 '저장됨') -->
+            <div id="lg-save-cta" class="lg-save-cta sl-cta" hidden></div>
 
             <!-- STEP 1 -->
             <article class="lg-step" id="lg-step-who" aria-labelledby="lg-step1-title">
@@ -257,6 +261,7 @@
                     <button type="button" id="lg-step4-toggle" class="lg-secret-toggle" aria-expanded="false" aria-controls="lg-step4-body">🔒 은밀한 진도 전략 펼쳐 보기</button>
                 </div>
                 <div id="lg-step4-body" class="lg-step4-body" hidden>
+                <div class="lg-step4-inner">
                 <div id="lg-axes" class="lg-axes"></div>
                 <div class="lg-secret-grid">
                     <div class="lg-secret-block lg-secret-wide"><span class="lg-talk-k" data-i18n="secTemp">🌙 밤의 온도</span><p id="lg-sec-temp"></p></div>
@@ -267,6 +272,13 @@
                     <div class="lg-secret-block lg-secret-wide lg-caution"><span class="lg-talk-k" data-i18n="secCaution">🛡 조심할 선</span><p id="lg-sec-caution"></p></div>
                 </div>
                 <p class="lg-19-note" data-i18n="secNote">19세 이상 참고 콘텐츠 — 사주 상징으로 풀어낸 재미 해석이에요. 모든 것은 말로 확인한 합의 위에서.</p>
+                </div>
+                <!-- 비로그인: 19+ 4단계 본문 블러 + Google 3초 로그인 해제 버튼 -->
+                <div id="lg-step4-lock" class="lg-step4-lock" hidden>
+                    <button type="button" id="lg-step4-unlock" class="sl-btn lg-step4-unlock-btn" data-i18n="step4LockBtn">🔓 Google 3초 로그인으로 공략 4단계 무료 해제</button>
+                    <p class="lg-step4-lock-note" data-i18n="step4LockNote">🌙 19금 은밀한 진도 전략 · Google 3초 무료 로그인 후 바로 열람 (+ 무료 인연 매칭)</p>
+                    <p class="lg-step4-lock-trust" data-i18n="loginTrust">🔒 비밀번호 입력·저장 없음 · Google 공식 인증만 사용</p>
+                </div>
                 </div>
             </article>
 
@@ -363,6 +375,6 @@
     <!-- 만세력 계산 라이브러리(기존 사이트와 동일) · 카드 이미지 저장 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/lunar-javascript/1.7.4/lunar.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script type="module" src="/love-guide/love-guide.js?v=10"></script>
+    <script type="module" src="/love-guide/love-guide.js?v=11"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 /* ============================================================
- * 사주매치 · Google 계정 연결 공통 모듈 (account.js v2)
+ * 사주매치 · Google 계정 연결 공통 모듈 (account.js v3)
  *  - 홈(#pair 궁합·내 사주 보기·외모 이상형)과 정적 글의 'Google로 로그인' 버튼이 함께 쓴다.
  *  - Firebase Auth(Google 원클릭 로그인) + 이미 저장된 내 사주 불러오기/저장.
  *      · 같은 기기: localStorage 'sajuMatchSavedProfile:{uid}' 에 이름·성별·생년월일·시간 저장
@@ -8,12 +8,14 @@
  *  - Firestore 규칙(이메일 인증 회원 본인만 읽기/쓰기)에 맞춰 실패해도 localStorage 저장은 유지한다.
  *  - v2: 어느 페이지에서 Google 로그인해도 /admin/ '매칭 회원가입' 목록에 남도록
  *        match_users/{uid} 최소 기록(uid·email·emailVerified·createdAt·updatedAt)을 함께 동기화한다.
+ *  - v3: GA4 로그인 전환 이벤트(trackLoginCta · login_cta_click / login_success)와
+ *        로그아웃(signOutGoogle)을 추가. 비밀번호는 어디에도 입력·저장하지 않고 Google 공식 인증만 쓴다.
  * ============================================================ */
 
 import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
 import {
   getAuth, onAuthStateChanged, setPersistence, browserLocalPersistence,
-  GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult
+  GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut
 } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, setDoc, serverTimestamp
@@ -196,8 +198,83 @@ async function syncSignupRecord(user) {
   }
 }
 
+/* ---------- GA4 로그인 전환 이벤트 ----------
+ *  · 버튼 클릭:   gtag('event', 'login_cta_click', { location, page })
+ *  · 로그인 성공: gtag('event', 'login_success',  { method: 'google', location })
+ *  location 은 'home_login_box' · 'goals_soft_unlock' · 'adult_gate_secret' 처럼
+ *  어느 유도 지점에서 로그인을 시작했는지 구분하는 값이다. */
+const LOGIN_CTA_KEY = "sajuLoginCtaPending";
+const LOGIN_CTA_TTL_MS = 10 * 60 * 1000;
+let loginCtaMem = null;
+
+function gtagLoginEvent(name, params) {
+  try {
+    if (typeof window !== "undefined" && typeof window.gtag === "function") window.gtag("event", name, params);
+  } catch (_) { /* ignore */ }
+}
+
+/* 로그인 유도 버튼 클릭 — 클릭 이벤트를 보내고, 로그인 성공 시 location 을 되짚을 수 있게 남겨 둔다 */
+export function trackLoginCta(locationId, page) {
+  const loc = String(locationId || "google_login");
+  const pg = String(page || (typeof location !== "undefined" ? location.pathname : "/"));
+  loginCtaMem = { location: loc, page: pg, at: Date.now() };
+  try { sessionStorage.setItem(LOGIN_CTA_KEY, JSON.stringify(loginCtaMem)); } catch (_) { /* ignore */ }
+  gtagLoginEvent("login_cta_click", { location: loc, page: pg });
+}
+
+function readPendingCta() {
+  if (loginCtaMem) return loginCtaMem;
+  try {
+    const raw = sessionStorage.getItem(LOGIN_CTA_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    if (!p || !p.location) return null;
+    if (Date.now() - (Number(p.at) || 0) > LOGIN_CTA_TTL_MS) return null;
+    return p;
+  } catch (_) { return null; }
+}
+function clearPendingCta() {
+  loginCtaMem = null;
+  try { sessionStorage.removeItem(LOGIN_CTA_KEY); } catch (_) { /* ignore */ }
+}
+
+/* 로그인 성공 — 마지막으로 누른 유도 지점(location)을 함께 보낸다 */
+export function trackLoginSuccess(locationId) {
+  const p = readPendingCta();
+  const loc = String(locationId || (p && p.location) || "google_login");
+  gtagLoginEvent("login_success", { method: "google", location: loc });
+  clearPendingCta();
+}
+
+/* 팝업·리다이렉트·복원 어느 경로로 로그인됐어도, 직전에 누른 유도 버튼이 있으면 login_success 1회 전송 */
+let loginSuccessUid = null;
+function maybeTrackLoginSuccess(u) {
+  if (!u || !u.uid) return;
+  const p = readPendingCta();
+  if (!p) return;
+  if (loginSuccessUid === u.uid + "|" + p.at) return;
+  loginSuccessUid = u.uid + "|" + p.at;
+  trackLoginSuccess(p.location);
+}
+
 /* 이 모듈을 불러온 어느 페이지에서든 Google 로그인(팝업·리다이렉트·복원)이 끝나면 1회 동기화 */
-onAuthStateChanged(auth, (u) => { if (u) syncSignupRecord(u); });
+onAuthStateChanged(auth, (u) => {
+  if (!u) return;
+  syncSignupRecord(u);
+  maybeTrackLoginSuccess(u);
+});
+
+/* Google 로그아웃 — 비밀번호를 따로 두지 않으므로 언제든 이 한 번으로 로그아웃된다 */
+export async function signOutGoogle() {
+  try {
+    await signOut(auth);
+    currentUser = null;
+    return true;
+  } catch (e) {
+    console.warn("google sign-out skipped:", e?.code || e);
+    return false;
+  }
+}
 
 /* redirect 로그인 결과 확인 + 첫 로그인 상태 대기 */
 export function initAccount() {

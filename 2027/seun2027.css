@@ -801,3 +801,7 @@ html[lang="ja"] .yr-doc * { word-break: normal; line-break: strict; }
     .yr-meet-row span { font-size: 0.75rem; }
     .yr-areas-box li { font-size: 0.73rem; }
 }
+
+/* ── 결과 직후 자동 저장 + 무료 인연 매칭 CTA ── */
+.yr-save-cta { margin: 0 0 0.9rem; }
+.yr-save-cta[hidden] { display: none !important; }

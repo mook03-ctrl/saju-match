@@ -1,6 +1,6 @@
 import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
 import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, where, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
-import { evaluateNobleSaju, renderNobleBlock } from "./saju-noble.js?v=13";
+import { evaluateNobleSaju, renderNobleBlock, setAdultGate, refreshNobleBlocks } from "./saju-noble.js?v=16";
 import { evaluateTendency, setTendencyCard, tendencyShareUrl, tendencyCardHtml, decodeTendencyCode, tendencyCodeOf } from "./saju-tendency.js?v=8";
 import { renderFortuneStory } from "./saju-story.js?v=10";
 import { computeTodayFortune, scoreBand } from "./saju-fortune-calc.js?v=3";
@@ -8,9 +8,9 @@ import { shareElement, prepareShareImage, initShareActions } from "./saju-share.
 import { pickHook, FORTUNE_HOOKS, APPEARANCE_HOOKS } from "./saju-hook-data.js?v=4";
 import {
     initAccount, onAccountChange, getCurrentUser, loadSavedProfile, saveSavedProfile,
-    signInWithGoogle, googleAuthErrorMessage
-} from "./account.js?v=2";
-import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=16";
+    signInWithGoogle, googleAuthErrorMessage, trackLoginCta, signOutGoogle
+} from "./account.js?v=3";
+import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=17";
 import { computeStrength, computeYongsin } from "./manseryeok/manseryeok-calc.js?v=5";
 import { logSajuSearch } from "./saju-search-log.js?v=1";
 
@@ -2705,6 +2705,10 @@ function applySavedProfileUI() {
     }
     if (glbBtn) glbBtn.classList.toggle('hidden', !!sajuAccountUser);
     if (box) box.classList.toggle('hidden', !!sajuAccountUser && hasSaved);
+    const fcta = document.getElementById('fortune-save-cta');
+    if (fcta) fcta.hidden = !!sajuAccountUser;
+    const glLogout = document.getElementById('google-logout-btn');
+    if (glLogout) glLogout.classList.toggle('hidden', !sajuAccountUser);
     const status = document.getElementById('google-login-status');
     if (status) {
         if (!sajuAccountUser) {
@@ -2766,12 +2770,16 @@ async function onSajuAccountChanged(u) {
                 prof = raced;
             }
             if (!getCurrentUser() || getCurrentUser().uid !== u.uid) return;
-            savedSajuProfile = prof || null;
+            savedSajuProfile = prof || savedSajuProfile || null;
         } catch (_) { prof = null; }
     }
     // 로그인 회원이라도 홈 입력창은 비워 둔 채 유지한다 — 새 정보를 바로 입력해 검색할 수 있도록.
     // (저장된 사주는 '기존 로그인 정보로 조회' 바와 빈칸 조회에서만 사용한다.)
     applySavedProfileUI();
+    if (u) { try { sessionStorage.removeItem('sajuGoogleRedirectPending'); } catch (_) { /* ignore */ } }
+    /* 19+ 비밀 해석 로그인 게이트 — 로그인/로그아웃에 맞춰 모든 해석 블록을 다시 그린다
+     * (직전에 누른 19+ 아코디언이 있으면 로그인 직후 자동으로 펼쳐지고, 로그아웃하면 다시 잠긴다) */
+    try { refreshNobleBlocks(); } catch (_) { /* ignore */ }
     refreshPairFormIfOpen();
     paintFortuneFeedback();
     settleAuthWaiters();
@@ -3333,7 +3341,7 @@ function initSajuRouting() {
         if (lbl) lbl.textContent = '구글 로그인 창을 여는 중…';
         setGoogleLoginMessage('', false);
         try {
-            const u = await signInWithGoogle();
+            const u = await googleSignInWithCta('home_login_box');
             if (!u) return; // 같은 탭 redirect 로 이동 중
             setGoogleLoginMessage('Google 로그인 완료', false);
         } catch (err) {
@@ -3341,8 +3349,38 @@ function initSajuRouting() {
         } finally {
             authBusy = false;
             if (document.body.contains(glbBtn)) glbBtn.disabled = false;
-            if (lbl && document.body.contains(lbl)) lbl.textContent = 'Google로 로그인';
+            if (lbl && document.body.contains(lbl)) lbl.textContent = 'Google로 3초 무료 로그인';
         }
+    });
+
+    // 결과 직후 자동 저장 CTA (비로그인만 표시) · 로그아웃
+    const fortuneCtaBtn = document.getElementById('fortune-save-cta-btn');
+    if (fortuneCtaBtn) fortuneCtaBtn.addEventListener('click', async () => {
+        if (authBusy) return;
+        authBusy = true;
+        const lbl = fortuneCtaBtn.textContent;
+        fortuneCtaBtn.disabled = true;
+        fortuneCtaBtn.textContent = '구글 로그인 창을 여는 중…';
+        setGoogleLoginMessage('', false);
+        try {
+            const u = await googleSignInWithCta('home_fortune_save_cta');
+            if (!u) return; // 같은 탭 redirect 로 이동 중
+            if (!sajuAccountUser) sajuAccountUser = u;
+            rememberMyProfileForGoogle();
+            applySavedProfileUI();
+            setGoogleLoginMessage('Google 로그인 완료 — 내 사주·오늘 운세를 계정에 저장했어요.', false);
+        } catch (err) {
+            setGoogleLoginMessage(googleAuthErrorMessage(err), true);
+        } finally {
+            authBusy = false;
+            if (document.body.contains(fortuneCtaBtn)) { fortuneCtaBtn.disabled = false; fortuneCtaBtn.textContent = lbl; }
+        }
+    });
+    document.addEventListener('click', (e) => {
+        const lo = e.target && e.target.closest ? e.target.closest('[data-google-logout]') : null;
+        if (!lo) return;
+        e.preventDefault();
+        signOutGoogle().catch(() => {});
     });
 
     // 나와 상대방 궁합 보기 (#pair) — 로그인 게이트·결과 렌더링
@@ -3410,5 +3448,25 @@ function initSajuRouting() {
     updateQuickNavActive('home');
     showFormHint(entryHintFor(initialView));
 }
+/* 구글 로그인 전환 측정 + 리다이렉트 복귀 표시 — location 은 어느 유도 지점인지 구분하는 값 */
+async function googleSignInWithCta(ctaLocation) {
+    trackLoginCta(ctaLocation, '/');
+    try {
+        const u = await signInWithGoogle({
+            beforeRedirect: () => { try { sessionStorage.setItem('sajuGoogleRedirectPending', '1'); } catch (_) { /* ignore */ } }
+        });
+        if (u) { try { sessionStorage.removeItem('sajuGoogleRedirectPending'); } catch (_) { /* ignore */ } }
+        return u;
+    } catch (e) {
+        try { sessionStorage.removeItem('sajuGoogleRedirectPending'); } catch (_) { /* ignore */ }
+        throw e;
+    }
+}
+
+/* 19+ 비밀 해석(성적 기질·속궁합) 로그인 게이트 — 비로그인 클릭 시 곧바로 Google 로그인, 성공 시 자동으로 펼침 */
+setAdultGate({
+    isLoggedIn: () => !!sajuAccountUser,
+    login: async (section) => googleSignInWithCta('adult_gate_' + (section || 'secret'))
+});
 initShareActions();
 initSajuRouting();

@@ -11,14 +11,14 @@
  * ============================================================ */
 
 import {
-  getCurrentUser, onAccountChange, signInWithGoogle, googleAuthErrorMessage, saveSavedProfile
-} from "./account.js?v=2";
+  getCurrentUser, onAccountChange, signInWithGoogle, googleAuthErrorMessage, saveSavedProfile, trackLoginCta
+} from "./account.js?v=3";
 import {
   buildSajuSummaryFromInputs, computeCompat, buildReport, calcAppearancePopularity,
   charmDetailInnerHtml, matchReportBodyHtml, matchAdviceBodyHtml, elementBarsHtml,
   elementLineHtml, esc
 } from "./compat-engine.js?v=6";
-import { evaluateNobleSaju, makeNobleSpecs, renderNobleBlock } from "./saju-noble.js?v=13";
+import { evaluateNobleSaju, makeNobleSpecs, renderNobleBlock, refreshNobleBlocks } from "./saju-noble.js?v=16";
 import { evaluateTendency, pairTendencyHtml, tendencyShareUrl } from "./saju-tendency.js?v=8";
 import { prepareShareImage } from "./saju-share.js?v=1";
 import { pickHook, PAIR_HOOKS } from "./saju-hook-data.js?v=4";
@@ -339,9 +339,11 @@ function gateHtml() {
       <ul class="pg-points">
         <li>✨ 궁합 총점과 성격·재물·속궁합</li>
         <li>🔮 외모·인기 비교, 조언·주의 포인트</li>
-        <li>🌙 비밀 해석(성적 기질·속궁합 심층)</li>
+        <li>🌙 19금 비밀 해석(성적 기질·속궁합 심층)</li>
+        <li>💞 로그인하면 무료 인연 매칭도 바로 시작</li>
       </ul>
-      <button type="button" class="pg-google" data-pair-gate="google">${GOOGLE_LOGO}<span>Google로 계속하기</span></button>
+      <button type="button" class="pg-google" data-pair-gate="google">${GOOGLE_LOGO}<span>Google 3초 무료 로그인</span></button>
+      <p class="pg-trust">🔒 비밀번호 입력·저장 없음 · Google 공식 인증만 사용</p>
       <p class="pg-error hidden" id="pair-gate-error" role="alert"></p>
       <p class="pg-note">입력한 상대방 정보는 저장하지 않아요 · Google 계정은 결과 확인과 다음부터 생년월일 입력 생략에만 쓰여요.</p>
     </div>`;
@@ -383,6 +385,7 @@ async function gateGoogleClick() {
   if (btn) btn.disabled = true;
   if (label) label.textContent = "구글 로그인 창을 여는 중…";
   gateError("");
+  trackLoginCta("pair_gate_google", "/#pair");
   try {
     const u = await signInWithGoogle({
       beforeRedirect: () => { try { sessionStorage.setItem(PENDING_KEY, JSON.stringify({ data: pending, ts: Date.now() })); } catch (_) { /* ignore */ } }
@@ -394,7 +397,7 @@ async function gateGoogleClick() {
   } finally {
     gateBusy = false;
     if (btn && document.body.contains(btn)) btn.disabled = false;
-    if (label && document.body.contains(label)) label.textContent = "Google로 계속하기";
+    if (label && document.body.contains(label)) label.textContent = "Google 3초 무료 로그인";
   }
 }
 function readPending() {
@@ -743,6 +746,7 @@ export function initPairCompat(host) {
     if (u && (pending || readPending())) {
       consumePendingAfterLogin(u);
     }
+    try { refreshNobleBlocks(); } catch (_) { /* ignore */ }
   });
 }
 

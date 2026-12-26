@@ -757,3 +757,13 @@ html[lang="ja"] .gl-goal-title { word-break: keep-all; }   /* 「ダイエット
     .gl-goal-sentence { font-size: 0.77rem; }
     .gl-trap { font-size: 0.69rem; }
 }
+
+/* ── 결과 직후 자동 저장 CTA + Google 3초 소프트 잠금(개운법·면죄부) ── */
+.gl-save-cta { margin-top: 0.7rem; }
+.gl-save-cta[hidden] { display: none !important; }
+.gl-worst-boost.is-locked, .gl-boost.is-locked { color: #334155; }
+.gl-worst-boost.is-locked > b, .gl-boost.is-locked > b { opacity: 0.92; }
+.gl-skip-line.is-locked .sl-blur { text-align: left; }
+.gl-worst-boost .sl-trust, .gl-skip-line .sl-trust { font-size: 0.64rem; }
+.gl-worst-boost .sl-btn, .gl-skip-line .sl-btn { font-size: 0.76rem; min-height: 38px; padding: 7px 12px; }
+.gl-boost .sl-btn { font-size: 0.72rem; min-height: 36px; padding: 6px 11px; }

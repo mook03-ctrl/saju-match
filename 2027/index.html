@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>2027년, 내게 오는 한 해 — 丁未년 한 해 운세·월별 흐름 | 사주 매치</title>
-    <meta name="description" content="2027 丁未년, 내 사주와 어떻게 만나는지 한 해 흐름을 짚어 드려요. 금전·일·연애·건강·관계·이동 6가지 영역과 1~12월 달별 조언을 절기 기준 월건으로 풀어요. 로그인 없이 무료.">
+    <meta name="description" content="2027 丁未년, 내 사주와 어떻게 만나는지 한 해 흐름을 짚어 드려요. 금전·일·연애·건강·관계·이동 6가지 영역과 1~12월 달별 조언을 절기 기준 월건으로 풀어요. 기본 결과는 가입비 없이 무료, Google 3초 로그인하면 내 2027 운세가 계정에 자동 저장돼요.">
     <meta name="keywords" content="2027년 운세, 2027 운세, 정미년, 丁未년, 세운, 월운, 한 해 운세, 신년 운세, 사주 운세, 사주매치">
     <meta name="author" content="saju-match.com">
     <meta name="robots" content="index, follow">
@@ -29,7 +29,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;800&family=Noto+Serif+KR:wght@600;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/content.css?v=2">
-    <link rel="stylesheet" href="/2027/seun2027.css?v=2">
+    <link rel="stylesheet" href="/2027/seun2027.css?v=3">
+    <link rel="stylesheet" href="/softlock.css?v=1">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -70,7 +71,7 @@
             <p class="yr-kicker" data-i18n="kicker">2027 丁未년 · 한 해 운세</p>
             <h1 class="yr-h1" id="yr-h1" data-i18n="h1">2027년, 내게 오는 한 해</h1>
             <p class="yr-lead" data-i18n="lead">2027년 丁未년 한 해만 콕 집어, 내 사주와 어떻게 만나는지 풀어 드려요. 한 해의 큰 흐름과 6가지 영역, 1월부터 12월까지 절기 기준 달별 흐름을 차례로 보여 드려요.</p>
-            <p class="yr-hero-sub" data-i18n="heroSub">로그인 없이 무료 · 한 줄 요지부터 보고, 자세히는 짧은 광고 한 번 뒤에 열려요</p>
+            <p class="yr-hero-sub" data-i18n="heroSub">가입비 없음 · Google 3초 무료 · 한 줄 요지부터 보고, 자세히는 짧은 광고 한 번 뒤에 열려요</p>
             <a class="yr-goals-banner" id="yr-goals-banner" href="/goals/">
                 <span class="yr-goals-banner-k" data-i18n="goalsBannerKicker">🎯 2027 꼭 될 목표 잡기</span>
                 <span class="yr-goals-banner-t" data-i18n="goalsBannerText">미리 되는 것부터 보고 고르는 반칙 — 새해 목표 10가지, 상반기·하반기 실행 시점까지</span>
@@ -143,6 +144,9 @@
                 <p class="yr-hook" id="yr-hook"></p>
                 <p class="yr-me-line" id="yr-me-line"></p>
             </div>
+
+            <!-- 📌 결과 직후 자동 저장 + 무료 인연 매칭 CTA (seun2027.js 가 그림 · 로그인 시 '저장됨') -->
+            <div id="yr-save-cta" class="yr-save-cta sl-cta" hidden></div>
 
             <!-- 잠금 카드: 광고 슬롯이 실제로 렌더되면 광고를 본 뒤 열고, 광고가 없으면 안내하고 바로 연다 -->
             <div class="yr-gate" id="yr-gate">
@@ -267,6 +271,6 @@
 
     <!-- 만세력 계산 라이브러리(기존 사이트와 동일) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/lunar-javascript/1.7.4/lunar.min.js"></script>
-    <script type="module" src="/2027/seun2027.js?v=7"></script>
+    <script type="module" src="/2027/seun2027.js?v=8"></script>
 </body>
 </html>

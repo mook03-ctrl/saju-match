@@ -1028,3 +1028,22 @@
   .nob-axis-why { font-size: 0.67rem; }
   .nob-axis-ends { font-size: 0.57rem; }
 }
+
+/* ── 19+ 비밀 해석 로그인 게이트(비로그인) ── */
+.nob-acc.is-adult-locked { border-color: #c4b5fd; }
+.nob-acc.is-adult-locked .nob-acc-icon { filter: none; }
+.nob-adult-btn {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  box-shadow: 0 8px 18px -10px rgba(37, 99, 235, 0.65);
+}
+.nob-adult-btn .nob-unlock-sub { color: #dbeafe; }
+.nob-adult-trust {
+  margin: 7px 0 0;
+  font-size: 0.66rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--nob-faint, #8a7a6e);
+  text-align: center;
+  word-break: keep-all;
+}
+.nob-adult-lock .nob-mask { opacity: 0.85; }

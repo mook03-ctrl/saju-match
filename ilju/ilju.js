@@ -38,7 +38,7 @@ const I18N = {
     kicker: "四柱로 찾는 나와 찰떡인 사주",
     h1: "나와 찰떡인 사주 TOP 5",
     lead: "사주에서 ‘나’를 뜻하는 두 글자, 일주(日柱). 60갑자 일주 가운데 내 사주와 가장 찰떡처럼 잘 맞는 다섯을 골라 궁합 점수와 잘 맞는 이유까지 보여 드려요.",
-    heroSub: "로그인 없이 무료 · 결과 링크로 친구에게 바로 보여 주기",
+    heroSub: "가입비 없음 · Google 3초 무료 · 결과 링크로 친구에게 바로 보여 주기",
     formTitle: "내 사주 넣기",
     savedLabel: "Google 로그인 정보로 바로 보기",
     savedUse: "바로 보기",
@@ -94,7 +94,7 @@ const I18N = {
     kicker: "四柱推命で見る、相性ぴったりの日柱",
     h1: "私と相性ぴったりの四柱 TOP 5",
     lead: "四柱推命で「自分」を表すのは、生まれた日の干支「日柱」。六十干支の日柱の中から、あなたの四柱と最も相性のいいものを5つ選んで、スコアと相性の理由とともにお見せします。",
-    heroSub: "ログイン不要・無料 ／ 結果リンクで友だちにそのまま見せられる",
+    heroSub: "登録料なし・Google 3秒で無料 ／ 結果リンクで友だちにそのまま見せられる",
     formTitle: "あなたの四柱を入れる",
     savedLabel: "Googleログインの情報ですぐ見る",
     savedUse: "すぐ見る",
@@ -578,7 +578,7 @@ function retry() {
 let accountMod = null;
 async function loadAccount() {
   if (accountMod) return accountMod;
-  accountMod = await import("/account.js?v=2");
+  accountMod = await import("/account.js?v=3");
   return accountMod;
 }
 function setLoginMsg(msg, isError) {
@@ -625,7 +625,7 @@ function initAuth() {
       if (label) label.textContent = T("loginOpening");
       setLoginMsg(T("loginOpening"), false);
       try {
-        const sw = await import("/signin-widget.js?v=2");
+        const sw = await import("/signin-widget.js?v=3");
         const user = await sw.startGoogleSignIn();
         if (!user) { // 같은 탭 redirect 로 이동 중
           return;

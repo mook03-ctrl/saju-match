@@ -8,7 +8,7 @@
 
 import { paljaFromBirthInputs, paljaString, paljaFromString } from "../destiny/destiny-core.js?v=3";
 import { buildLoveGuide } from "./love-guide-core.js?v=7";
-import { getSectionMode, isSectionUnlocked, requestNobleUnlock } from "../saju-noble.js?v=15";
+import { getSectionMode, isSectionUnlocked, requestNobleUnlock } from "../saju-noble.js?v=16";
 import { shareElement, copyText, captureToCanvas } from "/saju-share.js?v=1";
 import { logSajuSearch } from "/saju-search-log.js?v=1";
 
@@ -36,11 +36,11 @@ let LANG = detectLang();
 const I18N = {
   ko: {
     pageTitle: "운명의 상대 꼬시기 가이드 — 내 사주로 읽는 인연의 취향·진도·은밀한 전략 | 사주매치",
-    pageDesc: "내 사주만 넣으면 운명의 상대의 성향·결정적 시그널·첫 연락·단계별 진도·은밀한 전략까지 카드로. 로그인 없이 무료.",
+    pageDesc: "내 사주만 넣으면 운명의 상대의 성향·결정적 시그널·첫 연락·단계별 진도·은밀한 전략까지 카드로. 1~3단계는 가입비 없이 무료, 4단계 은밀한 진도 전략(19+)은 Google 3초 로그인으로 무료로 열려요.",
     kicker: "내 사주에 적힌 그 사람",
     h1: "운명의 상대 꼬시기 가이드",
     lead: "내 사주 여덟 글자로 ‘운명의 상대’를 읽어요. 어떤 사람인지, 어떤 순간 잡아야 하는지, 첫 연락부터 마지막 은밀한 전략까지 한눈에.",
-    heroSub: "로그인 없이 무료 · 결과 링크 공유 · 2027 신년운세 연결",
+    heroSub: "가입비 없음 · Google 3초 무료 · 결과 링크 공유 · 2027 신년운세 연결",
     formTitle: "내 사주 넣기",
     savedLast: "지난번에 입력한 사주로 바로 보기",
     savedGoogle: "Google 로그인 정보로 바로 보기",
@@ -106,6 +106,17 @@ const I18N = {
     step4Loading: "여는 중…",
     step4AdDismissed: "광고를 끝까지 보면 잠금이 풀려요.",
     step4AdUnavailable: "지금은 광고를 불러올 수 없어요. 잠시 후 다시 시도해 주세요.",
+    step4LockBtn: "🔓 Google 3초 로그인으로 공략 4단계 무료 해제",
+    step4LockNote: "🌙 19금 은밀한 진도 전략 · Google 3초 무료 로그인 후 바로 열람 (+ 무료 인연 매칭)",
+    loginTrust: "🔒 비밀번호 입력·저장 없음 · Google 공식 인증만 사용",
+    saveKicker: "💞 Google 3초 무료 로그인",
+    saveTitle: "이 가이드 저장 + 무료 인연 매칭",
+    saveBtn: "💞 Google 3초 무료 로그인 → 내 결과 저장 + 무료 인연 매칭 바로 시작",
+    saveTrust: "🔒 비밀번호 입력·저장 없음 · Google 공식 인증만 사용",
+    savedDone: "✅ 내 계정에 저장됨",
+    savedMatching: "💞 무료 인연 매칭 보기 →",
+    logout: "로그아웃",
+    loginSavedNow: "Google 로그인 완료 — 내 사주를 계정에 저장했어요.",
     axisInit: "주도성",
     axisReact: "반응·리액션",
     axisNov: "새로운 시도",
@@ -168,11 +179,11 @@ const I18N = {
   },
   ja: {
     pageTitle: "運命の人を落とす恋愛ガイド — 四柱で読むご縁の好み・進め方・密やかな作戦 | 四柱推命マッチ",
-    pageDesc: "生年月日と時刻を入れるだけで、運命の人の性格・決め手のサイン・最初の連絡・段階ごとの進め方・密やかな作戦までカードで。ログイン不要・無料。",
+    pageDesc: "生年月日と時刻を入れるだけで、運命の人の性格・決め手のサイン・最初の連絡・段階ごとの進め方・密やかな作戦までカードで。1〜3ステップは登録料なしで無料、4ステップの密やかな作戦（19+）はGoogle 3秒ログインで無料で開きます。",
     kicker: "自分の四柱に書かれたあの人",
     h1: "運命の人を落とす恋愛ガイド",
     lead: "自分の四柱八字から「運命の人」を読み解きます。どんな人で、どの瞬間に離さないでおくべきか、最初の連絡から最後の密やかな作戦まで一気に。",
-    heroSub: "ログイン不要・無料 ／ 結果リンクでシェア ／ 2027年の運勢へ",
+    heroSub: "登録料なし · Google 3秒で無料 ／ 結果リンクでシェア ／ 2027年の運勢へ",
     formTitle: "自分の四柱を入れる",
     savedLast: "前回入力した四柱ですぐ見る",
     savedGoogle: "Googleログインの情報ですぐ見る",
@@ -238,6 +249,17 @@ const I18N = {
     step4Loading: "準備中…",
     step4AdDismissed: "広告を最後まで見るとロックが解除されます。",
     step4AdUnavailable: "今は広告を読み込めません。しばらくしてからもう一度お試しください。",
+    step4LockBtn: "🔓 Google 3秒ログインで作戦ステップ4を無料解除",
+    step4LockNote: "🌙 19歳以上の密やかな作戦 · Google 3秒ログインですぐ閲覧（＋ 無料ご縁マッチング）",
+    loginTrust: "🔒 パスワード入力・保存なし · Google公式認証のみ使用",
+    saveKicker: "💞 Google 3秒で無料ログイン",
+    saveTitle: "このガイドを保存 ＋ 無料ご縁マッチング",
+    saveBtn: "💞 Google 3秒で無料ログイン → 結果を保存 ＋ 無料ご縁マッチング",
+    saveTrust: "🔒 パスワード入力・保存なし · Google公式認証のみ使用",
+    savedDone: "✅ マイアカウントに保存済み",
+    savedMatching: "💞 無料ご縁マッチングを見る →",
+    logout: "ログアウト",
+    loginSavedNow: "Googleログイン完了 — 自分の四柱をアカウントに保存しました。",
     axisInit: "主導性",
     axisReact: "反応・リアクション",
     axisNov: "新しい試み",
@@ -347,9 +369,13 @@ const LIKE_META = [
 const LAST_KEY = "sajuLoveGuideLast";
 const state = {
   palja: null, gender: "male", name: "",
+  dob: "", time: "", timeUnknown: false,
   result: null,
   saved: null /* { palja, gender, name, source } */
 };
+let loggedIn = false;     // Google 로그인 상태 — 비로그인일 때만 4단계(19+)를 블러로 가린다
+let loggedInUid = null;
+let step4WantOpen = false; // 4단계 잠금 해제 버튼으로 로그인 중 — 로그인 후 렌더에서도 펼쳐 둔다
 
 /* STEP 4 — 은밀한 진도 전략: 기본 접힘 + SAJU_MONETIZATION.sections.loveGuideStep4 게이트 */
 const STEP4_SECTION = "loveGuideStep4";
@@ -359,13 +385,20 @@ let step4Busy = false;
 function step4Locked() {
   return getSectionMode(STEP4_SECTION) !== "free" && !isSectionUnlocked(STEP4_SECTION, STEP4_KEY);
 }
+function step4SoftLocked() {
+  return !loggedIn;
+}
 function updateStep4Ui() {
   const article = $("lg-step-secret");
   const teaser = $("lg-step4-teaser");
   const body = $("lg-step4-body");
   const btn = $("lg-step4-toggle");
+  const lock = $("lg-step4-lock");
   if (!article || !body || !btn) return;
+  const softLocked = step4Open && step4SoftLocked();
   article.classList.toggle("is-open", step4Open);
+  body.classList.toggle("is-locked", softLocked);
+  if (lock) lock.hidden = !softLocked;
   if (teaser) teaser.hidden = step4Open;
   body.hidden = !step4Open;
   btn.setAttribute("aria-expanded", step4Open ? "true" : "false");
@@ -532,6 +565,8 @@ function submitForm(e) {
   state.gender = ($("lg-g-f") && $("lg-g-f").checked) ? "female" : "male";
   state.name = ($("lg-name").value || "").trim().slice(0, 20);
   logSajuSearch({ name: state.name, dob, time, timeUnknown: unknown, gender: state.gender, source: "love-guide", lang: LANG });
+  state.dob = dob; state.time = time; state.timeUnknown = unknown;
+  step4Open = false; step4WantOpen = false;
   try { localStorage.setItem(LAST_KEY, JSON.stringify({ palja: paljaString(palja), g: state.gender === "female" ? "f" : "m", n: state.name })); } catch (_) { /* ignore */ }
   runResult({ scroll: true });
 }
@@ -697,9 +732,11 @@ function renderResult() {
   setText("lg-sec-scene", r.secret.scene);
   setText("lg-sec-whisper", r.secret.whisper);
   setText("lg-sec-caution", r.secret.caution);
-  step4Open = false;
+  step4Open = step4Open || step4WantOpen;
+  step4WantOpen = false;
   step4Busy = false;
   updateStep4Ui();
+  renderSaveCta();
 
   /* 요약 카드(이미지 저장) */
   renderShareCard(r);
@@ -812,7 +849,7 @@ async function copyFirstMsg() {
 let accountMod = null;
 async function getAccount() {
   if (accountMod) return accountMod;
-  accountMod = await import("/account.js?v=2");
+  accountMod = await import("/account.js?v=3");
   return accountMod;
 }
 function paljaFromProfile(prof) {
@@ -832,8 +869,30 @@ function setSavedBar(palja, gender, name, source) {
   if (use) use.textContent = T("savedUse");
   show(bar, true);
 }
+/* 결과 직후 자동 저장 + 무료 인연 매칭 배너 (로그인 시 '✅ 내 계정에 저장됨') */
+function renderSaveCta() {
+  const box = $("lg-save-cta");
+  if (!box) return;
+  if (!state.result) { show(box, false); return; }
+  if (loggedIn) {
+    box.innerHTML =
+      `<p class="sl-cta-done"><span>${esc(T("savedDone"))}</span><a href="/matching/">${esc(T("savedMatching"))}</a>` +
+      `<button type="button" class="sl-logout" data-lg-logout>${esc(T("logout"))}</button></p>`;
+  } else {
+    box.innerHTML =
+      `<p class="sl-cta-kicker">${esc(T("saveKicker"))}</p>` +
+      `<p class="sl-cta-title">${esc(T("saveTitle"))}</p>` +
+      `<button type="button" class="sl-cta-btn" id="lg-save-cta-btn">${esc(T("saveBtn"))}</button>` +
+      `<p class="sl-cta-trust">${esc(T("saveTrust"))}</p>`;
+  }
+  show(box, true);
+}
+
 async function onSignedIn(user) {
   const mod = await getAccount();
+  const sameUser = loggedIn && loggedInUid === user.uid;
+  loggedIn = true;
+  loggedInUid = user.uid;
   let prof = null;
   try { prof = await mod.loadSavedProfile(user); } catch (_) { prof = null; }
   if (prof && prof.dob && prof.time) {
@@ -844,41 +903,105 @@ async function onSignedIn(user) {
       state.palja = p;
       state.gender = prof.gender === "female" ? "female" : "male";
       state.name = String(prof.name || "").slice(0, 20);
+      state.dob = prof.dob; state.time = prof.time; state.timeUnknown = false;
       runResult({ scroll: false });
       const msg = $("lg-login-msg");
       if (msg) show(msg, false);
       return;
     }
   }
+  /* 저장된 사주가 없는 새 회원 — 방금 비회원으로 본 결과가 있으면 그 사주를 계정에 자동 저장 */
+  let savedNow = false;
+  if (state.result && state.dob && state.time && !state.timeUnknown) {
+    try {
+      savedNow = await mod.saveSavedProfile(user, { name: state.name, gender: state.gender, dob: state.dob, time: state.time });
+    } catch (_) { savedNow = false; }
+    if (savedNow && state.palja) setSavedBar(state.palja, state.gender, state.name, "google");
+  }
+  updateStep4Ui();
+  renderSaveCta();
   const msg = $("lg-login-msg");
-  if (msg) { msg.textContent = T("loginNoSaved"); show(msg, true); }
+  if (msg) {
+    if (savedNow) { msg.textContent = T("loginSavedNow"); show(msg, true); }
+    else if (!sameUser) { msg.textContent = T("loginNoSaved"); show(msg, true); }
+    else show(msg, false);
+  }
 }
+function onSignedOut() {
+  loggedIn = false;
+  loggedInUid = null;
+  if (state.saved && state.saved.source === "google") {
+    const last = loadLastGuest();
+    if (last) setSavedBar(last.palja, last.gender, last.name, "last");
+    else { state.saved = null; show($("lg-saved"), false); }
+  }
+  if (state.result) { updateStep4Ui(); renderSaveCta(); }
+  const msg = $("lg-login-msg"); if (msg) show(msg, false);
+}
+
+/* 로그인 유도 버튼 공통 — GA4 login_cta_click 전송 후 Google 로그인(팝업·필요 시 같은 탭 redirect) */
+async function loveGoogleLogin(loc, msgEl) {
+  const mod = await getAccount();
+  try { mod.trackLoginCta(loc, location.pathname); } catch (_) { /* ignore */ }
+  if (msgEl) { msgEl.textContent = T("loginOpening"); show(msgEl, true); }
+  const sw = await import("/signin-widget.js?v=3");
+  const u = await sw.startGoogleSignIn();
+  if (u) {
+    if (msgEl) { msgEl.textContent = T("loginLoading"); show(msgEl, true); }
+    await onSignedIn(u);
+  } else if (msgEl) show(msgEl, false);
+  return u;
+}
+
 async function initLogin() {
   try {
     const mod = await getAccount();
     try {
-      const sw = await import("/signin-widget.js?v=2");
+      const sw = await import("/signin-widget.js?v=3");
       sw.resumeRedirect().then((u) => { if (u) onSignedIn(u); }).catch(() => {});
     } catch (_) { /* ignore */ }
-    mod.onAccountChange((u) => { if (u) onSignedIn(u); });
+    mod.onAccountChange((u) => { if (u) onSignedIn(u); else onSignedOut(); });
     mod.initAccount().then((u) => { if (u) onSignedIn(u); }).catch(() => {});
     const btn = $("lg-google-btn");
     if (btn) {
       btn.addEventListener("click", async () => {
         const msg = $("lg-login-msg");
-        if (msg) { msg.textContent = T("loginOpening"); show(msg, true); }
-        try {
-          const sw = await import("/signin-widget.js?v=2");
-          const u = await sw.startGoogleSignIn();
-          if (u) {
-            if (msg) { msg.textContent = T("loginLoading"); show(msg, true); }
-            await onSignedIn(u);
-          } else if (msg) show(msg, false);
-        } catch (e) {
-          if (msg) { msg.textContent = T("loginFail"); show(msg, true); }
-        }
+        try { await loveGoogleLogin("love_form_google_btn", msg); }
+        catch (e) { if (msg) { msg.textContent = T("loginFail"); show(msg, true); } }
       });
     }
+    /* STEP 4 19+ 잠금 해제 · 저장 CTA · 로그아웃 */
+    document.addEventListener("click", async (e) => {
+      const t = e.target && e.target.closest ? e.target : null;
+      if (!t || !t.closest) return;
+      const msg = $("lg-login-msg");
+      const unlock = t.closest("#lg-step4-unlock");
+      if (unlock) {
+        if (unlock.disabled) return;
+        unlock.disabled = true;
+        step4WantOpen = true;
+        step4Open = true;
+        try { await loveGoogleLogin("love_guide_step4_unlock", msg); }
+        catch (_) { if (msg) { msg.textContent = T("loginFail"); show(msg, true); } }
+        finally {
+          step4WantOpen = false;
+          unlock.disabled = false;
+          updateStep4Ui();
+        }
+        return;
+      }
+      if (t.closest("#lg-save-cta-btn")) {
+        const b = $("lg-save-cta-btn"); if (b && b.disabled) return; if (b) b.disabled = true;
+        try { await loveGoogleLogin("love_guide_save_cta", msg); }
+        catch (_) { if (msg) { msg.textContent = T("loginFail"); show(msg, true); } }
+        finally { const b2 = $("lg-save-cta-btn"); if (b2) b2.disabled = false; }
+        return;
+      }
+      if (t.closest("[data-lg-logout]")) {
+        e.preventDefault();
+        try { const m = await getAccount(); await m.signOutGoogle(); } catch (_) { /* ignore */ }
+      }
+    });
   } catch (e) {
     console.warn("love-guide login init skipped:", e && (e.message || e));
   }

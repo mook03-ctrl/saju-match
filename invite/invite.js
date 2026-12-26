@@ -7,7 +7,7 @@
  *      { v, token, alias, aliasKey, inviterCard, status:'pending'|'accepted',
  *        createdAt, inviteeCard, acceptedAt }
  *    · inviterCard / inviteeCard 는 생년월일 원문이 아니라 사주 요약 카드(팔자·오행 분포)만 담는다.
- *    · 상대(초대받은 사람)는 로그인 없이 확인 가능. 결과 카드는 두 당사자(사주가 맞는 사람)만 볼 수 있다.
+ *    · 상대(초대받은 사람)는 가입 없이 확인 가능. 결과 카드는 두 당사자(사주가 맞는 사람)만 볼 수 있다.
  *  - Firestore 가 막혀 있으면 URL 에 사주 카드를 담은 대체 링크(?d=…&r=…)로도 동작한다.
  *  - UK: 언어 전환은 sajuSiteLang · ?lang= · 브라우저 언어 순으로 판단.
  * ============================================================ */
@@ -16,7 +16,7 @@ import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.
 import { getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 import {
   initAccount, onAccountChange, getCurrentUser, signInWithGoogle, googleAuthErrorMessage, loadSavedProfile
-} from "/account.js?v=2";
+} from "/account.js?v=3";
 import {
   buildSajuSummaryFromInputs, computeCompat, buildReport,
   personalityScoreLabel, wealthScoreLabel, sexualScoreLabel, elementLineText, E_SYNERGY, ELEMENT_HAN, esc
@@ -143,7 +143,7 @@ const I18N = {
     how2t: "② 문자·DM으로 링크 보내기",
     how2d: "복사한 링크를 그 사람에게 전하면 돼요.",
     how3t: "③ 상대가 생일만 넣고 확인",
-    how3d: "둘 다 확인하면 궁합 카드가 둘에게 열려요. 상대는 로그인 없이도 확인할 수 있어요.",
+    how3d: "둘 다 확인하면 궁합 카드가 둘에게 열려요. 상대는 가입 없이도 확인할 수 있어요.",
     linkTitle: "초대장 링크가 준비됐어요 💌",
     linkDesc: "이 링크를 상대에게 보내 보세요. 상대가 생일을 넣고 확인하면, 여기에서 궁합 카드가 열려요.",
     linkCopy: "링크 복사",
@@ -166,7 +166,7 @@ const I18N = {
     invSavedFilled: "저장된 내 사주를 넣었어요",
     invSubmit: "우리의 인연 보기",
     inviting: "확인하는 중…",
-    invNote: "🔒 내 생년월일은 상대에게 그대로 보이지 않아요. 로그인 없이도 확인할 수 있어요.",
+    invNote: "🔒 내 생년월일은 상대에게 그대로 보이지 않아요. 가입 없이도 확인할 수 있어요.",
     defaultAlias: "별빛",
     meLabel: "나",
     otherLabel: "그대",
@@ -217,7 +217,7 @@ const I18N = {
   },
   ja: {
     pageTitle: "相性の招待状 — 気になるあの人とのご縁 | 四柱推命マッチ",
-    pageDesc: "生年月日を入れるだけで作れる相性の招待状。リンクを受け取った人が誕生日を入れて確認すると、二人だけの相性カードが開きます。Googleログイン不要で確認できます。",
+    pageDesc: "生年月日を入れるだけで作れる相性の招待状。リンクを受け取った人が誕生日を入れて確認すると、二人だけの相性カードが開きます。Google登録なしで確認できます。",
     brand: "四柱推命マッチ",
     kicker: "💌 相性の招待状",
     h1: "気になるあの人へ、相性の招待状",
@@ -261,7 +261,7 @@ const I18N = {
     how2t: "② メッセージ・DMでリンクを送る",
     how2d: "コピーしたリンクをそのまま相手に送るだけ。",
     how3t: "③ お相手が誕生日を入れて確認",
-    how3d: "二人分がそろうと相性カードが二人に開きます。お相手はログインなしで確認できます。",
+    how3d: "二人分がそろうと相性カードが二人に開きます。お相手は登録なしで確認できます。",
     linkTitle: "招待状のリンクができました 💌",
     linkDesc: "このリンクをお相手に送ってください。お相手が誕生日を入れて確認すると、ここに二人の相性カードが開きます。",
     linkCopy: "リンクをコピー",
@@ -284,7 +284,7 @@ const I18N = {
     invSavedFilled: "保存中の四柱を入れました",
     invSubmit: "ご縁を見てみる",
     inviting: "確認しています…",
-    invNote: "🔒 入力した生年月日はお相手にそのままは表示されません。Googleログインなしでも確認できます。",
+    invNote: "🔒 入力した生年月日はお相手にそのままは表示されません。Google登録なしでも確認できます。",
     defaultAlias: "星あかり",
     meLabel: "あなた",
     otherLabel: "お相手",

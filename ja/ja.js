@@ -46,7 +46,7 @@ buttons.forEach((btn) => {
     if (msg) { msg.hidden = true; msg.textContent = ''; msg.classList.remove('is-error'); }
     let mod = null;
     try {
-      mod = await import('/signin-widget.js?v=2');
+      mod = await import('/signin-widget.js?v=3');
       const user = await mod.startGoogleSignIn();
       if (!user) return; // 同じタブのリダイレクトで移動中
       if (msg) { msg.hidden = false; msg.textContent = 'ログインしました。相性ページへ移動します…'; }
@@ -69,7 +69,7 @@ buttons.forEach((btn) => {
   try { pending = sessionStorage.getItem('sajuGoogleRedirectPending') === '1'; } catch (_) { pending = false; }
   if (!pending) return;
   try {
-    const mod = await import('/signin-widget.js?v=2');
+    const mod = await import('/signin-widget.js?v=3');
     const user = await mod.resumeRedirect();
     try { sessionStorage.removeItem('sajuGoogleRedirectPending'); } catch (_) { /* ignore */ }
     if (user) location.replace(NEXT_URL);

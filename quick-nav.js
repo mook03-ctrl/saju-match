@@ -36,10 +36,11 @@
     box.className = 'qn-login-promo';
     box.setAttribute('aria-label', 'Google 로그인 안내');
     box.innerHTML =
-      '<span class="qlp-kicker">✨ Google 로그인 한 번이면</span>' +
-      '<strong class="qlp-title">다음부터 생년월일 입력 없이 바로 내 사주 조회 + 상대방 궁합 무료 열람</strong>' +
-      '<p class="qlp-desc">한 번 입력한 내 사주를 Google 계정에 저장해 두고 <b>오늘 운세·내 사주 보기</b>·<b>외모·이상형</b>·<b>나와 상대방 궁합 보기</b>를 버튼만 눌러 바로 열어 보세요. 비회원도 직접 입력하면 내 사주·외모·이상형은 그대로 무료예요.</p>' +
-      '<button type="button" class="qn-login-btn" data-qn-google>' + GOOGLE_LOGO + '<span>Google로 로그인</span></button>' +
+      '<span class="qlp-kicker">✨ 가입비 0원 · Google 3초 무료</span>' +
+      '<strong class="qlp-title">무료 인연 매칭 + 내 사주·2027 목표 자동 저장</strong>' +
+      '<p class="qlp-desc">한 번만 눌러 두면 생년월일 다시 칠 필요 없이 <b>오늘 운세·낮사밤사·상대방 궁합·2027 목표</b>가 계정에 자동 저장되고, 나와 궁합 맞는 <b>운명의 사랑 매칭</b>을 무료로 시작할 수 있어요. 비회원도 직접 입력하면 내 사주·외모·이상형은 그대로 무료예요.</p>' +
+      '<p class="qlp-trust" style="margin:0 0 0.5rem;font-size:0.68rem;font-weight:600;color:#64748b;line-height:1.5;">🔒 비밀번호 입력·저장 없음 · Google 공식 인증만 사용</p>' +
+      '<button type="button" class="qn-login-btn" data-qn-google>' + GOOGLE_LOGO + '<span>Google로 3초 무료 로그인</span></button>' +
       '<p class="qn-login-msg" data-qn-google-msg hidden role="status"></p>';
     var related = document.querySelector('.qn-related');
     if (related && related.parentNode) related.parentNode.insertBefore(box, related);
@@ -57,7 +58,8 @@
       if (msg) { msg.hidden = true; msg.textContent = ''; }
       var mod = null;
       try {
-        mod = await import('/signin-widget.js?v=2');
+        try { var acc = await import('/account.js?v=3'); acc.trackLoginCta('article_login_promo', location.pathname); } catch (_) { /* ignore */ }
+        mod = await import('/signin-widget.js?v=3');
         var user = await mod.startGoogleSignIn();
         if (!user) return; // 같은 탭 redirect 로 이동 중
         // 로그인 완료 — 저장된 내 사주가 있으면 홈에서 #fortune 결과가 바로 열린다
@@ -68,7 +70,7 @@
           msg.textContent = mod ? mod.googleAuthErrorMessage(err) : '구글 로그인에 실패했어요. 잠시 후 다시 시도해 주세요.';
         }
         btn.disabled = false;
-        if (label) label.textContent = 'Google로 로그인';
+        if (label) label.textContent = 'Google로 3초 무료 로그인';
       }
     });
     return true;
@@ -79,7 +81,7 @@
     var pending = false;
     try { pending = sessionStorage.getItem('sajuGoogleRedirectPending') === '1'; } catch (e) { pending = false; }
     if (!pending) return;
-    import('/signin-widget.js?v=2').then(function (mod) {
+    import('/signin-widget.js?v=3').then(function (mod) {
       return mod.resumeRedirect();
     }).then(function (user) {
       try { sessionStorage.removeItem('sajuGoogleRedirectPending'); } catch (e) { /* ignore */ }

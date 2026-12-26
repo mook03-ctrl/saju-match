@@ -37,11 +37,11 @@ let LANG = detectLang();
 const I18N = {
   ko: {
     pageTitle: "2027년, 내게 오는 한 해 — 丁未년 한 해 운세·월별 흐름 | 사주 매치",
-    pageDesc: "2027 丁未년, 내 사주와 어떻게 만나는지 한 해 흐름을 짚어 드려요. 금전·일·연애·건강·관계·이동 6가지 영역과 1~12월 달별 조언을 절기 기준 월건으로 풀어요. 로그인 없이 무료.",
+    pageDesc: "2027 丁未년, 내 사주와 어떻게 만나는지 한 해 흐름을 짚어 드려요. 금전·일·연애·건강·관계·이동 6가지 영역과 1~12월 달별 조언을 절기 기준 월건으로 풀어요. 기본 결과는 가입비 없이 무료, Google 3초 로그인하면 내 2027 운세가 계정에 자동 저장돼요.",
     kicker: "2027 丁未년 · 한 해 운세",
     h1: "2027년, 내게 오는 한 해",
     lead: "2027년 丁未년 한 해만 콕 집어, 내 사주와 어떻게 만나는지 풀어 드려요. 한 해의 큰 흐름과 6가지 영역, 1월부터 12월까지 절기 기준 달별 흐름을 차례로 보여 드려요.",
-    heroSub: "로그인 없이 무료 · 한 줄 요지부터 보고, 자세히는 짧은 광고 한 번 뒤에 열려요",
+    heroSub: "가입비 없음 · Google 3초 무료 · 한 줄 요지부터 보고, 자세히는 짧은 광고 한 번 뒤에 열려요",
     goalsBannerKicker: "🎯 2027 꼭 될 목표 잡기",
     goalsBannerText: "미리 되는 것부터 보고 고르는 반칙 — 새해 목표 10가지, 상반기·하반기 실행 시점까지",
     formTitle: "내 사주 넣기",
@@ -63,6 +63,14 @@ const I18N = {
     loginLoading: "저장된 사주를 불러오는 중…",
     loginNoSaved: "저장된 사주 정보가 없어요. 아래에 생년월일을 입력해 주세요.",
     loginFail: "구글 로그인에 실패했어요. 잠시 후 다시 시도해 주세요.",
+    loginSavedNow: "Google 로그인 완료 — 내 2027 운세를 계정에 저장했어요.",
+    saveKicker: "💞 Google 3초 무료 로그인",
+    saveTitle: "내 2027 운세 저장하고 달마다 다시 보기 + 무료 인연 매칭",
+    saveBtn: "💞 Google 3초 무료 로그인 → 내 2027 운세 저장 + 무료 인연 매칭",
+    saveTrust: "🔒 비밀번호 입력·저장 없음 · Google 공식 인증만 사용",
+    savedDone: "✅ 내 계정에 저장됨",
+    savedMatching: "💞 무료 인연 매칭 보기 →",
+    logout: "로그아웃",
     inputNote: "생년월일과 시각은 이 브라우저 안에서 계산에만 쓰여요. 결과 링크에는 사주 여덟 글자만 담기고, 생년월일은 담기지 않아요.",
     errDob: "생년월일을 정확히 입력해 주세요.",
     errTime: "태어난 시간을 네 자리(예: 1430)로 입력하거나 ‘시간 모름’을 체크해 주세요.",
@@ -107,11 +115,11 @@ const I18N = {
   },
   ja: {
     pageTitle: "2027年、私に来る一年 — 丁未年の一年運勢・月別の流れ | 四柱推命マッチ",
-    pageDesc: "2027 丁未年、自分の四柱とどう出会うか、一年の流れを読み解きます。お金・仕事・恋愛・健康・人間関係・移動の6つの領域と、1〜12月の節気基準の月別アドバイス。ログインなしで無料。",
+    pageDesc: "2027 丁未年、自分の四柱とどう出会うか、一年の流れを読み解きます。お金・仕事・恋愛・健康・人間関係・移動の6つの領域と、1〜12月の節気基準の月別アドバイス。基本の結果は登録料なしで無料、Google 3秒ログインで2027年の運勢がアカウントに自動保存されます。",
     kicker: "2027 丁未年 · 一年の運勢",
     h1: "2027年、私に来る一年",
     lead: "2027年 丁未年の一年だけに絞って、自分の四柱とどう出会うかを読み解きます。一年の大きな流れと6つの領域、1月から12月までの節気基準の月別の流れを順にお見せします。",
-    heroSub: "ログインなしで無料 · まずはひとこと要旨、詳しくは短い広告を一度見たあとに開きます",
+    heroSub: "登録料なし · Google 3秒で無料 · まずはひとこと要旨、詳しくは短い広告を一度見たあとに開きます",
     goalsBannerKicker: "🎯 2027年 叶いやすい目標",
     goalsBannerText: "叶うかどうかを先に見てから選ぶ反則 — 10個の新年目標と上半期・下半期の時期",
     formTitle: "自分の四柱を入れる",
@@ -133,6 +141,14 @@ const I18N = {
     loginLoading: "保存した四柱を読み込んでいます…",
     loginNoSaved: "保存された四柱がありません。下に生年月日を入力してください。",
     loginFail: "Googleログインに失敗しました。しばらくしてからもう一度お試しください。",
+    loginSavedNow: "Googleログイン完了 — 2027年の運勢をアカウントに保存しました。",
+    saveKicker: "💞 Google 3秒で無料ログイン",
+    saveTitle: "2027年の運勢を保存して毎月見直す ＋ 無料ご縁マッチング",
+    saveBtn: "💞 Google 3秒で無料ログイン → 2027年の運勢を保存 ＋ 無料ご縁マッチング",
+    saveTrust: "🔒 パスワード入力・保存なし · Google公式認証のみ使用",
+    savedDone: "✅ マイアカウントに保存済み",
+    savedMatching: "💞 無料ご縁マッチングを見る →",
+    logout: "ログアウト",
     inputNote: "生年月日と時刻はこのブラウザの中での計算にだけ使われます。結果のリンクには四柱の八文字だけが入り、生年月日は入りません。",
     errDob: "生年月日を正しく入力してください。",
     errTime: "生まれた時刻を4桁（例：1430）で入力するか、「時刻がわからない」にチェックしてください。",
@@ -195,6 +211,9 @@ const state = {
 };
 let adPushed = false;
 let countdownTimer = null;
+let loggedIn = false;   // Google 로그인 상태 — 로그인 시 저장 CTA 가 '✅ 내 계정에 저장됨' 으로 바뀐다
+let loggedInUid = null;
+let ctaBusy = false;
 
 /* ---------- 4) 저장된 사주 · 입력 폼 ---------- */
 function pad2(n) { return String(n).padStart(2, "0"); }
@@ -444,9 +463,29 @@ function runResult(opts = {}) {
   updateLangLinks();
   // 결과가 화면에 보이게 된 뒤 광고 슬롯을 한 번 요청한다
   setTimeout(initAdSlot, 300);
+  renderSaveCta();
   if (opts.scroll) {
     try { $("yr-result").scrollIntoView({ behavior: "smooth", block: "start" }); } catch (_) { try { $("yr-result").scrollIntoView(); } catch (__) {} }
   }
+}
+
+/* 결과 직후 자동 저장 + 무료 인연 매칭 배너 (로그인 시 '✅ 내 계정에 저장됨') */
+function renderSaveCta() {
+  const box = $("yr-save-cta");
+  if (!box) return;
+  if (!state.reading) { box.hidden = true; return; }
+  if (loggedIn) {
+    box.innerHTML =
+      `<p class="sl-cta-done"><span>${esc(T("savedDone"))}</span><a href="/matching/">${esc(T("savedMatching"))}</a>` +
+      `<button type="button" class="sl-logout" data-yr-logout>${esc(T("logout"))}</button></p>`;
+  } else {
+    box.innerHTML =
+      `<p class="sl-cta-kicker">${esc(T("saveKicker"))}</p>` +
+      `<p class="sl-cta-title">${esc(T("saveTitle"))}</p>` +
+      `<button type="button" class="sl-cta-btn" id="yr-save-cta-btn">${esc(T("saveBtn"))}</button>` +
+      `<p class="sl-cta-trust">${esc(T("saveTrust"))}</p>`;
+  }
+  box.hidden = false;
 }
 
 /* ---------- 6) 광고 잠금 ---------- */
@@ -547,11 +586,14 @@ async function onGateClick() {
 let accountMod = null;
 async function getAccount() {
   if (accountMod) return accountMod;
-  accountMod = await import("/account.js?v=2");
+  accountMod = await import("/account.js?v=3");
   return accountMod;
 }
 async function onSignedIn(user) {
   const mod = await getAccount();
+  const sameUser = loggedIn && loggedInUid === user.uid;
+  loggedIn = true;
+  loggedInUid = user.uid;
   let prof = null;
   try { prof = await mod.loadSavedProfile(user); } catch (_) { prof = null; }
   if (prof && prof.dob && prof.time) {
@@ -568,37 +610,86 @@ async function onSignedIn(user) {
       return;
     }
   }
+  /* 저장된 사주가 없는 새 회원 — 방금 본 2027 운세의 입력값이 있으면 그 사주를 계정에 자동 저장 */
+  let savedNow = false;
+  if (state.palja && state.dob && state.time && !state.timeUnknown) {
+    try {
+      savedNow = await mod.saveSavedProfile(user, { name: state.name, gender: state.gender, dob: state.dob, time: state.time });
+    } catch (_) { savedNow = false; }
+    if (savedNow) {
+      setSavedBar({ palja: state.palja, gender: state.gender, name: state.name, dob: state.dob, time: state.time, timeUnknown: false, source: "google" });
+    }
+  }
+  renderSaveCta();
   const msg = $("yr-login-msg");
-  if (msg) { msg.textContent = T("loginNoSaved"); msg.hidden = false; }
+  if (msg) {
+    if (savedNow) { msg.textContent = T("loginSavedNow"); msg.hidden = false; }
+    else if (!sameUser) { msg.textContent = T("loginNoSaved"); msg.hidden = false; }
+    else msg.hidden = true;
+  }
 }
+function onSignedOut() {
+  loggedIn = false;
+  loggedInUid = null;
+  if (state.saved && state.saved.source === "google") {
+    const last = loadLastGuest();
+    if (last) setSavedBar(last);
+    else { state.saved = null; const bar = $("yr-saved"); if (bar) bar.hidden = true; }
+  }
+  renderSaveCta();
+  const msg = $("yr-login-msg"); if (msg) msg.hidden = true;
+}
+
+/* 로그인 유도 버튼 공통 — GA4 login_cta_click 전송 후 Google 로그인 */
+async function yrGoogleLogin(loc, msgEl) {
+  const mod = await getAccount();
+  try { mod.trackLoginCta(loc, location.pathname); } catch (_) { /* ignore */ }
+  if (msgEl) { msgEl.textContent = T("loginOpening"); msgEl.hidden = false; }
+  const sw = await import("/signin-widget.js?v=3");
+  const u = await sw.startGoogleSignIn();
+  if (u) {
+    if (msgEl) { msgEl.textContent = T("loginLoading"); msgEl.hidden = false; }
+    await onSignedIn(u);
+  } else if (msgEl) msgEl.hidden = true;
+  return u;
+}
+
 async function initLogin() {
   try {
     const mod = await getAccount();
     try {
-      const sw = await import("/signin-widget.js?v=2");
+      const sw = await import("/signin-widget.js?v=3");
       sw.resumeRedirect().then((u) => { if (u) onSignedIn(u); }).catch(() => {});
     } catch (_) { /* ignore */ }
-    mod.onAccountChange((u) => { if (u) onSignedIn(u); });
+    mod.onAccountChange((u) => { if (u) onSignedIn(u); else onSignedOut(); });
     mod.initAccount().then((u) => { if (u) onSignedIn(u); }).catch(() => {});
     const btn = $("yr-google-btn");
     if (btn) {
       btn.addEventListener("click", async () => {
         const msg = $("yr-login-msg");
-        if (msg) { msg.textContent = T("loginOpening"); msg.hidden = false; }
-        try {
-          const sw = await import("/signin-widget.js?v=2");
-          const u = await sw.startGoogleSignIn();
-          if (u) {
-            if (msg) { msg.textContent = T("loginLoading"); msg.hidden = false; }
-            await onSignedIn(u);
-          } else if (msg) {
-            msg.hidden = true;
-          }
-        } catch (_) {
-          if (msg) { msg.textContent = T("loginFail"); msg.hidden = false; }
-        }
+        try { await yrGoogleLogin("seun2027_form_google_btn", msg); }
+        catch (_) { if (msg) { msg.textContent = T("loginFail"); msg.hidden = false; } }
       });
     }
+    /* 저장 CTA · 로그아웃 */
+    document.addEventListener("click", async (e) => {
+      const t = e.target && e.target.closest ? e.target : null;
+      if (!t || !t.closest) return;
+      const msg = $("yr-login-msg");
+      if (t.closest("#yr-save-cta-btn")) {
+        if (ctaBusy) return;
+        ctaBusy = true;
+        const b = $("yr-save-cta-btn"); if (b) b.disabled = true;
+        try { await yrGoogleLogin("seun2027_save_cta", msg); }
+        catch (_) { if (msg) { msg.textContent = T("loginFail"); msg.hidden = false; } }
+        finally { ctaBusy = false; const b2 = $("yr-save-cta-btn"); if (b2) b2.disabled = false; }
+        return;
+      }
+      if (t.closest("[data-yr-logout]")) {
+        e.preventDefault();
+        try { const m = await getAccount(); await m.signOutGoogle(); } catch (_) { /* ignore */ }
+      }
+    });
   } catch (e) {
     console.warn("yr login init skipped:", e && (e.message || e));
   }

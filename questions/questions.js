@@ -19,9 +19,9 @@ import { getAuth, signOut } from "https://www.gstatic.com/firebasejs/10.9.0/fire
 import {
   initAccount, onAccountChange, getCurrentUser, signInWithGoogle,
   googleAuthErrorMessage, loadSavedProfile
-} from "/account.js?v=2";
+} from "/account.js?v=3";
 import { buildSajuSummaryFromInputs, calcAppearancePopularity, computeCompat } from "/compat-engine.js?v=6";
-import { evaluateNobleSaju, evaluateNobleFromSummary } from "/saju-noble.js?v=13";
+import { evaluateNobleSaju, evaluateNobleFromSummary } from "/saju-noble.js?v=16";
 
 /* ------------------------------------------------------------
  * 0) Firebase (account.js 와 같은 설정·같은 앱 인스턴스)

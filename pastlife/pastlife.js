@@ -38,7 +38,7 @@ const I18N = {
     kicker: "전생으로 거슬러 올라가는 인연",
     h1: "전생 인연 풀이",
     lead: "두 사람의 생년월일만 넣으면, 전생에 어떤 사이였는지 3초 만에 풀어 드려요. 태어난 날의 두 글자(일주)만으로 보는 재미 카드 — 결과 링크로 친구에게 바로 이어 보세요.",
-    heroSub: "로그인 없이 무료 · 결과 링크로 친구에게 바로 보여 주기",
+    heroSub: "가입비 없음 · Google 3초 무료 · 결과 링크로 친구에게 바로 보여 주기",
     formTitle: "두 사람 생년월일 넣기",
     meTag: "나",
     youTag: "상대",
@@ -101,7 +101,7 @@ const I18N = {
     kicker: "前世へさかのぼるご縁",
     h1: "前世のご縁",
     lead: "二人の生年月日を入れるだけで、前世にどんな間柄だったかを3秒で読み解きます。生まれた日の二文字（日柱）だけで見るお楽しみカード — 結果リンクで友だちにそのまま見せられます。",
-    heroSub: "ログイン不要・無料 ／ 結果リンクで友だちにそのまま見せられる",
+    heroSub: "登録料なし・Google 3秒で無料 ／ 結果リンクで友だちにそのまま見せられる",
     formTitle: "二人の生年月日を入れる",
     meTag: "あなた",
     youTag: "お相手",
@@ -654,7 +654,7 @@ function retry() {
 let accountMod = null;
 async function loadAccount() {
   if (accountMod) return accountMod;
-  accountMod = await import("/account.js?v=2");
+  accountMod = await import("/account.js?v=3");
   return accountMod;
 }
 function setLoginMsg(msg, isError) {
@@ -698,7 +698,7 @@ function initAuth() {
       if (label) label.textContent = T("loginOpening");
       setLoginMsg(T("loginOpening"), false);
       try {
-        const sw = await import("/signin-widget.js?v=2");
+        const sw = await import("/signin-widget.js?v=3");
         const user = await sw.startGoogleSignIn();
         if (!user) return; // 같은 탭 redirect 로 이동 중
         setLoginMsg(T("loginLoading"), false);
