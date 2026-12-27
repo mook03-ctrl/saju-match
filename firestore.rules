@@ -1,14 +1,19 @@
 rules_version = '2';
 
 // =====================================================================
-// 사주매치 — 실제 가입자 매칭 Firestore 보안 규칙 (v1.0, 2026-12-18)
+// 사주매치 — 실제 가입자 매칭 Firestore 보안 규칙 (v1.1, 2026-12-18 · 보안 수정 2026-12-27)
 //
 // tellmescret 프로젝트 공용 규칙:
 //   - saju-match.com : saju_searches / saju_partners (기존) + match_* (신규 매칭)
 //   - todac.me       : secrets (현행 유지)
 //   - 기타           : rumors_tracker (현행 유지)
 //
-// 1부(현행 규칙)는 work/saju-admin/firestore.rules 와 완전히 동일하다.
+// 1부(기존 규칙) 중 2026-12-27 보안 점검 반영분:
+//   - saju_searches : 누구나 쓸 수 있던 create 에 필드 화이트리스트·형식·길이 검증 추가(H-2)
+//   - saju_partners : 공개 읽기·누구나 쓰기 → 관리자만 읽기/수정/삭제(H-1, 더 이상 쓰이지 않는 레거시)
+//   - secrets · rumors_tracker : todac.me 등 공용 프로젝트라 손대지 않는다(H-3, 별도 결정 필요)
+//   - qna_limits : day 를 서버(KST) '오늘'로만 바꿀 수 있고(단조 증가), 쿨다운은 날짜 변경과 무관하게 적용(M-5)
+//   - saju_feedback : 쓰기 요건을 isSignedIn() → isVerified() 로 통일(L-4)
 // 2부(신규 match_*)는 Spark(무료) 플랜에서 Cloud Functions 없이
 // "클라이언트 + 보안 규칙"만으로 안전하게 동작하도록 설계했다.
 //   * 가입 무료 열람권 1장: match_credits/{uid} 최초 생성 1회만 허용(규칙으로 고정값 검증).
@@ -35,16 +40,47 @@ service cloud.firestore {
           && request.auth.token.email == 'mook03@gmail.com';
     }
 
-    // 사주매치 — 단순 분석 기록
+    // 사주매치 — 단순 분석 기록 (2026-12-27 보안 강화 · H-2)
+    //  - 쓰기 주체: saju-search-log.js 의 logSajuSearch() — 모든 사주 입력 페이지가 같은 형식으로 한 줄 남긴다.
+    //      { name, dob, time, gender, source, lang, timestamp, (선택) primaryElement, dominantTenGod }
+    //    · name : 이름(빈 문자열 가능) ≤ 20자 (로거가 .slice(0,20))
+    //    · dob  : YYYY-MM-DD (로거가 먼저 검사)
+    //    · time : 'HH:MM' | '모름'(timeUnknown) | ''(시각 없이 조회하는 페이지)
+    //    · gender: '' | 'male' | 'female', lang: 'ko' | 'ja', source: 1~40자
+    //    · timestamp: serverTimestamp() → request.time 과 같아야 함
+    //    · primaryElement ≤ 2자, dominantTenGod ≤ 4자 (로거가 .slice 한 값)
+    //  - 위 필드·형식·길이를 벗어난 임의 문서·대용량 문자열은 거부한다.
     match /saju_searches/{docId} {
-      allow create: if true;
+      allow create: if request.resource.data.keys().hasOnly([
+                       'name', 'dob', 'time', 'gender', 'source', 'lang', 'timestamp',
+                       'primaryElement', 'dominantTenGod'
+                     ])
+        && request.resource.data.keys().hasAll(['name', 'dob', 'time', 'gender', 'source', 'lang', 'timestamp'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 20
+        && request.resource.data.dob is string
+        && request.resource.data.dob.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.time is string
+        && (request.resource.data.time == ''
+            || request.resource.data.time == '모름'
+            || request.resource.data.time.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$'))
+        && request.resource.data.gender in ['', 'male', 'female']
+        && request.resource.data.source is string
+        && request.resource.data.source.size() >= 1 && request.resource.data.source.size() <= 40
+        && request.resource.data.lang in ['ko', 'ja']
+        && request.resource.data.timestamp == request.time
+        && (!('primaryElement' in request.resource.data)
+            || (request.resource.data.primaryElement is string && request.resource.data.primaryElement.size() <= 2))
+        && (!('dominantTenGod' in request.resource.data)
+            || (request.resource.data.dominantTenGod is string && request.resource.data.dominantTenGod.size() <= 4));
       allow read, update, delete: if isAdmin();
     }
 
-    // 사주매치 — 사주 단자 (기존 기능 유지: read는 공개)
-    // TODO(후속): 새 매칭이 자리 잡은 뒤 read를 관리자로 제한하고 기존 단자 정리(별도 작업)
+    // 사주매치 — 사주 단자 (2026-12-27 보안 수정 · H-1)
+    //  - 더 이상 클라이언트에서 쓰지 않는 레거시 컬렉션 → 읽기·수정·삭제 모두 관리자만.
+    //    (관리자 페이지 /admin/ 의 '사주 단자 목록' 탭은 isAdmin() 이라 그대로 동작한다)
+    //  - create 는 허용하지 않는다(새 단자 등록 폐지).
     match /saju_partners/{docId} {
-      allow create, read: if true;
+      allow read: if isAdmin();
       allow update, delete: if isAdmin();
     }
 
@@ -654,6 +690,16 @@ service cloud.firestore {
       return /databases/$(database)/documents/qna_limits/$(uid);
     }
 
+    // KST(UTC+9) 기준 'YYYY-MM-DD' — 클라이언트 questions.js 의 kstToday() 와 같은 값.
+    // (한국·일본 모두 UTC+9 라 같은 날짜를 쓴다) day 를 임의로 바꿔 하루 한도를 리셋하지 못하게
+    // 서버 시각(request.time)으로 오늘 날짜를 검증한다(M-5).
+    function kstTodayString() {
+      let k = request.time + duration.value(9, 'h');
+      let mm = k.month() < 10 ? '0' + string(k.month()) : string(k.month());
+      let dd = k.day() < 10 ? '0' + string(k.day()) : string(k.day());
+      return string(k.year()) + '-' + mm + '-' + dd;
+    }
+
     function validPalja(p) {
       return p is map
         && p.keys().hasOnly(['yS', 'yB', 'mS', 'mB', 'dS', 'dB', 'hS', 'hB'])
@@ -725,6 +771,11 @@ service cloud.firestore {
     }
 
     // qna_limits — 하루 글 3개·답글 10개·연속 작성 60초 쿨다운 카운터 (본인 문서, 증가만 허용)
+    //  2026-12-27 보안 강화(M-5):
+    //    · day 는 언제나 서버(KST) 기준 '오늘'(kstTodayString())과 같아야 한다.
+    //      → day 를 다른 문자열로 바꿔 하루 한도를 리셋하는 우회 차단.
+    //    · 날짜가 바뀌는 경우는 이전 day 보다 커야만(단조 증가) 새 날 카운트로 1회 리셋할 수 있다.
+    //    · 60초 쿨다운(lastPostAt/lastReplyAt)은 날짜 변경 여부와 무관하게 항상 검사한다.
     match /qna_limits/{uid} {
       allow get: if isAdmin() || (isGoogleUser() && request.auth.uid == uid);
       allow list: if isAdmin();
@@ -734,6 +785,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid', 'day', 'postCount', 'replyCount', 'lastPostAt', 'lastReplyAt', 'updatedAt'])
         && request.resource.data.uid == uid
         && request.resource.data.day is string && request.resource.data.day.size() == 10
+        && request.resource.data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.day == kstTodayString()
         && request.resource.data.postCount is int && request.resource.data.postCount >= 0 && request.resource.data.postCount <= 3
         && request.resource.data.replyCount is int && request.resource.data.replyCount >= 0 && request.resource.data.replyCount <= 10
         && request.resource.data.postCount + request.resource.data.replyCount == 1
@@ -746,9 +799,12 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid', 'day', 'postCount', 'replyCount', 'lastPostAt', 'lastReplyAt', 'updatedAt'])
         && request.resource.data.uid == uid
         && request.resource.data.day is string && request.resource.data.day.size() == 10
+        && request.resource.data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.day == kstTodayString()
         && request.resource.data.postCount is int && request.resource.data.replyCount is int
         && request.resource.data.updatedAt == request.time
         && (
+          // (A) 같은 날: 글·답글 중 하나만 +1 (하루 상한 유지, 60초 쿨다운 유지)
           (request.resource.data.day == resource.data.day
             && request.resource.data.postCount >= resource.data.postCount
             && request.resource.data.postCount <= resource.data.postCount + 1
@@ -763,12 +819,31 @@ service cloud.firestore {
             && (resource.data.lastReplyAt == null || request.resource.data.replyCount == resource.data.replyCount || request.time >= resource.data.lastReplyAt + duration.value(60, 's'))
           )
           ||
+          // (B) 날짜가 바뀐 첫 글·답글: day 는 서버 오늘(위 공통 조건)이고 이전 day 보다 커야 한다.
+          //     카운트는 1로 시작하고 반대쪽 마지막 시각은 그대로 둔다.
+          //     60초 쿨다운은 날짜와 무관하게 항상 검사한다.
           (request.resource.data.day != resource.data.day
+            && request.resource.data.day > resource.data.day
             && request.resource.data.postCount in [0, 1]
             && request.resource.data.replyCount in [0, 1]
             && request.resource.data.postCount + request.resource.data.replyCount == 1
-            && (request.resource.data.lastPostAt == null || request.resource.data.lastPostAt == request.time || request.resource.data.lastPostAt == resource.data.lastPostAt)
-            && (request.resource.data.lastReplyAt == null || request.resource.data.lastReplyAt == request.time || request.resource.data.lastReplyAt == resource.data.lastReplyAt)
+            && (
+              (request.resource.data.postCount == 1
+                && request.resource.data.lastPostAt == request.time
+                && (resource.data.lastPostAt == null || request.time >= resource.data.lastPostAt + duration.value(60, 's'))
+                && (request.resource.data.lastReplyAt == null
+                    ? resource.data.lastReplyAt == null
+                    : request.resource.data.lastReplyAt == resource.data.lastReplyAt)
+              )
+              ||
+              (request.resource.data.replyCount == 1
+                && request.resource.data.lastReplyAt == request.time
+                && (resource.data.lastReplyAt == null || request.time >= resource.data.lastReplyAt + duration.value(60, 's'))
+                && (request.resource.data.lastPostAt == null
+                    ? resource.data.lastPostAt == null
+                    : request.resource.data.lastPostAt == resource.data.lastPostAt)
+              )
+            )
           )
         );
 
@@ -968,13 +1043,15 @@ service cloud.firestore {
         && d.updatedAt == request.time;
     }
 
+    //   * 2026-12-27 보안 수정(L-4): 쓰기(및 본인 읽기·삭제) 요건을 isSignedIn() → isVerified() 로 통일.
+    //     (사이트 로그인은 Google 계정만 사용 → email_verified=true 라 기존 로그인 흐름과 충돌 없음)
     match /saju_feedback/{uid} {
-      allow get: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+      allow get: if isAdmin() || (isVerified() && request.auth.uid == uid);
       allow list: if isAdmin();
-      allow create, update: if isSignedIn()
+      allow create, update: if isVerified()
         && request.auth.uid == uid
         && validSajuFeedback(request.resource.data, uid);
-      allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+      allow delete: if isAdmin() || (isVerified() && request.auth.uid == uid);
     }
 
   }

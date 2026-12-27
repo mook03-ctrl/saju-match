@@ -24,8 +24,8 @@ import {
   SAJU_MONETIZATION, SHOW_PAID_UI, getSectionMode, isNobleUnlocked,
   evaluateNobleSaju, evaluateNobleFromSummary,
   renderNobleBlock, nobleFreeCardHtml, nobleMiniHtml, nobleMeCardHtml,
-  requestNobleUnlock, makeNobleSpecs
-} from "../saju-noble.js?v=17";
+  requestNobleUnlock, makeNobleSpecs, setAdultGate, refreshNobleBlocks
+} from "../saju-noble.js?v=18";
 import {
   TEN_GOD_SEX, SEX_TAG, EL_OVER_SEX, TOUCH_LABEL, TOUCH_PAIR_SEX, EL_STAMINA,
   SEDUCE_TEMPO, SEDUCE_TG, SEDUCE_TOUCH, SEDUCE_EL
@@ -5689,20 +5689,23 @@ async function signInWithGoogle() {
   const label = btn?.querySelector(".g-login-label");
   if (btn) { btn.disabled = true; btn.setAttribute("aria-busy", "true"); }
   if (label) label.textContent = "Google 계정 확인 중…";
+  let signedInUser = null;
   try {
     await setPersistence(auth, browserLocalPersistence);
     const cred = await signInWithPopup(auth, newGoogleProvider());
     const user = cred?.user;
     if (user) {
       try { await user.getIdToken(true); } catch (_) { /* onAuthStateChanged에서 처리 */ }
+      signedInUser = user;
     }
   } catch (e) {
     const code = e?.code || "";
     if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
       // 팝업이 막히는 환경: 리다이렉트 방식으로 계속
       try {
+        try { sessionStorage.setItem(GOOGLE_REDIRECT_MARK, "1"); } catch (_) { /* ignore */ }
         await signInWithRedirect(auth, newGoogleProvider());
-        return;
+        return signedInUser;
       } catch (e2) {
         handleGoogleAuthFailure(e2);
       }
@@ -5714,6 +5717,7 @@ async function signInWithGoogle() {
     if (btn) { btn.disabled = false; btn.removeAttribute("aria-busy"); }
     if (label) label.textContent = "Google로 계속하기";
   }
+  return signedInUser;
 }
 
 /* 리다이렉트 로그인에서 돌아왔을 때의 결과 처리 (오류 안내용) */
@@ -5725,6 +5729,8 @@ async function signInWithGoogle() {
     }
   } catch (e) {
     handleGoogleAuthFailure(e);
+  } finally {
+    try { sessionStorage.removeItem(GOOGLE_REDIRECT_MARK); } catch (_) { /* ignore */ }
   }
 })();
 
@@ -5923,7 +5929,67 @@ async function handleUser(user) {
   } else {
     renderRegister();
   }
+  await resumeAdultReturnRoute();
 }
+
+/* ------------------------------------------------------------
+ * 19+ 비밀 해석 로그인 게이트 연결 (saju-noble.js · 2026-12-27)
+ *  - 예시·미인증 후보 상세의 「비밀 해석 · 19+」 아코디언은 로그인(이메일 인증) 전에는 잠금.
+ *  - 잠금 카드를 누르면 Google 로그인 팝업(signInWithGoogle)을 열고,
+ *    완료되면 보고 있던 상세 화면으로 돌아와 그 아코디언을 자동으로 펼친다.
+ * ------------------------------------------------------------ */
+const ADULT_RETURN_KEY = "sajuMatchAdultReturn";
+const ADULT_RETURN_TTL_MS = 20 * 60 * 1000;
+const GOOGLE_REDIRECT_MARK = "sajuMatchGoogleRedirect";
+
+function rememberAdultReturnRoute() {
+  const route = smRouteOfScreen();
+  if (!route || !/^#(s|p|d)=/.test(route)) return;
+  try { sessionStorage.setItem(ADULT_RETURN_KEY, JSON.stringify({ route, at: Date.now() })); } catch (_) { /* ignore */ }
+}
+
+async function resumeAdultReturnRoute() {
+  let ret = null;
+  try {
+    const raw = sessionStorage.getItem(ADULT_RETURN_KEY);
+    if (raw) { sessionStorage.removeItem(ADULT_RETURN_KEY); ret = JSON.parse(raw); }
+  } catch (_) { ret = null; }
+  if (!ret || !ret.route || (Date.now() - (Number(ret.at) || 0)) > ADULT_RETURN_TTL_MS) return;
+  if (!(S.user && S.user.emailVerified && S.myProfile)) return;
+  const r = smParseRoute(ret.route);
+  if (!r || !r.key) return;
+  smSuppressPush = true;
+  try {
+    if (r.screen === "sampleDetail") renderSampleDetail(r.key);
+    else if (r.screen === "poolDetail") renderPoolDetail(r.key);
+    else if (r.screen === "detail") await renderDetail(r.key);
+    else return;
+  } catch (e) {
+    console.warn("adult gate return failed:", e?.code || e);
+    return;
+  } finally {
+    smSuppressPush = false;
+  }
+  try { refreshNobleBlocks("secret"); } catch (_) { /* ignore */ }
+  showToast("🔓 Google 로그인 완료 — 19+ 비밀 해석을 열었어요.");
+}
+
+setAdultGate({
+  isLoggedIn: () => !!(S.user && S.user.emailVerified),
+  login: async () => {
+    rememberAdultReturnRoute();
+    let user = null;
+    try { user = await signInWithGoogle(); } catch (_) { user = null; }
+    if (!user || !user.emailVerified) {
+      // 팝업을 닫았거나 실패한 경우 — 전체 페이지 이동(리다이렉트)으로 넘어가는 중이 아니면 돌아올 화면 표시를 지운다.
+      let redirecting = false;
+      try { redirecting = !!sessionStorage.getItem(GOOGLE_REDIRECT_MARK); } catch (_) { /* ignore */ }
+      if (!redirecting) { try { sessionStorage.removeItem(ADULT_RETURN_KEY); } catch (_) { /* ignore */ } }
+      return null;
+    }
+    return user;
+  }
+});
 
 let lastAuthKey = null;
 

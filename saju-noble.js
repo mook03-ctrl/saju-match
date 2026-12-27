@@ -2272,7 +2272,8 @@ function unlockBtnHtml(section, key, adultLocked) {
  *  - 잠금 카드·버튼을 누르면 곧바로 Google 로그인(account.js signInWithGoogle)이 열리고,
  *    로그인 성공(팝업·리다이렉트 복귀 포함) 후 방금 누른 아코디언을 자동으로 펼쳐 보여 준다.
  *  - 이미 로그인된 사용자에게는 이전과 똑같이 바로 열린다.
- *  - 로그인 상태 확인 함수는 페이지(app.js · pair.js)가 setAdultGate 로 알려 준다.
+ *  - 로그인 상태 확인 함수는 페이지(app.js · pair.js · matching.js)가 setAdultGate 로 알려 준다.
+ *  - setAdultGate 가 등록되지 않은 페이지에서는 안전하게 잠금(fail-closed)으로 처리한다.
  * ------------------------------------------------------------ */
 let adultLoginCheck = null;   // () => boolean — 로그인돼 있으면 true
 let adultLoginFn = null;      // async () => user|null — Google 로그인 실행(페이지의 account.js 호출)
@@ -2283,11 +2284,13 @@ export function setAdultGate(opts = {}) {
   if (typeof opts.isLoggedIn === "function") adultLoginCheck = opts.isLoggedIn;
   if (typeof opts.login === "function") adultLoginFn = opts.login;
 }
-/* 이 섹션이 19+ 로그인 게이트에 걸려 있는지 — 게이트 미등록 페이지는 기존 동작 유지 */
+/* 이 섹션이 19+ 로그인 게이트에 걸려 있는지
+ *  - fail-closed: 게이트(setAdultGate)를 등록하지 않은 페이지에서는 잠금으로 처리한다.
+ *  - 확인 함수가 예외를 내도 잠금 유지. 19+ 섹션('secret')이 아니면 항상 false. */
 export function isAdultGateLocked(section) {
   if (section !== "secret") return false;
-  if (!adultLoginCheck) return false;
-  try { return !adultLoginCheck(); } catch (_) { return false; }
+  if (!adultLoginCheck) return true;
+  try { return !adultLoginCheck(); } catch (_) { return true; }
 }
 function adultPendingPeek() {
   try {

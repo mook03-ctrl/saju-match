@@ -1,8 +1,8 @@
 import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
 import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, where, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
-import { evaluateNobleSaju, renderNobleBlock, setAdultGate, refreshNobleBlocks } from "./saju-noble.js?v=17";
+import { evaluateNobleSaju, renderNobleBlock, setAdultGate, refreshNobleBlocks } from "./saju-noble.js?v=18";
 import { evaluateTendency, setTendencyCard, tendencyShareUrl, tendencyCardHtml, decodeTendencyCode, tendencyCodeOf } from "./saju-tendency.js?v=9";
-import { renderFortuneStory } from "./saju-story.js?v=11";
+import { renderFortuneStory } from "./saju-story.js?v=12";
 import { computeTodayFortune, scoreBand } from "./saju-fortune-calc.js?v=3";
 import { shareElement, prepareShareImage, initShareActions } from "./saju-share.js?v=1";
 import { pickHook, FORTUNE_HOOKS, APPEARANCE_HOOKS } from "./saju-hook-data.js?v=4";
@@ -10,7 +10,7 @@ import {
     initAccount, onAccountChange, getCurrentUser, loadSavedProfile, saveSavedProfile,
     signInWithGoogle, googleAuthErrorMessage, trackLoginCta, signOutGoogle
 } from "./account.js?v=3";
-import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=18";
+import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=19";
 import { computeStrength, computeYongsin } from "./manseryeok/manseryeok-calc.js?v=5";
 import { logSajuSearch } from "./saju-search-log.js?v=1";
 
