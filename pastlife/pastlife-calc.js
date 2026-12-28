@@ -20,7 +20,7 @@ import {
   CHUNG,
   SAMHAP,
   computeCompat
-} from "../compat-engine.js?v=6";
+} from "../compat-engine.js?v=7";
 import { ILJU_BY_HANJA } from "../ilju/ilju-data.js";
 
 export { ELEMENTS_KR, ELEMENT_HAN, YUKHAP, CHUNG, SAMHAP };

@@ -6,7 +6,7 @@
  *  - 로그인: account.js / signin-widget.js(기존 Google 원클릭) 재사용, 저장된 사주는 읽기만 한다.
  * ============================================================ */
 
-import { ELEMENTS_KR, ELEMENT_HAN } from "../compat-engine.js?v=6";
+import { ELEMENTS_KR, ELEMENT_HAN } from "../compat-engine.js?v=7";
 import {
   ILJU_LIST, ILJU_BY_HANJA, resolveIlju,
   iljuSummary, mySummaryFromInputs, compatFor, topIlju, rankAll,

@@ -20,7 +20,7 @@ import {
   initAccount, onAccountChange, getCurrentUser, signInWithGoogle,
   googleAuthErrorMessage, loadSavedProfile, trackLoginCta
 } from "/account.js?v=4";
-import { buildSajuSummaryFromInputs, calcAppearancePopularity, computeCompat } from "/compat-engine.js?v=6";
+import { buildSajuSummaryFromInputs, calcAppearancePopularity, computeCompat } from "/compat-engine.js?v=7";
 import { evaluateNobleSaju, evaluateNobleFromSummary } from "/saju-noble.js?v=20";
 
 /* ------------------------------------------------------------

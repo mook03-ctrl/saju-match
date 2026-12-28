@@ -3,15 +3,15 @@ import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, wher
 import { evaluateNobleSaju, renderNobleBlock, setAdultGate, refreshNobleBlocks } from "./saju-noble.js?v=20";
 import { evaluateTendency, setTendencyCard, tendencyShareUrl, tendencyCardHtml, decodeTendencyCode, tendencyCodeOf } from "./saju-tendency.js?v=9";
 import { renderFortuneStory } from "./saju-story.js?v=13";
-import { computeTodayFortune, scoreBand, getYongsinInfo, pickSupplementEl } from "./saju-fortune-calc.js?v=5";
+import { computeTodayFortune, scoreBand, getYongsinInfo, pickSupplementEl } from "./saju-fortune-calc.js?v=6";
 import { shareElement, prepareShareImage, initShareActions } from "./saju-share.js?v=1";
 import { pickHook, FORTUNE_HOOKS, APPEARANCE_HOOKS } from "./saju-hook-data.js?v=4";
 import {
     initAccount, onAccountChange, getCurrentUser, loadSavedProfile, saveSavedProfile,
     signInWithGoogle, googleAuthErrorMessage, trackLoginCta, signOutGoogle
 } from "./account.js?v=4";
-import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=20";
-import { computeStrength, computeYongsin } from "./manseryeok/manseryeok-calc.js?v=5";
+import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=21";
+import { computeStrength, computeYongsin, computeLuck } from "./manseryeok/manseryeok-calc.js?v=5";
 import { logSajuSearch } from "./saju-search-log.js?v=1";
 
 // Firebase configuration (reused from Todac)
@@ -2436,9 +2436,25 @@ async function startConsultingAnalysis(opts = {}) {
     let todayStem = todayBaZi.getDayGan();
     let todayBranch = todayBaZi.getDayZhi();
 
-    // 오늘의 운세 — 천간·지지 십신 + 원국(오행 과다·부족, 용신·희신·기신, 합충형해) + 시주를
+    // 오늘의 운세 — 천간·지지 십신 + 원국(오행 과다·부족, 용신·희신·기신, 합충형해) + 시주 + 다층 운(대운·세운·월운)
     //   상수 가중치로 합산한다(난수 없음 · 같은 입력 → 항상 같은 값). saju-fortune-calc.js
-    const fortune = computeTodayFortune({ palja: fortunePalja, todayStem, todayBranch, now });
+    // 다층 운: 오늘 세운·월운은 오늘 만세력(입춘·절기 기준)에서, 대운은 만세력 대운 계산을 재사용해 지금 구간을 찾는다.
+    let daeunLayer = null;
+    try {
+        const todayYearGan = todayBaZi.getYearGan(), todayYearZhi = todayBaZi.getYearZhi();
+        let sajuYear = now.getFullYear();
+        for (const yy of [sajuYear - 1, sajuYear]) {
+            const yec = Solar.fromYmdHms(yy, 6, 15, 12, 0, 0).getLunar().getEightChar();
+            if (yec.getYearGan() === todayYearGan && yec.getYearZhi() === todayYearZhi) { sajuYear = yy; break; }
+        }
+        const luck = computeLuck(baZi, fortunePalja.dS, gender, year);
+        const cur = (luck && luck.daYun || []).find(d => sajuYear >= d.startYear && sajuYear <= d.endYear);
+        if (cur && cur.gz && cur.gz.length === 2) daeunLayer = { stem: cur.gz[0], branch: cur.gz[1] };
+    } catch (e) { /* 대운 계산을 실패해도 세운·월운만으로 진행 */ }
+    const seunLayer = { stem: todayBaZi.getYearGan(), branch: todayBaZi.getYearZhi() };
+    const wolunLayer = { stem: todayBaZi.getMonthGan(), branch: todayBaZi.getMonthZhi() };
+    const fortune = computeTodayFortune({ palja: fortunePalja, todayStem, todayBranch, now,
+        layers: { daeun: daeunLayer, seun: seunLayer, wolun: wolunLayer } });
     const stemTenGod = fortune.stemTenGod;
     const branchTenGod = fortune.branchTenGod;
     const tenGodLabel = fortune.tenGodLabel;
@@ -2479,6 +2495,30 @@ async function startConsultingAnalysis(opts = {}) {
         </div>`;
     }
 
+    // 🧭 겹쳐 보는 운 흐름 — 대운·세운·월운·일진을 겹쳐 본 요약 + 합국·운↔운 충합 + 역할 분리(타이밍 신호 / 배경·결 설명)
+    function renderLayerFlow(f) {
+        const ly = f && f.layers;
+        if (!ly || !ly.pillarLine || !ly.active || !ly.active.length) return "";
+        const timing = (f.timingSignals && f.timingSignals.items) || [];
+        const bg = (f.backgroundNotes && f.backgroundNotes.items) || [];
+        const flow = Array.isArray(ly.flowLines) ? ly.flowLines : [];
+        const badge = (bgc, fg, txt) => `<span style="display:inline-block; font-size:0.68rem; font-weight:700; color:${fg}; background:${bgc}; border-radius:999px; padding:0.05rem 0.45rem; margin-right:0.3rem; vertical-align:middle; white-space:nowrap;">${txt}</span>`;
+        const rows = [
+            `<div style="font-weight:700; color:#1e293b; margin-bottom:0.2rem;">🧭 겹쳐 보는 운 흐름</div>`,
+            `<div style="color:#475569;">${ly.pillarLine}</div>`
+        ];
+        if (timing.length) {
+            rows.push(`<div style="margin-top:0.3rem;">${badge("#fef3c7", "#92400e", "⏱ 타이밍 신호")} ${timing.slice(0, 4).map(i => i.short).join(" · ")}</div>`);
+        }
+        if (bg.length) {
+            rows.push(`<div style="margin-top:0.25rem;">${badge("#e0e7ff", "#3730a3", "📖 배경·결 설명")} ${bg.map(i => i.short).join(" · ")}</div>`);
+        }
+        if (flow.length) {
+            rows.push(`<div style="margin-top:0.25rem; color:#64748b;">${flow.map(l => `<div>· ${l}</div>`).join("")}</div>`);
+        }
+        return `<div class="fortune-layer-flow" style="margin: 0 0 1rem; padding: 0.6rem 0.78rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 0.78rem; line-height: 1.5; color: #334155; word-break: keep-all; overflow-wrap: anywhere;">${rows.join("")}</div>`;
+    }
+
     function renderScoreBar(score) {
         let color = score >= 80 ? '#10b981' : score >= 60 ? '#f59e0b' : '#ef4444';
         return `<div style="margin-bottom: 1.2rem; background: #f8fafc; padding: 1rem; border-radius: 8px; border: 1px solid #e2e8f0;">
@@ -2500,7 +2540,7 @@ async function startConsultingAnalysis(opts = {}) {
 
     const overallTraitLine = traitLineByScore(branchTenGod, 'overall', s_overall);
     const interNotes = fortune.interactionNotes || { summary: "", advice: "", areas: {} };
-    document.getElementById('c-desc-overall').innerHTML = renderScoreBar(s_overall)
+    document.getElementById('c-desc-overall').innerHTML = renderScoreBar(s_overall) + renderLayerFlow(fortune)
         + `<strong>사주 기반:</strong> 천간 ${todayStem}(${stemTenGod}) — ${traitLineByScore(stemTenGod, 'overall', s_overall)} 지지 ${todayBranch}(${branchTenGod}) — ${overallTraitLine}<br><br>`
         + (interNotes.summary ? `<strong>일진–원국 흐름:</strong> ${interNotes.summary}<br><br>` : "")
         + `<strong>점성학 기반:</strong> ${astroData.mood_desc}<br><br>`
@@ -2521,7 +2561,7 @@ async function startConsultingAnalysis(opts = {}) {
     document.getElementById('c-desc-romance').innerHTML = renderScoreBar(s_romance) + combinedTrait('romance', s_romance) + renderInteractionNote('romance') + renderOutfit('연애/대인', outfit.advice.romance);
     document.getElementById('c-desc-wealth').innerHTML = renderScoreBar(s_wealth) + combinedTrait('wealth', s_wealth) + renderInteractionNote('wealth') + renderOutfit('재물', outfit.advice.wealth)
         + `<span style="display:block; font-size:0.75rem; color:#94a3b8; margin-top:0.7rem; line-height:1.5;">※ 재물·투자 운세는 오늘의 기운을 읽은 참고용 해석이며, 투자 권유나 매매 자문이 아닙니다.</span>`;
-    document.getElementById('c-desc-health').innerHTML = renderScoreBar(s_health) + renderHealthWarning(fortune.healthWarning) + combinedTrait('health', s_health) + renderInteractionNote('health') + renderOutfit('건강/심리', outfit.advice.health);
+    document.getElementById('c-desc-health').innerHTML = renderScoreBar(s_health) + renderHealthWarning(fortune.healthWarning) + renderLayerFlow(fortune) + combinedTrait('health', s_health) + renderInteractionNote('health') + renderOutfit('건강/심리', outfit.advice.health);
 
     document.getElementById('c-remedy').innerHTML = `${astroData.remedy} ${fortune.remedyNote}`;
 

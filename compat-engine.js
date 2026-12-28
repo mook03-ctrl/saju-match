@@ -311,6 +311,213 @@ function computeCompat(my, other) {
 }
 
 /* ------------------------------------------------------------
+ * 궁합·관계 시간축 (2026-12-28 추가)
+ *  - 기존 computeCompat·buildReport(두 원국의 정적 궁합)는 그대로 두고,
+ *    해당 연도의 세운·월운이 A의 일지(배우자궁)·일간 / B의 일지·일간에 만드는
+ *    합·충·형·해·천간합을 각각 계산해 '두 사주를 겹쳐 봤을 때의 타이밍 흐름'을 돌려준다.
+ *  - 예언이 아니다. 월운 직접 작용을 우선하고 세운은 배경으로 함께 적는다.
+ * ------------------------------------------------------------ */
+const TIMELINE_BRANCH_ORDER = "子丑寅卯辰巳午未申酉戌亥";
+const TIMELINE_STEM_ORDER = "甲乙丙丁戊己庚辛壬癸";
+const TIMELINE_HYEONG_PAIRS = [["寅", "巳"], ["巳", "申"], ["寅", "申"], ["丑", "戌"], ["戌", "未"], ["丑", "未"], ["子", "卯"], ["辰", "辰"], ["午", "午"], ["酉", "酉"], ["亥", "亥"]];
+const TIMELINE_SIGNALS = {
+  calm: { label: "안정", tone: "calm" },
+  bond: { label: "끌림·합", tone: "bond" },
+  shake: { label: "변화·흔들림", tone: "shake" },
+  caution: { label: "주의·충형", tone: "caution" }
+};
+function timelinePairByOrder(a, b, order) {
+  return order.indexOf(a) <= order.indexOf(b) ? a + b : b + a;
+}
+function timelineChartOf(x) {
+  if (!x) return null;
+  if (x.palja && x.palja.dS && x.palja.dB) return { palja: x.palja, dS: x.palja.dS, dB: x.palja.dB };
+  if (x.dS && x.dB) return { palja: x, dS: x.dS, dB: x.dB };
+  if (x.summary && x.summary.dS && x.summary.dB) return { palja: { dS: x.summary.dS, dB: x.summary.dB }, dS: x.summary.dS, dB: x.summary.dB };
+  return null;
+}
+function timelineSolar() {
+  return (typeof Solar !== "undefined") ? Solar : (typeof globalThis !== "undefined" ? globalThis.Solar : null);
+}
+function timelineYearPillar(year) {
+  const S = timelineSolar();
+  const ec = S.fromYmdHms(year, 6, 15, 12, 0, 0).getLunar().getEightChar();
+  const gan = ec.getYearGan(), zhi = ec.getYearZhi();
+  return { stem: gan, branch: zhi, pillar: gan + zhi };
+}
+function timelineMonthPillars(year) {
+  const S = timelineSolar();
+  const out = [];
+  for (let m = 1; m <= 12; m++) {
+    const ec = S.fromYmdHms(year, m, 15, 12, 0, 0).getLunar().getEightChar();
+    const gan = ec.getMonthGan(), zhi = ec.getMonthZhi();
+    out.push({ month: m, stem: gan, branch: zhi, pillar: gan + zhi });
+  }
+  return out;
+}
+function timelineTenGod(dS, ch) {
+  if (!dS || !ch || !ELEMENTS_KR[dS] || !ELEMENTS_KR[ch]) return "";
+  const grp = getTenGod(ELEMENTS_KR[dS], ELEMENTS_KR[ch]);
+  const same = (STEM_ATTR[dS] || {}).yy === (STEM_ATTR[ch] || {}).yy;
+  if (grp === "관성") return same ? "편관" : "정관";
+  if (grp === "재성") return same ? "편재" : "정재";
+  if (grp === "인성") return same ? "편인" : "정인";
+  if (grp === "식상") return same ? "식신" : "상관";
+  if (grp === "비겁") return same ? "비견" : "겁재";
+  return "";
+}
+function timelineBranchRel(a, b) {
+  if (!a || !b) return null;
+  if (a === b) {
+    if (TIMELINE_HYEONG_PAIRS.some(pr => pr[0] === a && pr[1] === b)) return { type: "hyeong", pair: a + b, label: "형" };
+    return null;
+  }
+  if (YUKHAP[a] === b) return { type: "yukhap", pair: timelinePairByOrder(a, b, TIMELINE_BRANCH_ORDER), label: "육합" };
+  if (CHUNG[a] === b) return { type: "chung", pair: timelinePairByOrder(a, b, TIMELINE_BRANCH_ORDER), label: "충" };
+  if (TIMELINE_HYEONG_PAIRS.some(pr => (pr[0] === a && pr[1] === b) || (pr[0] === b && pr[1] === a))) return { type: "hyeong", pair: timelinePairByOrder(a, b, TIMELINE_BRANCH_ORDER), label: "형" };
+  if (HAE_BRANCH_SET.has(a + b)) return { type: "hae", pair: timelinePairByOrder(a, b, TIMELINE_BRANCH_ORDER), label: "해" };
+  return null;
+}
+/* 한 사람의 일간·일지에 한 기둥(세운 또는 월운)이 만드는 작용 */
+function timelineHitsFor(chart, pillar, level, who, whoName) {
+  const hits = [];
+  const pillLabel = level === "year" ? "세운" : "월운";
+  if (!chart || !pillar) return hits;
+  if (CHEONGAN_HAP[chart.dS] === pillar.stem) {
+    hits.push({ who, whoName, level, pillarLabel: pillLabel, target: "일간", natal: chart.dS, transit: pillar.stem,
+      type: "stemHap", pair: timelinePairByOrder(chart.dS, pillar.stem, TIMELINE_STEM_ORDER), label: "합", god: timelineTenGod(chart.dS, pillar.stem) });
+  } else if (CHEONGAN_CHUNG[chart.dS] === pillar.stem) {
+    hits.push({ who, whoName, level, pillarLabel: pillLabel, target: "일간", natal: chart.dS, transit: pillar.stem,
+      type: "stemChung", pair: timelinePairByOrder(chart.dS, pillar.stem, TIMELINE_STEM_ORDER), label: "충", god: timelineTenGod(chart.dS, pillar.stem) });
+  }
+  const rel = timelineBranchRel(chart.dB, pillar.branch);
+  if (rel) {
+    hits.push({ who, whoName, level, pillarLabel: pillLabel, target: "일지", natal: chart.dB, transit: pillar.branch,
+      type: rel.type, pair: rel.pair, label: rel.label, god: "" });
+  }
+  return hits;
+}
+function timelineGroupHits(hits) {
+  const map = {};
+  hits.forEach(h => {
+    const key = `${h.who}|${h.target}|${h.type}|${h.pair}`;
+    if (!map[key]) map[key] = { ...h, levels: [h.level], pillarLabels: [h.pillarLabel], transits: [h.transit] };
+    else {
+      const g = map[key];
+      if (!g.levels.includes(h.level)) g.levels.push(h.level);
+      if (!g.pillarLabels.includes(h.pillarLabel)) g.pillarLabels.push(h.pillarLabel);
+      if (!g.transits.includes(h.transit)) g.transits.push(h.transit);
+      if (!g.god && h.god) g.god = h.god;
+    }
+  });
+  return Object.keys(map).map(k => map[k]);
+}
+function timelineHitText(g) {
+  const pl = (g.pillarLabels || [g.pillarLabel]).slice().sort((a, b) => (a === "세운" ? -1 : 1)).join("·");
+  const tr = (g.transits || [g.transit]).join("·");
+  const who = g.whoName;
+  const god = g.god ? `(${g.god})` : "";
+  if (g.target === "일간") {
+    if (g.type === "stemHap") return `${who}의 일간 ${g.natal}이 ${pl} ${tr}${god}과 ${g.pair}합 — 끌림·결속의 천간합`;
+    return `${who}의 일간 ${g.natal}이 ${pl} ${tr}${god}과 ${g.pair}충 — 말과 생각이 엇갈리기 쉬운 자리`;
+  }
+  if (g.type === "chung") return `${who}의 일지 ${g.natal}이 ${pl} ${tr}와 ${g.pair}충 — 배우자궁이 정면으로 흔들리는 달`;
+  if (g.type === "hyeong") return `${who}의 일지 ${g.natal}이 ${pl} ${tr}와 ${g.pair}형 — 배우자궁에 마찰·변화의 결`;
+  if (g.type === "hae") return `${who}의 일지 ${g.natal}이 ${pl} ${tr}와 ${g.pair}해 — 은근한 어긋남이 생기기 쉬운 자리`;
+  if (g.type === "yukhap") return `${who}의 일지 ${g.natal}이 ${pl} ${tr}와 ${g.pair}육합 — 관계가 묶여 가까워지는 결`;
+  return "";
+}
+function timelineClassify(monthHits, yearHits) {
+  const shakeTypes = ["chung", "hyeong"];
+  const mShake = monthHits.filter(h => h.target === "일지" && shakeTypes.includes(h.type));
+  const mSoft = monthHits.filter(h => h.target === "일지" && h.type === "hae");
+  const yShake = yearHits.filter(h => h.target === "일지" && shakeTypes.includes(h.type));
+  const mStemChung = monthHits.filter(h => h.target === "일간" && h.type === "stemChung");
+  const mBond = monthHits.filter(h => (h.target === "일지" && h.type === "yukhap") || (h.target === "일간" && h.type === "stemHap"));
+  const yBond = yearHits.filter(h => (h.target === "일지" && h.type === "yukhap") || (h.target === "일간" && h.type === "stemHap"));
+  const shakeWho = new Set(mShake.map(h => h.who));
+  if (shakeWho.size >= 2) return "caution";
+  if (mShake.some(h => yShake.some(yh => yh.who === h.who))) return "caution";
+  if (mShake.some(h => mStemChung.some(sh => sh.who === h.who))) return "caution";
+  if (mShake.length || mSoft.length) return "shake";
+  if (mBond.length) return "bond";
+  if (yShake.length) return "shake";
+  if (yBond.length) return "bond";
+  return "calm";
+}
+function timelineMonthEntry(A, B, nameA, nameB, year, yearPillar, monthPillar) {
+  const monthHits = [
+    ...timelineHitsFor(A, monthPillar, "month", "A", nameA),
+    ...timelineHitsFor(B, monthPillar, "month", "B", nameB)
+  ];
+  const yearHits = [
+    ...timelineHitsFor(A, yearPillar, "year", "A", nameA),
+    ...timelineHitsFor(B, yearPillar, "year", "B", nameB)
+  ];
+  const signalKey = timelineClassify(monthHits, yearHits);
+  const grouped = timelineGroupHits([...monthHits, ...yearHits]);
+  const rank = (g) => {
+    if (signalKey === "bond") {
+      if (g.type === "stemHap") return 0;
+      if (g.type === "yukhap") return 1;
+      if (g.type === "chung" || g.type === "hyeong") return 2;
+      if (g.type === "hae") return 3;
+      return 4;
+    }
+    if (g.type === "chung" || g.type === "hyeong") return g.target === "일지" ? 0 : 2;
+    if (g.type === "hae") return 1;
+    if (g.type === "yukhap") return 3;
+    if (g.type === "stemChung") return 2;
+    return 4;
+  };
+  grouped.sort((a, b) => (rank(a) - rank(b)) || ((b.levels.includes("month") ? 1 : 0) - (a.levels.includes("month") ? 1 : 0)));
+  const evidenceItems = grouped.map(g => {
+    const monthLevel = g.levels.includes("month");
+    const baseText = timelineHitText(g);
+    return {
+      who: g.who, whoName: g.whoName, target: g.target, type: g.type, pair: g.pair,
+      natal: g.natal, transits: g.transits, pillarLabels: g.pillarLabels, levels: g.levels, monthLevel,
+      text: baseText, line: monthLevel ? baseText : `세운 배경 — ${baseText}`
+    };
+  }).filter(x => x.line);
+  const evidence = evidenceItems.map(x => x.line);
+  const sig = TIMELINE_SIGNALS[signalKey];
+  const fallback = `${monthPillar.pillar} — 뚜렷한 충·합 없이 무난한 달`;
+  return {
+    year, month: monthPillar.month, label: `${monthPillar.month}월`,
+    yearPillar: yearPillar.pillar, monthPillar: monthPillar.pillar,
+    signal: sig.label, signalKey, tone: sig.tone,
+    evidence, evidenceItems,
+    line: evidence[0] || fallback
+  };
+}
+/* computeCompatTimeline(chartA, chartB, targetYear, targetMonth, opts)
+ *  - chartA/chartB: palja({dS,dB,...}) 또는 buildSajuSummaryFromInputs 결과({palja, summary}) 모두 허용.
+ *  - targetMonth(1~12)를 넘기면 그달 항목을 기본으로 돌려주고(months 배열·yearPillar 포함),
+ *    생략하면 그 해 12개월 배열을 months로 돌려준다. */
+function computeCompatTimeline(chartA, chartB, targetYear, targetMonth, opts = {}) {
+  const A = timelineChartOf(chartA), B = timelineChartOf(chartB);
+  if (!A || !B) return null;
+  if (!timelineSolar()) return null;
+  const y = Math.max(1900, Math.min(2100, Number(targetYear) || new Date().getFullYear()));
+  const nameA = (opts && opts.nameA) || "A";
+  const nameB = (opts && opts.nameB) || "B";
+  const yearPillar = timelineYearPillar(y);
+  const prevYearPillar = timelineYearPillar(y - 1);
+  const monthPillars = timelineMonthPillars(y);
+  /* 1월은 입춘 전이라 세운이 전해년 기둥(예: 2017-01 → 丙申년 辛丑월)이다. */
+  const months = monthPillars.map(mp => timelineMonthEntry(A, B, nameA, nameB, y, mp.month === 1 ? prevYearPillar : yearPillar, mp));
+  const base = {
+    year: y, yearPillar: yearPillar.pillar, names: { a: nameA, b: nameB },
+    note: "두 사람의 사주를 겹쳐 본 타이밍 흐름이에요. 한쪽 사주만으로 미래를 단정하지 않아요.",
+    months
+  };
+  const tm = Number(targetMonth);
+  if (tm >= 1 && tm <= 12) return { ...base, ...months[tm - 1] };
+  return base;
+}
+
+/* ------------------------------------------------------------
  * 사주 기반 외모·인기 수준 — 도화살 핵심 축 + 나머지 가감점 (2026-12-20, v4)
  *  - 절대 평가: 도화 기운(원국 지지의 子·午·卯·酉 개수, 일지·월지 도화, 삼합 도화)을
  *    가장 큰 비중의 핵심 기본 점수로 삼고, 금수쌍청(金水雙淸)·목화통명(木火通明) 조화,
@@ -1577,6 +1784,7 @@ export {
   buildSajuInsights,
   insightCardsHtml,
   buildReport,
+  computeCompatTimeline,
   avatarHtml,
   scoreRowHtml,
   elementLineHtml,

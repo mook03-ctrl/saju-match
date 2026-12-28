@@ -15,7 +15,7 @@ import {
   YUKHAP,
   CHUNG,
   SAMHAP
-} from "../compat-engine.js?v=6";
+} from "../compat-engine.js?v=7";
 import { ILJU_LIST, ILJU_BY_HANJA, resolveIlju } from "./ilju-data.js";
 
 export { ILJU_LIST, ILJU_BY_HANJA, resolveIlju };

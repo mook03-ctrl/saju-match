@@ -16,8 +16,8 @@ import {
 import {
   buildSajuSummaryFromInputs, computeCompat, buildReport, calcAppearancePopularity,
   charmDetailInnerHtml, matchReportBodyHtml, matchAdviceBodyHtml, elementBarsHtml,
-  elementLineHtml, esc
-} from "./compat-engine.js?v=6";
+  elementLineHtml, esc, computeCompatTimeline
+} from "./compat-engine.js?v=7";
 import { evaluateNobleSaju, makeNobleSpecs, renderNobleBlock, refreshNobleBlocks } from "./saju-noble.js?v=20";
 import { evaluateTendency, pairTendencyHtml, tendencyShareUrl } from "./saju-tendency.js?v=9";
 import { prepareShareImage } from "./saju-share.js?v=1";
@@ -45,6 +45,42 @@ let HOST = {
 let pending = null;
 let gateBusy = false;
 let running = false;
+let pairTimelineCtx = null;
+
+/* ---------- 📅 관계 시간축 (두 사주 겹침) — 연도 선택 가능 ---------- */
+function pairTimelineYears() {
+  const cur = new Date().getFullYear();
+  const out = [];
+  for (let d = -6; d <= 2; d++) out.push(cur + d);
+  return out;
+}
+function pairTimelineYearOptions(selected) {
+  return pairTimelineYears().map(y => `<option value="${y}"${y === selected ? " selected" : ""}>${y}년</option>`).join("");
+}
+function pairTimelineBodyHtml(tl) {
+  if (!tl || !Array.isArray(tl.months)) {
+    return `<p class="pair-timeline-note">관계 흐름을 계산하지 못했어요.</p>`;
+  }
+  const rows = tl.months.map(m => `
+    <li class="pair-timeline-row">
+      <div class="pair-timeline-month"><b>${m.month}월</b><span>${esc(m.monthPillar)}</span></div>
+      <div class="pair-timeline-detail">
+        <span class="pair-timeline-badge is-${m.tone}">${esc(m.signal)}</span>
+        <span class="pair-timeline-evidence">${esc(m.line)}</span>
+      </div>
+    </li>`).join("");
+  return `<div class="pair-timeline-yearline">${tl.year}년 세운 <b>${esc(tl.yearPillar)}</b> · 두 사주를 겹쳐 본 월별 흐름</div>
+    <ul class="pair-timeline-list">${rows}</ul>
+    <p class="pair-timeline-note">${esc(tl.note || "")}</p>`;
+}
+function paintPairTimeline(year) {
+  const body = $("pair-timeline-body");
+  if (!body || !pairTimelineCtx) return;
+  const tl = computeCompatTimeline(pairTimelineCtx.a, pairTimelineCtx.b, year, undefined, {
+    nameA: pairTimelineCtx.nameA, nameB: pairTimelineCtx.nameB
+  });
+  body.innerHTML = pairTimelineBodyHtml(tl);
+}
 
 /* ---------- 작은 도우미 ---------- */
 function $(id) { return document.getElementById(id); }
@@ -593,6 +629,13 @@ export function renderPairResult(data) {
       </div>
       ${pairTendHtml ? `<div id="tendency-card-pair-wrap" class="tendency-wrap">${pairTendHtml}</div>` : ""}
       <div id="pair-noble-detail" class="noble-detail-block"></div>
+      <div class="card pair-timeline-card" id="pair-timeline-card">
+        <div class="pair-timeline-head">
+          <div class="pair-timeline-title">📅 올해·다가오는 관계 흐름 <small>두 사주 겹침</small></div>
+          <select id="pair-timeline-year" class="pair-timeline-year" aria-label="관계 흐름 연도 선택">${pairTimelineYearOptions(new Date().getFullYear())}</select>
+        </div>
+        <div id="pair-timeline-body"></div>
+      </div>
       <div class="pair-result-actions">
         <button type="button" class="btn btn-ghost" data-pair-action="edit">← 입력 수정하기</button>
         <a class="btn" href="/matching/">운명의 사랑 매칭 보기</a>
@@ -611,6 +654,19 @@ export function renderPairResult(data) {
       myName: data.me.name, otherName: data.partner.name,
       target, myCharm, report, barMe, barOther
     });
+
+    // 📅 관계 시간축 — 두 사주를 겹쳐 본 월별 타이밍 흐름(기본 현재 연도)
+    pairTimelineCtx = {
+      a: my.palja, b: partner.palja,
+      nameA: data.me.name, nameB: data.partner.name,
+      year: new Date().getFullYear()
+    };
+    const timelineSel = $("pair-timeline-year");
+    if (timelineSel) {
+      timelineSel.value = String(pairTimelineCtx.year);
+      timelineSel.addEventListener("change", () => paintPairTimeline(Number(timelineSel.value)));
+    }
+    paintPairTimeline(pairTimelineCtx.year);
 
     const backBtn = $("pair-result-back-btn");
     if (backBtn) backBtn.setAttribute("aria-label", "궁합 입력으로 돌아가기");

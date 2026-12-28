@@ -699,3 +699,24 @@ body.pair-gate-open { overflow: hidden; }
   .saved-saju-logout { display: inline-block; margin-left: 2px; }
 }
 .pg-trust { margin: 7px 0 0; font-size: 0.68rem; font-weight: 600; color: #475569; line-height: 1.45; text-align: center; word-break: keep-all; }
+
+/* ── 📅 올해·다가오는 관계 흐름 (두 사주 겹침) — 궁합 결과 하단 ── */
+#pair-result-section .pair-timeline-card { margin-top: 14px; padding: 14px 13px; }
+.pair-timeline-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.pair-timeline-title { font-size: 0.92rem; font-weight: 800; color: #0f172a; line-height: 1.4; word-break: keep-all; }
+.pair-timeline-title small { font-size: 0.7rem; font-weight: 600; color: #64748b; margin-left: 4px; }
+.pair-timeline-year { font-family: inherit; font-size: 0.78rem; font-weight: 700; color: #334155; background: #fff; border: 1px solid #cbd5e1; border-radius: 999px; padding: 5px 10px; }
+.pair-timeline-yearline { font-size: 0.76rem; color: #475569; margin: 0 0 8px; line-height: 1.5; }
+.pair-timeline-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pair-timeline-row { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border: 1px solid #eef2f7; border-radius: 8px; background: #fbfdff; }
+.pair-timeline-month { flex: 0 0 48px; display: flex; flex-direction: column; line-height: 1.25; }
+.pair-timeline-month b { font-size: 0.78rem; color: #0f172a; }
+.pair-timeline-month span { font-size: 0.72rem; color: #64748b; }
+.pair-timeline-detail { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.pair-timeline-badge { align-self: flex-start; display: inline-block; font-size: 0.66rem; font-weight: 800; border-radius: 999px; padding: 2px 7px; line-height: 1.35; white-space: nowrap; }
+.pair-timeline-badge.is-calm { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+.pair-timeline-badge.is-bond { background: #fce7f3; color: #9d174d; border: 1px solid #fbcfe8; }
+.pair-timeline-badge.is-shake { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+.pair-timeline-badge.is-caution { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+.pair-timeline-evidence { font-size: 0.72rem; color: #475569; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.pair-timeline-note { margin: 8px 0 0; font-size: 0.7rem; color: #64748b; line-height: 1.55; word-break: keep-all; }
