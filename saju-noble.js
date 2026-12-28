@@ -913,8 +913,21 @@ function buildAdvices({ gk, guiin, twelve, special, features, counts, scope }) {
   const weak = features.weakestEl;
   const weakN = counts[weak] || 0;
   if (weakN <= 1) {
-    const sp = EL_SUPPLEMENT[weak];
-    advices.push(`${weak}(${ELEMENT_HAN[weak]}) 기운이 ${weakN}개로 옅어요 — 생활 속 ${sp.color} 소품과 ${sp.habit} 루틴으로 ${weak} 기운을 채우세요.`);
+    const giEl = features.giEl || "";
+    if (giEl && weak === giEl) {
+      /* 가장 옅은 오행이 기신(忌神)이면 "그 기운을 채우라"고 권하지 않는다 —
+       * 용신 → 희신 → (기신을 뺀) 다음으로 얇은 오행 순으로 보충 자리를 잡는다(추천 코디·컬러 카드와 같은 규칙). */
+      const order = [...ELEMENTS].sort((a, b) => (counts[a] || 0) - (counts[b] || 0));
+      const boost = (features.yongEl && features.yongEl !== giEl) ? features.yongEl
+        : (features.heeEl && features.heeEl !== giEl) ? features.heeEl
+        : (order.find(e => e !== giEl) || weak);
+      const role = boost === features.yongEl ? "용신" : boost === features.heeEl ? "희신" : "보충";
+      const sp = EL_SUPPLEMENT[boost];
+      advices.push(`${weak}(${ELEMENT_HAN[weak]}) 기운이 ${weakN}개로 가장 옅지만 이 사주에는 기신(忌神) 자리예요 — 그 기운을 채우기보다 ${role}인 ${boost}(${ELEMENT_HAN[boost]}) 기운을 생활 속 ${sp.color} 소품과 ${sp.habit} 루틴으로 보태 보세요.`);
+    } else {
+      const sp = EL_SUPPLEMENT[weak];
+      advices.push(`${weak}(${ELEMENT_HAN[weak]}) 기운이 ${weakN}개로 옅어요 — 생활 속 ${sp.color} 소품과 ${sp.habit} 루틴으로 ${weak} 기운을 채우세요.`);
+    }
   } else {
     advices.push(`오행이 비교적 고른 편이에요 — 가장 강한 ${features.strongestEl}(${ELEMENT_HAN[features.strongestEl]}) 기운을 발산할 활동(일·운동·취미) 하나를 꾸준히 가지세요.`);
   }
@@ -1540,7 +1553,9 @@ function buildWealth(parts) {
   const elSorted = [...ELEMENTS].sort((a, b) => (counts[a] || 0) - (counts[b] || 0));
   const yongEl = features.yongEl || features.weakestEl || elSorted[0];
   const yongRel = features.yongRel || "";
-  const secondEl = elSorted.find(e => e !== yongEl) || yongEl;
+  const giEl = features.giEl || "";
+  /* 두 번째로 얇은 오행 — 용신·기신은 뺀다(기신을 "채워 주는 자산"으로 권하지 않도록) */
+  const secondEl = elSorted.find(e => e !== yongEl && e !== giEl) || elSorted.find(e => e !== yongEl) || yongEl;
   const jaeEl = CTRL_NEXT[dayEl];
   const foodEl = GEN_NEXT[dayEl];
   const inEl = elementOfTenGod(dayEl, "인성");
@@ -1549,7 +1564,7 @@ function buildWealth(parts) {
   const johuEl = mB && features.johuEl ? features.johuEl : "";
   const johuChar = johuEl ? (features.johuChar || "") : "";
   const johu = johuEl ? { el: johuEl, char: johuChar } : null;
-  const johuNeed = johuEl && (counts[johuEl] || 0) <= 1 ? johuEl : "";
+  const johuNeed = johuEl && johuEl !== giEl && (counts[johuEl] || 0) <= 1 ? johuEl : "";
   const singang = typeof features.singang === "boolean" ? features.singang : !!(gk.seongpae && gk.seongpae.singang);
 
   /* 3) 재고(창고) — 辰戌丑未 · 재성의 庫 · 충·합 */
@@ -1630,7 +1645,7 @@ function buildWealth(parts) {
       whyEl.push(`두 번째로 얇은 ${secondEl}(${ELEMENT_HAN[secondEl]}) 기운(${counts[secondEl] || 0}개)을 채워 주는 자산이라 균형이 잡혀요.`);
     }
     if (johuNeed && def.el === johuNeed) { sc += 10; whyEl.push(`${mB}(${BRANCH_KO[mB] || mB})월생 조후에 필요한 ${johuNeed} 기운과도 맞아요.`); }
-    if (def.el === jaeEl) { sc += 6; whyEl.push(`재성 오행 ${jaeEl}(${ELEMENT_HAN[jaeEl]}) 기운을 직접 살리는 자산이에요.`); }
+    if (def.el === jaeEl && jaeEl !== giEl) { sc += 6; whyEl.push(`재성 오행 ${jaeEl}(${ELEMENT_HAN[jaeEl]}) 기운을 직접 살리는 자산이에요.`); }
     if (def.el === dayEl) sc += 4;
     def.tg.forEach(t => {
       const c = tgCountOf(t);

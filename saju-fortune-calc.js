@@ -43,9 +43,26 @@ export function exactTenGod(dayStem, targetChar) {
 }
 
 /* 일간 ↔ 대상 글자의 십신 무리(비겁·식상·재성·관성·인성) — 오행 관계만 본다 */
+export function relationGroupOfEl(dayStem, el) {
+    if (!dayStem || !ELEMENTS_KR[dayStem] || !(el in EL_INDEX)) return "";
+    return REL_GROUPS[(EL_INDEX[el] - EL_INDEX[ELEMENTS_KR[dayStem]] + 5) % 5];
+}
 export function relationGroup(dayStem, targetChar) {
     if (!targetChar || !ELEMENTS_KR[dayStem] || !ELEMENTS_KR[targetChar]) return "";
-    return REL_GROUPS[(EL_INDEX[ELEMENTS_KR[targetChar]] - EL_INDEX[ELEMENTS_KR[dayStem]] + 5) % 5];
+    return relationGroupOfEl(dayStem, ELEMENTS_KR[targetChar]);
+}
+
+/* 보충 오행 고르기 — 용신 → 희신 → (둘 다 없거나 기신이면) 기신을 뺀 가장 얇은 오행.
+ * 추천 코디·오행 컬러 카드·재물/건강/이동운 카드가 모두 이 한 규칙을 쓴다(기신은 색·방향으로 권하지 않는다). */
+export function pickSupplementEl({ yongEl, heeEl, giEl, counts } = {}) {
+    if (yongEl && yongEl !== giEl) return yongEl;
+    if (heeEl && heeEl !== giEl) return heeEl;
+    if (counts) {
+        const sorted = EL_ORDER.slice().sort((a, b) => (counts[a] || 0) - (counts[b] || 0));
+        const el = sorted.find(e => e !== giEl);
+        if (el) return el;
+    }
+    return EL_ORDER.find(e => e !== giEl) || "토";
 }
 
 /* ---------- 1. 달 황경(정확식) — Meeus 저정밀식(달의 지구중심 황도 황경, 오차 약 ±0.2°) ---------- */
@@ -151,7 +168,47 @@ const INTERACTION_POINTS = {
 };
 const INTERACTION_MAX = 2;
 const INTERACTION_LABEL = { yukhap: "합", chung: "충", hyeong: "형", hae: "해" };
+
+/* 2-4-1) 일진–원국 합·충·형·해를 본문·종합 조언 문구로 읽는 표.
+ *  - 합: 육합으로 바뀐 오행(el)의 십신 무리(relationGroupOfEl)에 따라 흐름이 달라진다.
+ *    (예: 丁日 子丑합 → 土 = 식상 → 관성의 압박이 식상으로 풀려 실무·문서로 차분히 정리되는 흐름)
+ *  - 충·형·해: 영역별 부호는 위 INTERACTION_POINTS 와 같은 방향으로 쓴다. */
+const HAP_GROUP_FLOW = {
+    "비겁": "동료·경쟁의 힘으로 묶여 추진력이 붙는 흐름",
+    "식상": "실무·문서로 차분히 정리되는 흐름",
+    "재성": "결실·현실 감각으로 자리 잡는 흐름",
+    "관성": "책임과 규율이 분명해지는 흐름",
+    "인성": "배움과 회복의 바탕이 채워지는 흐름"
+};
+const INTERACTION_AREA_TEXT = {
+    yukhap: {
+        work: "일은 사람과 문서에 묶여 차분히 정리되며 추진력이 붙어요.",
+        romance: "관계는 합으로 묶여 한층 가까워지고 안정되는 끌림이 있어요.",
+        wealth: "돈은 묶여 들어오는 결이라 약속된 지출을 한 번 확인하면 좋아요.",
+        health: ""
+    },
+    chung: {
+        work: "일에는 변화·추진의 힘이 실려 새 일을 밀어붙이기 좋아요.",
+        romance: "관계는 말과 약속에서 부딪히기 쉬우니 한 박자 쉬어 가세요.",
+        wealth: "",
+        health: "컨디션이 흔들리기 쉬우니 무리한 일정을 줄이고 휴식을 챙기세요."
+    },
+    hyeong: {
+        work: "",
+        romance: "관계에 마찰이 생기기 쉬우니 말을 한 번 더 골라서 하세요.",
+        wealth: "재물은 소모가 생기기 쉬우니 계약·지출은 문서로 확인하세요.",
+        health: "몸이 예민해지기 쉬우니 무리하지 말고 페이스를 낮추세요."
+    },
+    hae: {
+        work: "",
+        romance: "관계가 은근히 어긋나기 쉬우니 약속과 말을 한 번 더 확인하세요.",
+        wealth: "",
+        health: "자잘한 피로가 쌓이기 쉬우니 휴식을 챙기세요."
+    }
+};
 const YUKHAP_PAIRS = [["子", "丑"], ["寅", "亥"], ["卯", "戌"], ["辰", "酉"], ["巳", "申"], ["午", "未"]];
+/* 육합이 묶여 바뀌는 오행 — 사주매치 공통 표(saju-noble-data YUKHAP_EL)와 같은 값 */
+const YUKHAP_TO_EL = { "子丑": "토", "寅亥": "목", "卯戌": "화", "辰酉": "금", "巳申": "수", "午未": "토" };
 const CHUNG_PAIRS = [["子", "午"], ["丑", "未"], ["寅", "申"], ["卯", "酉"], ["辰", "戌"], ["巳", "亥"]];
 const HYEONG_PAIRS = [
     ["寅", "巳"], ["巳", "申"], ["寅", "申"], // 삼형
@@ -286,6 +343,95 @@ export function getYongsinInfo(palja) {
     return { strength, yongsin, yongEl, heeEl, giEl, johuEl };
 }
 
+/* ---------- 5-1. 일진–원국 합·충·형·해 해석 문구 ----------
+ *  interactions.details(from computeTodayFortune)를 받아
+ *  - summary: 종합 탭에 보여 줄 한두 문장
+ *  - advice : 💡 종합 조언 끝에 잇는 한 문장
+ *  - areas  : 직장·연애·재물·건강 탭 본문에 덧붙일 영역별 한 문장
+ *  을 만든다. 합은 육합이 바뀌는 오행의 십신 무리로 풀이하고, 충·형·해는 영역별 부호
+ *  (INTERACTION_POINTS)와 같은 방향으로 쓴다. */
+/* 한국어 조사 선택 — 마지막 글자에 받침이 있으면 withBatchim(은/이), 없으면 withoutBatchim(는/가) */
+function josaSuffix(word, withBatchim, withoutBatchim) {
+    const ch = word ? word.charCodeAt(word.length - 1) : 0;
+    const has = ch >= 0xAC00 && ch <= 0xD7A3 && ((ch - 0xAC00) % 28) > 0;
+    return has ? withBatchim : withoutBatchim;
+}
+function korJosa(word, withBatchim, withoutBatchim) {
+    return word + josaSuffix(word, withBatchim, withoutBatchim);
+}
+
+function buildInteractionNotes(details, ctx) {
+    const empty = { summary: "", advice: "", areas: { work: "", romance: "", wealth: "", health: "" } };
+    if (!details || !details.length) return empty;
+    const { dayStem, todayBranch, branchRel, todayBranchEl, yongEl, heeEl, giEl } = ctx;
+    const typeOrder = ["yukhap", "chung", "hyeong", "hae"];
+    const summaries = [];
+    const advices = [];
+    const areaParts = { work: [], romance: [], wealth: [], health: [] };
+
+    typeOrder.forEach(type => {
+        const ds = details.filter(d => d.type === type);
+        if (!ds.length) return;
+        const byPair = {};
+        ds.forEach(d => { (byPair[d.pair] = byPair[d.pair] || []).push(d.pos); });
+        const pairDescs = Object.keys(byPair).map(pair => {
+            const positions = byPair[pair];
+            const natal = pair[0] === todayBranch ? pair[1] : pair[0];
+            return {
+                pair, natal,
+                posText: [...new Set(positions)].join("·"),
+                cnt: positions.length > 1 ? ` ${positions.length}회` : "",
+                count: positions.length
+            };
+        });
+        const label = INTERACTION_LABEL[type];
+        const left = pairDescs.map(p => `원국 ${p.posText} ${p.natal}`).join(", ");
+        const right = pairDescs.map(p => `${p.pair}${label}${p.cnt}`).join("·");
+        const headLeft = `일진 ${todayBranch} ↔ ${left}`;
+        const head = `${headLeft} · ${right}`;
+        const headOf = korJosa(`${headLeft}의 ${right}`, "이", "가");
+
+        if (type === "yukhap") {
+            const p0 = pairDescs[0];
+            const el = YUKHAP_TO_EL[p0.pair] || "";
+            const grp = relationGroupOfEl(dayStem, el);
+            const flow = HAP_GROUP_FLOW[grp] || "두 기운이 서로 묶여 안정되는 흐름";
+            const role = el && el === yongEl ? "용신" : el && el === heeEl ? "희신" : el && el === giEl ? "기신" : "";
+            const lead = branchRel ? (branchRel === grp ? `${branchRel} 기운이 ` : `${branchRel}의 기운이 `) : "";
+            const elTxt = el ? `${grp && branchRel !== grp ? `${grp} ` : ""}${el}(${ELEMENT_HAN[el]})${josaSuffix(el, "으로", "로")} ` : "";
+            summaries.push(`${head}(${el ? `육합, ${ELEMENT_HAN[el]}` : "육합"}) — ${lead}${elTxt}묶여 ${flow}이 만들어집니다.${role && el ? ` 합으로 바뀐 ${korJosa(el, "은", "는")} ${role} 자리이기도 해요.` : ""}`);
+            advices.push(`또한 ${headOf} ${flow}으로 이어집니다.`);
+        } else if (type === "chung") {
+            const natalList = pairDescs.map(p => `${p.natal}(${ELEMENTS_KR[p.natal]})`).join("·");
+            summaries.push(`${head} — 일진 ${todayBranch}(${todayBranchEl})와 원국 ${natalList} 기운이 서로 부딪혀요. 일에는 변화·추진의 힘이 되지만 관계·건강에는 흔들림이 될 수 있어요.`);
+            advices.push(`또한 ${headOf} 일의 추진력은 키우지만 관계와 건강은 한 박자 쉬어 가라는 신호를 보냅니다.`);
+        } else if (type === "hyeong") {
+            summaries.push(`${head} — 서로 다른 기운이 부딪히며 다듬어지는 자리라 마찰·소모가 생기기 쉬워요. 계약·약속은 말보다 문서로 남기고, 감정의 앙금은 오래 두지 마세요.`);
+            advices.push(`또한 ${headOf} 마찰·소모를 만들기 쉬우니 말과 약속을 한 번 더 확인하는 편이 좋습니다.`);
+        } else {
+            summaries.push(`${head} — 은근히 어긋나기 쉬운 자리라 말과 약속을 한 번 더 확인하는 게 좋아요.`);
+            advices.push(`또한 ${headOf} 은근한 어긋남을 만들기 쉬우니 말과 약속을 한 번 더 확인하세요.`);
+        }
+
+        const areaRef = pairDescs.map(p => `${p.pair}${label}${p.cnt}`).join("·");
+        AREAS.forEach(area => {
+            const t = INTERACTION_AREA_TEXT[type][area];
+            if (t) areaParts[area].push(`${areaRef} — ${t}`);
+        });
+    });
+
+    return {
+        summary: summaries.join(" "),
+        advice: advices.join(" "),
+        areas: {
+            work: areaParts.work.join(" "),
+            romance: areaParts.romance.join(" "),
+            wealth: areaParts.wealth.join(" "),
+            health: areaParts.health.join(" ")
+        }
+    };
+}
+
 /* ---------- 6. 오늘의 운세 계산 ---------- */
 export function computeTodayFortune({ palja, todayStem, todayBranch, now = new Date() }) {
     if (!palja || !palja.dS || !palja.dB) return null;
@@ -378,11 +524,8 @@ export function computeTodayFortune({ palja, todayStem, todayBranch, now = new D
     });
     scores.overall = clampScore((scores.work + scores.romance + scores.wealth + scores.health) / 4);
 
-    /* 코디 — 용신 우선, 기신 색 회피 */
-    let outfitEl = "";
-    if (yongEl && yongEl !== giEl) outfitEl = yongEl;
-    else if (heeEl && heeEl !== giEl) outfitEl = heeEl;
-    else outfitEl = EL_ORDER.find(e => e !== giEl) || "토";
+    /* 코디 — 용신 우선, 기신 색 회피 (pickSupplementEl 한 규칙) */
+    const outfitEl = pickSupplementEl({ yongEl, heeEl, giEl });
     const accentEl = (heeEl && heeEl !== outfitEl && heeEl !== giEl) ? heeEl : "";
     const outfitEntry = OUTFIT_BY_ELEMENT[outfitEl];
     const outfitReason = `용신 ${ELEMENT_HAN[outfitEl]}(${outfitEl}) 기운을 보태는 색으로 골랐어요`
@@ -422,6 +565,12 @@ export function computeTodayFortune({ palja, todayStem, todayBranch, now = new D
     ].filter(Boolean);
     const basisLine = "근거: " + basisParts.join(" · ");
 
+    /* 일진–원국 합·충·형·해 해석 문구 (본문·종합 조언용) */
+    const interactionNotes = buildInteractionNotes(details, {
+        dayStem, todayBranch, branchRel,
+        todayBranchEl, yongEl, heeEl, giEl
+    });
+
     /* 개운법 뒤 문장 (지지 십신이 60%라 대표로 쓴다) */
     const remedyNote = `오늘은 천간 ${todayStem}(${stemTenGod})·지지 ${todayBranch}(${branchTenGod})의 기운이 함께해 `
         + (REMEDY_NOTES[branchTenGod] || REMEDY_NOTES["비견"]);
@@ -434,6 +583,7 @@ export function computeTodayFortune({ palja, todayStem, todayBranch, now = new D
         yongsin: { yongEl, heeEl, giEl, johuEl },
         natal: { pcts, deficient, excess },
         interactions: { counts: rawCounts, capped, details },
+        interactionNotes,
         hour: { hasHour, pillar: hasHour ? `${palja.hS}${palja.hB}` : "", stemTenGod: hourStemTenGod, branchTenGod: hourBranchTenGod, stemGroup: hourStemGroup, branchGroup: hourBranchGroup },
         scores, breakdown,
         outfit, basisLine, remedyNote

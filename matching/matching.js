@@ -25,7 +25,7 @@ import {
   evaluateNobleSaju, evaluateNobleFromSummary,
   renderNobleBlock, nobleFreeCardHtml, nobleMiniHtml, nobleMeCardHtml,
   requestNobleUnlock, makeNobleSpecs, setAdultGate, refreshNobleBlocks
-} from "../saju-noble.js?v=18";
+} from "../saju-noble.js?v=19";
 import {
   TEN_GOD_SEX, SEX_TAG, EL_OVER_SEX, TOUCH_LABEL, TOUCH_PAIR_SEX, EL_STAMINA,
   SEDUCE_TEMPO, SEDUCE_TG, SEDUCE_TOUCH, SEDUCE_EL

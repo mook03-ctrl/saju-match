@@ -1,9 +1,9 @@
 import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
 import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, where, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
-import { evaluateNobleSaju, renderNobleBlock, setAdultGate, refreshNobleBlocks } from "./saju-noble.js?v=18";
+import { evaluateNobleSaju, renderNobleBlock, setAdultGate, refreshNobleBlocks } from "./saju-noble.js?v=19";
 import { evaluateTendency, setTendencyCard, tendencyShareUrl, tendencyCardHtml, decodeTendencyCode, tendencyCodeOf } from "./saju-tendency.js?v=9";
 import { renderFortuneStory } from "./saju-story.js?v=12";
-import { computeTodayFortune, scoreBand } from "./saju-fortune-calc.js?v=3";
+import { computeTodayFortune, scoreBand, getYongsinInfo, pickSupplementEl } from "./saju-fortune-calc.js?v=4";
 import { shareElement, prepareShareImage, initShareActions } from "./saju-share.js?v=1";
 import { pickHook, FORTUNE_HOOKS, APPEARANCE_HOOKS } from "./saju-hook-data.js?v=4";
 import {
@@ -1580,6 +1580,115 @@ const CONSULTING_DATA = {
 };
 
 /* =========================================================
+   🎚 오늘의 운세 — 점수 구간별 문장 보정
+   - saju_traits 문장은 'mid'(60~79) 기준이다.
+   - 점수가 high(80↑)인데 기존 문장이 경고조이면 high 문장을, low(<60)인데 낙관조이면 low 문장을 쓴다.
+   - 같은 십신·영역의 명리 결(겁재=경쟁·자극, 편관=압박·책임 …)을 그대로 두고 톤만 점수 구간에 맞춘다.
+   ========================================================= */
+const TEN_GOD_TONE_FIX = {
+    "비견": {
+        overall: { low: "주관을 내세우기보다 주변과 보조를 맞추는 쪽이 편한 날입니다." },
+        work: { low: "동료와의 경쟁보다 맡은 역할을 차분히 지키는 쪽이 안전한 날입니다. 의견 차이는 작게 넘기세요." },
+        romance: { low: "친구 같은 편안함은 있지만, 가까운 사이일수록 고집이 부딪히지 않게 한 걸음 양보하세요." },
+        health: { low: "활동력이 평소보다 떨어지기 쉬우니 일정을 줄이고 회복에 시간을 두세요." },
+        wealth: { high: "나를 위한 투자나 계획한 지출이 성과로 돌아오기 좋은 날입니다. 즉흥 결제만 한 번 묻고 하세요." }
+    },
+    "겁재": {
+        overall: {
+            high: "경쟁심이 동력이 되어 주도권을 잡고 성과를 내기 좋은 날입니다.",
+            low: "라이벌 의식과 승부욕이 지나쳐 피로가 쌓이기 쉬우니 한 박자 쉬어 가세요."
+        },
+        work: { high: "동료와의 선의의 경쟁이 동력이 되어 주도권을 잡고 성과를 내기 좋은 날입니다." },
+        romance: {
+            high: "상대에게 매력을 강하게 어필하고 관계를 빠르게 진전시키기 좋은 날입니다.",
+            low: "질투심이나 소유욕이 커지기 쉬우니 상대를 몰아붙이지 말고 한 발 물러서세요."
+        },
+        health: { high: "체력이 넘쳐 운동·활동에 힘이 잘 붙는 날입니다. 한 번에 다 쓰지 말고 나눠 쓰세요." },
+        wealth: { high: "지출보다 수입을 키우는 쪽에 승부욕이 붙는 날입니다. 과시성 소비만 경계하세요." }
+    },
+    "식신": {
+        overall: { low: "여유가 줄어들기 쉬우니 할 일을 줄이고 편안한 리듬을 먼저 챙기세요." },
+        work: { low: "아이디어가 잘 떠오르지 않고 일이 더디게 풀릴 수 있으니 작은 일부터 순서대로 정리하세요." },
+        romance: { low: "마음은 편하지만 표현이 게을러지기 쉬우니 먼저 안부를 건네는 작은 행동이 필요합니다." },
+        health: { low: "식욕과 컨디션이 흐트러지기 쉬우니 정해진 시간에 가볍게 먹고 푹 쉬세요." },
+        wealth: { low: "소소한 지출이 쌓이기 쉬우니 오늘은 사고 싶은 것을 내일로 미뤄 보세요." }
+    },
+    "상관": {
+        overall: {
+            high: "기존 틀을 깨는 아이디어와 표현력이 빛나며 나를 드러내기 좋은 날입니다.",
+            low: "표현욕이 앞서 말이 거칠어지기 쉬우니 하고 싶은 말을 한 박자 눌러 두세요."
+        },
+        work: {
+            high: "번뜩이는 재치와 아이디어가 빛나 맡은 일에서 남다른 성과를 내기 좋은 날입니다.",
+            low: "재치는 있지만 말이 앞서 오해를 사기 쉬우니 윗사람·동료와의 소통에 특히 주의하세요."
+        },
+        romance: { high: "표현력이 살아나 마음을 적극적으로 전하기 좋은 날입니다. 솔직하되 부드러운 말투면 관계가 빠르게 가까워져요." },
+        health: { high: "표현으로 스트레스를 잘 풀어내는 날입니다. 기분 기복이 오면 호흡을 한 번 고르고 움직이세요." },
+        wealth: { high: "독특한 아이디어가 수익의 실마리가 되기 좋은 날입니다. 충동 투자만 금물." }
+    },
+    "편재": {
+        overall: { low: "기회가 보여도 서두르면 놓치기 쉬우니 욕심을 줄이고 하나만 골라 집중하세요." },
+        work: { low: "업무 범위가 넓어져 산만해지기 쉬우니 중요한 일 하나에 우선순위를 모으세요." },
+        romance: { low: "새로운 인연보다 지금의 관계를 다지는 쪽이 편한 날입니다. 화려한 약속은 미뤄 두세요." },
+        health: { high: "활동 반경이 넓어지고 에너지가 잘 돌아 외출·이동에 힘이 붙는 날입니다. 수분과 체력 보충은 챙기세요." },
+        wealth: {
+            high: "큰 돈이 들어오거나 규모 있는 기회가 열리기 좋은 날입니다. 나가는 속도도 빠를 수 있으니 한도는 먼저 정하세요.",
+            low: "들어오는 돈보다 나가는 돈이 커지기 쉬우니 큰 지출과 계약은 하루 묵혀 결정하세요."
+        }
+    },
+    "정재": {
+        overall: { low: "계획이 예상대로 풀리지 않을 수 있으니 일정에 여유를 두고 하나씩 확인하세요." },
+        work: { low: "꼼꼼함이 지나쳐 속도가 떨어지기 쉬우니 완벽보다 마감을 먼저 챙기세요." },
+        romance: { low: "안정은 있지만 마음이 무디게 흐르기 쉬우니 고마운 마음을 말로 한 번 표현해 보세요." },
+        health: { low: "생활 리듬이 흐트러지기 쉬우니 정해진 시간에 자고 먹는 기본부터 지키세요." },
+        wealth: { low: "계획한 지출이 예상보다 커질 수 있으니 오늘은 고정지출부터 점검하세요." }
+    },
+    "편관": {
+        overall: { high: "어깨에 무거운 책임이 올라오지만 그 무게가 그대로 성과와 신뢰로 바뀌기 좋은 날입니다." },
+        work: { high: "어려운 과제일수록 실력을 증명할 기회입니다. 윗사람의 요구도 기준을 맞춰 내면 성과로 남기 좋은 날입니다." },
+        romance: {
+            high: "강렬한 끌림이 관계를 빠르게 진전시키기 좋은 날입니다. 상대의 속도도 함께 살피면 더 깊어져요.",
+            low: "강한 간섭이나 집착으로 상대가 답답해지기 쉬우니 선을 지키며 한 박자 쉬어 가세요."
+        },
+        health: { high: "긴장감이 오히려 집중력을 높여 주는 날입니다. 두통·소화불량이 올 수 있으니 틈틈이 숨을 고르세요." },
+        wealth: { high: "위험을 감수한 판단이 결실로 이어지기 쉬운 날입니다. 한도와 손절선을 먼저 정하고 움직이세요." }
+    },
+    "정관": {
+        overall: { low: "규칙과 절차가 오늘은 답답하게 느껴질 수 있으니 해야 할 일을 하나씩 정리해 부담을 덜어 보세요." },
+        work: { low: "책임을 떠안기보다 맡은 일의 우선순위를 정해 하나씩 처리하는 편이 안전합니다." },
+        romance: { low: "예의를 지키느라 마음이 거리감 있게 비칠 수 있으니 편안한 한마디를 먼저 건네 보세요." },
+        health: { low: "긴장이 풀리지 않아 피로가 쌓이기 쉬우니 일정 사이에 짧은 휴식을 끼워 넣으세요." },
+        wealth: { low: "예상한 범위의 수익이 줄어들 수 있으니 오늘은 새로운 지출을 만들지 말고 지키는 데 집중하세요." }
+    },
+    "편인": {
+        overall: { low: "생각이 많아지고 잡념에 잠기기 쉬우니 결정은 미루고 몸을 움직여 머리를 식히세요." },
+        work: { low: "혼자 생각이 길어져 일이 제자리걸음하기 쉬우니 중간 점검과 마감 시간을 정해 두세요." },
+        romance: { high: "상대의 마음을 깊이 읽는 직관이 살아나 마음이 통하는 대화가 오가기 좋은 날입니다." },
+        health: { high: "집중력이 높아 한 가지에 깊이 파고들기 좋은 날입니다. 잡념이 많아지지 않게 잠들기 전 화면을 멀리하세요." },
+        wealth: { low: "숨은 정보에 기대기보다 확실한 자료를 확인하고 움직이는 게 안전한 날입니다." }
+    },
+    "정인": {
+        overall: { low: "도움을 받기보다 혼자 감당하려다 지치기 쉬우니 주변에 먼저 손을 내밀어 보세요." },
+        work: { low: "조언을 기다리기보다 내가 먼저 작은 일을 정리하며 페이스를 찾아야 하는 날입니다." },
+        romance: { low: "배려가 당연해지지 않도록 먼저 고마운 마음을 전하는 쪽이 관계를 지켜 줍니다." },
+        health: { low: "회복은 더디게 느껴질 수 있으니 무리한 일정은 줄이고 잠을 충분히 채우세요." },
+        wealth: { low: "혜택이나 지원이 미뤄질 수 있으니 계약·서류는 조건을 한 번 더 확인하세요." }
+    }
+};
+
+/* 십신·영역 문장을 오늘 점수 구간(scoreBand: high 80↑ / mid 60~79 / low <60)에 맞춰 고른다.
+ *  high·low 에서 기존(mid) 문장의 톤이 어긋날 때만 보정 문장을 쓰고, 없으면 기존 문장을 그대로 쓴다. */
+function traitLineByScore(tenGod, key, score) {
+    const entry = CONSULTING_DATA.saju_traits[tenGod] || CONSULTING_DATA.saju_traits["비견"];
+    const base = entry[key] || "";
+    const fix = TEN_GOD_TONE_FIX[tenGod] && TEN_GOD_TONE_FIX[tenGod][key];
+    const band = scoreBand(score);
+    if (fix && band === "high" && fix.high) return fix.high;
+    if (fix && band === "low" && fix.low) return fix.low;
+    return base;
+}
+
+/* =========================================================
    💰 오늘의 투자 방향 + 🛡 사주 맞춤 보험 제안
    사주 원국의 오행 분포와 오늘 일진의 십신을 조합한 참고 콘텐츠
    ========================================================= */
@@ -1919,29 +2028,46 @@ function renderWealthDirection(targetId, saju) {
     let weakest = EL_ORDER[0];
     EL_ORDER.forEach(el => { if (counts[el] < counts[weakest]) weakest = el; });
     const weakestCount = counts[weakest];
-    const el = WD_ELEMENT_INFO[weakest];
+    const el0 = WD_ELEMENT_INFO[weakest];
     const dayHan = WD_ELEMENT_INFO[dayEl].han;
     const stemLine = WD_STEM_WEALTH[dayStem] || "";
 
-    const wealthHtml =
-        `<p class="wd-text"><strong>일간 ${dayStem}${dayHan}(${dayEl})</strong> — ${stemLine} ` +
-        `원국에서 <strong>${el.han}(${weakest})</strong> 기운이 ${weakestCount}개로 가장 얇아 보충 오행으로 보았고, ` +
-        `전통적으로 ${el.han}${el.topic} ${el.direction}에 배속됩니다. ${el.direction} 방향이 어울린다고 봅니다.</p>`;
+    /* 보충 오행 — 추천 코디·오행 컬러 카드와 같은 규칙(pickSupplementEl: 용신 → 희신 → 기신을 뺀 가장 얇은 오행).
+     * 가장 얇은 오행이 기신(忌神)이면 그것을 "보충하라"고 권하지 않고, 용신/희신 쪽으로 안내한다. */
+    const yi = getYongsinInfo(palja);
+    const suppEl = pickSupplementEl({ yongEl: yi.yongEl, heeEl: yi.heeEl, giEl: yi.giEl, counts });
+    const weakIsGi = !!yi.giEl && weakest === yi.giEl;
+    const recEl = weakIsGi ? suppEl : weakest;
+    const el = WD_ELEMENT_INFO[recEl];
+    const recRole = recEl === yi.yongEl ? "용신" : recEl === yi.heeEl ? "희신" : "보충 오행";
 
-    const healthHtml =
-        `<p class="wd-text">사주에서 가장 얇은 <strong>${el.han}(${weakest})</strong>${el.topic} 전통적으로 <strong>${el.organ}</strong>의 자리로 봅니다. ${el.healthTip} ` +
-        `이 내용은 재미로 보는 참고이며 진단이나 치료가 아닙니다. 몸이 불편하면 병원 진료를 먼저 받으세요.</p>`;
+    const wealthHtml = weakIsGi
+        ? `<p class="wd-text"><strong>일간 ${dayStem}${dayHan}(${dayEl})</strong> — ${stemLine} ` +
+          `원국에서 <strong>${el0.han}(${weakest})</strong> 기운이 ${weakestCount}개로 가장 얇지만 기신(忌神) 자리라 보충하지 않아요. ` +
+          `대신 ${recRole} <strong>${el.han}(${recEl})</strong> 기운을 보태는 쪽으로 보고, 전통적으로 ${el.han}${el.topic} ${el.direction}에 배속됩니다. ${el.direction} 방향이 어울린다고 봅니다.</p>`
+        : `<p class="wd-text"><strong>일간 ${dayStem}${dayHan}(${dayEl})</strong> — ${stemLine} ` +
+          `원국에서 <strong>${el.han}(${weakest})</strong> 기운이 ${weakestCount}개로 가장 얇아 보충 오행으로 보았고, ` +
+          `전통적으로 ${el.han}${el.topic} ${el.direction}에 배속됩니다. ${el.direction} 방향이 어울린다고 봅니다.</p>`;
 
+    const healthHtml = weakIsGi
+        ? `<p class="wd-text">${recRole}으로 고른 <strong>${el.han}(${recEl})</strong>${el.topic} 전통적으로 <strong>${el.organ}</strong>의 자리로 봅니다. ${el.healthTip} ` +
+          `이 내용은 재미로 보는 참고이며 진단이나 치료가 아닙니다. 몸이 불편하면 병원 진료를 먼저 받으세요.</p>`
+        : `<p class="wd-text">사주에서 가장 얇은 <strong>${el.han}(${weakest})</strong>${el.topic} 전통적으로 <strong>${el.organ}</strong>의 자리로 봅니다. ${el.healthTip} ` +
+          `이 내용은 재미로 보는 참고이며 진단이나 치료가 아닙니다. 몸이 불편하면 병원 진료를 먼저 받으세요.</p>`;
+
+    const dirWord = weakIsGi
+        ? `${recRole} ${el.han}(${recEl})의 ${el.direction}`
+        : `보충 오행인 ${el.han}의 ${el.direction}`;
     const signs = getMoveSignsFromPalja(palja);
     let moveText;
     if (signs.yeokma && signs.chung) {
-        moveText = `사주에 <strong>역마(驛馬)와 충(沖)</strong>의 움직임이 함께 보여 이동과 변화가 잦은 구조로 봅니다. 보충 오행인 ${el.han}의 ${el.direction} 방향을 재미로 참고해 보세요.`;
+        moveText = `사주에 <strong>역마(驛馬)와 충(沖)</strong>의 움직임이 함께 보여 이동과 변화가 잦은 구조로 봅니다. ${dirWord} 방향을 재미로 참고해 보세요.`;
     } else if (signs.yeokma) {
-        moveText = `사주에 <strong>역마(驛馬)</strong>의 움직임이 보여 자리를 옮기거나 다니는 일이 많은 구조로 봅니다. 이사·출장·여행이 잦다면 보충 오행인 ${el.han}의 ${el.direction} 방향이 어울린다고 봅니다.`;
+        moveText = `사주에 <strong>역마(驛馬)</strong>의 움직임이 보여 자리를 옮기거나 다니는 일이 많은 구조로 봅니다. 이사·출장·여행이 잦다면 ${dirWord} 방향이 어울린다고 봅니다.`;
     } else if (signs.chung) {
-        moveText = `사주에 <strong>충(沖)</strong>의 움직임이 보여 변화와 이동이 함께 오는 구조로 봅니다. 이사를 생각한다면 보충 오행인 ${el.han}의 ${el.direction} 방향을 재미로 참고해 보세요.`;
+        moveText = `사주에 <strong>충(沖)</strong>의 움직임이 보여 변화와 이동이 함께 오는 구조로 봅니다. 이사를 생각한다면 ${dirWord} 방향을 재미로 참고해 보세요.`;
     } else {
-        moveText = `원국에 역마·충의 움직임이 크게 보이지 않아 한곳에 자리 잡는 편이 편한 구조로 봅니다. 이사·이동은 서두르기보다 계획을 세워 정하고, 보충 오행인 ${el.han}의 ${el.direction} 방향은 재미로만 참고해 보세요.`;
+        moveText = `원국에 역마·충의 움직임이 크게 보이지 않아 한곳에 자리 잡는 편이 편한 구조로 봅니다. 이사·이동은 서두르기보다 계획을 세워 정하고, ${dirWord} 방향은 재미로만 참고해 보세요.`;
     }
 
     root.innerHTML = `
@@ -2201,10 +2327,11 @@ document.getElementById('btn-open-consulting').addEventListener('click', async (
     );
 });
 
-/* 💡 종합 조언 문장 조합 — 사주 총평(마침표 포함)을 그대로 살리고, 점성학 달 무드의 두 번째 문장을 '한편 …'으로 잇는다.
+/* 💡 종합 조언 문장 조합 — 사주 총평(마침표 포함)을 그대로 살리고, 일진–원국 합충 한 문장과
+   점성학 달 무드의 두 번째 문장을 '한편 …'으로 잇는다.
    문장을 잘라 이어 붙이던 방식(replace('날입니다.', '') / split('.')[1])이 만든 어색한 이음과 빠진 마침표를 없앤다. */
-function buildFortuneAdvice(tenGodLabel, astroData, sajuData) {
-    const traitLine = String((sajuData && sajuData.overall) || '').trim();
+function buildFortuneAdvice(tenGodLabel, astroData, overallTrait, interactionAdvice) {
+    const traitLine = String(overallTrait || '').trim();
     const moodParts = String((astroData && astroData.mood_desc) || '')
         .split('.')
         .map(s => s.trim())
@@ -2212,6 +2339,8 @@ function buildFortuneAdvice(tenGodLabel, astroData, sajuData) {
     const moodTail = moodParts.length > 1 ? moodParts.slice(1).join('. ') : '';
     const parts = [`사주에서 보여지는 [${tenGodLabel}]의 사건이 점성학의 [${astroData && astroData.key}] 무드와 만납니다.`];
     if (traitLine) parts.push(/[.!?]$/.test(traitLine) ? traitLine : `${traitLine}.`);
+    const inter = String(interactionAdvice || '').trim();
+    if (inter) parts.push(/[.!?]$/.test(inter) ? inter : `${inter}.`);
     if (moodTail) parts.push(`한편 ${moodTail}${/[.!?]$/.test(moodTail) ? '' : '.'}`);
     return parts.join(' ').replace(/\s+/g, ' ').replace(/\s+\./g, '.');
 }
@@ -2327,11 +2456,18 @@ async function startConsultingAnalysis(opts = {}) {
     const s_health = fortune.scores.health;
     const s_overall = fortune.scores.overall;
 
-    // 천간·지지 두 십신의 해석 문장을 합쳐 보여 준다(같은 십신이면 한 번만)
-    function combinedTrait(key) {
-        const a = stemSajuData[key] || "";
-        const b = sajuData[key] || "";
+    // 천간·지지 두 십신의 해석 문장을 오늘 그 영역 점수 구간에 맞춰 합쳐 보여 준다(같은 십신이면 한 번만)
+    function combinedTrait(key, score) {
+        const a = traitLineByScore(stemTenGod, key, score);
+        const b = traitLineByScore(branchTenGod, key, score);
         return stemTenGod === branchTenGod ? b : `${a} ${b}`.trim();
+    }
+
+    // 일진–원국 합·충·형·해가 오늘 그 영역 점수에 준 방향(INTERACTION_POINTS)을 한 줄로 보여 준다
+    function renderInteractionNote(area) {
+        const note = fortune.interactionNotes && fortune.interactionNotes.areas ? fortune.interactionNotes.areas[area] : "";
+        if (!note) return "";
+        return `<div style="margin-top: 0.9rem; padding: 0.65rem 0.85rem; background: #eef2ff; border-left: 3px solid #6366f1; border-radius: 4px; font-size: 0.85rem; color: #3730a3; line-height: 1.55;"><strong>🔗 일진–원국:</strong> ${note}</div>`;
     }
 
     function renderScoreBar(score) {
@@ -2353,10 +2489,13 @@ async function startConsultingAnalysis(opts = {}) {
     const fortuneBasisEl = document.getElementById('c-fortune-basis');
     if (fortuneBasisEl) fortuneBasisEl.textContent = fortune.basisLine;
 
+    const overallTraitLine = traitLineByScore(branchTenGod, 'overall', s_overall);
+    const interNotes = fortune.interactionNotes || { summary: "", advice: "", areas: {} };
     document.getElementById('c-desc-overall').innerHTML = renderScoreBar(s_overall)
-        + `<strong>사주 기반:</strong> 천간 ${todayStem}(${stemTenGod}) — ${stemSajuData.overall} 지지 ${todayBranch}(${branchTenGod}) — ${sajuData.overall}<br><br>`
+        + `<strong>사주 기반:</strong> 천간 ${todayStem}(${stemTenGod}) — ${traitLineByScore(stemTenGod, 'overall', s_overall)} 지지 ${todayBranch}(${branchTenGod}) — ${overallTraitLine}<br><br>`
+        + (interNotes.summary ? `<strong>일진–원국 흐름:</strong> ${interNotes.summary}<br><br>` : "")
         + `<strong>점성학 기반:</strong> ${astroData.mood_desc}<br><br>`
-        + `<strong>💡 종합 조언:</strong> ${buildFortuneAdvice(tenGodLabel, astroData, sajuData)}`;
+        + `<strong>💡 종합 조언:</strong> ${buildFortuneAdvice(tenGodLabel, astroData, overallTraitLine, interNotes.advice)}`;
 
     // --- Outfit Suggestion Logic — 용신·희신 기준, 기신 색은 권하지 않는다 (saju-fortune-calc.js) ---
     const outfit = fortune.outfit;
@@ -2369,11 +2508,11 @@ async function startConsultingAnalysis(opts = {}) {
         </div>`;
     }
 
-    document.getElementById('c-desc-work').innerHTML = renderScoreBar(s_work) + combinedTrait('work') + renderOutfit('직장/학업', outfit.advice.work);
-    document.getElementById('c-desc-romance').innerHTML = renderScoreBar(s_romance) + combinedTrait('romance') + renderOutfit('연애/대인', outfit.advice.romance);
-    document.getElementById('c-desc-wealth').innerHTML = renderScoreBar(s_wealth) + combinedTrait('wealth') + renderOutfit('재물', outfit.advice.wealth)
+    document.getElementById('c-desc-work').innerHTML = renderScoreBar(s_work) + combinedTrait('work', s_work) + renderInteractionNote('work') + renderOutfit('직장/학업', outfit.advice.work);
+    document.getElementById('c-desc-romance').innerHTML = renderScoreBar(s_romance) + combinedTrait('romance', s_romance) + renderInteractionNote('romance') + renderOutfit('연애/대인', outfit.advice.romance);
+    document.getElementById('c-desc-wealth').innerHTML = renderScoreBar(s_wealth) + combinedTrait('wealth', s_wealth) + renderInteractionNote('wealth') + renderOutfit('재물', outfit.advice.wealth)
         + `<span style="display:block; font-size:0.75rem; color:#94a3b8; margin-top:0.7rem; line-height:1.5;">※ 재물·투자 운세는 오늘의 기운을 읽은 참고용 해석이며, 투자 권유나 매매 자문이 아닙니다.</span>`;
-    document.getElementById('c-desc-health').innerHTML = renderScoreBar(s_health) + combinedTrait('health') + renderOutfit('건강/심리', outfit.advice.health);
+    document.getElementById('c-desc-health').innerHTML = renderScoreBar(s_health) + combinedTrait('health', s_health) + renderInteractionNote('health') + renderOutfit('건강/심리', outfit.advice.health);
 
     document.getElementById('c-remedy').innerHTML = `${astroData.remedy} ${fortune.remedyNote}`;
 

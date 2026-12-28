@@ -8,7 +8,7 @@
 
 import { paljaFromBirthInputs, paljaString, paljaFromString } from "../destiny/destiny-core.js?v=3";
 import { buildLoveGuide } from "./love-guide-core.js?v=8";
-import { getSectionMode, isSectionUnlocked, requestNobleUnlock } from "../saju-noble.js?v=18";
+import { getSectionMode, isSectionUnlocked, requestNobleUnlock } from "../saju-noble.js?v=19";
 import { shareElement, copyText, captureToCanvas } from "/saju-share.js?v=1";
 import { logSajuSearch } from "/saju-search-log.js?v=1";
 
