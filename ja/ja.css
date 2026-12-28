@@ -235,23 +235,66 @@ article .ja-hero-lead {
 }
 
 .ja-email-alt {
-    align-self: center;
-    margin-top: 0.1rem;
-    padding: 0.1rem 0.25rem;
-    border: 0;
-    background: transparent;
-    color: #64748b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    width: 100%;
+    min-height: 52px;
+    margin: 0;
+    padding: 0.85rem 1rem;
+    border: 1.5px solid #94a3b8;
+    border-radius: 14px;
+    background: #f8fafc;
+    color: #0f172a;
     font-family: inherit;
-    font-size: 0.72rem;
-    font-weight: 500;
-    line-height: 1.5;
-    text-decoration: underline;
-    text-underline-offset: 2px;
+    font-size: 0.96rem;
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: center;
+    text-decoration: none;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .ja-email-alt:hover {
+    background: #eef2f6;
+    border-color: #64748b;
     color: #0f172a;
+}
+
+.ja-email-alt:active {
+    background: #e2e8f0;
+}
+
+.ja-email-alt.is-inapp-primary {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+    box-shadow: 0 4px 10px -4px rgba(15, 23, 42, 0.35);
+}
+
+.ja-email-alt.is-inapp-primary:hover {
+    background: #1e293b;
+    border-color: #1e293b;
+    color: #ffffff;
+}
+
+.ja-inapp-hint {
+    margin: 0;
+    font-size: 0.74rem;
+    line-height: 1.5;
+    color: #64748b;
+    text-align: center;
+    word-break: keep-all;
+}
+
+.ja-email-alt svg {
+    width: 19px;
+    height: 19px;
+    flex: 0 0 auto;
+    display: block;
 }
 
 article .ja-login-msg {

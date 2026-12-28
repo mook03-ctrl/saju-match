@@ -14,7 +14,8 @@ import {
   getAuth, onAuthStateChanged, setPersistence, browserLocalPersistence,
   createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
   sendEmailVerification, sendPasswordResetEmail, reload,
-  GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult
+  GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
+  signInAnonymously, linkWithPopup, linkWithRedirect
 } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js";
 import {
   getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc,
@@ -33,8 +34,8 @@ import {
 import { initShareActions } from "../saju-share.js?v=1";
 import {
   isInAppBrowser, getInAppBlockError, trackLoginCta as trackSharedLoginCta,
-  googleAuthErrorMessage as sharedGoogleAuthErrorMessage
-} from "../account.js?v=4";
+  googleAuthErrorMessage as sharedGoogleAuthErrorMessage, openEmailLinkDialog
+} from "../account.js?v=5";
 
 /* ------------------------------------------------------------
  * Firebase 설정 (기존 app.js / admin/index.html 과 동일한 tellmescret)
@@ -935,7 +936,7 @@ function myPaljaFromBirth(charmOnly = false) {
   } catch (_) { return null; }
 }
 function myCharmResult(basis) {
-  if (S.user && S.user.emailVerified && S.myProfile?.sajuSummary) {
+  if (S.user && isMemberVerified(S.user) && S.myProfile?.sajuSummary) {
     return calcAppearancePopularity(S.myProfile.sajuSummary, { palja: myPaljaFromBirth(true) });
   }
   if (basis && basis.summary) {
@@ -974,7 +975,7 @@ function nobleForProfile(p) {
   return evaluateNobleFromSummary(p.sajuSummary);
 }
 function nobleForBasis(basis) {
-  if (S.user && S.user.emailVerified && S.myProfile?.sajuSummary) {
+  if (S.user && isMemberVerified(S.user) && S.myProfile?.sajuSummary) {
     const palja = myPaljaFromBirth();
     if (palja) { try { const n = evaluateNobleSaju(palja); if (n) return n; } catch (_) { /* ignore */ } }
     return evaluateNobleFromSummary(S.myProfile.sajuSummary);
@@ -983,7 +984,7 @@ function nobleForBasis(basis) {
   return basis ? evaluateNobleFromSummary(basis.summary) : null;
 }
 function myNoblePalja(basis) {
-  if (S.user && S.user.emailVerified && S.myProfile) return myPaljaFromBirth();
+  if (S.user && isMemberVerified(S.user) && S.myProfile) return myPaljaFromBirth();
   return basis && basis.palja ? basis.palja : null;
 }
 function myNobleHtml(basis) {
@@ -1527,7 +1528,12 @@ const S = {
   filterElement: "",
   filterRegion: "",
   lastAuthKey: null,
-  verificationSentAt: 0
+  verificationSentAt: 0,
+  regPrefill: null,       // 등록 화면 미리 채움(계정 저장분·직전 입력): {gender, dob, time}
+  regNick: "",            // 등록 화면 닉네임 이름 부분(오행 색깔 앞글자 없이). 자동 추천으로 미리 채운다
+  regNickTouched: false,  // 사용자가 닉네임을 직접 고쳤으면 자동 추천으로 덮어쓰지 않는다
+  loginNotice: "",        // 로그인 직후 등록 화면으로 넘어왔을 때 보여 줄 안내
+  lastUid: null
 };
 
 /* ------------------------------------------------------------
@@ -1652,19 +1658,19 @@ function smSyncHistory() {
 
 function smDefaultScreen() {
   if (!S.user) { renderAuth(); return; }
-  if (!S.user.emailVerified) { renderVerify(); return; }
+  if (!isMemberVerified(S.user)) { renderVerify(); return; }
   if (S.myProfile) { renderList(); return; }
   renderRegister();
 }
 
 async function smRenderForRoute(r) {
-  const member = !!(S.user && S.user.emailVerified && S.myProfile);
+  const member = !!(S.user && isMemberVerified(S.user) && S.myProfile);
   if (!r) { smDefaultScreen(); return; }
   switch (r.screen) {
     case "auth": renderAuth(); return;
     case "verify": if (S.user) renderVerify(); else renderAuth(); return;
     case "sampleDetail": renderSampleDetail(r.key); return;
-    case "register": if (S.user && S.user.emailVerified) renderRegister(); else smDefaultScreen(); return;
+    case "register": if (S.user && isMemberVerified(S.user)) renderRegister(); else smDefaultScreen(); return;
     case "list": if (member) await renderList(); else smDefaultScreen(); return;
     case "requests": if (member) await renderRequests(); else smDefaultScreen(); return;
     case "profile": if (member) renderProfile(); else smDefaultScreen(); return;
@@ -1909,7 +1915,7 @@ function syncChrome() {
     }
   }
   const tabbar = document.getElementById("tabbar");
-  const showTabs = !!(S.user && S.user.emailVerified && S.myProfile && ["list", "detail", "requests", "contact", "profile", "sampleDetail", "poolDetail"].includes(S.screen));
+  const showTabs = !!(S.user && isMemberVerified(S.user) && S.myProfile && ["list", "detail", "requests", "contact", "profile", "sampleDetail", "poolDetail"].includes(S.screen));
   if (tabbar) tabbar.classList.toggle("hidden", !showTabs);
   const active = (S.screen === "detail" || S.screen === "sampleDetail" || S.screen === "poolDetail") ? "list" : (S.screen === "contact" ? "requests" : S.screen);
   ["list", "requests", "profile"].forEach(t => {
@@ -2746,66 +2752,50 @@ function googleLogoHtml() {
 function renderAuth() {
   S.screen = "auth";
   syncChrome();
-  const mode = S.authMode;
   const notice = S.authNotice
     ? `<div class="note note-ok mt10"><span>✓</span><span>${esc(S.authNotice)}</span></div>` : "";
-  const signupBlock = mode === "signup" ? `
-      <div class="field">
-        <label for="auth-pw2">비밀번호 확인</label>
-        <input class="input" id="auth-pw2" type="password" autocomplete="new-password" required placeholder="한 번 더 입력해 주세요">
-      </div>
-      <label class="check-item mt10" style="border-top:1px solid #f1f5f9; padding-top:10px;">
-        <input type="checkbox" class="cb" id="auth-adult">
-        <span class="txt"><b>만 19세 이상이며, 입력한 정보가 본인의 정보입니다.</b><small>타인의 신분·연락처를 도용하지 않으며, 매칭 운영 원칙에 동의합니다.</small></span>
-      </label>
-      <details class="consent-details">
-        <summary>매칭 이용 원칙 및 개인정보 안내 보기</summary>
-        <div class="consent-body">${esc(CONSENTS[0].body.split("\n\n")[0])}</div>
-      </details>` : `
-      <p class="hint mt10" style="text-align:right;"><button type="button" class="link-btn" data-action="forgot-password">비밀번호를 잊으셨나요?</button></p>`;
   const googleError = S.googleAuthError
     ? `<div class="form-error" id="google-auth-error" role="alert">${esc(S.googleAuthError)}</div>`
     : `<div class="form-error hidden" id="google-auth-error" role="alert"></div>`;
 
   screenEl.innerHTML = `
     <h1>내 사주에 딱 맞는<br>인연을 만나 보세요</h1>
-    <p class="lead">내 사주에 맞는 인연을 카드로 미리 만나 보세요. Google 간편 로그인 한 번이면 바로 시작돼요.</p>
+    <p class="lead">내 사주에 맞는 인연을 카드로 미리 만나 보세요. 로그인 한 번이면 가입까지 끝나고 바로 닉네임 화면으로 이어져요.</p>
     ${S.prefill ? `<div class="note note-ok mt10"><span>✨</span><span><b>외모 이상형 찾기에서 넘어왔어요.</b> 로그인하면 성별·생년월일·태어난 시간이 자동으로 채워져요.</span></div>` : ""}
 
     ${samplePreviewHtml()}
 
-    <div class="section-title" id="auth-title">간편 로그인 · 회원가입</div>
+    <div class="section-title" id="auth-title">간편 로그인</div>
     ${notice}
 
     <div class="card" id="auth-card">
-      <p class="social-lead"><b>비밀번호 없이</b> Google 계정으로 한 번에 가입·로그인돼요.</p>
+      <p class="social-lead"><b>비밀번호 없이</b> Google 또는 이메일 링크, 편한 방법으로 로그인하면 가입까지 한 번에 돼요.</p>
       <button type="button" class="btn btn-google" data-action="google-signin" id="btn-google-signin">
         ${googleLogoHtml()}
         <span class="g-login-label">Google로 계속하기</span>
       </button>
       ${googleError}
-      <p class="hint center social-sub">처음이면 회원가입이 자동으로 돼요. 다음 화면에서 닉네임과 사주 정보만 넣으면 끝!</p>
+      <p class="hint center social-sub">처음이면 가입이 자동으로 돼요. 다음 화면에서 닉네임만 확인하면 끝!</p>
 
       <details class="auth-email-details" id="auth-email-details"${S.authEmailOpen ? " open" : ""}>
-        <summary>이메일로 로그인 · 가입하기</summary>
-        <div class="seg mt10">
-          <button type="button" class="seg-btn ${mode === "login" ? "on" : ""}" data-action="auth-mode" data-mode="login">로그인</button>
-          <button type="button" class="seg-btn ${mode === "signup" ? "on" : ""}" data-action="auth-mode" data-mode="signup">회원가입</button>
-        </div>
+        <summary>비밀번호로 로그인</summary>
         <form id="auth-form" class="mt6" novalidate>
           <div class="field" style="margin-top:10px;">
             <label for="auth-email">이메일</label>
             <input class="input" id="auth-email" type="email" autocomplete="email" required placeholder="example@email.com" value="${esc(S.authEmail || "")}">
           </div>
           <div class="field">
-            <label for="auth-pw">비밀번호 ${mode === "signup" ? '<span class="opt">8자 이상</span>' : ""}</label>
-            <input class="input" id="auth-pw" type="password" autocomplete="${mode === "signup" ? "new-password" : "current-password"}" required minlength="8" placeholder="8자 이상 입력해 주세요">
+            <label for="auth-pw">비밀번호</label>
+            <input class="input" id="auth-pw" type="password" autocomplete="current-password" required minlength="8" placeholder="8자 이상 입력해 주세요">
           </div>
-          ${signupBlock}
+          <p class="hint mt10" style="text-align:right;"><button type="button" class="link-btn" data-action="forgot-password">비밀번호를 잊으셨나요?</button></p>
           <div id="auth-error" class="form-error hidden"></div>
-          <button type="submit" class="btn btn-ghost mt14" id="auth-submit">${mode === "signup" ? "가입하고 인증 메일 받기" : "로그인"}</button>
+          <button type="submit" class="btn btn-ghost mt14" id="auth-submit">로그인</button>
         </form>
       </details>
+      <div class="divider-or mt14" aria-hidden="true"><span>또는</span></div>
+      <button type="button" class="btn btn-ghost mt10" data-action="anon-signin" id="btn-anon-start">로그인 없이 익명으로 바로 시작하기</button>
+      <p class="hint center mt6">닉네임과 사주만 넣으면 바로 시작돼요. 나중에 '내 프로필'에서 Google·이메일로 계정을 연결할 수 있어요.</p>
     </div>
 
     <div class="note note-soft mt14">
@@ -2965,6 +2955,62 @@ function readNickColorElement() {
   const fallback = S.profileEditing ? (S.myProfile?.sajuSummary?.primaryElement || "") : "";
   return ELEMENTS.includes(fallback) ? fallback : "";
 }
+/* ------------------------------------------------------------
+ * 등록 화면 자동 채움 — 로그인만 하면 바로 "확인" 한 번으로 시작할 수 있게
+ *  · 닉네임: 일간 오행 색깔(기존 규칙) + 자연물·동물 명사 자동 추천(사용자가 바꿀 수 있음)
+ *  · 성별·생년월일·태어난 시간: 직전 입력(외모 이상형 prefill · 홈 마지막 입력 · 계정 저장분 · match_private)
+ * ------------------------------------------------------------ */
+const NICK_AUTO_WORDS = ["나무", "여우", "달", "구름", "별", "바다", "숲", "꽃", "바람", "호수", "사슴", "고양이", "토끼", "학", "산", "강", "다람쥐", "올빼미", "노을", "이슬"];
+function autoNickWordForUser(uid) {
+  const s = String(uid || "saju-match");
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return NICK_AUTO_WORDS[h % NICK_AUTO_WORDS.length];
+}
+function readSavedAccountProfileLocal(uid) {
+  if (!uid) return null;
+  try {
+    const raw = localStorage.getItem("sajuMatchSavedProfile:" + uid);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    if (!d || typeof d !== "object") return null;
+    return {
+      gender: (d.gender === "male" || d.gender === "female") ? d.gender : "",
+      dob: /^\d{4}-\d{2}-\d{2}$/.test(d.dob || "") ? d.dob : "",
+      time: /^([01]\d|2[0-3]):[0-5]\d$/.test(d.time || "") ? d.time : ""
+    };
+  } catch (_) { return null; }
+}
+function readHomeLastInputLocal() {
+  try {
+    const raw = sessionStorage.getItem("sajuMatchLastInput");
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    if (!d || typeof d !== "object") return null;
+    return {
+      gender: (d.gender === "male" || d.gender === "female") ? d.gender : "",
+      dob: /^\d{4}-\d{2}-\d{2}$/.test(d.dob || "") ? d.dob : "",
+      time: /^([01]\d|2[0-3]):[0-5]\d$/.test(d.time || "") ? d.time : ""
+    };
+  } catch (_) { return null; }
+}
+function resolveRegisterPrefill() {
+  const uid = S.user?.uid || "";
+  const pre = S.prefill || {};
+  const saved = readSavedAccountProfileLocal(uid) || {};
+  const last = readHomeLastInputLocal() || {};
+  const priv = S.myPrivate || {};
+  const gender = [S.formGender, pre.gender, saved.gender, last.gender].find(g => g === "male" || g === "female") || "";
+  const dob = [pre.dob, saved.dob, priv.birthDate, last.dob].find(d => /^\d{4}-\d{2}-\d{2}$/.test(d || "") && calcAge(d) >= 19) || "";
+  const time = [pre.time, saved.time, priv.birthTime, last.time].find(t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t || "")) || "";
+  return { gender, dob, time };
+}
+function prepareRegisterDefaults() {
+  if (!S.regPrefill) S.regPrefill = resolveRegisterPrefill();
+  if (!S.formGender && S.regPrefill.gender) S.formGender = S.regPrefill.gender;
+  if (!S.regNick && !S.regNickTouched) S.regNick = autoNickWordForUser(S.user?.uid);
+}
+
 function readNickDraft() {
   const input = document.getElementById("pf-nick");
   const raw = (input?.value || "").trim();
@@ -3003,11 +3049,12 @@ function profileFieldsHtml(opts) {
   const { mode, profile, details, priv } = opts;
   const isEdit = mode === "edit";
   const prefill = (!isEdit && S.prefill) ? S.prefill : null;
+  const auto = (!isEdit && S.regPrefill) ? S.regPrefill : null;
   const rawNick = profile?.nickname || "";
-  const nickName = isEdit ? stripNickColorPrefix(rawNick) : rawNick;
-  const gender = isEdit ? (profile?.gender || "") : (S.formGender || prefill?.gender || "");
-  const dob = priv?.birthDate || (prefill?.dob || "");
-  const tob = priv?.birthTime || (prefill?.time || "");
+  const nickName = isEdit ? stripNickColorPrefix(rawNick) : (S.regNick || "");
+  const gender = isEdit ? (profile?.gender || "") : (S.formGender || prefill?.gender || auto?.gender || "");
+  const dob = priv?.birthDate || (prefill?.dob || auto?.dob || "");
+  const tob = priv?.birthTime || (prefill?.time || auto?.time || "");
   const sido = profile?.region?.sido || "";
   const district = profile?.region?.district || "";
   const job = profile?.jobField || "";
@@ -3135,17 +3182,22 @@ function profileFieldsHtml(opts) {
 function renderRegister() {
   S.screen = "register";
   S.profileEditing = false;
-  if (S.prefill && !S.formGender) S.formGender = S.prefill.gender || "";
-  if (!S.formGender) S.formGender = "";
+  prepareRegisterDefaults();
   if (!S.formContactType) S.formContactType = "kakao";
   syncChrome();
   const prefillNote = S.prefill
     ? `<div class="note note-ok mt10"><span>✨</span><span><b>외모 이상형 찾기 정보를 채워 뒀어요.</b> 확인하고 <b>닉네임</b>만 정해 주세요.</span></div>`
     : "";
+  const loginNote = S.loginNotice
+    ? `<div class="note note-ok mt10"><span>✓</span><span>${esc(S.loginNotice)}</span></div>`
+    : "";
+  const autoNote = !prefillNote && S.regPrefill && (S.regPrefill.gender || S.regPrefill.dob || S.regPrefill.time)
+    ? `<div class="note note-soft mt10"><span>📝</span><span>전에 입력해 둔 사주 정보를 채워 뒀어요. 닉네임도 자동으로 정해 드렸어요 — 마음에 들면 그대로 <b>확인</b>만 눌러 주세요.</span></div>`
+    : "";
 
   const consentHtml = CONSENTS.map(c => `
     <label class="check-item">
-      <input type="checkbox" class="cb" id="c-${c.key}">
+      <input type="checkbox" class="cb" id="c-${c.key}"${c.required ? " checked" : ""}>
       <span class="txt"><b>${esc(c.title)}</b><small>${esc(c.sub)}</small></span>
     </label>
     <details class="consent-details">
@@ -3156,7 +3208,9 @@ function renderRegister() {
   screenEl.innerHTML = `
     <h1>어떤 정보를 공개할까요?</h1>
     <p class="lead">프로필을 등록하면 내 사주에 맞는 인연이 목록에 보여요.</p>
+    ${loginNote}
     ${prefillNote}
+    ${autoNote}
 
     <div class="section-title">상대에게 이렇게 보여요</div>
     <div class="card plain preview-card">
@@ -3186,6 +3240,7 @@ function renderRegister() {
       </div>
 
       <div class="section-title">동의 (필수 4 · 선택 1)</div>
+      <p class="hint" id="consent-auto-note">필수 동의 4가지는 확인한 것으로 체크되어 있어요. 원하지 않는 항목은 체크를 해제할 수 있어요.</p>
       <div class="card">
         ${consentHtml}
         <p class="hint mt10">공개 동의는 '내 프로필'에서 언제든 철회할 수 있어요.</p>
@@ -3193,7 +3248,7 @@ function renderRegister() {
 
       <div id="register-error" class="form-error hidden"></div>
 
-      <button type="submit" class="btn mt14" id="register-submit">동의하고 매칭 시작하기</button>
+      <button type="submit" class="btn mt14" id="register-submit">확인하고 매칭 시작하기</button>
     </form>
 
     <div class="note note-soft mt14">
@@ -3348,6 +3403,7 @@ async function submitRegister(e) {
     if (!S.myCredit) addSignupCreditToBatch(batch, uid);
     await batch.commit();
     await loadMyData();
+    S.regPrefill = null; S.regNick = ""; S.regNickTouched = false; S.loginNotice = "";
     showToast("매칭 프로필이 공개됐어요 · 이제 인연을 만나 보세요", 3200);
     clearMatchingPrefill();
     S.formGender = "";
@@ -3382,8 +3438,9 @@ function bindNickField() {
   const el = document.getElementById("pf-nick");
   if (!el || el.dataset.nickBound) return;
   el.dataset.nickBound = "1";
-  el.addEventListener("input", updateRegPreview);
-  el.addEventListener("change", updateRegPreview);
+  const remember = () => { S.regNick = el.value.trim(); S.regNickTouched = true; updateRegPreview(); };
+  el.addEventListener("input", remember);
+  el.addEventListener("change", remember);
   updateRegPreview();
 }
 function updateRegPreview() {
@@ -4039,7 +4096,7 @@ function buildSampleProfiles(basisGender) {
 }
 
 function getSampleBasis() {
-  if (S.user && S.user.emailVerified && S.myProfile?.sajuSummary) {
+  if (S.user && isMemberVerified(S.user) && S.myProfile?.sajuSummary) {
     const s = S.myProfile.sajuSummary;
     return {
       summary: s,
@@ -4273,7 +4330,7 @@ async function submitSampleMine(e) {
   S.sampleMine = { dob, time, gender, source: "manual" };
   resetSampleDeckProgress();
   S.formGender = gender;
-  if (S.user && !S.user.emailVerified) renderVerify(); else renderAuth();
+  if (S.user && !isMemberVerified(S.user)) renderVerify(); else renderAuth();
   showToast(time ? "내 사주 기준으로 다시 계산했어요" : "태어난 시간은 낮 12시 기준으로 계산했어요");
   setTimeout(() => {
     const el = document.getElementById("sample-preview");
@@ -4416,7 +4473,7 @@ function moreCandidatesCardHtml(deckId) {
 
 /* 비로그인·미인증: 덱 마지막 안내 카드 (실제 인원 수는 표시하지 않는다) */
 function guestSampleGateCardHtml() {
-  const verifying = !!(S.user && !S.user.emailVerified);
+  const verifying = !!(S.user && !isMemberVerified(S.user));
   const btnLabel = verifying ? "인증 마저 하고 더 알아보기" : "간편 로그인하고 매칭 시작하기";
   return `
     <article class="card deck-card sample-gate-card" data-sample-gate="1">
@@ -4614,7 +4671,7 @@ function renderSampleDetail(uid) {
   S.sampleUid = target.uid;
   syncChrome();
 
-  const member = !!(S.user && S.user.emailVerified && S.myProfile);
+  const member = !!(S.user && isMemberVerified(S.user) && S.myProfile);
   const detail = target.detail || {};
   const myNick = member ? (S.myProfile.nickname || "나") : "나";
   const isDefault = basis.source === "default";
@@ -4700,8 +4757,8 @@ function renderPoolDetail(uid) {
   const target = findPoolProfile(uid);
   if (!basis || !target) {
     showToast("후보 정보를 찾을 수 없어요");
-    if (S.user && S.user.emailVerified && S.myProfile) renderList();
-    else if (S.user && !S.user.emailVerified) renderVerify();
+    if (S.user && isMemberVerified(S.user) && S.myProfile) renderList();
+    else if (S.user && !isMemberVerified(S.user)) renderVerify();
     else renderAuth();
     return;
   }
@@ -4713,7 +4770,7 @@ function renderPoolDetail(uid) {
   S.poolUid = target.uid;
   syncChrome();
 
-  const member = !!(S.user && S.user.emailVerified && S.myProfile);
+  const member = !!(S.user && isMemberVerified(S.user) && S.myProfile);
   const detail = target.detail || {};
   const myNick = member ? (S.myProfile.nickname || "나") : "나";
   const isDefault = basis.source === "default";
@@ -5032,6 +5089,17 @@ function renderProfile() {
   const contact = S.myPrivate?.contacts;
   const interests = S.myDetails?.interests || p.tags?.interests || [];
   const values = S.myDetails?.values || [];
+  const linkAccountHtml = S.user?.isAnonymous ? `
+    <div class="section-title">계정 연결</div>
+    <div class="card" id="link-account-card">
+      <div class="note note-warn"><span>🔗</span><span>지금은 <b>익명 계정</b>이에요. 이메일 링크나 Google을 연결하면 다른 기기에서도 이 프로필을 이어서 쓸 수 있어요. (프로필·열람권은 그대로 유지돼요)</span></div>
+      <button type="button" class="btn btn-google mt10" data-action="profile-link-google" id="btn-link-google">
+        ${googleLogoHtml()}
+        <span>Google 계정 연결하기</span>
+      </button>
+      <div class="divider-or mt10" aria-hidden="true"><span>또는</span></div>
+      <button type="button" class="btn btn-ghost mt10" data-action="profile-link-email" id="btn-link-email">이메일 링크로 계정 연결하기</button>
+    </div>` : "";
 
   const ledgerHtml = S.ledger.length
     ? S.ledger.map(l => `
@@ -5094,7 +5162,7 @@ function renderProfile() {
         <div class="pcard-id">
           <div class="pcard-name-row">
             <span class="pcard-name">${esc(p.nickname)}</span>
-            <span class="badge badge-ok">✓ 인증 완료</span>
+            ${S.user?.isAnonymous ? `<span class="badge badge-warn">익명 계정</span>` : `<span class="badge badge-ok">✓ 인증 완료</span>`}
             <span class="badge ${isPublic ? "badge-ok" : "badge-warn"}">${isPublic ? "공개 중" : "비공개"}</span>
           </div>
           <div class="pcard-meta">${esc(profileMetaLine(p))}</div>
@@ -5119,7 +5187,7 @@ function renderProfile() {
     <div class="section-title">공개 동의 · 계정 정보</div>
     <div class="card">
       <div class="check-item" style="padding-top:0; cursor:default;">
-        <span class="txt"><b>이메일</b><small>${esc(S.user.email || "")} · 인증 완료</small></span>
+        <span class="txt"><b>${S.user?.isAnonymous ? "계정" : "이메일"}</b><small>${S.user?.isAnonymous ? "익명 계정 (아직 연결하지 않음)" : `${esc(S.user.email || "")} · 인증 완료`}</small></span>
       </div>
       <div class="check-item" style="cursor:default;">
         <span class="txt"><b>약관 동의 버전</b><small>${esc(S.myConsents?.termsVersion || CONSENT_VERSION)} · 공개 동의 ${S.myConsents?.publicProfile?.agreed ? "동의" : "철회"} · 수락 시 연락처 공개 ${S.myConsents?.contactReveal?.agreed ? "동의" : "철회"}</small></span>
@@ -5135,6 +5203,8 @@ function renderProfile() {
     </div>
 
     ${editHtml}
+
+    ${linkAccountHtml}
 
     ${S.blocks.size ? `<div class="section-title">차단 목록</div><div class="card">${blocksHtml}</div>` : ""}
 
@@ -5747,6 +5817,79 @@ async function signInWithGoogle() {
   return signedInUser;
 }
 
+/* 로그인 없이 익명으로 바로 시작 — 가입 절차 없이 프로필 등록까지 이어 간다.
+ *  나중에 '내 프로필'에서 Google·이메일을 연결하면 같은 uid 를 그대로 이어받는다. */
+async function signInAnonymousStart() {
+  setGoogleAuthError("");
+  S.authNotice = "";
+  const btn = document.getElementById("btn-anon-start");
+  if (btn) { btn.disabled = true; btn.textContent = "익명으로 시작하는 중…"; }
+  try {
+    trackSharedLoginCta("matching_anon", location.pathname);
+    await setPersistence(auth, browserLocalPersistence);
+    S.loginNotice = "익명으로 시작했어요! 닉네임은 자동으로 채워 뒀어요. 확인만 누르면 바로 시작돼요.";
+    await signInAnonymously(auth);
+    // onAuthStateChanged → handleUser → 프로필이 없으면 renderRegister
+  } catch (e) {
+    const code = e?.code || "";
+    console.warn("anonymous sign-in failed:", code, e);
+    const msg = code === "auth/operation-not-allowed"
+      ? "익명 시작이 아직 준비 중이에요. 잠시 후 다시 시도해 주세요."
+      : code === "auth/network-request-failed" ? "네트워크 연결을 확인해 주세요."
+      : "익명으로 시작하지 못했어요. 잠시 후 다시 시도해 주세요.";
+    S.googleAuthError = msg;
+    if (S.screen === "auth") renderAuth();
+  } finally {
+    const b = document.getElementById("btn-anon-start");
+    if (b) { b.disabled = false; b.textContent = "로그인 없이 익명으로 바로 시작하기"; }
+  }
+}
+
+/* 익명 계정에 Google 계정 연결(linkWithPopup → 막히면 linkWithRedirect). uid 유지. */
+async function linkGoogleToAccount() {
+  const user = auth.currentUser || S.user;
+  if (!user || !user.isAnonymous) return;
+  const btn = document.getElementById("btn-link-google");
+  if (btn) btn.disabled = true;
+  const label = btn?.querySelector("span");
+  if (label) label.textContent = "Google 계정 확인 중…";
+  try {
+    const inAppErr = getInAppBlockError({ location: "matching_profile_link_google", page: location.pathname });
+    if (inAppErr) throw inAppErr;
+    await setPersistence(auth, browserLocalPersistence);
+    const provider = newGoogleProvider();
+    try {
+      await linkWithPopup(user, provider);
+    } catch (e) {
+      const c = e?.code || "";
+      if (c === "auth/popup-blocked" || c === "auth/operation-not-supported-in-this-environment") {
+        await linkWithRedirect(user, provider);
+        return;
+      }
+      throw e;
+    }
+    try { await user.reload(); } catch (_) { /* ignore */ }
+    try { await user.getIdToken(true); } catch (_) { /* ignore */ }
+    const u2 = auth.currentUser || user;
+    lastAuthKey = u2 ? `${u2.uid}:${u2.emailVerified ? "v" : "n"}:${u2.isAnonymous ? "anon" : "user"}` : null;
+    showToast("Google 계정을 연결했어요 · 이제 다른 기기에서도 이어서 쓸 수 있어요", 3200);
+    await handleUser(u2);
+  } catch (e) {
+    const code = e?.code || "";
+    if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
+    console.warn("link google failed:", code, e);
+    let msg = "Google 계정을 연결하지 못했어요. 잠시 후 다시 시도해 주세요.";
+    if (code === "auth/credential-already-in-use") msg = "이미 다른 계정에 연결된 Google 계정이에요. 다른 Google 계정으로 다시 시도해 주세요.";
+    else if (code === "auth/provider-already-linked") msg = "이미 연결된 계정이에요.";
+    else if (code === "auth/email-already-in-use") msg = "이 이메일로 이미 가입된 계정이 있어요.";
+    else if (code === "auth/inapp-browser-blocked" || isInAppBrowser()) msg = sharedGoogleAuthErrorMessage({ code: code || "auth/inapp-browser-blocked", inapp: true });
+    showToast(msg, 3400);
+  } finally {
+    const b = document.getElementById("btn-link-google");
+    if (b) { b.disabled = false; const l = b.querySelector("span"); if (l) l.textContent = "Google 계정 연결하기"; }
+  }
+}
+
 /* 리다이렉트 로그인에서 돌아왔을 때의 결과 처리 (오류 안내용) */
 (async () => {
   try {
@@ -5905,12 +6048,18 @@ async function syncSignupRecord(user) {
   }
 }
 
+/* 매칭 회원 자격: 이메일 인증을 마쳤거나, 로그인 없이 시작한 익명 계정 */
+function isMemberVerified(user = S.user) {
+  return !!(user && (user.emailVerified || user.isAnonymous));
+}
+
 async function handleUser(user) {
   S.user = user || null;
   if (!user) {
     S.myProfile = null; S.myPrivate = null; S.myDetails = null; S.myConsents = null; S.myCredit = null;
     S.views = {}; S.blocks = new Set(); S.requests = []; S.ledger = []; S.profiles = {}; S.candidates = null;
     S.profileEditing = false;
+    S.regPrefill = null; S.regNick = ""; S.regNickTouched = false; S.loginNotice = ""; S.lastUid = null;
     if (new URLSearchParams(location.search).get("verified") === "1") {
       S.authNotice = "이메일 인증이 완료됐어요. 로그인해 주세요.";
       history.replaceState(history.state, "", BASE_PATH);
@@ -5919,14 +6068,16 @@ async function handleUser(user) {
     renderAuth();
     return;
   }
-  if (!user.emailVerified) { await syncSignupRecord(user); await ensurePoolLoaded(); renderVerify(); return; }
+  if (!isMemberVerified(user)) { await syncSignupRecord(user); await ensurePoolLoaded(); renderVerify(); return; }
 
   // 다른 기기·탭에서 인증을 마친 경우 캐시된 ID 토큰의 email_verified 클레임이 아직 false 일 수 있다.
   // Firestore 규칙(isVerified)이 새 토큰을 보도록 클레임을 확인하고 필요하면 강제로 갱신한다.
   try {
-    const tokenResult = await user.getIdTokenResult();
-    if (tokenResult?.claims?.email_verified !== true) {
-      await user.getIdToken(true);
+    if (!user.isAnonymous) {
+      const tokenResult = await user.getIdTokenResult();
+      if (tokenResult?.claims?.email_verified !== true) {
+        await user.getIdToken(true);
+      }
     }
   } catch (e) {
     console.warn("id token refresh check failed:", e);
@@ -5938,6 +6089,26 @@ async function handleUser(user) {
   if (hadVerifiedParam) {
     history.replaceState(history.state, "", BASE_PATH);
     showToast("이메일 인증이 완료됐어요!");
+  }
+  // 로그인 직후 이리로 넘어온 경우(?from=email_link · google_login) 등록 화면에서 안내를 보여 준다
+  if (!S.loginNotice) {
+    try {
+      const q = new URLSearchParams(location.search);
+      const fromParam = q.get("from");
+      if (fromParam === "email_link" || fromParam === "google_login" || fromParam === "anonymous") {
+        const how = fromParam === "email_link" ? "이메일 로그인" : (fromParam === "google_login" ? "Google 로그인" : "익명 시작");
+        S.loginNotice = `${how} 완료! 닉네임은 자동으로 채워 뒀어요. 확인만 누르면 바로 시작돼요.`;
+        q.delete("from");
+        const qs = q.toString();
+        history.replaceState(history.state, "", BASE_PATH + (qs ? "?" + qs : "") + location.hash);
+      }
+    } catch (_) { /* ignore */ }
+  }
+  // 사용자가 바뀌면 등록 화면 자동 채움 상태를 새로 잡는다
+  if (user.uid !== S.lastUid) {
+    S.lastUid = user.uid;
+    S.regPrefill = null; S.regNick = ""; S.regNickTouched = false;
+    S.formGender = (S.prefill && S.prefill.gender) ? S.prefill.gender : "";
   }
 
   screenEl.innerHTML = loadingHtml("내 정보를 불러오는 중이에요…");
@@ -5982,7 +6153,7 @@ async function resumeAdultReturnRoute() {
     if (raw) { sessionStorage.removeItem(ADULT_RETURN_KEY); ret = JSON.parse(raw); }
   } catch (_) { ret = null; }
   if (!ret || !ret.route || (Date.now() - (Number(ret.at) || 0)) > ADULT_RETURN_TTL_MS) return;
-  if (!(S.user && S.user.emailVerified && S.myProfile)) return;
+  if (!(S.user && isMemberVerified(S.user) && S.myProfile)) return;
   const r = smParseRoute(ret.route);
   if (!r || !r.key) return;
   smSuppressPush = true;
@@ -6002,7 +6173,7 @@ async function resumeAdultReturnRoute() {
 }
 
 setAdultGate({
-  isLoggedIn: () => !!(S.user && S.user.emailVerified),
+  isLoggedIn: () => !!(S.user && isMemberVerified(S.user)),
   login: async () => {
     rememberAdultReturnRoute();
     let user = null;
@@ -6022,12 +6193,12 @@ let lastAuthKey = null;
 
 onAuthStateChanged(auth, async (user) => {
   try {
-    if (user && !user.emailVerified && new URLSearchParams(location.search).get("verified") === "1") {
+    if (user && !user.isAnonymous && !user.emailVerified && new URLSearchParams(location.search).get("verified") === "1") {
       await reload(user);
       if (user.emailVerified) await user.getIdToken(true);
     }
   } catch (e) { console.warn("reload check failed:", e); }
-  const key = user ? `${user.uid}:${user.emailVerified}` : "anon";
+  const key = user ? `${user.uid}:${user.emailVerified ? "v" : "n"}:${user.isAnonymous ? "anon" : "user"}` : "anon";
   if (key === lastAuthKey) return;
   lastAuthKey = key;
   smReplaceNext(); // 로그인·로그아웃으로 화면이 바뀔 때는 새 기록을 쌓지 않고 현재 항목을 바꾼다
@@ -6077,6 +6248,13 @@ document.addEventListener("click", async (e) => {
       return;
     }
     case "google-signin": { await signInWithGoogle(); return; }
+    case "anon-signin": { await signInAnonymousStart(); return; }
+    case "profile-link-google": { await linkGoogleToAccount(); return; }
+    case "profile-link-email": {
+      try { trackSharedLoginCta("profile_link_email", location.pathname); } catch (_) { /* ignore */ }
+      openEmailLinkDialog({ lang: "ko", location: "profile_link_email", page: location.pathname });
+      return;
+    }
     case "auth-mode": {
       S.authMode = el.dataset.mode === "signup" ? "signup" : "login";
       S.authNotice = "";
@@ -6092,7 +6270,7 @@ document.addEventListener("click", async (e) => {
       S.formGender = g;
       document.querySelectorAll('[data-action="gender-select"]').forEach(b => b.classList.toggle("on", b.dataset.value === S.formGender));
       // 프로필이 아직 없는 상태(로그인 전·인증 대기·등록 전)에는 폼에서 고른 성별을 샘플 기준에도 즉시 반영한다.
-      if (!(S.user && S.user.emailVerified && S.myProfile)) {
+      if (!(S.user && isMemberVerified(S.user) && S.myProfile)) {
         if (!S.sampleMine) S.sampleMine = { dob: SAMPLE_DEFAULT_ME.dob, time: SAMPLE_DEFAULT_ME.time, gender: g, source: "default" };
         S.sampleMine.gender = g;
         S.sampleGender = g;
@@ -6163,13 +6341,13 @@ document.addEventListener("click", async (e) => {
     case "pool-back": {
       const prevPool = smPos > 0 ? smStack[smPos - 1] : null;
       if (prevPool !== null && ["#list", "#verify", ""].includes(prevPool)) { history.back(); return; }
-      if (S.user && S.user.emailVerified && S.myProfile) {
+      if (S.user && isMemberVerified(S.user) && S.myProfile) {
         await renderList();
         window.scrollTo(0, 0);
         setTimeout(() => { const d = document.querySelector('#screen .deck[data-deck-id="list"]'); if (d) d.scrollIntoView({ block: "start" }); }, 40);
         return;
       }
-      if (S.user && !S.user.emailVerified) renderVerify(); else renderAuth();
+      if (S.user && !isMemberVerified(S.user)) renderVerify(); else renderAuth();
       window.scrollTo(0, 0);
       setTimeout(() => { const sp = document.getElementById("sample-preview"); if (sp) sp.scrollIntoView({ block: "start" }); }, 30);
       return;
@@ -6190,8 +6368,8 @@ document.addEventListener("click", async (e) => {
     case "sample-back": {
       const prevSample = smPos > 0 ? smStack[smPos - 1] : null;
       if (prevSample !== null && ["#list", "#verify", ""].includes(prevSample)) { history.back(); return; }
-      if (S.user && !S.user.emailVerified) { renderVerify(); window.scrollTo(0, 0); return; }
-      if (S.user && S.user.emailVerified && S.myProfile) { renderList(); window.scrollTo(0, 0); return; }
+      if (S.user && !isMemberVerified(S.user)) { renderVerify(); window.scrollTo(0, 0); return; }
+      if (S.user && isMemberVerified(S.user) && S.myProfile) { renderList(); window.scrollTo(0, 0); return; }
       renderAuth();
       window.scrollTo(0, 0);
       if (S.sampleOrigin === "auth") {
@@ -6200,8 +6378,8 @@ document.addEventListener("click", async (e) => {
       return;
     }
     case "sample-signup": {
-      if (S.user && !S.user.emailVerified) { renderVerify(); window.scrollTo(0, 0); return; }
-      if (S.user && S.user.emailVerified && S.myProfile) { renderList(); window.scrollTo(0, 0); return; }
+      if (S.user && !isMemberVerified(S.user)) { renderVerify(); window.scrollTo(0, 0); return; }
+      if (S.user && isMemberVerified(S.user) && S.myProfile) { renderList(); window.scrollTo(0, 0); return; }
       S.authMode = "signup";
       S.authNotice = "";
       S.googleAuthError = "";
@@ -6213,7 +6391,7 @@ document.addEventListener("click", async (e) => {
       return;
     }
     case "sample-recalc": {
-      if (S.user && !S.user.emailVerified) renderVerify(); else renderAuth();
+      if (S.user && !isMemberVerified(S.user)) renderVerify(); else renderAuth();
       setTimeout(() => {
         const d = document.querySelector("details.sample-quick");
         if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth", block: "center" }); }

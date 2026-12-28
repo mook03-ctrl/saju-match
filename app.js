@@ -8,8 +8,8 @@ import { shareElement, prepareShareImage, initShareActions } from "./saju-share.
 import { pickHook, FORTUNE_HOOKS, APPEARANCE_HOOKS } from "./saju-hook-data.js?v=4";
 import {
     initAccount, onAccountChange, getCurrentUser, loadSavedProfile, saveSavedProfile,
-    signInWithGoogle, googleAuthErrorMessage, trackLoginCta, signOutGoogle
-} from "./account.js?v=4";
+    signInWithGoogle, googleAuthErrorMessage, trackLoginCta, signOutGoogle, routeAfterLogin
+} from "./account.js?v=5";
 import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=21";
 import { computeStrength, computeYongsin, computeLuck } from "./manseryeok/manseryeok-calc.js?v=5";
 import { logSajuSearch } from "./saju-search-log.js?v=1";
@@ -3533,6 +3533,8 @@ function initSajuRouting() {
             const u = await googleSignInWithCta('home_login_box');
             if (!u) return; // 같은 탭 redirect 로 이동 중
             setGoogleLoginMessage('Google 로그인 완료', false);
+            // 매칭 프로필이 아직 없으면 닉네임·사주 등록 화면으로 이어 간다(이미 있으면 홈에 그대로 머문다)
+            try { await routeAfterLogin(u, { from: 'google_login' }); } catch (_) { /* ignore */ }
         } catch (err) {
             setGoogleLoginMessage(googleAuthErrorMessage(err), true);
         } finally {

@@ -102,9 +102,12 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // 이메일 인증을 마친 Firebase Auth 사용자만 매칭 기능을 쓸 수 있다.
+    // 이메일 인증을 마친 Firebase Auth 사용자, 또는 로그인 없이 시작한 익명 회원만 매칭 기능을 쓸 수 있다.
+    //  - 익명 회원(auth.token.firebase.sign_in_provider == 'anonymous')은 나중에 계정 연결(linkWithCredential·linkWithPopup)로
+    //    같은 uid 를 유지한 채 이메일 로그인/Google 로그인으로 바뀐다. (2026-12-29: 익명 시작 허용)
     function isVerified() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+      return isSignedIn() && (request.auth.token.email_verified == true
+        || request.auth.token.firebase.sign_in_provider == 'anonymous');
     }
 
     function myProfileIsPublic() {

@@ -977,6 +977,8 @@ html, body { overflow-x: hidden; }
 .btn.btn-google[disabled] { opacity: 0.6; cursor: wait; }
 .btn.btn-google .g-ico { width: 20px; height: 20px; flex: 0 0 auto; display: block; }
 .social-sub { margin-top: 8px; font-size: 0.74rem; line-height: 1.55; }
+.divider-or { display: flex; align-items: center; gap: 8px; margin: 2px 0 0; font-size: 0.74rem; color: var(--text-soft); }
+.divider-or::before, .divider-or::after { content: ""; flex: 1 1 0; height: 1px; background: #e5e7eb; }
 details.auth-email-details {
   margin-top: 14px;
   padding-top: 10px;

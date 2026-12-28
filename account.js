@@ -20,7 +20,8 @@ import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.
 import {
   getAuth, onAuthStateChanged, setPersistence, browserLocalPersistence,
   GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut,
-  sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink
+  sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink,
+  linkWithCredential, EmailAuthProvider
 } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, setDoc, serverTimestamp
@@ -346,6 +347,8 @@ const SAJU_IA_TEXT = {
     emailSent: "로그인 링크를 보냈어요! 메일함에서 링크를 누르면 바로 로그인돼요. (스팸함도 확인해 주세요)",
     close: "닫기",
     altLink: "Google이 안 되나요? 이메일 링크로 로그인",
+    altBtn: "이메일로 로그인 링크 받기",
+    spamNote: "메일이 몇 분 안에 보이지 않으면 스팸함도 꼭 확인해 주세요.",
     altTitle: "이메일로 1회용 로그인 링크 받기",
     altDesc: "비밀번호 없이, 아래 이메일로 보내 드리는 1회용 로그인 링크를 누르면 바로 로그인돼요. 링크는 한 번만 쓸 수 있어요.",
     completeTitle: "이메일 주소 확인",
@@ -385,6 +388,8 @@ const SAJU_IA_TEXT = {
     emailSent: "ログインリンクを送りました！メールのリンクを押すとすぐにログインできます。（迷惑メールフォルダもご確認ください）",
     close: "閉じる",
     altLink: "Googleでログインできない場合は？メールリンクでログイン",
+    altBtn: "メールでログイン",
+    spamNote: "数分たってもメールが届かない場合は、迷惑メールフォルダも必ずご確認ください。",
     altTitle: "メールで1回限りのログインリンクを受け取る",
     altDesc: "パスワードなしで、下のメールアドレスに届く1回限りのログインリンクを押すとログインできます。リンクは1回だけ使えます。",
     completeTitle: "メールアドレスの確認",
@@ -409,8 +414,12 @@ const INAPP_APP_LABEL = {
 };
 
 const INAPP_SHORT_MSG = {
-  ko: "앱 안 브라우저에서는 Google 로그인이 막혀 있어요. 우측 상단 ⋯ → ‘외부 브라우저로 열기’로 열거나, 이메일 1회용 로그인 링크를 받아 주세요.",
-  ja: "アプリ内ブラウザではGoogleログインがブロックされています。右上の ⋯ →「外部ブラウザで開く」から開くか、メールの1回限りのログインリンクを受け取ってください。"
+  ko: "외부 브라우저(Chrome·Safari)에서 열고 있어요. 열리지 않으면 오른쪽 위 ⋯ → ‘브라우저에서 열기’를 눌러 주세요.",
+  ja: "外部ブラウザ（Chrome・Safari）で開いています。開かない場合は右上の ⋯ →「ブラウザで開く」を押してください。"
+};
+const INAPP_HINT = {
+  ko: "Google 버튼을 누르면 Chrome으로 열려요. 이메일 링크는 여기서 바로 로그인돼요.",
+  ja: "Googleボタンを押すとChromeなどで開きます。メールリンクはこの画面ですぐログインできます。"
 };
 
 function uiLang() {
@@ -477,6 +486,28 @@ function logLoginError(code, extra = {}) {
 
 /* 인앱 브라우저면 login_inapp_blocked 를 남기고 안내 시트를 띄운 뒤, 호출한 쪽이 throw 할 오류를 돌려준다.
  * 인앱이 아니면 null. (matching.js 처럼 자체 Google 로그인 흐름에서도 그대로 쓴다) */
+/* 인앱 브라우저 안내 시트 대신: 버튼 한 번으로 지금 주소를 외부 브라우저(Chrome·Safari)에서 연다.
+ *  - Android: intent:// (Chrome 패키지 지정 + 브라우저 없을 때 browser_fallback_url)
+ *  - iOS: x-safari-https:// (WKWebView 에서 Safari 열기)
+ *  - 1.4초 뒤에도 이 화면이면(열리지 않음) 짧은 토스트로 ⋯ 메뉴에서 여는 법을 알려 준다. */
+export function launchExternalBrowser() {
+  const links = buildExternalLinks();
+  try {
+    if (typeof window !== "undefined" && window.location) {
+      window.location.href = links.primary;
+    }
+  } catch (_) { /* ignore */ }
+  try {
+    setTimeout(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        const lg = uiLang() === "ja" ? "ja" : "ko";
+        showSajuIaToast(lg === "ja" ? "開かない場合は右上の ⋯ →「ブラウザで開く」を押してください。" : "열리지 않으면 오른쪽 위 ⋯ → ‘브라우저에서 열기’를 눌러 주세요.");
+      }
+    }, 1400);
+  } catch (_) { /* ignore */ }
+  return links;
+}
+
 export function getInAppBlockError(opts = {}) {
   const app = detectInAppBrowser();
   if (!app) return null;
@@ -495,7 +526,8 @@ export function getInAppBlockError(opts = {}) {
     ua_app: app,
     method: "google"
   });
-  showInAppGuide({ app, location: ctx.location, page: ctx.page });
+  // 안내 시트를 띄우지 않고 그 자리에서 바로 외부 브라우저로 이동한다.
+  launchExternalBrowser();
   const err = new Error("In-app browser blocks Google sign-in");
   err.code = "auth/inapp-browser-blocked";
   err.inapp = true;
@@ -574,10 +606,33 @@ function ensureSajuIaStyles() {
 .saju-ia-close:hover{color:#334155;}
 .saju-ia-toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,12px);z-index:2147483001;max-width:calc(100vw - 32px);padding:10px 16px;border-radius:99px;background:#0f172a;color:#fff;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Noto Sans KR','Noto Sans JP',sans-serif;font-size:13px;font-weight:600;line-height:1.4;box-shadow:0 8px 24px rgba(15,23,42,.25);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;text-align:center;}
 .saju-ia-toast.is-on{opacity:1;transform:translate(-50%,0);}
-.saju-email-alt{margin:8px 0 0;text-align:center;}
-.saju-email-alt-btn{display:inline-block;padding:2px 4px;border:0;background:transparent;color:#64748b;font-family:inherit;font-size:11.5px;font-weight:500;line-height:1.5;text-decoration:underline;text-underline-offset:2px;cursor:pointer;}
-.saju-email-alt-btn:hover{color:#0f172a;}
+.saju-ia-spam{display:flex;align-items:flex-start;gap:6px;margin:8px 0 0;padding:9px 11px;border-radius:10px;background:#fffbeb;border:1px solid #fcd34d;color:#92400e;font-size:12.5px;font-weight:700;line-height:1.5;text-align:left;word-break:keep-all;overflow-wrap:break-word;}
+.saju-ia-spam[hidden]{display:none;}
+.saju-ia-spam-ico{flex:0 0 auto;line-height:1.4;}
+.saju-email-alt{margin:2px 0 0;display:block;}
+.saju-email-alt-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:0;padding:0.65rem 0.9rem;border:1.5px solid #94a3b8;border-radius:12px;background:#f8fafc;color:#0f172a;font-family:inherit;font-size:0.9rem;font-weight:700;line-height:1.3;text-align:center;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;box-sizing:border-box;transition:background-color .15s ease,border-color .15s ease;}
+.saju-email-alt-btn:hover{background:#eef2f6;border-color:#64748b;}
+.saju-email-alt-btn:active{background:#e2e8f0;}
+.saju-email-alt-btn:focus-visible{outline:2px solid #0f172a;outline-offset:2px;}
+.saju-email-alt-btn svg{width:19px;height:19px;flex:0 0 auto;display:block;}
+.saju-email-alt-btn span{min-width:0;}
 .saju-email-alt[hidden]{display:none;}
+.saju-email-alt.is-inapp-primary .saju-email-alt-btn{background:#0f172a;border-color:#0f172a;color:#ffffff;box-shadow:0 4px 10px -4px rgba(15,23,42,.35);}
+.saju-email-alt.is-inapp-primary .saju-email-alt-btn:hover{background:#1e293b;border-color:#1e293b;}
+.saju-email-alt.is-inapp-primary .saju-email-alt-btn:active{background:#0f172a;}
+.saju-inapp-hint{margin:0;font-size:12px;line-height:1.5;color:#64748b;text-align:center;word-break:keep-all;}
+#google-login-box .saju-email-alt{margin:0;}
+#google-login-box .saju-email-alt-btn{font-size:0.88rem;min-height:46px;border-radius:12px;}
+.ja-google-wrap .saju-email-alt{margin:0;}
+.ja-google-wrap .saju-email-alt-btn{font-size:0.96rem;min-height:52px;border-radius:14px;padding:0.85rem 1rem;}
+.inv-login-box .saju-email-alt{margin:0.5rem 0 0;}
+.inv-login-box .inv-btn-google{display:flex;width:100%;}
+.inv-login-box .saju-email-alt-btn{font-size:0.82rem;min-height:44px;border-radius:10px;padding:0.5rem 0.9rem;}
+.q-login-box .saju-email-alt{margin:0;}
+.q-login-box .saju-email-alt-btn{font-size:0.9rem;min-height:46px;border-radius:12px;padding:0.6rem 0.9rem;}
+#auth-card .saju-email-alt{margin:10px 0 0;}
+#auth-card .saju-email-alt-btn{font-size:0.95rem;min-height:48px;border-radius:12px;padding:13px 14px;box-shadow:0 3px 8px -4px rgba(15,23,42,.18);}
+@media(max-width:420px){.ja-google-wrap .saju-email-alt-btn{font-size:0.92rem;min-height:50px;padding:0.8rem 0.7rem;}}
 @media(min-width:481px){.saju-ia-backdrop{align-items:center;padding:16px;}.saju-ia-sheet{border-radius:20px;padding:16px 22px 18px;}.saju-ia-handle{display:none;}}
 @keyframes sajuIaFade{from{opacity:0;}to{opacity:1;}}
 `;
@@ -661,6 +716,7 @@ function showSajuIaToast(msg) {
 }
 
 const SAJU_IA_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.8" width="12" height="18.4" rx="2.6"/><path d="M12 18.2h.01"/><path d="M9.2 9.2l3-3 3 3"/><path d="M12.2 6.2v5.4"/></svg>';
+const SAJU_MAIL_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7.2l8 5.8 8-5.8"/></svg>';
 
 /* 인앱 브라우저 안내 시트 — 외부 브라우저로 열기 + 이메일 1회용 로그인 링크 */
 export function showInAppGuide(opts = {}) {
@@ -713,6 +769,7 @@ export function showInAppGuide(opts = {}) {
           <button type="submit" class="saju-ia-btn saju-ia-btn-primary saju-ia-btn-block" id="saju-ia-send">${escHtml(T.emailBtn)}</button>
         </form>
         <p class="saju-ia-msg" id="saju-ia-msg" role="status" aria-live="polite" hidden></p>
+        <p class="saju-ia-spam" id="saju-ia-spam" hidden><span class="saju-ia-spam-ico" aria-hidden="true">📮</span><span>${escHtml(T.spamNote)}</span></p>
       </div>
       <button type="button" class="saju-ia-close" data-saju-ia-close>${escHtml(T.close)}</button>
     </div>`;
@@ -738,14 +795,17 @@ export function showInAppGuide(opts = {}) {
   const input = el.querySelector("#saju-ia-email");
   const sendBtn = el.querySelector("#saju-ia-send");
   const msgEl = el.querySelector("#saju-ia-msg");
+  const spamEl = el.querySelector("#saju-ia-spam");
   if (form) form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     if (sendBtn && sendBtn.disabled) return;
     if (msgEl) showSajuIaMessage(msgEl, "", "");
+    if (spamEl) spamEl.hidden = true;
     if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = T.emailSending; }
     try {
       await sendEmailSignInLink(input ? input.value : "", { lang, location: ctx.location, page: ctx.page });
       if (msgEl) showSajuIaMessage(msgEl, T.emailSent, "ok");
+      if (spamEl) spamEl.hidden = false;
     } catch (e) {
       if (msgEl) showSajuIaMessage(msgEl, emailLinkErrorMessage(e, lang), "error");
     } finally {
@@ -846,8 +906,20 @@ export async function completeEmailSignInLink(rawEmail) {
     if (!email) {
       const e0 = new Error("auth/missing-email"); e0.code = "auth/missing-email"; throw e0;
     }
-    const cred = await signInWithEmailLink(auth, email, href);
-    const user = cred && cred.user;
+    // 지금 이 브라우저가 익명 계정이면: 새 로그인이 아니라 같은 계정에 이메일 자격을 연결(여전 계정 그대로 유지)
+    let baseUser = currentUser || auth.currentUser || null;
+    if (!baseUser && typeof auth.authStateReady === "function") {
+      try { await auth.authStateReady(); baseUser = auth.currentUser || null; } catch (_) { baseUser = null; }
+    }
+    let user = null;
+    if (baseUser && baseUser.isAnonymous) {
+      const linkCred = EmailAuthProvider.credentialWithLink(email, href);
+      const res = await linkWithCredential(baseUser, linkCred);
+      user = res && res.user;
+    } else {
+      const cred = await signInWithEmailLink(auth, email, href);
+      user = cred && cred.user;
+    }
     if (!user) {
       const e1 = new Error("auth/email-link-no-user"); e1.code = "auth/email-link-no-user"; throw e1;
     }
@@ -903,6 +975,7 @@ function openEmailLinkModal(opts = {}) {
         <button type="submit" class="saju-ia-btn saju-ia-btn-primary saju-ia-btn-block" id="saju-email-send">${escHtml(mode === "complete" ? T.completeBtn : T.emailBtn)}</button>
       </form>
       <p class="saju-ia-msg" id="saju-email-msg" role="status" aria-live="polite" hidden></p>
+      <p class="saju-ia-spam" id="saju-email-spam" hidden><span class="saju-ia-spam-ico" aria-hidden="true">📮</span><span>${escHtml(T.spamNote)}</span></p>
       <button type="button" class="saju-ia-close" data-saju-email-close>${escHtml(T.close)}</button>
     </div>`;
   document.body.appendChild(el);
@@ -912,6 +985,7 @@ function openEmailLinkModal(opts = {}) {
   const input = el.querySelector("#saju-email-input");
   const sendBtn = el.querySelector("#saju-email-send");
   const msgEl = el.querySelector("#saju-email-msg");
+  const spamEl = el.querySelector("#saju-email-spam");
   let closed = false;
   let succeeded = false;
   const close = () => {
@@ -932,6 +1006,7 @@ function openEmailLinkModal(opts = {}) {
     ev.preventDefault();
     if (!sendBtn || sendBtn.disabled) return;
     if (msgEl) showSajuIaMessage(msgEl, "", "");
+    if (spamEl) spamEl.hidden = true;
     sendBtn.disabled = true;
     sendBtn.textContent = T.emailSending;
     try {
@@ -944,6 +1019,7 @@ function openEmailLinkModal(opts = {}) {
       } else {
         await sendEmailSignInLink(input ? input.value : "", { lang, location: ctx.location, page: ctx.page });
         if (msgEl) showSajuIaMessage(msgEl, T.emailSent, "ok");
+        if (spamEl) spamEl.hidden = false;
         if (sendBtn.isConnected) { sendBtn.disabled = false; sendBtn.textContent = T.emailBtn; }
       }
     } catch (e) {
@@ -958,6 +1034,30 @@ function openEmailLinkModal(opts = {}) {
 /* 일반 브라우저용 보조 옵션 — 'Google이 안 되나요? 이메일 링크로 로그인' */
 export function openEmailLinkDialog(opts = {}) {
   return openEmailLinkModal({ mode: "send", lang: opts.lang || uiLang(), location: opts.location, page: opts.page });
+}
+
+/* 로그인 직후: 매칭 프로필이 아직 없으면 /matching/ 등록 화면으로 이어 준다.
+ *  - 이미 프로필이 있으면(false) 조용히 원래 화면 유지 — 불필요한 리다이렉트 금지.
+ *  - /matching/ 안, /ja/ 페이지, 프로필 확인 실패(unknown)면 이동하지 않는다. */
+export async function routeAfterLogin(user, opts = {}) {
+  if (typeof window === "undefined" || !window.location) return false;
+  if (!user || !user.uid || !user.emailVerified) return false;
+  try {
+    const p = String(window.location.pathname || "");
+    if (/^\/matching(\/|$)/.test(p)) return false;
+    if (/^\/ja(\/|$)/.test(p)) return false;
+  } catch (_) { /* ignore */ }
+  let hasProfile = null;
+  try {
+    const snap = await getDoc(doc(db, "match_profiles", user.uid));
+    hasProfile = snap.exists();
+  } catch (_) { hasProfile = null; }
+  if (hasProfile !== false) return false;
+  const from = opts.from === "google_login" ? "google_login" : "email_link";
+  try {
+    window.location.href = "/matching/?from=" + from;
+    return true;
+  } catch (_) { return false; }
 }
 
 /* 이메일 링크로 돌아왔을 때: 저장된 이메일이 있으면 바로 완료, 없으면 1회 입력 모달 */
@@ -977,7 +1077,10 @@ export function resumeEmailSignInLink() {
     if (savedEmail && MAIL_RE.test(savedEmail)) {
       try {
         const user = await completeEmailSignInLink(savedEmail);
-        if (user) showSajuIaToast(SAJU_IA_TEXT[lang].toastDone);
+        if (user) {
+          showSajuIaToast(SAJU_IA_TEXT[lang].toastDone);
+          try { await routeAfterLogin(user, { from: "email_link" }); } catch (_) { /* ignore */ }
+        }
         return user;
       } catch (e) {
         const ctl = openEmailLinkModal({ mode: "complete", lang, email: savedEmail, errorMessage: emailLinkErrorMessage(e, lang) });
@@ -990,7 +1093,10 @@ export function resumeEmailSignInLink() {
       const done = (u) => { if (!settled) { settled = true; resolve(u || null); } };
       const ctl = openEmailLinkModal({
         mode: "complete", lang, email: "",
-        onSuccess: (u) => done(u),
+        onSuccess: async (u) => {
+          try { if (u) await routeAfterLogin(u, { from: "email_link" }); } catch (_) { /* ignore */ }
+          done(u);
+        },
         onClose: () => done(null)
       });
       if (!ctl) done(null);
@@ -1014,20 +1120,33 @@ function decorateEmailAltLinks() {
   EMAIL_ALT_TARGETS.forEach((t) => {
     document.querySelectorAll(t.box).forEach((box) => {
       if (!box.querySelector(t.btn)) return;
+      if (box.querySelector(".ja-email-alt")) return; // /ja/ 는 ja.js 가 같은 버튼을 직접 그린다(중복 방지)
       let alt = box.querySelector(":scope > .saju-email-alt, :scope > * > .saju-email-alt");
       if (!alt) {
+        const inApp = !!detectInAppBrowser();
         alt = document.createElement("p");
         alt.className = "saju-email-alt";
+        alt.classList.toggle("is-inapp-primary", inApp);
         alt.setAttribute("data-saju-email-alt", t.loc);
         const b = document.createElement("button");
         b.type = "button";
         b.className = "saju-email-alt-btn";
-        b.textContent = T.altLink;
+        b.innerHTML = SAJU_MAIL_ICON_SVG + '<span class="saju-email-alt-label"></span>';
+        const lbl = b.querySelector(".saju-email-alt-label");
+        if (lbl) lbl.textContent = T.altBtn || T.altLink;
         b.addEventListener("click", () => { openEmailLinkDialog({ lang: uiLang(), location: t.loc, page: location.pathname }); });
         alt.appendChild(b);
         const btn = box.querySelector(t.btn);
         if (btn && btn.parentNode) {
-          btn.insertAdjacentElement("afterend", alt);
+          // 인앱 브라우저: 이메일 링크를 첫 번째(주 버튼)로 올린다. 일반 브라우저: Google 아래 보조 버튼.
+          if (inApp) btn.insertAdjacentElement("beforebegin", alt);
+          else btn.insertAdjacentElement("afterend", alt);
+          if (inApp && !box.querySelector(":scope > .saju-inapp-hint")) {
+            const hint = document.createElement("p");
+            hint.className = "saju-inapp-hint";
+            hint.textContent = INAPP_HINT[lang] || INAPP_HINT.ko;
+            btn.insertAdjacentElement("afterend", hint);
+          }
           const sync = () => { alt.hidden = !!(btn.classList.contains("hidden") || btn.hidden); };
           sync();
           try { new MutationObserver(sync).observe(btn, { attributes: true, attributeFilter: ["class", "hidden", "style"] }); } catch (_) { /* ignore */ }
