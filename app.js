@@ -2532,9 +2532,10 @@ async function startConsultingAnalysis(opts = {}) {
         </div>`;
     }
 
-    document.getElementById('c-title').innerHTML = `오늘은 <strong>${todayStem}(${stemTenGod})·${todayBranch}(${branchTenGod})</strong>일,<br>당신에게는 <strong>[${tenGodLabel}]</strong>의 기운이 함께 들어옵니다.`;
-    document.getElementById('c-saju-key').textContent = `명리학: 천간 ${todayStem} ${stemTenGod}(${stemSajuData.key}) · 지지 ${todayBranch} ${branchTenGod}(${sajuData.key})`;
-    document.getElementById('c-astro-key').textContent = `점성학: 달이 ${moonTransit.sign} (${moonTransit.elem}, 황경 ${moonTransit.deg.toFixed(1)}°)에 위치하여 ${astroData.key} 상승`;
+    document.getElementById('c-title').innerHTML = `오늘은 <span class="ct-keep"><strong>${todayStem}(${stemTenGod})·${todayBranch}(${branchTenGod})</strong>일,</span><br>당신에게는 <span class="ct-keep"><strong>[${tenGodLabel}]</strong>의</span> 기운이 함께 들어옵니다.`;
+    const escKey = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+    document.getElementById('c-saju-key').innerHTML = `명리학: 천간 ${escKey(todayStem)} <span class="ct-keep">${escKey(stemTenGod)}(${escKey(stemSajuData.key)})</span> · 지지 ${escKey(todayBranch)} <span class="ct-keep">${escKey(branchTenGod)}(${escKey(sajuData.key)})</span>`;
+    document.getElementById('c-astro-key').innerHTML = `점성학: 달이 ${escKey(moonTransit.sign)} <span class="ct-keep">(${escKey(moonTransit.elem)}, 황경 ${escKey(moonTransit.deg.toFixed(1))}°)에</span> 위치하여 <span class="ct-keep">${escKey(astroData.key)} 상승</span>`;
     const fortuneBasisEl = document.getElementById('c-fortune-basis');
     if (fortuneBasisEl) fortuneBasisEl.textContent = fortune.basisLine;
 

@@ -1856,3 +1856,115 @@ input:focus {
         padding: 0.9rem 0.85rem;
     }
 }
+
+/* ============================================================
+   ☀️ #fortune(오늘 운세·내 사주 보기) — 모바일 헤더·오늘의 요약 제목 줄바꿈
+   · 헤더: 뒤로가기 버튼을 왼쪽에 고정하고 제목은 360~375px에서 한 줄 유지
+   · 오늘의 요약: '丁(상관)·丑(정재)일,' ' [상관·정재]의' 조각이 찢어지지 않게 묶음
+   ============================================================ */
+#consulting-result-section .result-header {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) 34px;
+    align-items: start;
+    column-gap: 0.35rem;
+    padding: 0.25rem 0 0.9rem;
+    margin-bottom: 1.1rem;
+    background: transparent;
+    text-align: center;
+}
+
+#consulting-result-section .result-header .btn-icon {
+    grid-column: 1;
+    grid-row: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    margin: -4px 0 0 -5px;
+    font-size: 1.4rem;
+    line-height: 1;
+}
+
+#consulting-result-section .result-header > div {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    text-align: center;
+}
+
+#consulting-result-section .result-header h2 {
+    margin: 0;
+    font-size: clamp(1rem, 5vw, 1.4rem);
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    word-break: keep-all;
+}
+
+#consulting-result-section .result-header p {
+    margin: 0.3rem 0 0;
+    font-size: 0.72rem;
+    line-height: 1.45;
+    color: #888;
+    word-break: keep-all;
+    text-wrap: balance;
+}
+
+@media (max-width: 340px) {
+    #consulting-result-section .result-header {
+        grid-template-columns: 28px minmax(0, 1fr) 28px;
+        column-gap: 0.15rem;
+    }
+
+    #consulting-result-section .result-header h2 {
+        font-size: clamp(0.9rem, 4.9vw, 1rem);
+    }
+
+    #consulting-result-section .result-header p {
+        font-size: 0.68rem;
+    }
+}
+
+.consulting-overview {
+    background: linear-gradient(135deg, #475569, #94a3b8);
+    color: white;
+    padding: 1.5rem;
+    border-radius: 16px;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+/* 오늘의 요약 큰 제목 — 폭에 맞춰 글자 크기를 줄여 360px에서도 3줄로 정리 */
+#consulting-result-section #c-title {
+    margin-top: 0;
+    font-size: clamp(1rem, 4.9vw, 1.25rem);
+    line-height: 1.5;
+    font-weight: 600;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    text-wrap: pretty;
+}
+
+#consulting-result-section .ct-keep {
+    white-space: nowrap;
+}
+
+/* [사주]·[점성학] 요약 줄 — 단어 중간 줄바꿈 방지 */
+#consulting-result-section .overview-keys > div {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+}
+
+@media (max-width: 420px) {
+    .consulting-overview {
+        padding: 1.25rem 1.15rem;
+    }
+}
+
+@media (max-width: 340px) {
+    .consulting-overview {
+        padding: 1.1rem 0.95rem;
+    }
+}
