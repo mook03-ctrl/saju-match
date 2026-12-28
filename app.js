@@ -3,7 +3,7 @@ import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, wher
 import { evaluateNobleSaju, renderNobleBlock, setAdultGate, refreshNobleBlocks } from "./saju-noble.js?v=20";
 import { evaluateTendency, setTendencyCard, tendencyShareUrl, tendencyCardHtml, decodeTendencyCode, tendencyCodeOf } from "./saju-tendency.js?v=9";
 import { renderFortuneStory } from "./saju-story.js?v=13";
-import { computeTodayFortune, scoreBand, getYongsinInfo, pickSupplementEl } from "./saju-fortune-calc.js?v=4";
+import { computeTodayFortune, scoreBand, getYongsinInfo, pickSupplementEl } from "./saju-fortune-calc.js?v=5";
 import { shareElement, prepareShareImage, initShareActions } from "./saju-share.js?v=1";
 import { pickHook, FORTUNE_HOOKS, APPEARANCE_HOOKS } from "./saju-hook-data.js?v=4";
 import {
@@ -2470,6 +2470,15 @@ async function startConsultingAnalysis(opts = {}) {
         return `<div style="margin-top: 0.9rem; padding: 0.65rem 0.85rem; background: #eef2ff; border-left: 3px solid #6366f1; border-radius: 4px; font-size: 0.85rem; color: #3730a3; line-height: 1.55;"><strong>🔗 일진–원국:</strong> ${note}</div>`;
     }
 
+    // 원국에 이미 과다(≥30%)한 오행이 오늘 또 들어올 때 — 건강 점수·문구가 "괜찮다"로 흐르지 않게 경고 한 단락
+    function renderHealthWarning(warning) {
+        if (!warning || !warning.text) return "";
+        return `<div class="fortune-excess-warn" style="margin: 0.2rem 0 0.9rem; padding: 0.7rem 0.85rem; background: #fff7ed; border-left: 3px solid #f97316; border-radius: 4px; font-size: 0.85rem; color: #9a3412; line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere;">
+            <div style="font-weight: bold; margin-bottom: 0.3rem;">${warning.title}</div>
+            <div>${warning.text}</div>
+        </div>`;
+    }
+
     function renderScoreBar(score) {
         let color = score >= 80 ? '#10b981' : score >= 60 ? '#f59e0b' : '#ef4444';
         return `<div style="margin-bottom: 1.2rem; background: #f8fafc; padding: 1rem; border-radius: 8px; border: 1px solid #e2e8f0;">
@@ -2512,7 +2521,7 @@ async function startConsultingAnalysis(opts = {}) {
     document.getElementById('c-desc-romance').innerHTML = renderScoreBar(s_romance) + combinedTrait('romance', s_romance) + renderInteractionNote('romance') + renderOutfit('연애/대인', outfit.advice.romance);
     document.getElementById('c-desc-wealth').innerHTML = renderScoreBar(s_wealth) + combinedTrait('wealth', s_wealth) + renderInteractionNote('wealth') + renderOutfit('재물', outfit.advice.wealth)
         + `<span style="display:block; font-size:0.75rem; color:#94a3b8; margin-top:0.7rem; line-height:1.5;">※ 재물·투자 운세는 오늘의 기운을 읽은 참고용 해석이며, 투자 권유나 매매 자문이 아닙니다.</span>`;
-    document.getElementById('c-desc-health').innerHTML = renderScoreBar(s_health) + combinedTrait('health', s_health) + renderInteractionNote('health') + renderOutfit('건강/심리', outfit.advice.health);
+    document.getElementById('c-desc-health').innerHTML = renderScoreBar(s_health) + renderHealthWarning(fortune.healthWarning) + combinedTrait('health', s_health) + renderInteractionNote('health') + renderOutfit('건강/심리', outfit.advice.health);
 
     document.getElementById('c-remedy').innerHTML = `${astroData.remedy} ${fortune.remedyNote}`;
 

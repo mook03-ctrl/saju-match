@@ -3,6 +3,8 @@
  *  - 오늘 일진(천간·지지)의 십신을 둘 다 계산하고,
  *    내 원국의 오행 분포(과다·부족) · 용신·희신·기신 · 일진↔원국 합·충·형·해 · 시주 십신을
  *    아래 상수 가중치 표로 합산해 직장·연애·재물·건강 점수를 만든다.
+ *  - 건강은 원국에 이미 과다(≥30%)한 오행이 오늘 또 들어오면 '과다 유입' 보정을 따로 건다
+ *    (넘치는 오행의 용신·희신 가점을 막고, 과다 정도에 비례해 감점 · healthWarning 문구).
  *  - 난수 없음: 같은 입력이면 항상 같은 값. 원국·시주가 다르면 값이 달라진다.
  *  - 점수는 0~100으로 자른다(클램프). 종합은 네 영역 평균을 반올림.
  *  - 달의 황경은 Meeus 저정밀식(±0.2°)으로 계산한다(기존 선형 근사는 365일 중 48일 별자리 오차).
@@ -53,10 +55,18 @@ export function relationGroup(dayStem, targetChar) {
 }
 
 /* 보충 오행 고르기 — 용신 → 희신 → (둘 다 없거나 기신이면) 기신을 뺀 가장 얇은 오행.
- * 추천 코디·오행 컬러 카드·재물/건강/이동운 카드가 모두 이 한 규칙을 쓴다(기신은 색·방향으로 권하지 않는다). */
-export function pickSupplementEl({ yongEl, heeEl, giEl, counts } = {}) {
-    if (yongEl && yongEl !== giEl) return yongEl;
-    if (heeEl && heeEl !== giEl) return heeEl;
+ * 추천 코디·오행 컬러 카드·재물/건강/이동운 카드가 모두 이 한 규칙을 쓴다(기신은 색·방향으로 권하지 않는다).
+ * pcts(원국 오행 비중%)를 넘기면 이미 과다(≥EXCESS_PCT)한 오행은 "보충"으로 권하지 않는다
+ * (예: 용신 火가 원국에 42%로 넘치는 사주에 더 火를 보태는 색을 권하면 건강 경고와 어긋난다). */
+export function pickSupplementEl({ yongEl, heeEl, giEl, counts, pcts } = {}) {
+    const isExcess = (el) => !!(pcts && el && (pcts[el] || 0) >= EXCESS_PCT);
+    if (yongEl && yongEl !== giEl && !isExcess(yongEl)) return yongEl;
+    if (heeEl && heeEl !== giEl && !isExcess(heeEl)) return heeEl;
+    if (pcts) {
+        const byPct = EL_ORDER.slice().sort((a, b) => (pcts[a] || 0) - (pcts[b] || 0));
+        const el = byPct.find(e => e !== giEl && !isExcess(e));
+        if (el) return el;
+    }
     if (counts) {
         const sorted = EL_ORDER.slice().sort((a, b) => (counts[a] || 0) - (counts[b] || 0));
         const el = sorted.find(e => e !== giEl);
@@ -156,6 +166,57 @@ const DEFICIENT_FIT = { work: +1, romance: +2, wealth: +2, health: +4 };
 const EXCESS_DRAIN = { work: -2, romance: -1, wealth: -3, health: -4 };
 const DEFICIENT_PCT = 10;
 const EXCESS_PCT = 30;
+
+/* 2-3-1) 건강 — 원국 '과다 오행 유입' 보정 (2026-12-28 추가)
+ *  원국에서 이미 30% 이상(EXCESS_PCT)으로 넘치는 오행이 오늘 일진(또는 세운·월운)으로 또 들어오면,
+ *  십신 기본표·용신 가점만으로는 '오늘 몸이 좋다'는 점수가 나와 버린다
+ *  (예: 火 42% 원국에 丙午가 들어와 용신 火 가점 +5 · 비겁 health +2 ⇒ 건강 86, 과다 감점 −4는 묻힘).
+ *  그래서 과다 오행이 다시 들어올 때는 건강 영역에서만 아래를 적용한다.
+ *   ① 넘치는 오행의 용신·희신·조후 가점(fit)은 0으로 막는다 — 이미 넘치는 기운을 더 보태지 않는다.
+ *      (기신 감점은 그대로 둔다.)
+ *   ② 넘치는 오행의 십신 무리가 건강에 주는 '회복 가점'(비겁 +2, 인성 +5)도 0으로 막는다.
+ *      (비겁=활력·인성=회복은 오행이 모자랄 때의 이야기다. 식상·재성·관성의 음수는 그대로 둔다.)
+ *   ③ 과다 정도에 비례한 '과다 유입' 감점(overload)을 더한다.
+ *      요소당 −(2 + 0.5 × (원국 비중% − 30)), 최대 −8. 천간 0.4 · 지지 0.6 가중.
+ *      가중: 용신·희신·조후가 과다 → 1.0 (①로 가점을 막았으니 감점으로 분명히)
+ *            어느 쪽도 아닌 오행이 과다 → 0.5 (EXCESS_DRAIN −4가 이미 절반은 반영)
+ *            기신이 과다 → 0 (GISIN_FIT −5 · EXCESS_DRAIN −4로 이미 두 번 깎인다)
+ *  직장·연애·재물은 기존 EXCESS_DRAIN(−2/−1/−3) 그대로 둔다. */
+const EXCESS_OVERLOAD_BASE = 2;
+const EXCESS_OVERLOAD_PER_PCT = 0.5;
+const EXCESS_OVERLOAD_MAX = 8;
+const EXCESS_OVERLOAD_WEIGHT = { yong: 1.0, hee: 1.0, johu: 1.0, neutral: 0.5, gi: 0 };
+
+/* 2-3-2) 과다 오행별 건강 주의 문구 — 건강 탭 경고 한 단락에 쓴다.
+ *  counter = 나를 극하는 오행(克我者) — 과다한 쪽에 눌려 마르기 쉬운 자리(火多水乾 등).
+ *  "기운을 채우라"는 식의 오행 보충 권유는 넣지 않는다(기신이 겹칠 수 있어 생활 습관만 권한다). */
+const EXCESS_HEALTH_WARN = {
+    "목": {
+        symptom: "신경이 곤두서고 눈이 뻑뻑해지거나 근육·관절이 뻣뻣해지기 쉬워요",
+        counter: "금", counterPart: "폐·호흡기·피부",
+        care: "카페인·음주를 줄이고 눈과 목을 자주 쉬게 하세요"
+    },
+    "화": {
+        symptom: "심혈관·혈압이 오르고 염증·피부 트러블·수면 불안이 생기기 쉬워요",
+        counter: "수", counterPart: "신장·귀",
+        care: "늦은 밤 흥분과 카페인·매운 음식을 줄이고, 물을 충분히 마시고 일찍 잠자리에 드세요"
+    },
+    "토": {
+        symptom: "속이 더부룩하거나 체하기 쉽고 피부·관절이 무겁게 느껴지기 쉬워요",
+        counter: "목", counterPart: "간·근골격·눈",
+        care: "과식·야식을 줄이고 식사를 규칙적으로 하며, 가볍게 걸어 소화를 돕고 일찍 잠자리에 드세요"
+    },
+    "금": {
+        symptom: "기침·비염·피부 건조·변비가 생기기 쉬워요",
+        counter: "화", counterPart: "심혈관·수면",
+        care: "찬 바람을 피하고 물과 보습을 챙기며, 몸을 따뜻하게 하고 일찍 잠자리에 드세요"
+    },
+    "수": {
+        symptom: "허리·무릎이 시리고 수면·청력이 흔들리며 붓기가 생기기 쉬워요",
+        counter: "토", counterPart: "소화기",
+        care: "몸을 따뜻하게 하고 밤늦은 수분·염분 과다를 줄이며, 허리를 덥게 하고 일찍 잠자리에 드세요"
+    }
+};
 
 /* 2-4) 일진 지지 ↔ 원국 지지의 합·충·형·해 — 한 번 겹칠 때마다 아래 점수.
  *      같은 종류가 여러 기둥에 겹쳐도 최대 2회까지만 센다(INTERACTION_MAX).
@@ -331,6 +392,67 @@ function elementFitOf(el, ctx) {
     return { kind: "neutral", weights: null };
 }
 
+/* 원국에서 과다(≥EXCESS_PCT)한 오행이 오늘 들어올 때의 건강 감점(요소당 · 천간 0.4 / 지지 0.6 가중 전 값).
+ * 과다가 아니면 0. 과다하면 과다 정도에 비례하되 관계(용신·희신·조후/기신/중립)에 따라 가중을 다르게 준다. */
+export function excessOverloadOf(el, ctx) {
+    if (!el || !ctx || !ctx.pcts) return 0;
+    const pct = ctx.pcts[el];
+    if (pct === undefined || pct < EXCESS_PCT) return 0;
+    const role = (ctx.yongEl && el === ctx.yongEl) ? "yong"
+        : (ctx.heeEl && el === ctx.heeEl) ? "hee"
+        : (ctx.giEl && el === ctx.giEl) ? "gi"
+        : (ctx.johuEl && el === ctx.johuEl) ? "johu"
+        : "neutral";
+    const w = EXCESS_OVERLOAD_WEIGHT[role] || 0;
+    if (!w) return 0;
+    const mag = Math.min(EXCESS_OVERLOAD_MAX, EXCESS_OVERLOAD_BASE + EXCESS_OVERLOAD_PER_PCT * (pct - EXCESS_PCT));
+    return -Math.round(mag * w * 100) / 100;
+}
+
+/* 과다 오행이 오늘 들어올 때 건강 탭에 붙이는 경고 문단. 없으면 null. */
+export function buildHealthExcessWarning({ pcts, excess, stemEl, branchEl, stemChar, branchChar, yongEl, heeEl, giEl, johuEl }) {
+    if (!excess || !excess.length || !pcts) return null;
+    const items = [];
+    EL_ORDER.filter(e => excess.includes(e)).forEach(el => {
+        const parts = [];
+        if (stemEl === el) parts.push(stemChar);
+        if (branchEl === el) parts.push(branchChar);
+        if (!parts.length) return;
+        const pct = pcts[el] || 0;
+        const role = (yongEl && el === yongEl) ? "yong"
+            : (heeEl && el === heeEl) ? "hee"
+            : (giEl && el === giEl) ? "gi"
+            : (johuEl && el === johuEl) ? "johu"
+            : "neutral";
+        items.push({ el, han: ELEMENT_HAN[el], pct, role, parts, weight: EXCESS_OVERLOAD_WEIGHT[role] || 0 });
+    });
+    if (!items.length) return null;
+    const names = items.map(i => `${i.el}(${i.han})`).join("·");
+    const natalList = items.map(i => `${i.han} ${i.pct}%`).join("·");
+    const todayList = items.map(i => `${i.parts.join("·")}의 ${i.han}`).join(", ");
+    const roleLine = items.map(i => {
+        if (i.role === "yong") return `용신으로 잡힌 ${i.han}도 이 사주엔 이미 ${i.pct}%로 넘쳐 있어서, 더 보태면 오히려 몸이 버거워져요.`;
+        if (i.role === "hee") return `희신인 ${i.han}도 이미 ${i.pct}%로 넘쳐 있어서, 더 보태면 오히려 부담돼요.`;
+        if (i.role === "johu") return `조후로 쓰는 ${i.han}도 이미 ${i.pct}%로 넘쳐 있어서, 더 보태면 오히려 부담돼요.`;
+        if (i.role === "gi") return `기신(忌神)인 ${i.han}${josaSuffix(i.el, "이", "가")} 이미 ${i.pct}%로 넘쳐요.`;
+        return `원국 비중이 큰 ${i.han}${josaSuffix(i.el, "이", "가")}라 더해지면 넘치는 쪽이 더 커져요.`;
+    }).join(" ");
+    const symptomLine = items.map(i => {
+        const w = EXCESS_HEALTH_WARN[i.el];
+        if (!w) return "";
+        return `${i.han}${josaSuffix(i.el, "이", "가")} 넘치면 ${w.symptom} — 상극으로 ${ELEMENT_HAN[w.counter]}(${w.counter})의 자리인 ${w.counterPart}도 함께 지치기 쉬워요.`;
+    }).filter(Boolean).join(" ");
+    const primary = items.slice().sort((a, b) => b.weight - a.weight || b.pct - a.pct)[0];
+    const careLine = (EXCESS_HEALTH_WARN[primary.el] || {}).care || "무리한 일정을 줄이고 충분히 쉬세요";
+    const text = `원국에 이미 ${natalList}로 넘치는데, 오늘 ${todayList}${josaSuffix(items[items.length - 1].el, "이", "가")} 또 들어와요. ${roleLine} ${symptomLine} 오늘은 ${careLine}.`;
+    return {
+        level: "high",
+        title: `⚠️ ${names} 과다 주의`,
+        elements: items.map(i => ({ el: i.el, han: i.han, pct: i.pct, role: i.role, parts: i.parts })),
+        text
+    };
+}
+
 /* 원국·용신 요약(다른 화면에서도 같은 기준을 쓰도록 export) */
 export function getYongsinInfo(palja) {
     let strength = null, yongsin = null;
@@ -452,6 +574,13 @@ export function computeTodayFortune({ palja, todayStem, todayBranch, now = new D
     const stemRel = relationGroup(dayStem, todayStem);
     const branchRel = relationGroup(dayStem, todayBranch);
 
+    /* 과다 오행 유입 보정 (건강 전용 · 2-3-1) — 원국 30%↑ 오행이 오늘 천간·지지에 또 오는지 */
+    const stemExcess = excess.includes(todayStemEl);
+    const branchExcess = excess.includes(todayBranchEl);
+    const excessCtx = { pcts, yongEl, heeEl, giEl, johuEl };
+    const stemOverload = excessOverloadOf(todayStemEl, excessCtx);
+    const branchOverload = excessOverloadOf(todayBranchEl, excessCtx);
+
     /* 일진 지지 ↔ 원국 네 지지의 합·충·형·해 */
     const rawCounts = { yukhap: 0, chung: 0, hyeong: 0, hae: 0 };
     const details = [];
@@ -492,8 +621,20 @@ export function computeTodayFortune({ palja, todayStem, todayBranch, now = new D
             + BASE_COMMON_SCALE * (mix - BASE_AREA_MEAN[area])
             + BASE_DEVIATION_SCALE * mixCentered;
 
-        const fit = STEM_SHARE * (stemFit.weights ? stemFit.weights[area] : 0)
-            + BRANCH_SHARE * (branchFit.weights ? branchFit.weights[area] : 0);
+        /* 건강: 과다 오행이 다시 들어오면 그 오행의 용신·희신·조후 가점과 비겁·인성의 '회복 가점'을 0으로 막고
+         * 과다 정도에 비례한 overload 감점을 더한다. 다른 영역은 기존 가감점 그대로다. */
+        let stemFitPts = stemFit.weights ? stemFit.weights[area] : 0;
+        let branchFitPts = branchFit.weights ? branchFit.weights[area] : 0;
+        let stemRelPts = (AREA_RELATION_BONUS[stemRel] && AREA_RELATION_BONUS[stemRel][area]) || 0;
+        let branchRelPts = (AREA_RELATION_BONUS[branchRel] && AREA_RELATION_BONUS[branchRel][area]) || 0;
+        let overload = 0;
+        if (area === "health") {
+            overload = STEM_SHARE * stemOverload + BRANCH_SHARE * branchOverload;
+            if (stemExcess) { if (stemFitPts > 0) stemFitPts = 0; if (stemRelPts > 0) stemRelPts = 0; }
+            if (branchExcess) { if (branchFitPts > 0) branchFitPts = 0; if (branchRelPts > 0) branchRelPts = 0; }
+        }
+
+        const fit = STEM_SHARE * stemFitPts + BRANCH_SHARE * branchFitPts;
 
         const abundance =
             (deficient.includes(todayStemEl) ? STEM_SHARE * DEFICIENT_FIT[area] : 0)
@@ -503,32 +644,35 @@ export function computeTodayFortune({ palja, todayStem, todayBranch, now = new D
 
         const interaction = Object.keys(capped).reduce((s, t) => s + capped[t] * INTERACTION_POINTS[t][area], 0);
 
-        const relation =
-            STEM_SHARE * ((AREA_RELATION_BONUS[stemRel] && AREA_RELATION_BONUS[stemRel][area]) || 0)
-            + BRANCH_SHARE * ((AREA_RELATION_BONUS[branchRel] && AREA_RELATION_BONUS[branchRel][area]) || 0);
+        const relation = STEM_SHARE * stemRelPts + BRANCH_SHARE * branchRelPts;
 
         const hour = hasHour
             ? HOUR_STEM_SHARE * (HOUR_GROUP_POINTS[hourStemGroup] ? HOUR_GROUP_POINTS[hourStemGroup][area] : 0)
               + HOUR_BRANCH_SHARE * (HOUR_GROUP_POINTS[hourBranchGroup] ? HOUR_GROUP_POINTS[hourBranchGroup][area] : 0)
             : 0;
 
-        const raw = base + fit + abundance + interaction + relation + hour;
+        const raw = base + fit + abundance + overload + interaction + relation + hour;
         const expanded = BASE_TARGET + DISPERSION_SCALE * (raw - BASE_TARGET);
         scores[area] = clampScore(expanded);
         breakdown[area] = {
             base: Math.round(base * 100) / 100, fit: Math.round(fit * 100) / 100,
-            abundance: Math.round(abundance * 100) / 100, interaction: Math.round(interaction * 100) / 100,
+            abundance: Math.round(abundance * 100) / 100, overload: Math.round(overload * 100) / 100,
+            interaction: Math.round(interaction * 100) / 100,
             relation: Math.round(relation * 100) / 100, hour: Math.round(hour * 100) / 100,
             raw: Math.round(raw * 100) / 100, expanded: Math.round(expanded * 100) / 100, score: scores[area]
         };
     });
     scores.overall = clampScore((scores.work + scores.romance + scores.wealth + scores.health) / 4);
 
-    /* 코디 — 용신 우선, 기신 색 회피 (pickSupplementEl 한 규칙) */
-    const outfitEl = pickSupplementEl({ yongEl, heeEl, giEl });
-    const accentEl = (heeEl && heeEl !== outfitEl && heeEl !== giEl) ? heeEl : "";
+    /* 코디 — 용신 우선, 기신 색 회피 (pickSupplementEl 한 규칙).
+     * 원국에 이미 과다(≥30%)한 오행은 용신·희신이라도 색으로 더하지 않는다(건강 과다 주의와 같은 결). */
+    const outfitEl = pickSupplementEl({ yongEl, heeEl, giEl, pcts });
+    const accentEl = (heeEl && heeEl !== outfitEl && heeEl !== giEl && !excess.includes(heeEl)) ? heeEl : "";
     const outfitEntry = OUTFIT_BY_ELEMENT[outfitEl];
-    const outfitReason = `용신 ${ELEMENT_HAN[outfitEl]}(${outfitEl}) 기운을 보태는 색으로 골랐어요`
+    const outfitRole = outfitEl === yongEl ? "용신" : outfitEl === heeEl ? "희신" : "보충 오행";
+    const yongExcess = !!yongEl && excess.includes(yongEl) && outfitEl !== yongEl;
+    const outfitReason = `${outfitRole} ${ELEMENT_HAN[outfitEl]}(${outfitEl}) 기운을 보태는 색으로 골랐어요`
+        + (yongExcess ? ` · 용신 ${ELEMENT_HAN[yongEl]}(${yongEl})는 원국에 ${pcts[yongEl]}%로 넘쳐 색으로 더하지 않았어요` : "")
         + (accentEl ? ` · 포인트는 희신 ${ELEMENT_HAN[accentEl]}(${accentEl})` : "")
         + (giEl ? ` · 기신 ${ELEMENT_HAN[giEl]}(${giEl}) 색은 피했어요` : "") + ".";
     const outfit = {
@@ -575,6 +719,13 @@ export function computeTodayFortune({ palja, todayStem, todayBranch, now = new D
     const remedyNote = `오늘은 천간 ${todayStem}(${stemTenGod})·지지 ${todayBranch}(${branchTenGod})의 기운이 함께해 `
         + (REMEDY_NOTES[branchTenGod] || REMEDY_NOTES["비견"]);
 
+    /* 과다 오행 유입 주의 — 건강 탭 경고 한 단락 (없으면 null) */
+    const healthWarning = buildHealthExcessWarning({
+        pcts, excess, stemEl: todayStemEl, branchEl: todayBranchEl,
+        stemChar: todayStem, branchChar: todayBranch,
+        yongEl, heeEl, giEl, johuEl
+    });
+
     return {
         todayStem, todayBranch, todayPillar: `${todayStem}${todayBranch}`,
         stemTenGod, branchTenGod, tenGodLabel,
@@ -585,7 +736,7 @@ export function computeTodayFortune({ palja, todayStem, todayBranch, now = new D
         interactions: { counts: rawCounts, capped, details },
         interactionNotes,
         hour: { hasHour, pillar: hasHour ? `${palja.hS}${palja.hB}` : "", stemTenGod: hourStemTenGod, branchTenGod: hourBranchTenGod, stemGroup: hourStemGroup, branchGroup: hourBranchGroup },
-        scores, breakdown,
+        scores, breakdown, healthWarning,
         outfit, basisLine, remedyNote
     };
 }
