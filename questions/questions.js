@@ -18,10 +18,10 @@ import {
 import { getAuth, signOut } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js";
 import {
   initAccount, onAccountChange, getCurrentUser, signInWithGoogle,
-  googleAuthErrorMessage, loadSavedProfile
-} from "/account.js?v=3";
+  googleAuthErrorMessage, loadSavedProfile, trackLoginCta
+} from "/account.js?v=4";
 import { buildSajuSummaryFromInputs, calcAppearancePopularity, computeCompat } from "/compat-engine.js?v=6";
-import { evaluateNobleSaju, evaluateNobleFromSummary } from "/saju-noble.js?v=19";
+import { evaluateNobleSaju, evaluateNobleFromSummary } from "/saju-noble.js?v=20";
 
 /* ------------------------------------------------------------
  * 0) Firebase (account.js 와 같은 설정·같은 앱 인스턴스)
@@ -76,6 +76,7 @@ const PREFILL = (() => {
 function detectLang() {
   let q = "";
   try { q = new URLSearchParams(location.search).get("lang") || ""; } catch (_) { q = ""; }
+  if (/[?&]oobCode=/.test(location.search)) q = ""; // 이메일 로그인 링크 복귀 때 Firebase가 붙인 lang은 무시
   if (q === "ko" || q === "ja") {
     try { localStorage.setItem("sajuSiteLang", q); } catch (_) { /* ignore */ }
     try {
@@ -771,6 +772,7 @@ async function googleLoginClick(e, msgId) {
   const btn = e && e.currentTarget ? e.currentTarget : null;
   const msg = $(msgId || "q-google-msg");
   const label = btn ? btn.querySelector("span") : null;
+  trackLoginCta("questions_google", location.pathname);
   if (btn) btn.disabled = true;
   if (label) label.textContent = T("googleLoggingIn");
   if (msg) { msg.hidden = true; msg.textContent = ""; }
@@ -791,6 +793,7 @@ function googleErrorMessage(err) {
   if (LANG === "ko") return base;
   const code = (err && err.code) || "";
   const JA = {
+    "auth/inapp-browser-blocked": "アプリ内ブラウザではGoogleログインができません。右上の ⋯ →「外部ブラウザで開く」から開くか、メールの1回限りのログインリンクを受け取ってください。",
     "auth/popup-closed-by-user": "Googleのログイン画面が閉じられたため、キャンセルされました。もう一度お試しください。",
     "auth/cancelled-popup-request": "Googleのログイン画面が閉じられたため、キャンセルされました。もう一度お試しください。",
     "auth/unauthorized-domain": "このアドレスではGoogleログインを使えません。saju-match.com の公式アドレスからお試しください。",

@@ -23,6 +23,14 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <!-- AdSense (추천 인연 더보기 보상형 광고 훅 — 승인 후 adBreak 사용) -->
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7863183620197765" crossorigin="anonymous"></script>
+<!-- Google Analytics 4 (gtag.js) — 매칭 화면 로그인 CTA·실패 계측용 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-EBN14CPTZB"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-EBN14CPTZB');
+</script>
 </head>
 <body>
 <div class="app" id="app">
@@ -87,6 +95,6 @@
 <div id="modal-root"></div>
 <div id="toast-root" aria-live="polite"></div>
 
-<script type="module" src="matching.js?v=46"></script>
+<script type="module" src="matching.js?v=47"></script>
 </body>
 </html>

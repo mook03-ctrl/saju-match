@@ -14,11 +14,14 @@ import {
 } from "./ilju-calc.js?v=2";
 import { logSajuSearch } from "/saju-search-log.js?v=1";
 
+/* 이메일 1회용 로그인 링크로 돌아온 경우 — account.js 가 로그인을 완료한다 */
+try { if (/[?&]oobCode=/.test(location.search)) import("/account.js?v=4").then((m) => m.resumeEmailSignInLink()).catch(() => {}); } catch (_) { /* ignore */ }
+
 /* ---------- 1) 언어 ---------- */
 const LANG_KEY = "sajuSiteLang";
 function detectLang() {
   const q = new URLSearchParams(location.search);
-  const ql = q.get("lang");
+  const ql = /[?&]oobCode=/.test(location.search) ? "" : q.get("lang"); // 이메일 로그인 링크 복귀 때 Firebase가 붙인 lang은 무시
   if (ql === "ja" || ql === "ko") {
     try { localStorage.setItem(LANG_KEY, ql); } catch (_) { /* ignore */ }
     return ql;
@@ -578,7 +581,7 @@ function retry() {
 let accountMod = null;
 async function loadAccount() {
   if (accountMod) return accountMod;
-  accountMod = await import("/account.js?v=3");
+  accountMod = await import("/account.js?v=4");
   return accountMod;
 }
 function setLoginMsg(msg, isError) {
@@ -625,7 +628,7 @@ function initAuth() {
       if (label) label.textContent = T("loginOpening");
       setLoginMsg(T("loginOpening"), false);
       try {
-        const sw = await import("/signin-widget.js?v=3");
+        const sw = await import("/signin-widget.js?v=4");
         const user = await sw.startGoogleSignIn();
         if (!user) { // 같은 탭 redirect 로 이동 중
           return;

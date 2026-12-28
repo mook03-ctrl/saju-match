@@ -15,8 +15,8 @@
 import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 import {
-  initAccount, onAccountChange, getCurrentUser, signInWithGoogle, googleAuthErrorMessage, loadSavedProfile
-} from "/account.js?v=3";
+  initAccount, onAccountChange, getCurrentUser, signInWithGoogle, googleAuthErrorMessage, loadSavedProfile, trackLoginCta
+} from "/account.js?v=4";
 import {
   buildSajuSummaryFromInputs, computeCompat, buildReport,
   personalityScoreLabel, wealthScoreLabel, sexualScoreLabel, elementLineText, E_SYNERGY, ELEMENT_HAN, esc
@@ -54,6 +54,7 @@ const ORIGIN = (location.origin && /^https?:/.test(location.protocol)) ? locatio
 function detectLang() {
   let q = "";
   try { q = new URLSearchParams(location.search).get("lang") || ""; } catch (_) { q = ""; }
+  if (/[?&]oobCode=/.test(location.search)) q = ""; // 이메일 로그인 링크 복귀 때 Firebase가 붙인 lang은 무시
   if (q === "ko" || q === "ja") {
     try { localStorage.setItem("sajuSiteLang", q); } catch (_) { /* ignore */ }
     try {
@@ -660,6 +661,7 @@ function savedInfoText(p) {
 async function googleLoginClick() {
   const btn = $("#create-google-btn");
   const msg = $("#create-google-msg");
+  trackLoginCta("invite_google", location.pathname);
   if (btn) {
     btn.disabled = true;
     const sp = btn.querySelector("span");

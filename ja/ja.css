@@ -234,6 +234,26 @@ article .ja-hero-lead {
     gap: 0.35rem;
 }
 
+.ja-email-alt {
+    align-self: center;
+    margin-top: 0.1rem;
+    padding: 0.1rem 0.25rem;
+    border: 0;
+    background: transparent;
+    color: #64748b;
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 500;
+    line-height: 1.5;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
+.ja-email-alt:hover {
+    color: #0f172a;
+}
+
 article .ja-login-msg {
     margin: 0;
     font-size: 0.76rem;

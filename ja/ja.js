@@ -31,6 +31,9 @@ const JA_ERRORS = {
 
 function jaErrorMessage(err) {
   const code = (err && err.code) || '';
+  if (code === 'auth/inapp-browser-blocked' || (err && err.inapp)) {
+    return 'アプリ内ブラウザではGoogleログインができません。右上の ⋯ →「外部ブラウザで開く」から開くか、メールの1回限りのログインリンクを受け取ってください。';
+  }
   return JA_ERRORS[code] || 'Googleログインに失敗しました。しばらくしてからもう一度お試しください。';
 }
 
@@ -46,7 +49,11 @@ buttons.forEach((btn) => {
     if (msg) { msg.hidden = true; msg.textContent = ''; msg.classList.remove('is-error'); }
     let mod = null;
     try {
-      mod = await import('/signin-widget.js?v=3');
+      try {
+        const acc = await import('/account.js?v=4');
+        acc.trackLoginCta('ja_login', location.pathname);
+      } catch (_) { /* ignore */ }
+      mod = await import('/signin-widget.js?v=4');
       const user = await mod.startGoogleSignIn();
       if (!user) return; // 同じタブのリダイレクトで移動中
       if (msg) { msg.hidden = false; msg.textContent = 'ログインしました。相性ページへ移動します…'; }
@@ -69,11 +76,39 @@ buttons.forEach((btn) => {
   try { pending = sessionStorage.getItem('sajuGoogleRedirectPending') === '1'; } catch (_) { pending = false; }
   if (!pending) return;
   try {
-    const mod = await import('/signin-widget.js?v=3');
+    const mod = await import('/signin-widget.js?v=4');
     const user = await mod.resumeRedirect();
     try { sessionStorage.removeItem('sajuGoogleRedirectPending'); } catch (_) { /* ignore */ }
     if (user) location.replace(NEXT_URL);
   } catch (_) {
     try { sessionStorage.removeItem('sajuGoogleRedirectPending'); } catch (__) { /* ignore */ }
   }
+})();
+
+/* メールの1回限りのログインリンクから戻った場合 — account.js がログインを完了してから相性ページへ */
+(function () {
+  let hasLink = false;
+  try { hasLink = /[?&]oobCode=/.test(location.search); } catch (_) { hasLink = false; }
+  if (!hasLink) return;
+  import('/account.js?v=4').then((acc) => acc.resumeEmailSignInLink()).then((user) => {
+    if (user) location.replace(NEXT_URL);
+  }).catch(() => { /* ignore */ });
+})();
+
+/* 「Googleでログインできない場合は？メールリンクでログイン」 補助リンク */
+(function () {
+  const altText = 'Googleでログインできない場合は？メールリンクでログイン';
+  document.querySelectorAll('.ja-google-wrap').forEach((wrap) => {
+    if (wrap.querySelector('.ja-email-alt')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ja-email-alt';
+    btn.textContent = altText;
+    btn.addEventListener('click', () => {
+      import('/account.js?v=4').then((acc) => {
+        acc.openEmailLinkDialog({ lang: 'ja', location: 'ja_email_link', page: location.pathname });
+      }).catch(() => { /* ignore */ });
+    });
+    wrap.appendChild(btn);
+  });
 })();

@@ -36,6 +36,8 @@
     (function(){
       try {
         var qs = new URLSearchParams(location.search);
+        /* 이메일 1회용 로그인 링크 복귀(?mode=signIn&oobCode=…): 주소를 건드리지 않고 account.js 가 로그인을 완료하게 둔다 */
+        if (qs.get('oobCode')) return;
         var lang = qs.get('lang');
         if (lang === 'ja') { try { localStorage.setItem('sajuSiteLang', 'ja'); } catch(_){} location.replace('/ja/'); return; }
         if (lang === 'ko') {
@@ -1075,6 +1077,6 @@
     </div>
 
     <div id="pair-gate-root" class="pair-gate hidden" role="dialog" aria-modal="true" aria-labelledby="pair-gate-title"></div>
-    <script type="module" src="app.js?v=82"></script>
+    <script type="module" src="app.js?v=83"></script>
 </body>
 </html>

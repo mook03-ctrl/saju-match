@@ -58,8 +58,8 @@
       if (msg) { msg.hidden = true; msg.textContent = ''; }
       var mod = null;
       try {
-        try { var acc = await import('/account.js?v=3'); acc.trackLoginCta('article_login_promo', location.pathname); } catch (_) { /* ignore */ }
-        mod = await import('/signin-widget.js?v=3');
+        try { var acc = await import('/account.js?v=4'); acc.trackLoginCta('article_login_promo', location.pathname); } catch (_) { /* ignore */ }
+        mod = await import('/signin-widget.js?v=4');
         var user = await mod.startGoogleSignIn();
         if (!user) return; // 같은 탭 redirect 로 이동 중
         // 로그인 완료 — 저장된 내 사주가 있으면 홈에서 #fortune 결과가 바로 열린다
@@ -81,7 +81,7 @@
     var pending = false;
     try { pending = sessionStorage.getItem('sajuGoogleRedirectPending') === '1'; } catch (e) { pending = false; }
     if (!pending) return;
-    import('/signin-widget.js?v=3').then(function (mod) {
+    import('/signin-widget.js?v=4').then(function (mod) {
       return mod.resumeRedirect();
     }).then(function (user) {
       try { sessionStorage.removeItem('sajuGoogleRedirectPending'); } catch (e) { /* ignore */ }
@@ -89,6 +89,16 @@
     }).catch(function () {
       try { sessionStorage.removeItem('sajuGoogleRedirectPending'); } catch (e) { /* ignore */ }
     });
+  }
+
+  /* 이메일 1회용 로그인 링크로 돌아온 경우: account.js 가 로그인을 완료한다 */
+  function resumeEmailLink() {
+    var hasLink = false;
+    try { hasLink = /[?&]oobCode=/.test(location.search); } catch (e) { hasLink = false; }
+    if (!hasLink) return;
+    import('/account.js?v=4').then(function (mod) {
+      return mod.resumeEmailSignInLink();
+    }).catch(function () { /* ignore */ });
   }
 
   function init() {
@@ -115,6 +125,7 @@
     });
 
     injectLoginPromo();
+    resumeEmailLink();
     resumeGoogleRedirect();
   }
 

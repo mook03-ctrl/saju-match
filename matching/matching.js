@@ -9,7 +9,7 @@
  *      · 유료 충전(첫 결제 5장 1,500원 / 정가 5장 2,900원)은 "곧 오픈" 안내만 표시
  * ============================================================ */
 
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
+import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
 import {
   getAuth, onAuthStateChanged, setPersistence, browserLocalPersistence,
   createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
@@ -25,12 +25,16 @@ import {
   evaluateNobleSaju, evaluateNobleFromSummary,
   renderNobleBlock, nobleFreeCardHtml, nobleMiniHtml, nobleMeCardHtml,
   requestNobleUnlock, makeNobleSpecs, setAdultGate, refreshNobleBlocks
-} from "../saju-noble.js?v=19";
+} from "../saju-noble.js?v=20";
 import {
   TEN_GOD_SEX, SEX_TAG, EL_OVER_SEX, TOUCH_LABEL, TOUCH_PAIR_SEX, EL_STAMINA,
   SEDUCE_TEMPO, SEDUCE_TG, SEDUCE_TOUCH, SEDUCE_EL
 } from "../saju-noble-data.js?v=7";
 import { initShareActions } from "../saju-share.js?v=1";
+import {
+  isInAppBrowser, getInAppBlockError, trackLoginCta as trackSharedLoginCta,
+  googleAuthErrorMessage as sharedGoogleAuthErrorMessage
+} from "../account.js?v=4";
 
 /* ------------------------------------------------------------
  * Firebase 설정 (기존 app.js / admin/index.html 과 동일한 tellmescret)
@@ -44,7 +48,7 @@ const firebaseConfig = {
   appId: "1:373304860236:web:f70646ad6e4c0f68361ee9"
 };
 
-const app = initializeApp(firebaseConfig);
+const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 try { auth.languageCode = "ko"; } catch (_) { /* ignore */ }
@@ -5633,6 +5637,10 @@ function setGoogleAuthError(message) {
 }
 
 function googleAuthErrorMessage(code) {
+  // 인앱 브라우저(인스타그램·카카오톡 등): Google OAuth 가 막힌다 → account.js 안내 문구로 분기
+  if (code === "auth/inapp-browser-blocked" || isInAppBrowser()) {
+    return sharedGoogleAuthErrorMessage({ code: code || "auth/inapp-browser-blocked", inapp: true });
+  }
   switch (code) {
     case "auth/popup-closed-by-user":
     case "auth/cancelled-popup-request":
@@ -5662,9 +5670,23 @@ function newGoogleProvider() {
   return provider;
 }
 
+function logMatchingLoginError(code) {
+  const c = String(code || "auth/unknown");
+  if (c === "auth/inapp-browser-blocked") return; // account.js getInAppBlockError 가 이미 기록
+  try {
+    if (typeof window.gtag === "function") {
+      window.gtag("event", "login_error", {
+        code: c, location: "matching_google", page: location.pathname,
+        inapp: isInAppBrowser(), method: "google"
+      });
+    }
+  } catch (_) { /* ignore */ }
+}
+
 function handleGoogleAuthFailure(e) {
   const code = e?.code || "";
   console.warn("google sign-in failed:", code, e);
+  logMatchingLoginError(code);
   if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return; // 사용자가 닫음
   S.googleAuthError = googleAuthErrorMessage(code);
   if (code === "auth/account-exists-with-different-credential") {
@@ -5691,6 +5713,11 @@ async function signInWithGoogle() {
   if (label) label.textContent = "Google 계정 확인 중…";
   let signedInUser = null;
   try {
+    // 계측(계정 공통 sessionStorage 호환): login_cta_click + sajuLoginCtaPending → 로그인 성공 시 login_success
+    trackSharedLoginCta("matching_google", location.pathname);
+    // 인앱 브라우저면 팝업을 열지 않고 안내 시트(외부 브라우저 열기 + 이메일 로그인 링크) 표시
+    const inAppErr = getInAppBlockError({ location: "matching_google", page: location.pathname });
+    if (inAppErr) throw inAppErr;
     await setPersistence(auth, browserLocalPersistence);
     const cred = await signInWithPopup(auth, newGoogleProvider());
     const user = cred?.user;
