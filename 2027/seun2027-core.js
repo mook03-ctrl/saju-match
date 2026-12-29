@@ -88,14 +88,14 @@ export function exactTenGod(dayStem, otherChar) {
   return "";
 }
 function groupOfGod(god) {
-  if (god === "비견" || god === "겹재") return "비겁";
+  if (god === "비견" || god === "겁재") return "비겁";
   if (god === "식신" || god === "상관") return "식상";
   if (god === "정재" || god === "편재") return "재성";
   if (god === "정관" || god === "편관") return "관성";
   if (god === "정인" || god === "편인") return "인성";
   return "";
 }
-/* 겹재 → 겁재 오타 방지: exactTenGod 는 '겁재'를 돌려준다 */
+/* exactTenGod 이 돌려주는 십성 이름을 그대로 쓴다(비견·겁재·식신·상관·편재·정재·편관·정관·편인·정인) */
 function exactTenGodFixed(dayStem, otherChar) {
   return exactTenGod(dayStem, otherChar);
 }
@@ -399,6 +399,197 @@ const THEME = {
     area: { ko: "받은 도움이 내 힘으로 차오르는 결", ja: "受けた助けが自分の力へ変わる流れ" }
   }
 };
+/* 일간별 슬로건 · 결 · 한 해 문장 — THEME 5종 위에 10 일간 각각의 문장을 얹는다 */
+const DAY_SLOGAN = {
+  甲: {
+    slogan: { ko: "태우지 말고 거두기", ja: "燃やさず、収める" },
+    sub: { ko: "상관의 표현 · 정재의 결실", ja: "傷官の表現・正財の実り" },
+    hookTail: { ko: "말과 아이디어는 밖으로 흐르되, 이미 키운 것을 결과물로 거두는 데 힘이 실려요.", ja: "言葉やアイデアは外へ流れますが、育てたものを形ある結果として収める力が働きます。" },
+    sentence: { ko: "말과 아이디어가 밖으로 쏟아지는 해 — 새로 벌이기보다 이미 키운 것을 결과물로 거두는 데 힘이 실려요.", ja: "言葉やアイデアが外へあふれる一年 — 新しく始めるより、すでに育てたものを結果として収める力が働きます。" }
+  },
+  乙: {
+    slogan: { ko: "꽃에서 열매로", ja: "花から実へ" },
+    sub: { ko: "식신의 산출 · 편재의 기회", ja: "食神の生産・偏財の機会" },
+    hookTail: { ko: "표현이 소득으로 이어져, 마무리한 것을 상품처럼 보여 줄 때 값이 붙어요.", ja: "表現が収入につながり、仕上げたものを商品のように見せるときに値がつきます。" },
+    sentence: { ko: "표현이 소득으로 이어지는 해 — 마무리한 것을 상품처럼 보여 줄 때 값이 붙어요.", ja: "表現が収入につながる一年 — 仕上げたものを商品のように見せるときに値がつきます。" }
+  },
+  丙: {
+    slogan: { ko: "잘 지키기", ja: "しっかり守る" },
+    sub: { ko: "겁재의 경쟁 · 상관의 표현", ja: "劫財の競争・傷官の表現" },
+    hookTail: { ko: "사람과 경쟁 사이에서 내 몫을 지키고, 베풀되 계산하는 감각이 중요해요.", ja: "人と競争の間で自分の取り分を守り、与えつつ計算する感覚が大切です。" },
+    sentence: { ko: "사람과 경쟁 사이에서 내 몫을 지키는 해 — 주변을 살피며 베풀고 계산하는 감각이 중요해요.", ja: "人と競争の間で自分の取り分を守る一年 — 周りを見ながら与え、計算する感覚が大切です。" }
+  },
+  丁: {
+    slogan: { ko: "거울 보기", ja: "鏡を見る" },
+    sub: { ko: "비견의 자리 · 식신의 산출", ja: "比肩の位置・食神の生産" },
+    hookTail: { ko: "남과 비교하며 나를 돌아보되, 비교는 거울로만 쓰고 하나에 집중하면 결실이 따라요.", ja: "人と比べて自分を見つめ直しつつ、比較は鏡としてだけ使い、一つに集中すれば実りがついてきます。" },
+    sentence: { ko: "남과 비교하며 나를 되돌아보는 해 — 비교는 방향을 찾는 거울로만 쓰고, 하나에 집중하면 결실이 따라요.", ja: "人と比べて自分を見つめ直す一年 — 比較は方向を探す鏡としてだけ使い、一つに集中すれば実りがついてきます。" }
+  },
+  戊: {
+    slogan: { ko: "이것 해야 돼", ja: "これをやる" },
+    sub: { ko: "정인의 도움 · 겁재의 간섭", ja: "正印の助け・劫財の干渉" },
+    hookTail: { ko: "도움과 간섭이 함께 오니, 받은 것을 내 것으로 체계화하고 실행을 미루지 않는 게 관건이에요.", ja: "助けと干渉が一緒に来るので、受けたものを自分のものとして組み立て、実行を先延ばしにしないのが肝心です。" },
+    sentence: { ko: "도움과 간섭이 함께 오는 해 — 받은 것을 내 것으로 체계화하고, 실행을 미루지 않는 게 관건이에요.", ja: "助けと干渉が一緒に来る一年 — 受けたものを自分のものとして組み立て、実行を先延ばしにしないのが肝心です。" }
+  },
+  己: {
+    slogan: { ko: "하던 일 그대로", ja: "やることをそのまま" },
+    sub: { ko: "편인의 생각 · 비견의 페이스", ja: "偏印の思考・比肩のペース" },
+    hookTail: { ko: "생각이 깊어지되 눈앞의 일은 하던 대로 꾸준히 굴리는 게 잘 맞아요.", ja: "考えは深まりますが、目の前のことはいつもどおりこつこつ続けるのがよく合います。" },
+    sentence: { ko: "생각은 깊어지는데 눈앞의 일이 더뎌 보이는 해 — 하던 일을 꾸준히 굴리고, 정보 오류만 조심해요.", ja: "考えは深まるのに目の前のことが遅く見える一年 — 続けてきたことをこつこつ回し、情報の誤りだけ気をつけましょう。" }
+  },
+  庚: {
+    slogan: { ko: "속도조절", ja: "速度調整" },
+    sub: { ko: "정관의 평가 · 정인의 배움", ja: "正官の評価・正印の学び" },
+    hookTail: { ko: "평가받되 급하지 않게 루틴으로 버티면 하반기에 자리가 잡혀요.", ja: "評価されつつも、焦らずルーティンで続ければ下半期に居場所が定まります。" },
+    sentence: { ko: "평가받는 해 — 내 능력치를 확인받되, 급하지 않게 루틴으로 버티면 하반기에 자리가 잡혀요.", ja: "評価される一年 — 自分の力を見定められつつ、焦らずルーティンで続ければ下半期に居場所が定まります。" }
+  },
+  辛: {
+    slogan: { ko: "업그레이드·인내", ja: "アップグレード・忍耐" },
+    sub: { ko: "편관의 압박 · 편인의 탐구", ja: "偏官の圧力・偏印の探究" },
+    hookTail: { ko: "압박이 오는 만큼 참을성이 자라니, 기술·공부로 무장하고 말과 감정을 낮춰요.", ja: "圧力の分だけ忍耐が育つので、技術や学びで備え、言葉と感情を抑えましょう。" },
+    sentence: { ko: "압박이 오는 만큼 참을성이 자라는 해 — 기술·공부로 무장하고, 말과 감정을 낮춰요.", ja: "圧力が来る分だけ忍耐が育つ一年 — 技術や学びで備え、言葉と感情を抑えましょう。" }
+  },
+  壬: {
+    slogan: { ko: "방향성", ja: "方向性" },
+    sub: { ko: "정재의 책임 · 정관의 자리", ja: "正財の責任・正官の立場" },
+    hookTail: { ko: "책임과 권한이 함께 묶여 답답할 수 있지만, 한 방향으로 길게 가는 힘이 생겨요.", ja: "責任と権限が一緒に結ばれて窮屈に感じても、一つの方向へ長く進む力が生まれます。" },
+    sentence: { ko: "책임과 권한이 함께 묶이는 해 — 가족·조직에 묶여 답답할 수 있지만, 한 방향으로 길게 가는 힘이 생겨요.", ja: "責任と権限が一緒に結ばれる一年 — 家族や組織に縛られて窮屈に感じても、一つの方向へ長く進む力が生まれます。" }
+  },
+  癸: {
+    slogan: { ko: "공부하고 정리하기", ja: "学んで、整える" },
+    sub: { ko: "편재의 기회 · 편관의 전환", ja: "偏財の機会・偏官の転換" },
+    hookTail: { ko: "부딪힘 속에서 방향을 새로 잡으니, 큰 지출·큰 결정은 미루고 공부와 정리로 준비해요.", ja: "ぶつかりの中で方向を新しく定め直すので、大きな出費や決断は先延ばしにし、学びと整理で備えます。" },
+    sentence: { ko: "부딪힘 속에서 방향을 새로 잡는 해 — 큰 지출·큰 결정은 미루고, 공부와 정리로 다음 해를 준비해요.", ja: "ぶつかりの中で方向を新しく定め直す一年 — 大きな出費や大きな決断は先延ばしにし、学びと整理で次の年を備えます。" }
+  }
+};
+
+/* 계절생 — 태어난 달(월지) 기준 */
+const SEASON_BY_BRANCH = {
+  寅: "봄", 卯: "봄", 辰: "봄", 巳: "여름", 午: "여름", 未: "여름",
+  申: "가을", 酉: "가을", 戌: "가을", 亥: "겨울", 子: "겨울", 丑: "겨울"
+};
+const SEASON_LABEL = {
+  봄: { ko: "봄생", ja: "春生まれ", range: "寅·卯·辰" },
+  여름: { ko: "여름생", ja: "夏生まれ", range: "巳·午·未" },
+  가을: { ko: "가을생", ja: "秋生まれ", range: "申·酉·戌" },
+  겨울: { ko: "겨울생", ja: "冬生まれ", range: "亥·子·丑" }
+};
+const SEASON_TEXT = {
+  봄: {
+    ko: "새로 시작하는 기운이 있어, 2027년에도 먼저 움직여 보기 좋아요. 다만 서두르면 디테일이 흐려지니 순서를 정해 두면 좋아요.",
+    ja: "新しく始める気があって、2027年も先に動いてみるのがよいでしょう。ただ急ぐと細部がぼやけるので、順番を決めておくと安心です。"
+  },
+  여름: {
+    ko: "火·土가 더해지는 해예요. 크게 벌리기보다 체력·일정을 줄여 조용히 지나가면 버틸 힘이 남아요.",
+    ja: "火・土が加わる年です。大きく広げるより、体力や予定を減らして静かに過ごすと、耐える力が残ります。"
+  },
+  가을: {
+    ko: "결실을 거두는 계절생이니, 2027년엔 욕심이 앞서 지출·말이 커지지 않게만 다스리면 흐름이 좋아요.",
+    ja: "実りを収める季節生まれなので、2027年は欲が出て出費や言葉が大きくなりすぎないよう抑えれば流れが良いでしょう。"
+  },
+  겨울: {
+    ko: "추운 계절을 火·土가 데워 줘요. 다만 갑작스러운 변화보다 꾸준히 쌓는 쪽이 잘 맞아요.",
+    ja: "寒い季節を火・土が温めてくれます。ただし急な変化より、こつこつ積み上げる方がよく合います。"
+  }
+};
+/* 일간 오행이 火·土(뜨거운 쪽)인지 木·金·水(식혀 주는 쪽)인지에 따른 한 줄 덧붙임 */
+const SEASON_DAY_NOTE = {
+  봄: {
+    hot: { ko: "일간이 火·土인 만큼 열기가 빨리 차오르기 쉬워요. 한 달에 한 번은 일정을 점검하며 속도를 맞춰 보세요.", ja: "日干が火・土なので、熱が早めに満ちやすいでしょう。月に一度は予定を見直してペースを整えてみてください。" },
+    cool: { ko: "일간이 水·金·木 쪽이라 봄의 기운과 올해의 火·土가 서로를 밀어 줘요. 떠올린 아이디어 하나를 이번 달 안에 꺼내 보세요.", ja: "日干が水・金・木の側なので、春の気と今年の火・土が互いを押し上げます。浮かんだアイデアを一つ、今月のうちに出してみてください。" }
+  },
+  여름: {
+    hot: { ko: "일간까지 火·土라 열기가 겹치기 쉬워요. 일정을 비우는 시간을 먼저 정해 두면 한 해를 편하게 지나갈 수 있어요.", ja: "日干まで火・土なので熱が重なりやすいでしょう。予定を空ける時間を先に決めておくと、一年を楽に過ごせます。" },
+    cool: { ko: "일간이 水·金·木 쪽이라 뜨거운 기운을 견딜 바탕이 있어요. 그래도 무리한 일정은 줄이고 저녁은 일찍 쉬어 가세요.", ja: "日干が水・金・木の側なので、熱い気に耐える土台があります。それでも無理な予定は減らし、夜は早めに休みましょう。" }
+  },
+  가을: {
+    hot: { ko: "일간이 火·土라 손에 들어온 것을 서둘러 쓰기 쉬워요. 지출과 말을 한 박자 늦추면 쌓인 것이 그대로 남아요.", ja: "日干が火・土なので、手に入ったものを急いで使ってしまいやすいでしょう。出費と発言を一拍遅らせると、積み上げたものがそのまま残ります。" },
+    cool: { ko: "일간이 水·金·木 쪽이라 차분히 마무리하는 감각이 살아나요. 하나를 마무리할 때마다 짧게 기록해 두세요.", ja: "日干が水・金・木の側なので、落ち着いて仕上げる感覚が生きています。一つ仕上げるたびに短く記録しておきましょう。" }
+  },
+  겨울: {
+    hot: { ko: "일간이 火·土라 힘이 잘 실리는 편이에요. 다만 급한 확장보다 꾸준히 쌓는 쪽이 잘 맞아요.", ja: "日干が火・土なので、力が入りやすい方です。ただ急な拡大より、こつこつ積み上げる方がよく合います。" },
+    cool: { ko: "일간이 水·金·木 쪽이라 찬 기운이 겹칠 수 있어요. 몸을 따뜻하게 하고 잠과 운동을 일부러 챙기면 좋아요.", ja: "日干が水・金・木の側なので、冷たい気が重なりやすいでしょう。体を温め、睡眠と運動を意識して取り入れるとよいです。" }
+  }
+};
+
+/* 원국 글자 체크리스트 — "사주에 ○○ 있으면 / 없으면" */
+const CHECK_TAG = {
+  있음: { ko: "있음", ja: "あり" },
+  없음: { ko: "없음", ja: "なし" },
+  적음: { ko: "적음", ja: "少なめ" },
+  넉넉: { ko: "넉넉", ja: "多め" }
+};
+const CHECK_TEXT = {
+  fireEarthLow: {
+    ko: "사주에 火·土가 적은 편이면 — 올해 丁未의 火·土가 모자란 기운을 채워 줘요. 기회가 보이면 평소보다 한 걸음 먼저 움직여 보세요.",
+    ja: "命式に火・土が少なめなら — 今年の丁未の火・土が足りない気を補ってくれます。機会が見えたら、いつもより一歩先に動いてみてください。"
+  },
+  fireEarthMid: {
+    ko: "사주에 火·土가 고르게 있으면 — 올해 더해지는 火·土를 기존 리듬에 맞춰 나눠 쓰면 좋아요. 일과 쉼의 비율을 한 번 정해 두세요.",
+    ja: "命式に火・土がほどよくあるなら — 今年加わる火・土をいつものリズムに合わせて配分するとよいでしょう。仕事と休みの割合を一度決めておいてください。"
+  },
+  fireEarthHigh: {
+    ko: "사주에 火·土가 넉넉한 편이면 — 올해 더해지는 火·土는 덜어 낼 쪽으로 쓰면 좋아요. 지출·일정을 조금 줄이고 쉬어 갈 여백을 먼저 챙겨 보세요.",
+    ja: "命式に火・土がたっぷりある方なら — 今年加わる火・土は減らす方向に使うとよいでしょう。出費や予定を少し減らし、休む余白を先に確保してみてください。"
+  },
+  waterNone: {
+    ko: "사주에 水 기운이 없으면 — 올해 火·土가 답답하게 느껴질 수 있어요. 잠·물·가벼운 산책을 일부러 챙기면 체감이 달라져요.",
+    ja: "命式に水の気がないなら — 今年の火・土が窮屈に感じられるかもしれません。睡眠・水分・軽い散歩を意識して取り入れると体感が変わります。"
+  },
+  waterHas: {
+    ko: "사주에 水 기운이 있으면 — 뜨거운 火·土를 식혀 주는 바탕이 있어요. 답답한 순간일수록 잠과 휴식을 먼저 챙기면 흐름이 풀려요.",
+    ja: "命式に水の気があるなら — 熱い火・土を冷ましてくれる土台があります。窮屈なときほど睡眠と休養を先に取ると、流れがほどけます。"
+  },
+  metalNone: {
+    ko: "사주에 金 기운이 없으면 — 벌여 놓은 일의 마무리가 약해지기 쉬워요. 시작한 일 하나를 이번 분기 안에 닫아 보세요.",
+    ja: "命式に金の気がないなら — 広げた仕事の締めくくりが弱くなりやすいでしょう。始めたことを一つ、今四半期のうちに終えてみてください。"
+  },
+  geng: {
+    ko: "사주에 庚(경금)이 있으면 — 결과물을 다듬는 감각이 살아나요. 문서·정리·기술로 마무리하면 힘이 실려요.",
+    ja: "命式に庚があるなら — 成果物を磨く感覚が生きてきます。書類・整理・技術で仕上げると力が宿ります。"
+  },
+  xin: {
+    ko: "사주에 辛(신금)이 있으면 — 세부를 예민하게 잡아내는 눈이 살아나요. 기준을 세워 정리할 때 실수가 줄어요.",
+    ja: "命式に辛があるなら — 細部を鋭く見抜く目が生きてきます。基準を決めて整理すると、ミスが減ります。"
+  },
+  ren: {
+    ko: "사주에 壬(임수)이 있으면 — 기획·자격·인정이 한 단계 올라오기 쉬워요. 기회가 보이면 작은 자격·발표로 꺼내 보세요.",
+    ja: "命式に壬があるなら — 企画・資格・評価が一段上がりやすいでしょう。機会が見えたら、小さな資格や発表の形で出してみてください。"
+  },
+  gui: {
+    ko: "사주에 癸(계수)가 있으면 — 말이 먼저 나가 실수가 생기기 쉬워요. 중요한 말은 글로 한 번 더 적어 두세요.",
+    ja: "命式に癸があるなら — 言葉が先に出てミスになりやすいでしょう。大切な言葉は文章でもう一度書いておいてください。"
+  },
+  earthStem: {
+    ko: "사주에 戊·己가 있으면 — 도움과 버팀을 받기 쉬워요. 다만 도와준 사람의 간섭도 함께 오니 경청만 하고 결정은 내가 해요.",
+    ja: "命式に戊・己があるなら — 助けや支えを受けやすいでしょう。ただ助けてくれた人の干渉も一緒に来るので、耳を傾けるだけにして決めるのは自分にしましょう。"
+  },
+  woodNone: {
+    ko: "사주에 木 기운이 없으면 — 새로 시작하는 힘이 약해지기 쉬워요. 배움·책·산책처럼 자라는 기운을 일부러 넣어 보세요.",
+    ja: "命式に木の気がないなら — 新しく始める力が弱くなりやすいでしょう。学び・本・散歩のように伸びる気を意識して入れてみてください。"
+  },
+  woodHas: {
+    ko: "사주에 木 기운이 있으면 — 새로 시작하는 기운이 바탕에 있어요. 올해 떠올린 아이디어를 작은 시도로 옮기기 좋아요.",
+    ja: "命式に木の気があるなら — 新しく始める気が土台にあります。今年浮かんだアイデアを小さな試みに移しやすいでしょう。"
+  },
+  fireNone: {
+    ko: "사주에 火 기운이 없으면 — 올해 丁火가 처음 불을 붙여 주는 셈이에요. 드러내고 싶은 생각 하나를 밖으로 꺼내 보세요.",
+    ja: "命式に火の気がないなら — 今年の丁火が最初の火をともしてくれる年です。表に出したい考えを一つ、外へ出してみてください。"
+  },
+  fireHas: {
+    ko: "사주에 火 기운이 있으면 — 표현과 열정이 이미 바탕에 있어요. 올해는 그 열기를 지출보다 결과물 쪽으로 쓰면 좋아요.",
+    ja: "命式に火の気があるなら — 表現と情熱がすでに土台にあります。今年はその熱を出費より成果物の側へ使うとよいでしょう。"
+  },
+  soilNone: {
+    ko: "사주에 土 기운이 없으면 — 올해 未土가 자리를 잡아 주는 셈이에요. 생활 리듬을 먼저 정해 두면 마음이 놓여요.",
+    ja: "命式に土の気がないなら — 今年の未土が居場所を整えてくれる年です。生活のリズムを先に決めておくと安心できます。"
+  },
+  soilHas: {
+    ko: "사주에 土 기운이 있으면 — 맡은 자리를 버티는 바탕이 있어요. 올해는 담아 두기보다 쌓아 둔 것을 꺼내 쓰면 좋아요.",
+    ja: "命式に土の気があるなら — 任された場所を支える土台があります。今年はしまい込むより、積み上げたものを取り出して使うとよいでしょう。"
+  }
+};
+
 const GROUP_NEXT = { 비겁: "식상", 식상: "재성", 재성: "관성", 관성: "인성", 인성: "비겁" };
 function themeKeyOf(group1, group2) {
   if (THEME[`${group1}>${group2}`]) return `${group1}>${group2}`;
@@ -548,6 +739,11 @@ const CAT_TEXT = {
       summary: { ko: "배움과 준비에 씀이 먼저이고, 수익은 천천히 따라오는 해", ja: "学びと準備に使うお金が先に立ち、収入はゆっくり後からついてくる年" },
       line: { ko: "丁火 {g1}과 未土 {g2}이 들어와, 학업이나 준비에 시간을 들이는 만큼 뒤에 결실이 따라오는 해예요.", ja: "丁火の{g1}と未土の{g2}が入り、学びや準備に時間をかけた分だけ後から実りがついてくる年です。" },
       action: { ko: "올해 배우고 싶은 것 하나를 정해 매달 정해진 금액을 따로 떼어 두기", ja: "今年学びたいことを一つ決めて、毎月決まった額をそのために分けておく" }
+    },
+    create: {
+      summary: { ko: "배우고 표현한 것이 소득의 씨앗이 되는 해 — 씀씀이보다 만들어 내는 힘이 앞서는 흐름", ja: "学び表現したことが収入の種になる年 — 出費より作り出す力が先立つ流れ" },
+      line: { ko: "丁火 {g1}과 未土 {g2}이 식상의 자리로 들어와, 표현과 손재주가 소득의 씨앗이 되는 해예요.", ja: "丁火の{g1}と未土の{g2}が食傷の位置に入り、表現や手わざが収入の種になる年です。" },
+      action: { ko: "올해 꺼내 보일 재능 하나를 정해 작은 결과물로 한 번 남기기", ja: "今年外に出してみたい才能を一つ決め、小さな成果物として一度残す" }
     }
   },
   work: {
@@ -695,6 +891,64 @@ const MONTH_ADVICE = {
   정인: { ko: "배움과 문서, 주변의 도움을 받기 좋은 달이에요.", ja: "学びや書類、周りの助けを受け取りやすい月です。" }
 };
 
+/* 월간(천간) 십성 한 줄 — "천간 壬(편인) — ..." 뒤에 붙는 몸통 */
+const MONTH_STEM_ADVICE = {
+  비견: { ko: "눈에 보이는 자리에서 내 주관을 세우기 좋은 달이에요.", ja: "目に見える場所で自分の主体性を立てやすい月です。" },
+  겁재: { ko: "눈앞의 경쟁과 씀씀이가 앞서기 쉬운 달이에요.", ja: "目の前の競争と出費が先走りやすい月です。" },
+  식신: { ko: "드러내 보이는 결과물이 하나쯤 나오기 좋은 달이에요.", ja: "外に表れる成果物が一つできやすい月です。" },
+  상관: { ko: "표현과 발언이 겉으로 드러나는 달이에요.", ja: "表現や発言が外に表れやすい月です。" },
+  편재: { ko: "밖에서 기회와 사람이 찾아오기 쉬운 달이에요.", ja: "外から機会や人が訪れやすい月です。" },
+  정재: { ko: "눈에 보이는 소득과 지출이 오가는 달이에요.", ja: "目に見える収入と支出が行き来する月です。" },
+  편관: { ko: "겉으로 맡은 일과 압박이 커지기 쉬운 달이에요.", ja: "表向きに任される仕事と圧力が大きくなりやすい月です。" },
+  정관: { ko: "평가와 책임이 겉으로 드러나는 달이에요.", ja: "評価と責任が表に表れる月です。" },
+  편인: { ko: "생각과 기획이 머릿속에서 깊어지는 달이에요.", ja: "考えや企画が頭の中で深まる月です。" },
+  정인: { ko: "배움·문서·윗사람의 도움이 겉으로 들어오는 달이에요.", ja: "学び・書類・目上の人の助けが外から入ってくる月です。" }
+};
+/* 달별 키워드 배지 — 월지 십성 기준 */
+const MONTH_KEYWORD = {
+  비견: { ko: "내 페이스", ja: "ペース" },
+  겁재: { ko: "지출·경쟁", ja: "出費・競争" },
+  식신: { ko: "산출", ja: "生産" },
+  상관: { ko: "표현", ja: "表現" },
+  편재: { ko: "기회", ja: "機会" },
+  정재: { ko: "장부", ja: "帳簿" },
+  편관: { ko: "일정", ja: "予定" },
+  정관: { ko: "정돈", ja: "整理" },
+  편인: { ko: "기록", ja: "記録" },
+  정인: { ko: "배움", ja: "学び" }
+};
+/* 2027년 8~9월(申·酉월) — 전환 포인트 */
+const MONTH_TRANSITION = {
+  8: { ko: "전환의 달 — 상반기에 쌓인 것이 정리되며 방향이 보이기 시작해요.", ja: "転換の月 — 上半期に積み上げたものが整理され、方向が見え始めます。" },
+  9: { ko: "방향이 잡히는 달 — 정리된 것을 바탕으로 하반기 흐름이 또렷해져요.", ja: "方向が定まる月 — 整理したものを土台に、下半期の流れがはっきりしてきます。" }
+};
+/* 월별 주의 한 줄 — 월지 관계(충·해·형)를 먼저 보고, 없으면 월지 십성 그룹으로 고른다 */
+const MONTH_CARE_REL = {
+  충: { ko: "주의 — 갑작스러운 일정 변경이 생기기 쉬우니 중요한 약속은 하루 전에 한 번 더 확인하세요.", ja: "注意 — 急な予定変更が起きやすいので、大事な約束は前日にもう一度確認しましょう。" },
+  해: { ko: "주의 — 가까운 사이의 서운함이 쌓이지 않게 짧게라도 말로 풀어 두세요.", ja: "注意 — 近い間柄のわだかまりが積もらないよう、短くても言葉で解いておきましょう。" },
+  형: { ko: "주의 — 기대와 책임 사이에서 지치기 쉬우니, 내 몫만 정확히 해 두세요.", ja: "注意 — 期待と責任の間で疲れやすいので、自分の分だけを確実に済ませておきましょう。" }
+};
+const MONTH_CARE_GROUP = {
+  비겁: { ko: "주의 — 지출과 경쟁이 함께 늘기 쉬우니 큰 씀씀이는 하루 뒤에 결정하세요.", ja: "注意 — 出費と競争が一緒に増えやすいので、大きな出費は一日置いて決めましょう。" },
+  식상: { ko: "주의 — 말이 앞서기 쉬우니 중요한 말은 글로 한 번 더 적어 두세요.", ja: "注意 — 言葉が先走りやすいので、大切な言葉は文章でもう一度書いておきましょう。" },
+  재성: { ko: "주의 — 바쁜 일에 끌려가느라 잠과 식사를 놓치지 않게 루틴을 먼저 챙기세요.", ja: "注意 — 忙しさに引きずられて睡眠や食事を崩さないよう、ルーティンを先に守りましょう。" },
+  관성: { ko: "주의 — 긴장이 오래 이어지지 않게 쉬는 시간을 먼저 달력에 넣어 두세요.", ja: "注意 — 緊張が長引かないよう、休む時間を先に予定表に入れておきましょう。" },
+  인성: { ko: "주의 — 생각이 길어져 잠이 흐려지기 쉬우니, 고민 하나를 오늘 할 일 하나로 줄여 보세요.", ja: "注意 — 考えが長引いて眠りが浅くなりやすいので、悩みを一つ、今日のやること一つに絞ってみましょう。" }
+};
+/* 다음 해(2028 戊申)로 이어지는 말 — 戊의 십성 그룹 기준 */
+const NEXT_YEAR_PHRASE = {
+  비겁: { ko: "함께하는 힘", ja: "共に進む力" },
+  식상: { ko: "표현과 결과물", ja: "表現と成果物" },
+  재성: { ko: "숫자와 성과", ja: "数字と成果" },
+  관성: { ko: "자리와 책임", ja: "立場と責任" },
+  인성: { ko: "배움과 문서", ja: "学びと書類" }
+};
+const FLOW_ROLE = {
+  2026: { ko: "돌아보기", ja: "振り返り" },
+  2027: { ko: "올해", ja: "今年" },
+  2028: { ko: "이어가기", ja: "つなぐ" }
+};
+
 /* ---------- 8) 세운이 원국과 만나는 방식 ---------- */
 function elementEval(natal) {
   const yearEls = ["화", "토"]; // 丁火 · 未土
@@ -729,6 +983,8 @@ function buildMonths(natal, palja, lang) {
   return mp.map((m) => {
     const ganGod = exactTenGodFixed(natal.dayStem, m.gan);
     const zhiGod = exactTenGodFixed(natal.dayStem, BRANCH_MAIN[m.zhi]);
+    const ganGodLabel = GOD_META[ganGod] ? L(GOD_META[ganGod], lang).label : ganGod;
+    const zhiGodLabel = GOD_META[zhiGod] ? L(GOD_META[zhiGod], lang).label : zhiGod;
     const rel = monthRelFor(m.zhi, positions);
     let relText = "";
     if (rel) {
@@ -737,16 +993,111 @@ function buildMonths(natal, palja, lang) {
       relText = kfmt(L(MONTH_REL[rel.type], lang), lang, vars);
     }
     const advice = L(MONTH_ADVICE[zhiGod] || MONTH_ADVICE[ganGod] || { ko: "", ja: "" }, lang);
+    const stemBody = L(MONTH_STEM_ADVICE[ganGod] || { ko: "", ja: "" }, lang);
+    // 일본어 페이지에서도 한국어 '천간'이 새지 않도록 언어별로 만든다
+    const stemLineLang = lang === "ja"
+      ? (stemBody ? `天干${m.gan}（${ganGodLabel}） — ${stemBody}` : "")
+      : (stemBody ? `천간 ${m.gan}(${ganGodLabel}) — ${stemBody}` : "");
+    const keyword = L(MONTH_KEYWORD[zhiGod] || { ko: "", ja: "" }, lang);
+    const transition = MONTH_TRANSITION[m.month] ? L(MONTH_TRANSITION[m.month], lang) : "";
+    const careTpl = (rel && MONTH_CARE_REL[rel.type]) ? MONTH_CARE_REL[rel.type] : (MONTH_CARE_GROUP[groupOfGod(zhiGod)] || null);
+    const note = careTpl ? L(careTpl, lang) : "";
     return {
       month: m.month, gan: m.gan, zhi: m.zhi, pillar: m.pillar,
-      ganGod, zhiGod,
-      ganGodLabel: GOD_META[ganGod] ? L(GOD_META[ganGod], lang).label : ganGod,
-      zhiGodLabel: GOD_META[zhiGod] ? L(GOD_META[zhiGod], lang).label : zhiGod,
+      ganGod, zhiGod, ganGodLabel, zhiGodLabel,
       termKo: TERM_KO[m.termZh] || "", termJa: TERM_JA[m.termZh] || "",
       startDay: m.startDay,
+      keyword, isTurn: !!transition, transition,
+      stemLine: stemLineLang, note,
       line: relText ? `${advice} ${relText}`.trim() : advice
     };
   });
+}
+
+/* ---------- 9-1) 계절생 · 원국 체크리스트 · 3년 흐름 ---------- */
+function withRo(word) {
+  const s = String(word || "");
+  if (!s) return "";
+  const c = s.charCodeAt(s.length - 1);
+  if (c >= 0xAC00 && c <= 0xD7A3) {
+    const jong = (c - 0xAC00) % 28;
+    // 받침이 없거나 ㄹ 받침이면 '로', 그 밖의 받침이면 '으로'
+    return s + ((jong !== 0 && jong !== 8) ? "으로" : "로");
+  }
+  return s + "로";
+}
+function buildSeason(palja, dayEl, lang) {
+  const mb = palja && palja.mB;
+  const key = SEASON_BY_BRANCH[mb] || "";
+  if (!key) return null;
+  const lab = SEASON_LABEL[key];
+  const hot = dayEl === "화" || dayEl === "토";
+  const base = L(SEASON_TEXT[key], lang);
+  const note = L(SEASON_DAY_NOTE[key][hot ? "hot" : "cool"], lang);
+  return {
+    key, monthBranch: mb,
+    label: lang === "ja" ? lab.ja : lab.ko,
+    range: lab.range,
+    title: lang === "ja" ? `${lab.ja}（${lab.range}の月）` : `${lab.ko} (태어난 달 ${lab.range})`,
+    text: `${base} ${note}`
+  };
+}
+function buildChecklist(natal, lang) {
+  const cnt = natal.counts;
+  const chars = natal.chars || [];
+  const has = (ch) => chars.includes(ch);
+  const fireEarth = cnt["화"] + cnt["토"];
+  const items = [];
+  const add = (id, tag, key) => items.push({ id, tag: L(CHECK_TAG[tag], lang), text: L(CHECK_TEXT[key], lang) });
+
+  /* 올해의 기운 — 火·土 */
+  if (fireEarth <= 1) add("fire-earth-low", "적음", "fireEarthLow");
+  else if (fireEarth >= 4) add("fire-earth-high", "넉넉", "fireEarthHigh");
+  else add("fire-earth-mid", "있음", "fireEarthMid");
+
+  /* 水 — 없으면/있으면 */
+  if (cnt["수"] === 0) add("water-none", "없음", "waterNone");
+  else if (cnt["수"] >= 2) add("water-has", "있음", "waterHas");
+
+  /* 金 — 없거나, 천간에 경금·신금이 있으면 */
+  if (cnt["금"] === 0) add("metal-none", "없음", "metalNone");
+  if (has("庚")) add("geng", "있음", "geng");
+  if (has("辛")) add("xin", "있음", "xin");
+
+  /* 천간 글자 — 임수·계수·무기 */
+  if (has("壬")) add("ren", "있음", "ren");
+  if (has("癸")) add("gui", "있음", "gui");
+  if (has("戊") || has("己")) add("earth-stem", "있음", "earthStem");
+
+  /* 보충 — 글자가 적은 원국도 2~4줄이 차도록 오행 단위로 채운다 */
+  add("wood-any", cnt["목"] === 0 ? "없음" : "있음", cnt["목"] === 0 ? "woodNone" : "woodHas");
+  add("fire-any", cnt["화"] === 0 ? "없음" : "있음", cnt["화"] === 0 ? "fireNone" : "fireHas");
+  add("soil-any", cnt["토"] === 0 ? "없음" : "있음", cnt["토"] === 0 ? "soilNone" : "soilHas");
+
+  return items.slice(0, 4);
+}
+function buildTimeline(natal, lang, slogan) {
+  const ds = natal.dayStem;
+  const lab = (g) => (GOD_META[g] ? L(GOD_META[g], lang).label : g);
+  const g26a = exactTenGodFixed(ds, "丙"), g26b = exactTenGodFixed(ds, "丁");
+  const g28a = exactTenGodFixed(ds, "戊"), g28b = exactTenGodFixed(ds, "庚");
+  const phraseG = groupOfGod(g28a) || groupOfGod(g28b) || "재성";
+  const phrase = L(NEXT_YEAR_PHRASE[phraseG] || NEXT_YEAR_PHRASE["재성"], lang);
+  const ko = lang !== "ja";
+  const text2026 = ko
+    ? `2026 丙午년에는 ${lab(g26a)}·${lab(g26b)}의 기운이 들어온 해예요. 그때 지출·관계에서 아쉬웠던 지점 하나만 골라 2027년에 바꿔 보면 좋아요.`
+    : `2026 丙午年は${lab(g26a)}・${lab(g26b)}の気が入った年です。あのとき出費や人間関係で悔しく残った点を一つだけ選び、2027年に変えてみてください。`;
+  const text2027 = ko
+    ? `2027 丁未년 — 「${slogan}」의 해예요. 상반기에 벌인 것을 정리하고, 가을(8~9월)부터 방향을 다듬어요.`
+    : `2027 丁未年 — 「${slogan}」の年です。上半期に広げたものを整理し、秋（8〜9月）から方向を整えていきます。`;
+  const text2028 = ko
+    ? `2028 戊申년 — ${lab(g28a)}·${lab(g28b)}의 기운이 들어와요. 2027년에 정리한 것을 ${withRo(phrase)} 마무리하기 좋은 해예요.`
+    : `2028 戊申年 — ${lab(g28a)}・${lab(g28b)}の気が入ります。2027年に整理したものを${phrase}として仕上げるのに良い年です。`;
+  return [
+    { year: 2026, pillar: "丙午", role: L(FLOW_ROLE[2026], lang), text: text2026 },
+    { year: 2027, pillar: "丁未", role: L(FLOW_ROLE[2027], lang), text: text2027 },
+    { year: 2028, pillar: "戊申", role: L(FLOW_ROLE[2028], lang), text: text2028 }
+  ];
 }
 
 /* ---------- 10) 메인 ---------- */
@@ -769,9 +1120,16 @@ export function buildSeun2027(opts = {}) {
   const ev = elementEval(natal);
   const elsText = ev.hits.length ? ev.hits.map((el) => elLabel(el, lang)).join(lang === "ja" ? "・" : "·") : "";
 
+  /* 일간별 슬로건 — 10 일간 각각 다른 슬로건·결·한 해 문장 */
+  const dayTheme = DAY_SLOGAN[natal.dayStem] || null;
+  const slogan = dayTheme ? L(dayTheme.slogan, lang) : "";
+  const sloganSub = dayTheme ? L(dayTheme.sub, lang) : "";
+  const hookTail = dayTheme ? L(dayTheme.hookTail, lang) : L(THEME[tkey].hookTail, lang);
+  const sentence = dayTheme ? L(dayTheme.sentence, lang) : L(THEME[tkey].sentence, lang);
+
   const hookRaw = lang === "ja"
-    ? `丁火の${m1.label}から未土の${m2.label}へ流れる年 — ${L(THEME[tkey].hookTail, lang)}`
-    : `丁火 ${m1.label}에서 未土 ${m2.label}로 흐르는 해 — ${L(THEME[tkey].hookTail, lang)}`;
+    ? `丁火の${m1.label}から未土の${m2.label}へ流れる年 — ${hookTail}`
+    : `丁火 ${m1.label}에서 未土 ${m2.label}로 흐르는 해 — ${hookTail}`;
   const hook = lang === "ja" ? hookRaw : kfix(hookRaw);
 
   /* 원국 지지 관계 문장들 — 같은 관계가 겹치면 한 번만 보여 준다 */
@@ -890,6 +1248,9 @@ export function buildSeun2027(opts = {}) {
   ];
 
   const months = buildMonths(natal, palja, lang);
+  const season = buildSeason(palja, natal.dayEl, lang);
+  const checklist = buildChecklist(natal, lang);
+  const timeline = buildTimeline(natal, lang, slogan);
 
   return {
     lang, gender, name: String(opts.name || "").slice(0, 20),
@@ -901,6 +1262,7 @@ export function buildSeun2027(opts = {}) {
     },
     god1: g1, god2: g2, group1, group2,
     themeKey: tkey, theme, badge: themeBadge(g1, g2, group1, group2, lang), hook,
+    slogan, sloganSub,
     elementState: ev.state, elementHits: ev.hits,
     meeting: {
       stemText: `丁火 → ${m1.label}(${m1.han})`,
@@ -910,13 +1272,16 @@ export function buildSeun2027(opts = {}) {
       hiddenLine,
       relLines,
       strongAreas,
-      careAreas
+      careAreas,
+      season,
+      checklist
     },
     categories,
-    sentence: L(THEME[tkey].sentence, lang),
+    sentence,
+    timeline,
     months
   };
 }
 
 /* 페이지 밖에서도 검증할 수 있게 내보낸다 */
-export const __internals = { GOD_META, THEME, CAT_TEXT, exactTenGod: exactTenGodFixed, groupOfGod, pairRel, monthRelFor, positionsOf };
+export const __internals = { GOD_META, THEME, DAY_SLOGAN, CAT_TEXT, CHECK_TEXT, MONTH_ADVICE, MONTH_STEM_ADVICE, MONTH_KEYWORD, exactTenGod: exactTenGodFixed, groupOfGod, pairRel, monthRelFor, positionsOf };

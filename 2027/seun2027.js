@@ -8,7 +8,7 @@
 
 import {
   buildSeun2027, paljaFromBirth, paljaString, paljaFromString
-} from "./seun2027-core.js?v=3";
+} from "./seun2027-core.js?v=4";
 import { logSajuSearch } from "/saju-search-log.js?v=1";
 
 const $ = (id) => document.getElementById(id);
@@ -97,6 +97,15 @@ const I18N = {
     meetRels: "내 원국과 만나는 자리",
     meetStrong: "강해지는 영역",
     meetCare: "차분히 챙길 영역",
+    meetSeason: "태어난 계절로 보는 2027년",
+    meetCheck: "내 사주로 확인하는 체크리스트",
+    meetCheckSub: "사주 여덟 글자에 있는 글자와 오행을 기준으로 추려 보여 드려요.",
+    sloganKicker: "2027년 내 일간의 한 마디",
+    flowTitle: "2026 → 2027 → 2028, 이어지는 흐름",
+    flowSub: "지난해를 돌아보고, 올해를 챙기고, 다음 해로 넘기는 한 줄이에요.",
+    monthTurn: "전환",
+    note4: "계절생은 태어난 달(월지) 기준으로 봄·여름·가을·겨울을 나눴고, 체크리스트는 사주 여덟 글자에 있는 글자·오행으로 판단했어요.",
+    note5: "달별 흐름은 월건의 천간 십성과 지지 십성을 함께 놓고, 8~9월(申·酉월)은 전환 시점으로 따로 짚었어요.",
     catsTitle: "영역별로 보는 2027년",
     catsSubLocked: "잠금을 열면 카드마다 설명과 올해의 행동 한 가지가 펼쳐져요.",
     catsSubOpen: "영역마다 그 해의 흐름과 도움이 되는 행동 한 가지를 담았어요.",
@@ -175,6 +184,15 @@ const I18N = {
     meetRels: "自分の命式と出会う位置",
     meetStrong: "強まる領域",
     meetCare: "落ち着いて手当てしたい領域",
+    meetSeason: "生まれた季節から見る2027年",
+    meetCheck: "自分の命式で確かめるチェックリスト",
+    meetCheckSub: "命式の八字にある文字と五行をもとに選んで表示しています。",
+    sloganKicker: "2027年の自分の日干のひとこと",
+    flowTitle: "2026 → 2027 → 2028、つながる流れ",
+    flowSub: "昨年を振り返り、今年を整え、次の年へつなぐ一行です。",
+    monthTurn: "転換",
+    note4: "季節生まれは生まれた月（月支）を基準に春夏秋冬を分け、チェックリストは八字にある文字・五行で判断しました。",
+    note5: "月別の流れは月建の天干十神と地支十神を合わせて見て、8〜9月（申・酉月）は転換の時期として別に触れています。",
     catsTitle: "領域別に見る2027年",
     catsSubLocked: "ロックを開くと、カードごとに解説と今年の行動が一つずつ広がります。",
     catsSubOpen: "領域ごとに、その年の流れと役に立つ行動を一つずつまとめました。",
@@ -364,6 +382,23 @@ function renderMeeting(r) {
   const rels = m.relLines.map((s) => `<li>${esc(s)}</li>`).join("");
   const strong = m.strongAreas.map((s) => `<li>${esc(s)}</li>`).join("");
   const care = m.careAreas.map((s) => `<li>${esc(s)}</li>`).join("");
+  const seasonHtml = m.season
+    ? `<div class="yr-season" id="yr-season">` +
+        `<p class="yr-meet-label">${esc(T("meetSeason"))}</p>` +
+        `<p class="yr-season-title">${esc(m.season.title)}</p>` +
+        `<p class="yr-season-text">${esc(m.season.text)}</p>` +
+      `</div>`
+    : "";
+  const checks = (m.checklist || []).map((c) =>
+    `<li class="yr-check-item"><span class="yr-check-tag">${esc(c.tag)}</span><span class="yr-check-text">${esc(c.text)}</span></li>`
+  ).join("");
+  const checkHtml = checks
+    ? `<div class="yr-check" id="yr-checklist">` +
+        `<p class="yr-meet-label">${esc(T("meetCheck"))}</p>` +
+        `<p class="yr-meet-sub">${esc(T("meetCheckSub"))}</p>` +
+        `<ul class="yr-check-list">${checks}</ul>` +
+      `</div>`
+    : "";
   $("yr-meeting-body").innerHTML =
     `<div class="yr-meet-table">` +
       `<div class="yr-meet-row"><b>${esc(m.stemText)}</b><span>${esc(m.stemDesc)}</span></div>` +
@@ -376,7 +411,24 @@ function renderMeeting(r) {
     `<div class="yr-areas">` +
       `<div class="yr-areas-box is-strong"><h4>${esc(T("meetStrong"))}</h4><ul>${strong}</ul></div>` +
       `<div class="yr-areas-box"><h4>${esc(T("meetCare"))}</h4><ul>${care}</ul></div>` +
-    `</div>`;
+    `</div>` +
+    seasonHtml +
+    checkHtml;
+}
+
+function renderFlow(r) {
+  const root = $("yr-flow-list");
+  if (!root || !Array.isArray(r.timeline)) return;
+  root.innerHTML = r.timeline.map((t) =>
+    `<li class="yr-flow-item${t.year === 2027 ? " is-current" : ""}" data-year="${t.year}">` +
+      `<div class="yr-flow-head">` +
+        `<span class="yr-flow-year">${esc(t.year)}</span>` +
+        `<span class="yr-flow-pillar">${esc(t.pillar)}</span>` +
+        `<span class="yr-flow-role">${esc(t.role)}</span>` +
+      `</div>` +
+      `<p class="yr-flow-text">${esc(t.text)}</p>` +
+    `</li>`
+  ).join("");
 }
 
 function renderCategories(r, unlocked) {
@@ -408,16 +460,21 @@ function renderMonths(r) {
   if (!root) return;
   const suffix = LANG === "ja" ? "月" : "월";
   root.innerHTML = r.months.map((m) =>
-    `<details class="yr-month" data-month="${m.month}">` +
+    `<details class="yr-month${m.isTurn ? " is-turn" : ""}" data-month="${m.month}">` +
       `<summary>` +
         `<span class="yr-month-no">${m.month}${suffix}</span>` +
         `<span class="yr-month-pillar">${esc(m.pillar)}</span>` +
+        (m.keyword ? `<span class="yr-month-keyword">${esc(m.keyword)}</span>` : "") +
+        (m.isTurn ? `<span class="yr-month-turn">${esc(T("monthTurn"))}</span>` : "") +
         `<span class="yr-month-gods">${esc(m.ganGodLabel)} · ${esc(m.zhiGodLabel)}</span>` +
         `<span class="yr-month-mark" aria-hidden="true"></span>` +
       `</summary>` +
       `<div class="yr-month-body">` +
         `<p class="yr-month-term">${esc(monthTermText(m))}</p>` +
+        (m.transition ? `<p class="yr-month-transition">${esc(m.transition)}</p>` : "") +
+        (m.stemLine ? `<p class="yr-month-stem">${esc(m.stemLine)}</p>` : "") +
         `<p class="yr-month-line">${esc(m.line)}</p>` +
+        (m.note ? `<p class="yr-month-note">${esc(m.note)}</p>` : "") +
       `</div>` +
     `</details>`
   ).join("");
@@ -439,7 +496,7 @@ function resetGate() {
   if (btn) { btn.disabled = false; btn.textContent = T("gateBtn"); }
   gateStatus("");
   const un = $("yr-unlock-note"); if (un) { un.hidden = true; un.textContent = ""; }
-  ["yr-meeting", "yr-sentence", "yr-months-section"].forEach((id) => { const el = $(id); if (el) el.hidden = true; });
+  ["yr-meeting", "yr-flow", "yr-sentence", "yr-months-section"].forEach((id) => { const el = $(id); if (el) el.hidden = true; });
   const sub = $("yr-cats-sub"); if (sub) sub.textContent = T("catsSubLocked");
 }
 
@@ -459,9 +516,12 @@ function runResult(opts = {}) {
   $("yr-result-kicker").textContent = T("resultKicker");
   $("yr-result-title").textContent = T("resultTitle");
   $("yr-theme-badge").textContent = r.badge;
+  $("yr-slogan").textContent = r.slogan || "";
+  $("yr-slogan-sub").textContent = r.sloganSub || "";
   $("yr-hook").textContent = r.hook;
   $("yr-me-line").textContent = meLine(r);
   renderMeeting(r);
+  renderFlow(r);
   renderCategories(r, false);
   $("yr-sentence-text").textContent = r.sentence;
   renderMonths(r);
@@ -535,6 +595,7 @@ function unlockDetail(opts = {}) {
   const gate = $("yr-gate");
   if (gate) gate.hidden = true;
   const meet = $("yr-meeting"); if (meet) meet.hidden = false;
+  const flow = $("yr-flow"); if (flow) flow.hidden = false;
   const sent = $("yr-sentence"); if (sent) sent.hidden = false;
   const mon = $("yr-months-section"); if (mon) mon.hidden = false;
   document.querySelectorAll("#yr-cats .yr-cat").forEach((li) => {
