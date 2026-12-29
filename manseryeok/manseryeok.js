@@ -172,7 +172,16 @@ const I18N = {
     profileOkSub: "운명의 질문 게시판에 공개한 사주 카드로 만들었어요. 생년월일과 연락처는 보이지 않아요.",
     profileOwn: "내 만세력 보기",
     profileNotFound: "프로필을 찾을 수 없거나 사주 카드를 공개하지 않았어요. 아래에 생년월일을 직접 넣어 만세력을 볼 수 있어요.",
-    profileError: "프로필을 불러오지 못했어요. 아래에 생년월일을 직접 넣어 만세력을 볼 수 있어요."
+    profileError: "프로필을 불러오지 못했어요. 아래에 생년월일을 직접 넣어 만세력을 볼 수 있어요.",
+
+    savedBadge: "저장된 내 사주",
+    savedBadgeAuto: "바로 열었어요",
+    savedTitle: "내 만세력",
+    savedTitleWith: (n) => `${n} 님의 만세력`,
+    savedAutoSub: (meta) => `${meta} · 로그인한 계정에 저장된 사주로 만세력을 바로 열었어요.`,
+    savedIdleSub: (meta) => `${meta} · 로그인한 계정에 저장된 사주로 바로 볼 수 있어요.`,
+    savedOther: "다른 사주 보기",
+    savedUse: "내 사주로 보기"
   },
   ja: {
     pageTitle: "詳細万年暦 — 四柱八字の命式表・大運・年運・月運・用神 | 四柱推命マッチ",
@@ -305,7 +314,16 @@ const I18N = {
     profileOkSub: "運命の質問掲示板で公開された四柱カードから作りました。生年月日と連絡先は表示されません。",
     profileOwn: "自分の万年暦を見る",
     profileNotFound: "プロフィールが見つからないか、四柱カードが公開されていません。下に生年月日を入れて万年暦を見ることができます。",
-    profileError: "プロフィールを読み込めませんでした。下に生年月日を入れて万年暦を見ることができます。"
+    profileError: "プロフィールを読み込めませんでした。下に生年月日を入れて万年暦を見ることができます。",
+
+    savedBadge: "保存された自分の四柱",
+    savedBadgeAuto: "すぐ開きました",
+    savedTitle: "わたしの万年暦",
+    savedTitleWith: (n) => `${n}さんの万年暦`,
+    savedAutoSub: (meta) => `${meta}・ログイン中のアカウントに保存された四柱で万年暦をすぐ開きました。`,
+    savedIdleSub: (meta) => `${meta}・ログイン中のアカウントに保存された四柱ですぐ見られます。`,
+    savedOther: "別の四柱を見る",
+    savedUse: "自分の四柱で見る"
   }
 };
 
@@ -406,7 +424,9 @@ const state = {
   dy: 0,
   ln: 0,
   readings: [],
-  lastFocus: null
+  lastFocus: null,
+  userAction: false,   // 사용자가 직접 폼을 제출·다시 하기 했는지(로그인 자동 표시보다 우선)
+  fromSaved: false     // 지금 결과가 로그인 계정의 저장된 사주로 자동 열린 것인지
 };
 const LAST_KEY = "sajuManseryeokLast";
 function saveLastInput(inp) {
@@ -1004,8 +1024,12 @@ function submitForm() {
     return;
   }
   state.profile = null;
+  state.userAction = true;
+  state.fromSaved = false;
   clearProfileParam();
   show($("ms-profile-banner"), false);
+  show($("ms-input-card"), true);
+  if (savedProfile) renderSavedBanner("idle");
   logSajuSearch({ name, dob, time, timeUnknown: unknown, gender, source: "manseryeok", lang: LANG });
   saveLastInput({ name, gender, birthDate: dob, birthTime: time, timeUnknown: unknown, solarOn: $("ms-solar-on").checked, birthplace: $("ms-birthplace").value === "jp" ? "jp" : "kr" });
   renderResult(result);
@@ -1117,9 +1141,13 @@ function retry() {
   state.result = null;
   state.profile = null;
   state.readings = [];
+  state.userAction = true;
+  state.fromSaved = false;
   clearLastInput();
   clearProfileParam();
   show($("ms-profile-banner"), false);
+  show($("ms-input-card"), true);
+  if (savedProfile) renderSavedBanner("idle");
   $("ms-share-msg").textContent = "";
   updateLangLinks();
   const card = $("ms-input-card");
@@ -1139,6 +1167,153 @@ function onProfileOwnClick() {
   if (card && card.scrollIntoView) { try { card.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (_) { card.scrollIntoView(); } }
   const y = $("ms-dob-y");
   if (y) { try { y.focus({ preventScroll: true }); } catch (_) { /* ignore */ } }
+}
+
+/* ---------- 8.5) 로그인한 계정에 저장된 내 사주로 바로 열기 ----------
+ *  - account.js(loadSavedProfile · onAccountChange)의 저장 사주(localStorage → Firestore match_private)를
+ *    그대로 읽어 입력 폼을 채우고 바로 만세력을 계산·표시한다. 저장 사주에는 출생지·태양시 보정 값이 없어
+ *    표준시(한국 기본값, 보정 꺼짐) 기준으로 계산한다 — 폼에서 보정을 켜고 제출하면 그대로 다시 계산된다.
+ *  - ?u= 공개 사주 카드 모드와 같은 탭의 직전 입력(sessionStorage)이 있으면 그쪽을 먼저 보여 준다.
+ *  - 비로그인·저장 사주 없음·Firebase 로드 실패는 기존 입력 폼 동작 그대로 둔다. */
+let accountMod = null;
+let accountUid = null;
+let savedProfile = null;
+let savedToken = 0;
+
+async function getAccount() {
+  if (accountMod) return accountMod;
+  accountMod = await import("/account.js?v=4");
+  return accountMod;
+}
+
+function profileToInput(prof) {
+  if (!prof) return null;
+  const dob = /^\d{4}-\d{2}-\d{2}$/.test(prof.dob || "") ? prof.dob : "";
+  const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(prof.time || "") ? prof.time : "";
+  if (!dob || !time) return null;
+  const yy = Number(dob.slice(0, 4)), mm = Number(dob.slice(5, 7)), dd = Number(dob.slice(8, 10));
+  if (yy < 1900 || yy > new Date().getFullYear()) return null;
+  const dt = new Date(Date.UTC(yy, mm - 1, dd));
+  if (dt.getUTCFullYear() !== yy || dt.getUTCMonth() !== mm - 1 || dt.getUTCDate() !== dd) return null;
+  return {
+    name: String(prof.name || "").trim().slice(0, 20),
+    gender: prof.gender === "female" ? "female" : "male",
+    birthDate: dob,
+    birthTime: time,
+    timeUnknown: false,
+    solarOn: false,
+    birthplace: "kr"
+  };
+}
+
+function renderSavedBanner(mode) {
+  const banner = $("ms-saved-banner");
+  if (!banner) return;
+  const inp = profileToInput(savedProfile);
+  if (!inp) { banner.innerHTML = ""; show(banner, false); return; }
+  const [y, m, d] = inp.birthDate.split("-").map(Number);
+  const [hh, mi] = inp.birthTime.split(":").map(Number);
+  const who = inp.name ? T("savedTitleWith", inp.name) : T("savedTitle");
+  const meta = T("metaBirth", y, m, d, hh, mi);
+  const auto = mode === "auto";
+  banner.innerHTML = `
+    <div class="ms-profile-head">
+      <span class="ms-profile-flag" aria-hidden="true">👤</span>
+      <span class="ms-profile-name">${esc(who)}</span>
+      <span class="ms-profile-badge">${esc(auto ? T("savedBadgeAuto") : T("savedBadge"))}</span>
+    </div>
+    <p class="ms-profile-sub">${esc(auto ? T("savedAutoSub", meta) : T("savedIdleSub", meta))}</p>
+    <button type="button" class="ms-profile-btn" id="${auto ? "ms-saved-edit" : "ms-saved-use"}">${auto ? "✏️" : "📜"} ${esc(auto ? T("savedOther") : T("savedUse"))}</button>`;
+  show(banner, true);
+}
+
+function scrollToEl(el, behavior) {
+  if (!el || !el.scrollIntoView) return;
+  try { el.scrollIntoView({ behavior: behavior || "smooth", block: "start" }); } catch (_) { el.scrollIntoView(); }
+}
+
+function openSavedProfile({ scroll = false } = {}) {
+  const inp = profileToInput(savedProfile);
+  if (!inp) return false;
+  let result = null;
+  try {
+    result = computeManseryeok({
+      mode: "input", name: inp.name, gender: inp.gender,
+      birthDate: inp.birthDate, birthTime: inp.birthTime,
+      timeUnknown: false, solarOn: false, birthplace: "kr"
+    });
+  } catch (_) { return false; }
+  fillFormFromInput(inp);
+  state.profile = null;
+  state.fromSaved = true;
+  show($("ms-profile-banner"), false);
+  renderResult(result);
+  show($("ms-input-card"), false);
+  renderSavedBanner("auto");
+  if (scroll) scrollToEl($("ms-result"), "smooth");
+  return true;
+}
+
+/* "다른 사주 보기" — 저장된 사주로 연 결과는 그대로 두고 입력 폼을 펼쳐 직접 넣게 한다 */
+function openSavedForm() {
+  state.userAction = true;
+  state.fromSaved = false;
+  show($("ms-input-card"), true);
+  renderSavedBanner("idle");
+  scrollToEl($("ms-input-card"), "smooth");
+  const y = $("ms-dob-y");
+  if (y) { try { y.focus({ preventScroll: true }); } catch (_) { /* ignore */ } }
+}
+
+/* "내 사주로 보기" — 다른 사주를 보던 화면에서 저장된 내 사주로 돌아온다 */
+function savedUseClick() {
+  if (!savedProfile) return;
+  state.userAction = false;
+  openSavedProfile({ scroll: true });
+}
+
+async function handleAccount(user) {
+  if (!user || !user.uid) {
+    accountUid = null;
+    savedProfile = null;
+    savedToken++;
+    const banner = $("ms-saved-banner");
+    if (banner) banner.innerHTML = "";
+    show(banner, false);
+    if (state.fromSaved) {
+      // 로그아웃되면 자동으로 열었던 화면을 정리하고 입력 폼을 다시 보여 준다(기존 게스트 동작).
+      state.fromSaved = false;
+      show($("ms-result"), false);
+      state.result = null;
+      show($("ms-input-card"), true);
+    }
+    return;
+  }
+  if (accountUid === user.uid) return;
+  accountUid = user.uid;
+  const token = ++savedToken;
+  let prof = null;
+  try {
+    const mod = await getAccount();
+    prof = await mod.loadSavedProfile(user);
+  } catch (_) { prof = null; }
+  if (token !== savedToken) return;
+  savedProfile = prof && profileToInput(prof) ? prof : null;
+  if (!savedProfile) { show($("ms-saved-banner"), false); return; }
+  // 화면이 아직 비어 있고(직전 입력도 없고) 사용자가 직접 손대지 않았을 때만 자동으로 연다.
+  if (!state.result && !state.userAction) {
+    if (openSavedProfile({ scroll: false })) return;
+  }
+  renderSavedBanner("idle");
+}
+
+function initAutoLogin() {
+  if (paramU()) return; // 공개 사주 카드(?u=)가 우선
+  getAccount().then((mod) => {
+    try {
+      mod.onAccountChange((u) => { handleAccount(u).catch(() => {}); });
+    } catch (_) { /* ignore */ }
+  }).catch(() => { /* Firebase를 못 불러와도 직접 입력 계산은 그대로 동작 */ });
 }
 
 /* ---------- 9) 초기화 ---------- */
@@ -1211,6 +1386,8 @@ function init() {
       return;
     }
     if (e.target.closest("#ms-profile-own")) { onProfileOwnClick(); return; }
+    if (e.target.closest("#ms-saved-edit")) { openSavedForm(); return; }
+    if (e.target.closest("#ms-saved-use")) { savedUseClick(); return; }
     if (e.target.closest("#ms-gloss-close") || e.target.id === "ms-gloss-backdrop") { closeGloss(); }
   }, true);
   document.addEventListener("keydown", (e) => {
@@ -1233,6 +1410,9 @@ function init() {
       renderResult(result);
     } catch (_) { clearLastInput(); }
   }
+
+  // 로그인한 계정에 저장된 내 사주가 있으면 입력 없이 바로 만세력을 연다(화면이 비어 있을 때만).
+  initAutoLogin();
 }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
