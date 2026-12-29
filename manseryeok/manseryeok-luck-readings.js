@@ -1,26 +1,22 @@
 /* ============================================================
- * 사주매치 · 「상세 만세력」 대운(大運)별 해석 생성기 (manseryeok-luck-readings.js v2)
- *  - 대운 하나마다 2~4문장 해석 · 핵심 키워드 2~3개 · 톤(길/중립/주의)을 만든다.
- *  - 문장은 나이·생애주기 같은 일반론을 쓰지 않고 사주 요소로만 엮는다(순서 고정):
- *      ① 대운 간지의 십신 — 일간과의 오행 관계(생·극)에서 왜 그 십신인지
- *      ② 일간 강약 → 용신·희신·기신(조후·통관) 역할
- *      ③ 원국 오행 보충·과다
- *      ④ 원국과의 합·충·형·해·삼합·방합
- *      ⑤ 톤·십신별 실천 조언
- *    (기간 "19~28세(2001~2010)" 표기는 문장 첫머리의 시간 범위로만 쓴다.)
+ * 사주매치 · 「상세 만세력」 대운(大運)별 해석 생성기 (manseryeok-luck-readings.js v3)
+ *  - v3: 대운 하나를 「한 줄 핵심 요약 + 현실 4칸(💼 일·커리어 / 💰 돈 / ❤️ 사람·관계 / ⚠️ 피할 것·챙길 것
+ *        + 실행 팁)」으로 쓴다. v2 의 추상적·교과서식 문장(틀을 깨는 재기, 잘 몰랐던 영역이 열리는 자극 등)은
+ *        모두 걷어냈다. 나이·생애주기 상투구도 쓰지 않는다.
  *  - 재료(계산된 결과만 읽는다 — 대운 산출 computeLuck 은 건드리지 않는다):
- *      · 대운 천간·지지의 십신과 오행 (원국 일간과의 관계)
+ *      · 대운 천간(앞 5년)·지지(뒤 5년)의 십신과 오행 (원국 일간과의 관계)
  *      · 용신·희신·기신·조후·통관 (result.yongsin)
  *      · 원국 오행 비중 (result.elementPcts) — 없던/얇던/두터운/고른 오행
- *      · 일간 강약 (result.strength) — 신강/신약에 따라 어느 쪽으로 작용하는지
- *      · 대운 지지·천간 ↔ 원국 지지·천간의 육합·충·형·해·삼합·방합·천간 합·충
- *  - 대운을 천간 5년·지지 5년으로 나눠 보는 관점에 따라 앞 5년(천간)·뒤 5년(지지)을 밝힌다.
- *  - 단정·공포 표현 없이 부정적인 결은 '주의할 점 / 관리 포인트'로 완화해 쓴다.
- *  - DOM·저장소와 무관한 순수 함수만 담는다(같은 입력 → 같은 문장).
+ *      · 일간 강약 (result.strength) — 신강/신약
+ *      · 대운 간지 ↔ 원국과의 육합·충·형·해·삼합·방합·천간 합·충 + 그 자리(년지=집안·거취, 월지=직장·소속,
+ *        일지=배우자·가정, 시지=자녀·장기)
+ *      · 대운 지지에 붙는 신살(천을귀인·문창귀인·홍염살·도화살·역마살·화개살) — 일간·일지 기준
+ *  - 같은 입력 → 같은 문장(순수 함수). DOM·저장소와 무관.
+ *  - 단정·공포·금지어 없이 담백한 존댓말.
  * ============================================================ */
 
 import { elOfChar, relationOf } from "./manseryeok-calc.js?v=5";
-import { ELEMENT_HAN } from "./manseryeok-data.js?v=5";
+import { ELEMENT_HAN } from "./manseryeok-data.js?v=6";
 
 /* ---------- 1) 작은 표 ---------- */
 const REL_OF_GOD = {
@@ -33,6 +29,7 @@ const GOD_JA = {
   "편재": "偏財", "정재": "正財", "편관": "偏官", "정관": "正官",
   "편인": "偏印", "정인": "正印"
 };
+const REL_JA = { "비겁": "比劫", "식상": "食傷", "재성": "財星", "관성": "官星", "인성": "印星" };
 
 /* 한글 조사용 받침 여부 (한국어 독음 기준) */
 const EL_FINAL = { "목": true, "화": false, "토": false, "금": true, "수": false };
@@ -52,53 +49,37 @@ const elKo = (el) => `${ELEMENT_HAN[el] || ""}(${el})`;
 const elJa = (el) => ELEMENT_HAN[el] || "";
 const josaI = (el) => (EL_FINAL[el] ? "이" : "가");
 const josaEun = (el) => (EL_FINAL[el] ? "은" : "는");
-const godI = (god) => (GOD_FINAL[god] ? "이" : "가");
-const godEun = (god) => (GOD_FINAL[god] ? "은" : "는");
 const godRa = (god) => (GOD_FINAL[god] ? "이라" : "라");
 const branchWa = (b) => (BRANCH_FINAL[b] ? "과" : "와");
+const stemWa = (s) => (STEM_FINAL[s] ? "과" : "와");
+const stemI = (s) => (STEM_FINAL[s] ? "이" : "가");
+/* 한글 받침 판정 — 낱말 끝 글자의 받침 유무로 조사를 고른다 */
+function hasBatchim(word) {
+  const w = String(word || "");
+  const c = w.charCodeAt(w.length - 1);
+  if (c >= 0xAC00 && c <= 0xD7A3) return (c - 0xAC00) % 28 !== 0;
+  return false;
+}
+const wordI = (w) => (hasBatchim(w) ? "이" : "가");
+const godRo = (god) => (GOD_FINAL[god] ? "으로" : "로");
 
-/* ---------- 2) 십신 문구 ---------- */
-const TEN_GOD_DESC = {
-  ko: {
-    "비견": "내 이름과 주도권을 세우는 힘",
-    "겁재": "경쟁 속에서 과감하게 치고 나가는 추진력",
-    "식신": "꾸준히 먹고 살리는 재능과 여유",
-    "상관": "틀을 깨는 재기와 뾰족한 표현",
-    "편재": "기회를 잡아 판을 넓히는 활동력",
-    "정재": "벌고 지키는 현실적인 살림 감각",
-    "편관": "압박을 뚫고 책임을 지는 도전 정신",
-    "정관": "직책·자격·규율로 인정받는 자리",
-    "편인": "낯선 공부와 직관·손맛 있는 기술",
-    "정인": "스승·자격·문서로 채워지는 배움"
-  }
-};
-/* ja 쪽 설명 (한글 십신 키 그대로 사용) */
-const GOD_DESC_JA = {
-  "비견": "自分の名前と主導権を立てる力", "겁재": "競争の中で思い切って前に出る推進力",
-  "식신": "コツコツと暮らしを養う才能と余裕", "상관": "枠を破る才気と鋭い表現",
-  "편재": "機会をつかんで場を広げる活動力", "정재": "稼いで守る現実的な暮らしの感覚",
-  "편관": "圧を抜けて責任を負う挑戦心", "정관": "役職・資格・規律で認められる立場",
-  "편인": "慣れない学びと直感、手に職の技術", "정인": "師・資格・書類で満たされる学び"
-};
-
-/* 대운 칩에 붙는 한 줄 키워드 (4~6자) */
+/* ---------- 대운 칩에 붙는 짧은 키워드 (4~6자) · 카드 키워드 칩 ---------- */
 const HEADLINE = {
   ko: {
     "비겁": { good: "함께 개척", neutral: "주도권 경쟁", caution: "경쟁 주의" },
-    "식상": { good: "재능 개화", neutral: "표현과 시도", caution: "말·행동 조율" },
+    "식상": { good: "표현이 실적", neutral: "표현과 시도", caution: "말·행동 조율" },
     "재성": { good: "결실과 확장", neutral: "재물 다지기", caution: "지출 관리" },
     "관성": { good: "책임과 도약", neutral: "책임·규율", caution: "압박 관리" },
     "인성": { good: "배움과 채움", neutral: "공부·정리", caution: "휴식·정리" }
   },
   ja: {
     "비겁": { good: "仲間と開拓", neutral: "主導権争い", caution: "競争に注意" },
-    "식상": { good: "才能開花", neutral: "表現と試み", caution: "言動を調整" },
+    "식상": { good: "表現が実績", neutral: "表現と試み", caution: "言動を調整" },
     "재성": { good: "実りと拡大", neutral: "財を整える", caution: "出費の管理" },
     "관성": { good: "責任と飛躍", neutral: "責任・規律", caution: "重圧の管理" },
     "인성": { good: "学びと充填", neutral: "勉強・整理", caution: "休息・整理" }
   }
 };
-/* 카드 안 핵심 키워드 태그 */
 const KEYWORD_SPECIFIC = {
   ko: {
     "비견": "자기 주도", "겁재": "경쟁·추진", "식신": "재능·여유", "상관": "재기·표현",
@@ -132,103 +113,7 @@ const EXTRA_KEYWORD = {
   ja: { fill: "空白を埋める", excess: "過多に注意" }
 };
 
-/* 오늘의 운세 '운 흐름' 등에서 쓰는 대운 한 줄 요약 */
-const SUMMARY_BODY = {
-  ko: {
-    good: {
-      "비겁": "사람과 함께 움직이는 일이 잘 풀려요",
-      "식상": "재능과 표현을 밖으로 꺼내는 일이 잘 풀려요",
-      "재성": "성과와 살림이 손에 잡혀요",
-      "관성": "책임과 자리가 따라와요",
-      "인성": "배움과 자격이 쌓여요"
-    },
-    caution: {
-      "비겁": "고집과 경쟁을 덜어 내는 게 핵심이에요",
-      "식상": "말과 행동을 한 박자 늦추는 게 핵심이에요",
-      "재성": "욕심과 지출을 재는 게 핵심이에요",
-      "관성": "책임과 압박을 나누는 게 핵심이에요",
-      "인성": "생각을 줄이고 몸을 먼저 움직이는 게 핵심이에요"
-    },
-    neutral: (ganGod, zhiGod) => `${ganGod}·${zhiGod}이 함께 흘러 좋고 나쁨이 한쪽으로 기울지 않아요`
-  },
-  ja: {
-    good: {
-      "비겁": "仲間と一緒に動くことが進みやすい時",
-      "식상": "才能と表現を外へ出すことが進みやすい時",
-      "재성": "成果と暮らしが手に取れる時",
-      "관성": "責任と立場がついてくる時",
-      "인성": "学びと資格が積み重なる時"
-    },
-    caution: {
-      "비겁": "頑固さと競争心を削ることが鍵です",
-      "식상": "言葉と行動を一拍遅らせることが鍵です",
-      "재성": "欲と出費を測ることが鍵です",
-      "관성": "責任と重圧を分けることが鍵です",
-      "인성": "考えを減らし体を先に動かすことが鍵です"
-    },
-    neutral: (ganGod, zhiGod) => `${GOD_JA[ganGod] || ganGod}・${GOD_JA[zhiGod] || zhiGod}がともに流れ、良し悪しが片方に偏りません`
-  }
-};
-
-/* 톤별 한 줄 조언 */
-const ADVICE = {
-  ko: {
-    "비겁": {
-      good: "살려 둘 점은 사람과 힘을 합치는 것 — 돈 거래는 문서로 남기고, 경쟁은 함께 이기는 쪽으로 돌리세요.",
-      neutral: "내 주도권이 몫몫이 커지는 흐름 — 동료·형제와의 금전 거래만 한 번 더 확인하세요.",
-      caution: "주의할 점은 고집과 경쟁이 커지는 것 — 크게 벌리기보다 가진 것을 지키고, 돈 거래는 문서로 남기세요."
-    },
-    "식상": {
-      good: "살려 둘 점은 배운 것을 글로·말로 남기는 것 — 벌여 놓은 일은 하나씩 끝내는 습관이 약이에요.",
-      neutral: "재능과 표현을 꾸준히 쌓는 흐름 — 말과 행동의 속도를 맞추면 다음 흐름이 쉬워져요.",
-      caution: "주의할 점은 말과 행동이 앞서는 것 — 약속과 계약은 한 번 더 확인하고, 기운을 너무 밖으로 쓰지 마세요."
-    },
-    "재성": {
-      good: "살려 둘 점은 버는 만큼 지키는 장부 — 수입과 지출을 함께 기록하면 이 흐름이 오래가요.",
-      neutral: "돈과 일의 균형을 점검하는 흐름 — 수입·지출을 함께 기록해 보세요.",
-      caution: "주의할 점은 욕심과 지출이 같이 커지는 것 — 크게 벌리기보다 지키고 재는 쪽이 안전해요."
-    },
-    "관성": {
-      good: "살려 둘 점은 맡은 일을 기록으로 남기는 것 — 일이 몰릴 땐 우선순위를 먼저 정하세요.",
-      neutral: "책임과 규율을 차분히 익히는 흐름 — 무리한 승부보다 맡은 일을 정확히 해 두세요.",
-      caution: "주의할 점은 책임과 압박이 몸으로 오는 것 — 잠과 식사를 챙기고 맡은 일은 잘게 나눠 처리하세요."
-    },
-    "인성": {
-      good: "살려 둘 점은 배움과 자격에 쓴 시간 — 생각만 길어지지 않게 작은 결과물부터 만들어 보세요.",
-      neutral: "배움과 정리를 차분히 쌓는 흐름 — 미루지 않게 일정을 크게 잡아 두세요.",
-      caution: "주의할 점은 생각만 늘고 실행이 늦어지는 것 — 고민은 시간을 정해 두고 몸을 먼저 움직이세요."
-    }
-  },
-  ja: {
-    "비겁": {
-      good: "生かす点は仲間と力を合わせること — お金のやり取りは文書に残し、競争は一緒に勝つ方向へ。",
-      neutral: "主導権が強くなる流れ — 同僚・兄弟との金銭のやり取りだけはもう一度確認を。",
-      caution: "注意点は頑固さと競争心が強まること — 大きく広げるより持ちものを守り、お金のやり取りは文書に残しましょう。"
-    },
-    "식상": {
-      good: "生かす点は学んだことを文章や言葉に残すこと — 広げたことは一つずつ終える習慣を。",
-      neutral: "才能と表現をコツコツ積む流れ — 言葉と行動の速度を合わせると次の流れが楽になります。",
-      caution: "注意点は言葉と行動が先走ること — 約束と契約はもう一度確かめ、気を外へ使いすぎないように。"
-    },
-    "재성": {
-      good: "生かす点は稼いだ分を守る帳簿 — 収入と支出を一緒に記録するとこの流れが長持ちします。",
-      neutral: "お金と仕事のバランスを見直す流れ — 収入・支出を一緒に記録してみましょう。",
-      caution: "注意点は欲と出費が一緒に膨らむこと — 大きく広げるより守って測る側が安全です。"
-    },
-    "관성": {
-      good: "生かす点は任された仕事を記録に残すこと — 仕事が重なったら優先順位を先に決めて。",
-      neutral: "責任と規律を落ち着いて身につける流れ — 無理な勝負より任されたことを正確に。",
-      caution: "注意点は責任と重圧が体に出ること — 睡眠と食事を整え、任された仕事は細かく分けて処理しましょう。"
-    },
-    "인성": {
-      good: "生かす点は学びと資格に使った時間 — 考えるばかりにならないよう小さな成果物から作ってみて。",
-      neutral: "学びと整理を落ち着いて積む流れ — 後回しにしないよう予定を大きく取っておきましょう。",
-      caution: "注意点は考えばかりが増えて行動が遅れること — 悩む時間を決め、体を先に動かしましょう。"
-    }
-  }
-};
-
-/* ---------- 3) 합·충·형·해 표 (saju-fortune-calc.js 와 같은 값) ---------- */
+/* ---------- 2) 합·충·형·해 표 ---------- */
 const YUKHAP = { "子": "丑", "丑": "子", "寅": "亥", "亥": "寅", "卯": "戌", "戌": "卯", "辰": "酉", "酉": "辰", "巳": "申", "申": "巳", "午": "未", "未": "午" };
 const YUKHAP_EL = { "子丑": "토", "寅亥": "목", "卯戌": "화", "辰酉": "금", "巳申": "수", "午未": "토" };
 const CHUNG = { "子": "午", "午": "子", "丑": "未", "未": "丑", "寅": "申", "申": "寅", "卯": "酉", "酉": "卯", "辰": "戌", "戌": "辰", "巳": "亥", "亥": "巳" };
@@ -272,7 +157,7 @@ const POS_W = { day: 1, month: 0.8, year: 0.5, time: 0.4 };
 const TYPE_PRIORITY = ["chung", "hapHyeong", "hyeong", "hae", "yukhap", "jahyeong"];
 const NOTE_PRIORITY = { day: 10, month: 9, completion: 8, stemDay: 7, stemMonth: 6.5, year: 5, time: 4 };
 
-/* ---------- 4) 점수 ---------- */
+/* ---------- 3) 점수 · 역할 ---------- */
 const ROLE_SCORE = { yong: 2.2, hee: 1.5, johu: 0.6, tonggwan: 0.4, gi: -2.0, neutral: 0 };
 const DIR_SCORE = {
   "신강": { "비겁": -1.2, "인성": -1.0, "식상": 1.0, "재성": 1.2, "관성": 0.9 },
@@ -283,7 +168,7 @@ const EXCESS_PCT = 30;    // 이 이상 = 과다 오행 (saju-fortune-calc.js EX
 const TONE_GOOD_AT = 1.0;
 const TONE_CAUTION_AT = -0.8;
 
-/* ---------- 5) 작은 헬퍼 ---------- */
+/* ---------- 4) 작은 헬퍼 ---------- */
 function roleOfElement(el, yongsin) {
   if (!el || !yongsin) return "neutral";
   const yongEl = yongsin.eokbu && yongsin.eokbu.element;
@@ -317,26 +202,10 @@ function yukhapKey(a, b) {
   if (YUKHAP_EL[b + a]) return b + a;
   return "";
 }
-const stemI = (s) => (STEM_FINAL[s] ? "이" : "가");
-const stemWa = (s) => (STEM_FINAL[s] ? "과" : "와");
-const branchI = (b) => (BRANCH_FINAL[b] ? "이" : "가");
-/* 한글 받침 판정 — 낱말 끝 글자의 받침 유무로 조사를 고른다 */
-function hasBatchim(word) {
-  const w = String(word || "");
-  const c = w.charCodeAt(w.length - 1);
-  if (c >= 0xAC00 && c <= 0xD7A3) return (c - 0xAC00) % 28 !== 0;
-  return false;
-}
-const wordI = (w) => (hasBatchim(w) ? "이" : "가");
-const copulaKo = (w) => (hasBatchim(w) ? "이에요" : "예요");
-const godRo = (god) => (GOD_FINAL[god] ? "으로" : "로");
-const josaWa = (el) => (EL_FINAL[el] ? "과" : "와");
-const josaEul = (el) => (EL_FINAL[el] ? "을" : "를");
-/* 오행 생·극 순서 (상생: 목→화→토→금→수→목, 인성=일간을 생하는 오행) */
 const GEN_EL = { "목": "화", "화": "토", "토": "금", "금": "수", "수": "목" };
 const RES_EL = { "목": "수", "화": "목", "토": "화", "금": "토", "수": "금" };
 
-/* ---------- 6) 원국과의 합·충·형·해 ---------- */
+/* ---------- 5) 원국과의 합·충·형·해 ---------- */
 function analyzeInteractions(result, ganChar, zhiChar) {
   const p = result.palja || {};
   const slots = [
@@ -357,7 +226,7 @@ function analyzeInteractions(result, ganChar, zhiChar) {
     return n;
   };
 
-  /* 6-1) 지지 관계 */
+  /* 5-1) 지지 관계 */
   for (const slot of slots) {
     const b = slot.branch;
     const types = [];
@@ -389,7 +258,7 @@ function analyzeInteractions(result, ganChar, zhiChar) {
     n.score += sc;
   }
 
-  /* 6-2) 삼합·방합 완성 (대운 지지가 마지막 조각을 채울 때) */
+  /* 5-2) 삼합·방합 완성 (대운 지지가 마지막 조각을 채울 때) */
   const natalBranches = [p.yB, p.mB, p.dB, p.hB].filter(Boolean);
   const groups = SAMHAP.map((g) => Object.assign({ kind: "삼합" }, g))
     .concat(BANGHAP.map((g) => Object.assign({ kind: "방합" }, g)));
@@ -410,7 +279,7 @@ function analyzeInteractions(result, ganChar, zhiChar) {
     }
   }
 
-  /* 6-3) 천간 합·충 (일간·월간까지만) */
+  /* 5-3) 천간 합·충 (일간·월간까지만) */
   for (const slot of slots) {
     if (slot.key !== "day" && slot.key !== "month") continue;
     if (!slot.stem) continue;
@@ -441,507 +310,1464 @@ function analyzeInteractions(result, ganChar, zhiChar) {
   return { notes, score };
 }
 
-/* ---------- 7) 문장 조립 ---------- */
-function uniqueEls(r) {
-  const out = [];
-  for (const el of [r.ganEl, r.zhiEl]) if (el && !out.includes(el)) out.push(el);
-  return out;
-}
-
-/* S1 — 대운 간지의 십신: 일간과의 오행 관계(생·극)로 왜 그 십신인지 밝힌다 */
-const REL_PHRASE_KO = {
-  "비겁": (day, el, dayEl) => `일간 ${day}${josaWa(dayEl)} 같은 ${elKo(el)} 기운`,
-  "식상": (day, el, dayEl) => `일간 ${day}${josaI(dayEl)} 생해 주는 ${elKo(el)} 기운`,
-  "재성": (day, el, dayEl) => `일간 ${day}${josaI(dayEl)} 극해 다스리는 ${elKo(el)} 기운`,
-  "관성": (day, el, dayEl) => `일간 ${day}${josaEul(dayEl)} 극하는 ${elKo(el)} 기운`,
-  "인성": (day, el, dayEl) => `일간 ${day}${josaEul(dayEl)} 생해 주는 ${elKo(el)} 기운`
+/* ---------- 6) 신살(일간·일지 기준) — 대운 지지에 붙는 것만 ---------- */
+const CHEONEUL = {
+  "甲": ["丑", "未"], "戊": ["丑", "未"], "庚": ["丑", "未"],
+  "乙": ["子", "申"], "己": ["子", "申"],
+  "丙": ["亥", "酉"], "丁": ["亥", "酉"], "辛": ["寅", "午"],
+  "壬": ["卯", "巳"], "癸": ["卯", "巳"]
 };
-function relPhraseKo(rel, dayH, dayEl, el) {
-  const fn = REL_PHRASE_KO[rel];
-  return fn ? fn(dayH, el, dayEl) : `${elKo(el)} 기운`;
-}
-const REL_PHRASE_JA = {
-  "비겁": (day, el) => `日干の${day}と同じ${elJa(el)}`,
-  "식상": (day, el) => `日干の${day}が生む${elJa(el)}`,
-  "재성": (day, el) => `日干の${day}が剋する${elJa(el)}`,
-  "관성": (day, el) => `日干の${day}を剋する${elJa(el)}`,
-  "인성": (day, el) => `日干の${day}を生む${elJa(el)}`
+const MUNCHANG = { "甲": "巳", "乙": "午", "丙": "申", "丁": "酉", "戊": "申", "己": "酉", "庚": "亥", "辛": "子", "壬": "寅", "癸": "卯" };
+const HONGYEOM = {
+  "甲": ["午"], "乙": ["午"], "丙": ["寅"], "丁": ["未"], "戊": ["辰"],
+  "己": ["辰"], "庚": ["戌"], "辛": ["酉"], "壬": ["子"], "癸": ["申"]
 };
-function relPhraseJa(rel, dayH, dayEl, el) {
-  const fn = REL_PHRASE_JA[rel];
-  return fn ? fn(dayH, el) : elJa(el);
+const TWELVE_BY_GROUP = {
+  "申子辰": { dohwa: "酉", yeokma: "寅", hwagae: "辰" },
+  "寅午戌": { dohwa: "卯", yeokma: "申", hwagae: "戌" },
+  "巳酉丑": { dohwa: "午", yeokma: "亥", hwagae: "丑" },
+  "亥卯未": { dohwa: "子", yeokma: "巳", hwagae: "未" }
+};
+function triadGroup(branch) {
+  if (["申", "子", "辰"].includes(branch)) return "申子辰";
+  if (["寅", "午", "戌"].includes(branch)) return "寅午戌";
+  if (["巳", "酉", "丑"].includes(branch)) return "巳酉丑";
+  if (["亥", "卯", "未"].includes(branch)) return "亥卯未";
+  return "";
 }
-
-function buildS1Ko(r) {
-  const period = `${r.startAge}~${r.endAge}세(${r.startYear}~${r.endYear})의`;
-  const desc = TEN_GOD_DESC.ko;
-  const d1 = desc[r.ganGod] || "";
-  const d2 = desc[r.zhiGod] || "";
-  const dayH = `${r.dayStem}${ELEMENT_HAN[r.dayEl] || ""}`;
-  const rel1 = relPhraseKo(r.ganRel, dayH, r.dayEl, r.ganEl);
-  const rel2 = relPhraseKo(r.zhiRel, dayH, r.dayEl, r.zhiEl);
-  if (r.ganEl === r.zhiEl) {
-    if (r.ganGod === r.zhiGod) {
-      return `${period} ${r.gz} 대운은 천간 ${r.ganChar}·지지 ${r.zhiChar}${branchI(r.zhiChar)} 모두 ${r.ganGod}${godRo(r.ganGod)} ${rel1}이라 — 10년 내내 ${d1}${wordI(d1)} 이어지는 대운이에요.`;
-    }
-    return `${period} ${r.gz} 대운은 천간 ${r.ganChar}${stemI(r.ganChar)} ${r.ganGod}${godRo(r.ganGod)}, 지지 ${r.zhiChar}${branchI(r.zhiChar)} ${r.zhiGod}${godRo(r.zhiGod)} ${rel1}이라 — 앞 5년은 ${d1}, 뒤 5년은 ${d2}${wordI(d2)} 실리는 대운이에요.`;
-  }
-  return `${period} ${r.gz} 대운은 천간 ${r.ganChar}${stemI(r.ganChar)} ${r.ganGod}${godRo(r.ganGod)} ${rel1}이라 앞 5년은 ${d1}이고, 지지 ${r.zhiChar}${branchI(r.zhiChar)} ${r.zhiGod}${godRo(r.zhiGod)} ${rel2}이라 뒤 5년은 ${d2}${wordI(d2)} 실리는 10년이에요.`;
-}
-
-function buildS1Ja(r) {
-  const period = `${r.startAge}~${r.endAge}歳（${r.startYear}~${r.endYear}）の`;
-  const dayH = `${r.dayStem}${ELEMENT_HAN[r.dayEl] || ""}`;
-  const d1 = GOD_DESC_JA[r.ganGod] || "";
-  const d2 = GOD_DESC_JA[r.zhiGod] || "";
-  const rel1 = relPhraseJa(r.ganRel, dayH, r.dayEl, r.ganEl);
-  const rel2 = relPhraseJa(r.zhiRel, dayH, r.dayEl, r.zhiEl);
-  const g1 = GOD_JA[r.ganGod] || r.ganGod;
-  const g2 = GOD_JA[r.zhiGod] || r.zhiGod;
-  if (r.ganEl === r.zhiEl) {
-    if (r.ganGod === r.zhiGod) {
-      return `${period}${r.gz}大運は、天干${r.ganChar}・地支${r.zhiChar}はともに${rel1}なので${g1}が重なり、10年を通じて${d1}が続く大運です。`;
-    }
-    return `${period}${r.gz}大運は、天干${r.ganChar}（${g1}）・地支${r.zhiChar}（${g2}）はともに${rel1}なので、前半5年は${d1}、後半5年は${d2}の流れです。`;
-  }
-  return `${period}${r.gz}大運は、天干${r.ganChar}（${g1}）は${rel1}なので、前半5年は${d1}、地支${r.zhiChar}（${g2}）は${rel2}なので、後半5年は${d2}の流れです。`;
-}
-
-/* S2 — 일간 강약 → 용신·희신·기신(조후·통관) 역할 */
-function roleGroups(r) {
+/* 대운 지지에 붙는 신살 키 목록 (최대 2개) */
+function daySinsalOf(r) {
   const out = [];
-  for (const el of uniqueEls(r)) {
-    const role = roleOfElement(el, r.yongsin);
-    const g = out.find((x) => x.role === role);
-    if (g) g.els.push(el); else out.push({ role, els: [el] });
-  }
-  return out;
-}
-function roleDescKo(role, r) {
-  const strong = r.strength.label === "신강";
-  const tg = (r.yongsin && r.yongsin.tonggwan) || {};
-  switch (role) {
-    case "yong": return strong ? "넘치는 기운을 밖으로 써 내는 용신 자리" : "부족한 기운을 채워 주는 용신 자리";
-    case "hee": return "용신을 도와 주는 희신 자리";
-    case "gi": return strong ? "이미 넘치는 힘을 더 보태는 원국의 기신 자리" : "부족한 기운을 더 내보내게 하는 원국의 기신 자리";
-    case "johu": return "태어난 계절의 조후를 다스리는 기운";
-    case "tonggwan": {
-      const ctrl = ELEMENT_HAN[tg.ctrlEl] || "";
-      const target = ELEMENT_HAN[tg.targetEl] || "";
-      return ctrl && target ? `${ctrl}${josaWa(tg.ctrlEl)} ${target} 사이를 이어 주는 통관 기운` : "원국에서 맞선 기운을 이어 주는 통관 기운";
-    }
-    default: return "용신·기신 어느 쪽도 아닌 무난한 자리";
-  }
-}
-function roleDescJa(role, r) {
-  const strong = r.strength.label === "신강";
-  const tg = (r.yongsin && r.yongsin.tonggwan) || {};
-  switch (role) {
-    case "yong": return strong ? "あふれる気を外へ活かす用神の位置" : "足りない気を補う用神の位置";
-    case "hee": return "用神を助ける喜神の位置";
-    case "gi": return strong ? "すでに強い力をさらに足す命式の忌神の位置" : "足りない力をさらに削ぐ命式の忌神の位置";
-    case "johu": return "生まれた季節の調候を整える気";
-    case "tonggwan": {
-      const ctrl = elJa(tg.ctrlEl || "");
-      const target = elJa(tg.targetEl || "");
-      return ctrl && target ? `${ctrl}と${target}の間をつなぐ通関の気` : "命式でぶつかる気をつなぐ通関の気";
-    }
-    default: return "用神・忌神のどちらでもない穏やかな位置";
-  }
-}
-const NEG_NOTE_TYPES = ["chung", "hyeong", "hae", "hapHyeong", "jahyeong", "stemChung"];
-const REL_JA = { "비겁": "比劫", "식상": "食傷", "재성": "財星", "관성": "官星", "인성": "印星" };
-function dirBalance(r) {
-  const tbl = DIR_SCORE[r.strength.label === "신강" ? "신강" : "신약"] || {};
-  return 0.4 * (tbl[r.ganRel] || 0) + 0.6 * (tbl[r.zhiRel] || 0);
-}
-function hasNegativeNote(r) {
-  return (r.notes || []).some((n) => {
-    if (NEG_NOTE_TYPES.includes(n.type)) return true;
-    if ((n.type === "yukhap" || n.type === "samhap" || n.type === "banghap") && roleOfElement(n.el, r.yongsin) === "gi") return true;
-    return false;
-  });
-}
-function buildS2Ko(r) {
-  const dayH = `${r.dayStem}${ELEMENT_HAN[r.dayEl] || ""}`;
-  const peer = ELEMENT_HAN[r.dayEl] || "";
-  const res = ELEMENT_HAN[RES_EL[r.dayEl] || ""] || "";
-  const strong = r.strength.label === "신강";
-  const strongKo = strong ? "신강" : "신약";
-  const ratio = r.strength.ratioPct != null ? ` ${r.strength.ratioPct}%로` : "";
-  const base = `일간 ${dayH}${josaEun(r.dayEl)} 비겁(${peer})·인성(${res}) 도움 기운이${ratio} ${strongKo}한 편이라`;
-  const groups = roleGroups(r);
-  if (!groups.length) return "";
-  const roleTxt = groups.map((g) => {
-    const lastEl = g.els[g.els.length - 1];
-    return `${g.els.map((el) => elKo(el)).join("·")}${josaEun(lastEl)} ${roleDescKo(g.role, r)}`;
-  }).join(", ");
-  const lastDesc = roleDescKo(groups[groups.length - 1].role, r);
-  const hasFav = groups.some((g) => g.role === "yong" || g.role === "hee");
-  const hasGi = groups.some((g) => g.role === "gi");
-  if (r.tone === "good" && hasFav) return `${base}, ${roleTxt}${copulaKo(lastDesc)}.`;
-  if (r.tone === "good") {
-    const rels = [...new Set([r.ganRel, r.zhiRel].filter(Boolean))].join("·");
-    const tail = strong
-      ? `신강한 일간이 ${rels} 쪽으로 기운을 써 내는 방향이라 힘을 살려 주는 대운이에요`
-      : `신약한 일간이 ${rels} 쪽에서 힘을 받는 방향이라 반가운 대운이에요`;
-    return `${base}, ${roleTxt}${copulaKo(lastDesc)} — ${tail}.`;
-  }
-  if (r.tone === "caution" && hasGi) {
-    const bal = strong ? "덜어 내고 균형을 잡는 쪽이 중요해요" : "기운을 아끼고 몸을 먼저 챙기는 쪽이 중요해요";
-    return `${base}, ${roleTxt}${copulaKo(lastDesc)} — ${bal}.`;
-  }
-  if (r.tone === "caution") {
-    const dir = dirBalance(r);
-    const neg = hasNegativeNote(r);
-    let tail;
-    if (dir < 0 && neg) tail = strong
-      ? "이미 신강한 일간에 기운이 더 실리는 방향에 원국과의 충·형·해가 겹쳐 흔들리기 쉬우니, 재어 가며 가는 게 좋은 대운이에요"
-      : "신약한 일간의 기운이 더 빠져나가는 방향에 원국과의 충·형·해가 겹쳐 흔들리기 쉬우니, 재어 가며 가는 게 좋은 대운이에요";
-    else if (dir < 0) tail = strong
-      ? "이미 신강한 일간에 기운이 더 실리는 방향이라, 재어 가며 가는 게 좋은 대운이에요"
-      : "신약한 일간의 기운이 더 빠져나가는 방향이라, 재어 가며 가는 게 좋은 대운이에요";
-    else if (neg) tail = "원국과의 충·형·해가 겹쳐 흔들리기 쉬우니, 재어 가며 가는 게 좋은 대운이에요";
-    else tail = "원국의 기운이 한쪽으로 쏠리기 쉬우니, 재어 가며 가는 게 좋은 대운이에요";
-    return `${base}, ${roleTxt}${copulaKo(lastDesc)} — ${tail}.`;
-  }
-  return `${base}, ${roleTxt} — 좋고 나쁨이 한쪽으로 기울지 않아요.`;
-}
-function buildS2Ja(r) {
-  const dayH = `${r.dayStem}${ELEMENT_HAN[r.dayEl] || ""}`;
-  const peer = elJa(r.dayEl);
-  const res = elJa(RES_EL[r.dayEl] || "");
-  const strong = r.strength.label === "신강";
-  const strongJa = strong ? "身強" : "身弱";
-  const ratio = r.strength.ratioPct != null ? `${r.strength.ratioPct}%で` : "";
-  const base = `日干の${dayH}は比劫（${peer}）・印星（${res}）の助けの気が${ratio}${strongJa}なので`;
-  const groups = roleGroups(r);
-  if (!groups.length) return "";
-  const roleTxt = groups.map((g) => `${g.els.map(elJa).join("・")}は${roleDescJa(g.role, r)}`).join("、");
-  const hasFav = groups.some((g) => g.role === "yong" || g.role === "hee");
-  const hasGi = groups.some((g) => g.role === "gi");
-  if (r.tone === "good" && hasFav) return `${base}、${roleTxt}です。`;
-  if (r.tone === "good") {
-    const rels = [...new Set([r.ganRel, r.zhiRel].filter(Boolean))].map((x) => REL_JA[x] || x).join("・");
-    const tail = strong
-      ? `身強の日干が${rels}へ気を出す方向で、力を生かせる大運です`
-      : `身弱の日干が${rels}から力を受ける方向で、追い風の大運です`;
-    return `${base}、${roleTxt} — ${tail}。`;
-  }
-  if (r.tone === "caution" && hasGi) {
-    const bal = strong ? "削って整えることが大事です" : "気をためて体を先に整えることが大事です";
-    return `${base}、${roleTxt} — ${bal}。`;
-  }
-  if (r.tone === "caution") {
-    const dir = dirBalance(r);
-    const neg = hasNegativeNote(r);
-    let tail;
-    if (dir < 0 && neg) tail = strong
-      ? "すでに強い日干に気がさらに加わる方向に、命式との衝・刑・害が重なり揺れやすいので、慎重に進めるのがよい大運です"
-      : "弱い日干の気がさらに抜ける方向に、命式との衝・刑・害が重なり揺れやすいので、慎重に進めるのがよい大運です";
-    else if (dir < 0) tail = strong
-      ? "すでに強い日干に気がさらに加わる方向なので、慎重に進めるのがよい大運です"
-      : "弱い日干の気がさらに抜ける方向なので、慎重に進めるのがよい大運です";
-    else if (neg) tail = "命式との衝・刑・害が重なり揺れやすいので、慎重に進めるのがよい大運です";
-    else tail = "命式の気が片方に偏りやすいので、慎重に進めるのがよい大運です";
-    return `${base}、${roleTxt} — ${tail}。`;
-  }
-  return `${base}、${roleTxt} — 良し悪しが片方に偏りません。`;
-}
-
-/* S3 — 원국 오행 보충·과다 + 가장 큰 합·충·형·해·삼합·방합 */
-function buildS3(r, lang) {
-  const mainNote = r.notes && r.notes[0];
-  let els = lang === "ja" ? elementClausesJa(r) : elementClausesKo(r);
-  if (mainNote && els.length) els = els.slice(0, 1);
-  if (!mainNote) els = els.slice(0, 2);
-  const parts = els.slice();
-  if (mainNote) {
-    const nf = lang === "ja" ? noteFormsJa(mainNote, r) : noteFormsKo(mainNote, r);
-    if (nf) parts.push(nf);
-  }
-  return joinClauses(parts, lang);
-}
-
-function buildKo(r) {
-  const s1 = buildS1Ko(r);
-  const s2 = buildS2Ko(r);
-  const s3 = buildS3(r, "ko");
-  const advTable = ADVICE.ko[r.zhiRel] || ADVICE.ko["비겁"];
-  const s4 = advTable[r.tone];
-  return [s1, s2, s3, s4].filter(Boolean);
-}
-
-function buildJa(r) {
-  const s1 = buildS1Ja(r);
-  const s2 = buildS2Ja(r);
-  const s3 = buildS3(r, "ja");
-  const advTable = ADVICE.ja[r.zhiRel] || ADVICE.ja["비겁"];
-  const s4 = advTable[r.tone];
-  return [s1, s2, s3, s4].filter(Boolean);
-}
-
-function elementClausesKo(r) {
-  const out = [];
-  for (const el of uniqueEls(r)) {
-    const pct = Number(r.elementPcts[el] || 0);
-    const role = roleOfElement(el, r.yongsin);
-    const e = `${elKo(el)}${josaI(el)}`;
-    if (pct === 0) {
-      if (role === "gi") out.push({
-        conn: `원국에 없던 ${e} 처음 들어오지만 기신 쪽이라 낯선 자극을 과하게 받지 않는 게 중요하고`,
-        fin: `원국에 없던 ${e} 처음 들어오지만 기신 쪽이라 낯선 자극을 과하게 받지 않는 게 중요해요`
-      });
-      else out.push({
-        conn: `원국에 없던 ${e} 처음 들어와 잘 몰랐던 영역이 열리는 자극이 되고`,
-        fin: `원국에 없던 ${e} 처음 들어와 잘 몰랐던 영역이 열리는 자극이 돼요`
-      });
-    } else if (pct <= ZERO_PCT) {
-      if (role === "gi") out.push({
-        conn: `원국에 ${pct}%뿐이던 ${e} 더해지지만 기신 쪽이라 과하지 않게 조절하는 게 좋고`,
-        fin: `원국에 ${pct}%뿐이던 ${e} 더해지지만 기신 쪽이라 과하지 않게 조절하는 게 좋아요`
-      });
-      else out.push({
-        conn: `원국에 ${pct}%뿐이던 ${e} 보태져 얇던 쪽이 채워지고`,
-        fin: `원국에 ${pct}%뿐이던 ${e} 보태져 얇던 쪽이 채워져요`
-      });
-    } else if (pct >= EXCESS_PCT) {
-      out.push({
-        conn: `원국에 이미 ${pct}%로 두터운 ${e} 더해져 넘치는 쪽을 덜어 내는 감각이 필요하고`,
-        fin: `원국에 이미 ${pct}%로 두터운 ${e} 더해져 넘치는 쪽을 덜어 내는 감각이 필요해요`
-      });
-    } else {
-      if (role === "gi") out.push({
-        conn: `원국에 ${pct}%로 자리한 ${e} 더해지지만 기신 쪽이라 과하지 않게 조절하는 게 좋고`,
-        fin: `원국에 ${pct}%로 자리한 ${e} 더해지지만 기신 쪽이라 과하지 않게 조절하는 게 좋아요`
-      });
-      else out.push({
-        conn: `원국에 ${pct}%로 자리한 ${e} 더해져 한쪽으로 치우치지 않게 기운을 보태고`,
-        fin: `원국에 ${pct}%로 자리한 ${e} 더해져 한쪽으로 치우치지 않게 기운을 보태요`
-      });
-    }
-  }
-  return out;
-}
-function elementClausesJa(r) {
-  const out = [];
-  for (const el of uniqueEls(r)) {
-    const pct = Number(r.elementPcts[el] || 0);
-    const role = roleOfElement(el, r.yongsin);
-    const e = elJa(el);
-    if (pct === 0) {
-      if (role === "gi") out.push({
-        conn: `命式になかった${e}が初めて入りますが忌神側なので、慣れない刺激を受けすぎないことが大切で`,
-        fin: `命式になかった${e}が初めて入りますが忌神側なので、慣れない刺激を受けすぎないことが大切です`
-      });
-      else out.push({
-        conn: `命式になかった${e}が初めて入り、知らなかった領域が開く刺激になり`,
-        fin: `命式になかった${e}が初めて入り、知らなかった領域が開く刺激になります`
-      });
-    } else if (pct <= ZERO_PCT) {
-      if (role === "gi") out.push({
-        conn: `命式に${pct}%しかなかった${e}が加わりますが忌神側なので、かぶりすぎないよう調えて`,
-        fin: `命式に${pct}%しかなかった${e}が加わりますが忌神側なので、かぶりすぎないよう調えましょう`
-      });
-      else out.push({
-        conn: `命式に${pct}%しかなかった${e}が加わり、薄かった側が満たされ`,
-        fin: `命式に${pct}%しかなかった${e}が加わり、薄かった側が満たされます`
-      });
-    } else if (pct >= EXCESS_PCT) {
-      out.push({
-        conn: `命式にすでに${pct}%と厚い${e}が加わり、あふれる側を削る感覚が必要で`,
-        fin: `命式にすでに${pct}%と厚い${e}が加わり、あふれる側を削る感覚が必要です`
-      });
-    } else {
-      if (role === "gi") out.push({
-        conn: `命式に${pct}%ある${e}が加わりますが忌神側なので、かぶりすぎないよう調えて`,
-        fin: `命式に${pct}%ある${e}が加わりますが忌神側なので、かぶりすぎないよう調えましょう`
-      });
-      else out.push({
-        conn: `命式に${pct}%ある${e}が加わり、片方に偏らず気を支え`,
-        fin: `命式に${pct}%ある${e}が加わり、片方に偏らず気を支えます`
-      });
-    }
-  }
-  return out;
-}
-
-function posListOf(note, lang, kind) {
-  const P = POS[lang];
-  const list = (note.posKeys || []).map((k) => (kind === "stem" ? (P[k] && P[k].stem) : (P[k] && P[k].label))).filter(Boolean);
-  return list.join(lang === "ja" ? "・" : "·");
-}
-function arenaOf(note, lang) {
-  const P = POS[lang];
-  const k = (note.posKeys || [])[0];
-  return (P[k] && P[k].arena) || "";
-}
-
-function noteFormsKo(note, r) {
   const z = r.zhiChar;
-  const g = r.ganChar;
-  const branch = note.branch;
-  const pos = posListOf(note, "ko", note.type.startsWith("stem") ? "stem" : "branch");
-  const arena = arenaOf(note, "ko");
-  const bWa = branchWa(branch);
-  const bI = BRANCH_FINAL[branch] ? "이" : "가";
+  const dS = r.dayStem;
+  const dB = (r.palja && r.palja.dB) || "";
+  const g = TWELVE_BY_GROUP[triadGroup(dB)] || {};
+  if ((CHEONEUL[dS] || []).includes(z)) out.push("cheoneul");
+  if (MUNCHANG[dS] === z) out.push("munchang");
+  if ((HONGYEOM[dS] || []).includes(z)) out.push("hongyeom");
+  if (g.dohwa === z) out.push("dohwa");
+  if (g.yeokma === z) out.push("yeokma");
+  if (g.hwagae === z) out.push("hwagae");
+  return out;
+}
+
+/* ============================================================
+ * 7) v3 콘텐츠 — 한국어(ko) / 일본어(ja)
+ *    god: 십신별 현실 문장(일·돈·관계·실수 패턴·실행 팁)
+ *    leadPair: 앞 5년(천간) 십신 관계 → 뒤 5년(지지) 십신 관계 5×5 한 줄 요약
+ * ============================================================ */
+const CONTENT = {
+  ko: {
+    god: {
+      "비견": {
+        work: "내 이름을 걸고 직접 판을 짜는 일(동료와 역할을 나눠 맡는 공동 프로젝트)",
+        money: "같이 벌어 같이 나누는 돈이라 동업·공동 프로젝트 수입이 생기는 대신 모임비·생활비도 함께 불어나요.",
+        people: "동료·친구와 어깨를 나란히 하거나 주도권을 두고 맞서는 사이가 늘어요 — 형제·친한 동료일수록 역할을 나눠야 사이가 좋아요.",
+        risk: "혼자 다 챙기려다 동료·형제와 주도권 다툼",
+        fix: "이번 분기에 맡을 일 1개만 정하고 나머지는 역할을 나눠 이름 붙이기",
+        tip: "이번 달에 혼자 결정할 일과 같이 결정할 일을 종이에 나눠 적어 두세요.",
+        riskShort: "주도권 다툼",
+        leadSame: "내 이름을 걸고 직접 판을 짜는 10년"
+      },
+      "겁재": {
+        work: "경쟁이 붙는 자리에서 실력을 겨루는 일(제안·입찰·영업)",
+        money: "들어오는 만큼 나가는 돈이라 경쟁·동업·보증처럼 돈이 새는 구멍이 함께 커져요.",
+        people: "경쟁·의리 사이에서 배신감이나 돈 문제로 틀어지기 쉬운 관계예요 — 친할수록 돈 거래는 문서로 남기세요.",
+        risk: "보증·동업 지분처럼 돈이 걸린 약속을 말로만 정하는 것",
+        fix: "돈이 오가는 약속은 카톡 한 줄이라도 남기고 보증 요청은 바로 거절하기",
+        tip: "지출 내역을 매주 일요일 10분만 훑어 어디서 새는지 표시해 두세요.",
+        riskShort: "보증·지분 약속",
+        leadSame: "경쟁 속에서 내 힘으로 승부를 거는 10년"
+      },
+      "식신": {
+        work: "꾸준히 결과물을 쌓아 먹고 사는 일(콘텐츠·레시피·매뉴얼 같은 실무 전문성)",
+        money: "재능이 돈으로 바뀌는 흐름이에요 — 성과급·외주·콘텐츠 수익처럼 결과물에서 나오는 부수입이 붙어요.",
+        people: "편안하고 푸근한 사이가 늘어요 — 식사·모임 자리에서 인연이 부드러워지고 후배·아이에게 너그러워져요.",
+        risk: "편해진 자리에 안주해 성장이 느려지는 것",
+        fix: "이번 주에 내놓은 결과물 1개와 다음 주에 낼 1개를 금요일마다 적기",
+        tip: "매주 금요일 30분, 이번 주에 낸 결과물과 다음 주에 낼 결과물을 노트 한 장에 적어 두세요.",
+        riskShort: "안주",
+        leadSame: "꾸준히 결과물을 찍어 내 먹고 사는 10년"
+      },
+      "상관": {
+        work: "직접 기획하고 만들어 내 이름으로 드러내는 일(발표·글·콘텐츠·이직)",
+        money: "재능과 재주에서 나오는 부수입이 붙어요 — 강의·콘텐츠·외주처럼 내 손으로 만든 결과물이 돈이 돼요.",
+        people: "말이 직설적으로 나가 가까운 사이일수록 부딪히기 쉬워요 — 결론보다 과정부터 말하면 마찰이 줄어요.",
+        risk: "벌여 놓고 마무리 못 하기 · 말이 앞서 윗사람·배우자와 부딪히기",
+        fix: "완성작 1~2개만 남기고 나머지는 접기, 발표 전 핵심을 한 문장으로 적기",
+        tip: "큰 발표나 메시지를 보내기 전에 핵심을 한 문장으로 적어 보고, 문장이 길면 한 번 줄여서 보내세요.",
+        riskShort: "벌이고 못 끝내기",
+        leadSame: "직접 기획하고 만들어 내 이름으로 드러내는 10년"
+      },
+      "편재": {
+        work: "밖으로 나가 판을 넓히는 일(거래처·영업·사업·사이드 프로젝트)",
+        money: "월급 외에 들어오는 길이 여러 갈래로 열려요 — 프로젝트 수수료·사업 수익·투자처럼 출처가 다른 돈이 붙어요.",
+        people: "밝고 활발한 새 인연이 늘고 모임·자리에서 눈에 띄어요 — 가벼워지기 쉬우니 오래 갈 사람은 따로 챙기세요.",
+        risk: "지출·투자·유혹이 함께 커져 들어온 돈을 다 써 버리는 것",
+        fix: "수입이 들어온 날 바로 20%를 다른 통장으로 옮겨 두기",
+        tip: "수입이 들어오는 날 쓸 돈과 남길 돈을 계좌 두 개로 나누고, 투자 앱은 한 달에 한 번만 열어 보세요.",
+        riskShort: "지출·유혹",
+        leadSame: "밖으로 나가 판을 넓히고 돈길을 여는 10년"
+      },
+      "정재": {
+        work: "한자리에서 실적을 꾸준히 쌓는 일(예산·관리·회계·자격증)",
+        money: "월급·연봉처럼 정해진 수입이 차곡차곡 쌓이는 흐름이에요 — 저축·내 집 마련·장기 적금에 유리해요.",
+        people: "가정·배우자·내 편에 마음이 가 안정적으로 깊어져요 — 결혼·동거·가족 행사처럼 자리를 잡는 일이 자연스럽게 묶여요.",
+        risk: "안정에 기대어 지출 점검을 미루는 것",
+        fix: "월급날에 고정 저축·청약 납입을 먼저 자동이체로 빼 두기",
+        tip: "월급날에 저축·청약 납입을 자동이체로 먼저 빼고, 남은 돈 안에서 한 달을 지내 보세요.",
+        riskShort: "지출 점검 미루기",
+        leadSame: "한자리에서 실적과 살림을 다져 자리 잡는 10년"
+      },
+      "편관": {
+        work: "압박이 큰 판을 맡아 책임지는 일(개편·구조조정·난제 수습)",
+        money: "실적·매출에 따라 들어오는 돈이에요 — 일이 몰릴수록 수입도 따라오지만 대출·보증·벌금 같은 부담도 함께 커져요.",
+        people: "강한 상대·상사·경쟁자와 부딪히며 인내가 필요해요 — 권위적인 사람 앞에서 기가 죽지 않게 할 말은 짧게라도 꺼내세요.",
+        risk: "압박을 혼자 삼키다 수면·위장·두통으로 몸에 나타나는 것",
+        fix: "일이 몰리는 주엔 우선순위 3개만 적고 잠자리 전 업무 메시지 끄기",
+        tip: "일이 몰리는 주에는 할 일을 세 개만 적어 두고, 잠자리에 들기 30분 전에는 업무 알림을 꺼 두세요.",
+        riskShort: "압박을 몸으로 삼키기",
+        leadSame: "압박 큰 판을 맡아 책임과 자리로 굳히는 10년"
+      },
+      "정관": {
+        work: "직책과 자격으로 인정받는 일(승진·팀장·공식 타이틀)",
+        money: "직급·연봉이 오르며 소득이 안정되는 흐름이에요 — 다만 공과금·교육비·보험료처럼 정해진 지출도 같이 늘어요.",
+        people: "예의와 공식적인 관계가 늘어요 — 직장 상사·결혼·동업처럼 이름이 분명한 인연이 들어와요.",
+        risk: "체면과 규칙에 얽매여 하고 싶은 말을 미루다 속이 상하는 것",
+        fix: "올해 딸 자격증·직책 목표 1개를 정하고 상사에게 한 달에 한 번 문서로 보고하기",
+        tip: "올해 안에 딸 자격증이나 직책 하나를 정하고, 상사에게는 매달 진행 상황을 세 줄로 보고하세요.",
+        riskShort: "체면에 막혀 말 못 하기",
+        leadSame: "직책과 자격으로 자리를 굳히는 10년"
+      },
+      "편인": {
+        work: "새로운 분야를 파고드는 일(재교육·자격증·전문 기술)",
+        money: "돈이 들어오기보다 나가는 쪽이 먼저예요 — 학원비·장비·집·문서 비용이 앞서 나가고 수입은 뒤늦게 따라와요.",
+        people: "혼자만의 시간이 필요해지고 예민해지기 쉬워요 — 연락이 뜸해져도 오해하지 말고 짧게라도 안부를 전하세요.",
+        risk: "생각만 늘리고 실행을 미루는 것 · 잠이 얕아지고 예민해지는 것",
+        fix: "고민은 타이머 20분을 정해 두고 결론이 안 나면 종이에 세 줄만 적기",
+        tip: "고민이 길어지면 타이머를 20분 맞춰 두고, 결론이 안 나면 종이에 세 줄만 적고 몸을 먼저 움직이세요.",
+        riskShort: "생각만 늘다 실행 지연",
+        leadSame: "새 분야를 파고들어 무기를 바꾸는 10년"
+      },
+      "정인": {
+        work: "배우고 가르치는 일(스승·멘토·교육·논문·조직 안의 후원)",
+        money: "수입보다 씀씀이가 커지는 쪽이에요 — 학비·도서·자격증·집(부동산)·전세 자금처럼 내 실력을 위한 지출이 늘어요.",
+        people: "어머니·스승·후원자처럼 돌봐 주는 사람이 붙어요 — 고마움을 말로 표현할 때 관계가 더 깊어져요.",
+        risk: "생각이 길어져 결정이 늦어지고 남의 부탁을 다 들어주다 지치는 것",
+        fix: "배운 것을 이번 달 안에 한 번 남에게 설명해 보기, 부탁은 '이번 주엔 하나만'이라고 답하기",
+        tip: "배운 것을 이번 달 안에 한 번 누군가에게 설명해 보고, 부탁은 \"이번 주엔 하나만\"이라고 답해 보세요.",
+        riskShort: "결정 미루기·부탁에 지치기",
+        leadSame: "배우고 가르치며 실력과 사람을 쌓는 10년"
+      }
+    },
+    /* 일·커리어: 신강/신약에 따른 자리 잡는 방식 (지지 십신 기준) */
+    strengthFit: {
+      "비견": { strong: "혼자 결정하고 책임지는 자리가 맞아요", weak: "동료와 역할을 나눠 힘을 보태는 자리가 편해요" },
+      "겁재": { strong: "승부를 직접 걸고 나서는 판이 맞아요", weak: "팀의 지원을 받아 경쟁에 나서는 쪽이 좋아요" },
+      "식신": { strong: "한 우물을 깊게 파는 쪽이 맞아요", weak: "반복해 익숙해지는 일을 꾸준히 맡는 게 좋아요" },
+      "상관": { strong: "새 판을 먼저 제안하고 이끄는 쪽이 맞아요", weak: "틀 안에서 재주를 발휘하는 자리가 좋아요" },
+      "편재": { strong: "직접 뛰어들어 판을 넓히는 쪽이 맞아요", weak: "거래처·동료를 통해 기회를 받는 게 좋아요" },
+      "정재": { strong: "실적과 관리를 주도하는 쪽이 맞아요", weak: "정해진 업무를 안정적으로 맡는 게 좋아요" },
+      "편관": { strong: "어려운 판을 앞장서 맡는 쪽이 맞아요", weak: "지원 조직과 함께 압박을 나누는 게 좋아요" },
+      "정관": { strong: "직책을 맡아 이끄는 쪽이 맞아요", weak: "자격·전문직으로 자리를 굳히는 게 좋아요" },
+      "편인": { strong: "남들이 안 가 본 분야를 개척하는 쪽이 맞아요", weak: "재교육·자격증으로 무기를 바꾸는 게 좋아요" },
+      "정인": { strong: "가르치고 후배를 키우는 쪽이 맞아요", weak: "멘토 밑에서 배우며 힘을 기르는 게 좋아요" }
+    },
+    /* 돈: 신강/신약에 따른 돈 관리 (지지 십신 관계 기준) */
+    strengthMoney: {
+      "비겁": { strong: "신강하니 동업·공동 지출에서 내 몫을 먼저 떼어 두세요.", weak: "신약하니 남의 부탁으로 대신 내주는 돈을 끊으세요." },
+      "식상": { strong: "신강하니 벌어들이는 대로 써 버리기 쉬우니 지출 상한을 정하세요.", weak: "신약하니 재능이 돈이 되기까지 시간이 걸리니 현금을 넉넉히 두세요." },
+      "재성": { strong: "신강하니 욕심껏 키우기보다 이미 번 돈을 지키는 쪽이 남아요.", weak: "신약하니 무리한 투자·확장보다 저축 위주가 안전해요." },
+      "관성": { strong: "신강하니 책임·직책에 따른 접대·경조사 지출이 불어나요.", weak: "신약하니 압박 속에서 몸 쓰는 건강·치료 지출을 챙기세요." },
+      "인성": { strong: "신강하니 배움·문서에 들어가는 지출을 다 쫓지 말고 하나만 고르세요.", weak: "신약하니 학비·집 자금이 겹치지 않게 나눠서 내세요." }
+    },
+    /* 사람·관계: 신강/신약에 따른 태도 (지지 십신 관계 기준) */
+    strengthPeople: {
+      "비겁": { strong: "신강하니 내 말만 앞세우기 쉬우니 상대 말을 끝까지 듣고 답하세요.", weak: "신약하니 남에게 휩쓸리기 쉬우니 거절할 말을 미리 정해 두세요." },
+      "식상": { strong: "신강하니 말이 먼저 나가니 한 박자 쉬었다 말하세요.", weak: "신약하니 속으로 삭이는 일이 많으니 불편한 점은 당일에 꺼내세요." },
+      "재성": { strong: "신강하니 상대를 내 기준으로 재단하기 쉬워요.", weak: "신약하니 상대에게 맞추다 지치니 내 시간도 따로 떼어 두세요." },
+      "관성": { strong: "신강하니 권위적인 사람과 정면으로 부딪히기 쉬워요.", weak: "신약하니 위축되기 쉬우니 근거를 문서로 챙겨 두세요." },
+      "인성": { strong: "신강하니 조언이 잔소리로 들릴 수 있어요.", weak: "신약하니 기대고 싶어지니 결정은 직접 하세요." }
+    },
+    roleName: { yong: "용신", hee: "희신", gi: "기신", johu: "조후", tonggwan: "통관", neutral: "무난한" },
+    roleWork: {
+      yong: { strong: "용신 자리라 넘치는 기운을 밖으로 써 내는 방향이에요", weak: "용신 자리라 부족한 기운을 채워 주는 방향이에요" },
+      hee: "희신 자리라 밀면 결과가 따라와요",
+      gi: { strong: "기신 자리라 이미 넘치는 힘을 더 보태니 벌리기보다 다듬어야 해요", weak: "기신 자리라 기운을 더 빼 가니 페이스를 아껴야 해요" },
+      johu: "조후 자리라 일의 결을 고르게 맞춰 줘요",
+      tonggwan: "통관 자리라 막힌 곳을 이어 주는 역할이 어울려요",
+      neutral: "무난한 자리라 무리하지 않아도 제 몫은 해내요"
+    },
+    roleMoney: {
+      yong: "용신 자리로 들어오는 돈이 제자리로 돌아와요",
+      hee: "희신 자리로 쓴 만큼 채워지는 결이에요",
+      gi: "기신 자리로 새는 구멍부터 막아야 해요",
+      johu: "조후 자리로 생활비 균형이 잡혀요",
+      tonggwan: "통관 자리로 막혀 있던 돈길이 조금씩 풀려요",
+      neutral: "무난한 자리로 돈은 크게 튀지 않고 제자리를 지켜요"
+    },
+    rolePeople: {
+      yong: "용신 자리라 그 방향의 인연이 내 편이 돼요",
+      hee: "희신 자리라 먼저 다가가면 편하게 풀려요",
+      gi: "기신 자리라 가까워질수록 선을 그어야 마음이 상하지 않아요",
+      johu: "조후 자리라 관계의 온도가 부드러워요",
+      tonggwan: "통관 자리라 서로 다른 사람 사이를 이어 주는 역할이 어울려요",
+      neutral: "무난한 자리라 특별한 사건보다 꾸준한 관계가 이어져요"
+    },
+    /* 앞 5년(천간) 관계 → 뒤 5년(지지) 관계 25조합 한 줄 요약 */
+    leadPair: {
+      "비겁": {
+        "비겁": "내 이름을 걸고 직접 판을 짜는 10년",
+        "식상": "내 판을 만들며 익힌 재주를 밖으로 드러내는 10년",
+        "재성": "내 손으로 판을 벌려 결실과 수입으로 바꾸는 10년",
+        "관성": "주도권을 쥐고 책임과 자리를 함께 맡는 10년",
+        "인성": "혼자 밀어붙이던 힘을 배움으로 바꿔 쌓는 10년"
+      },
+      "식상": {
+        "비겁": "재능을 쌓아 내 이름으로 당당히 서는 10년",
+        "식상": "직접 기획한 것을 꾸준히 결과물로 쌓아 내 이름으로 드러내는 10년",
+        "재성": "재능을 결과물로 만들고 그것을 돈과 실적으로 바꾸는 10년",
+        "관성": "표현과 재주가 직책·자격으로 인정받는 10년",
+        "인성": "밖으로 내보내던 재능을 배워 갈고닦아 깊게 만드는 10년"
+      },
+      "재성": {
+        "비겁": "벌어들인 판을 내 이름으로 다시 엮어 나누는 10년",
+        "식상": "돈을 벌던 자리에서 내 재능과 콘텐츠로 결실을 내는 10년",
+        "재성": "한자리에서 실적과 살림을 다져 자리 잡는 10년",
+        "관성": "돈과 실력을 쌓아 직책·자격으로 인정받는 10년",
+        "인성": "바쁘게 벌던 손을 멈추고 배움과 문서로 자산을 정리하는 10년"
+      },
+      "관성": {
+        "비겁": "책임지던 자리에서 내 이름과 주도권을 찾아 나서는 10년",
+        "식상": "틀 안의 책임을 넘어 내 재주로 표현하고 인정받는 10년",
+        "재성": "책임을 성과로 바꿔 수입과 자리를 함께 키우는 10년",
+        "관성": "어려운 판을 맡아 책임과 직책으로 자리 잡는 10년",
+        "인성": "압박을 견디며 배움과 자격으로 다음 자리를 준비하는 10년"
+      },
+      "인성": {
+        "비겁": "배운 것을 내 이름으로 꺼내 직접 해 보는 10년",
+        "식상": "배운 것을 밖으로 꺼내 표현하고 결과물로 만드는 10년",
+        "재성": "공부와 준비를 마치고 실전에서 돈과 성과로 바꾸는 10년",
+        "관성": "배움과 자격이 직책·공식 자리로 이어지는 10년",
+        "인성": "배우고 가르치며 실력과 사람을 차분히 쌓는 10년"
+      }
+    },
+    arenaCareer: { year: "집안·거취", month: "직장·소속", day: "생활 터", time: "장기 계획" },
+    careerChung: {
+      year: "직장과 거주지를 함께 옮기는 변화가 올 수 있어요.",
+      month: "이직·부서 이동이 생기기 쉬우니 다음 자리를 정한 뒤 움직이세요.",
+      day: "재택·이사·근무지 변경처럼 일과 생활을 같이 조정하게 돼요.",
+      time: "새 프로젝트·자격 도전으로 방향을 틀기 쉬워요."
+    },
+    careerHyeong: {
+      year: "집안 일과 일이 겹치니 서류·계약을 꼼꼼히 챙기세요.",
+      month: "업무 분담을 두고 부딪히니 맡은 일을 글로 남기세요.",
+      day: "가정과 일 사이에서 예민해지니 중요한 약속은 문서로 확인하세요.",
+      time: "후배·장기 계획에서 어긋나니 방향을 글로 적어 두세요."
+    },
+    careerHae: {
+      year: "집안의 부탁은 할 수 있는 범위를 미리 말하세요.",
+      month: "연봉·업무 범위를 글로 확인하세요.",
+      day: "기대가 어긋나 서운함이 쌓이니 말로 확인하세요.",
+      time: "후배·장기 계획의 기대는 문서로 맞춰 두세요."
+    },
+    careerYukhap: {
+      year: "집안·거취가 묶여 한자리에 뿌리내리게 돼요.",
+      month: "직장·소속에 뿌리내리고 맡은 일이 길게 이어져요.",
+      day: "생활 터가 안정되고 가정과 일이 함께 자리 잡아요.",
+      time: "장기 계획과 후배 쪽 일이 길게 묶여요."
+    },
+    careerYukhapGi: "변화를 서두르지 말고 준비되면 움직이세요.",
+    elDir: { "목": "기획·교육·성장", "화": "표현·홍보·영업", "토": "관리·조직·부동산", "금": "규율·재무·기술", "수": "전략·연구·유통" },
+    arenaMoney: {
+      year: "집안·거취 자금(이사·전세·집 수리)",
+      month: "직장·소득(급여 조건·이직 공백)",
+      day: "생활 터 자금(집·차·생활비)",
+      time: "자녀·장기 자금(교육비·투자)"
+    },
+    elMoneyDir: { "목": "교육·출판·기획", "화": "홍보·영업·콘텐츠", "토": "부동산·관리·조직", "금": "금융·계약·기술", "수": "유통·연구·전략" },
+    sinsal: {
+      cheoneul: (z) => `지지 ${z}에 천을귀인이 붙어 막힐 때 도와주는 사람이 나타나요.`,
+      munchang: (z) => `지지 ${z}에 문창귀인이 붙어 조언·문서·계약에 도움이 되는 사람이 붙어요.`,
+      hongyeom: (z) => `지지 ${z}에 홍염살이 붙어 눈빛·분위기로 사람을 끄는 매력이 살아나요.`,
+      dohwa: (z) => `지지 ${z}에 도화살이 붙어 시선과 인기가 쏠리고 그만큼 오해도 따라요.`,
+      yeokma: (z) => `지지 ${z}에 역마살이 붙어 자리를 옮기고 멀리 다니며 만나는 인연이 늘어요.`,
+      hwagae: (z) => `지지 ${z}에 화개살이 붙어 예술·공부·종교처럼 혼자 깊이 파는 쪽에 인연이 모여요.`
+    },
+    elTrait: {
+      "목": { trait: "고집과 경쟁심이 세져요", fix: "남의 말을 끝까지 듣고 답하기" },
+      "화": { trait: "열정이 앞서 과열되고 잠이 얕아져요", fix: "잠자리·카페인 시간을 정해 두기" },
+      "토": { trait: "생각이 무거워지고 소화가 더뎌져요", fix: "저녁 가볍게 먹고 30분 걷기" },
+      "금": { trait: "예민해지고 기준이 지나치게 깐깐해져요", fix: "완벽 기준을 80%로 낮춰 보기" },
+      "수": { trait: "생각이 많아지고 밤늦게까지 깨어 있어요", fix: "밤 11시 전에 결론 내고 기기 끄기" }
+    },
+    elMissing: {
+      "목": { trait: "낯선 추진력이 솟아 무리하게 벌이다 지쳐요", fix: "첫 1~2년은 일을 하나씩만 늘리기" },
+      "화": { trait: "낯선 열정에 과열·피로가 오기 쉬워요", fix: "수면·체력의 페이스를 먼저 재 보기" },
+      "토": { trait: "낯선 안정감에 안주하거나 몸이 무거워져요", fix: "매일 30분 걷기로 몸을 깨우기" },
+      "금": { trait: "낯선 규율에 예민해지고 기준이 깐깐해져요", fix: "완벽 기준을 80%로 낮춰 보기" },
+      "수": { trait: "낯선 생각에 밤잠이 얕아지고 걱정이 늘어요", fix: "잠들기 전 걱정은 종이에 세 줄만 적기" }
+    },
+    arenaRisk: { year: "가족·주거·장기 거취", month: "직장·소속", day: "배우자·가정", time: "자녀·장기 계획" },
+    riskAct: {
+      chung: {
+        year: "이사·전세는 6개월 전부터 준비하기",
+        month: "이직·부서 이동은 다음 자리를 정한 뒤에 움직이기",
+        day: "주말에 30분 가정 대화 시간을 따로 두기",
+        time: "자녀·장기 계획은 분기마다 점검하기"
+      }
+    }
+  },
+
+  ja: {
+    god: {
+      "비견": {
+        work: "自分の名前で場を切り開く仕事（仲間と役割を分けて担う共同プロジェクト）",
+        money: "稼いで分け合うお金なので、共同プロジェクトの収入が生まれる一方、交際費や生活費も一緒に膨らみます。",
+        people: "同僚・友人と肩を並べたり、主導権をめぐって張り合う間柄が増えます — 兄弟や親しい同僚ほど役割を分けると関係が保てます。",
+        risk: "一人で抱え込んで同僚・兄弟と主導権を争うこと",
+        fix: "この四半期に担う仕事を一つに絞り、残りは役割を分けて名前を付ける",
+        tip: "今月、一人で決めることと一緒に決めることを紙に分けて書いておきましょう。",
+        riskShort: "主導権争い",
+        leadSame: "自分の名前で場を切り開く10年"
+      },
+      "겁재": {
+        work: "競争がつく場で実力を競う仕事（提案・入札・営業）",
+        money: "入る分だけ出ていくお金なので、競争・共同事業・保証のように漏れる穴も一緒に大きくなります。",
+        people: "競争や義理の間柄で、裏切られた感やお金の問題からこじれやすい関係です — 親しいほどお金の取引は文書に残しましょう。",
+        risk: "保証・共同事業の持分など、お金がかかった約束を口約束で済ませること",
+        fix: "お金が動く約束はメッセージ一行でも残し、保証の依頼はすぐ断る",
+        tip: "支出を毎週日曜に10分だけ見直して、どこから漏れているか印を付けておきましょう。",
+        riskShort: "保証・持分の約束",
+        leadSame: "競争の中で自分の力で勝負をかける10年"
+      },
+      "식신": {
+        work: "コツコツ成果物を積んで暮らしを立てる仕事（コンテンツ・レシピ・マニュアルなどの実務の専門性）",
+        money: "才能がお金に変わる流れです — 業績賞与・外注・コンテンツ収入のように成果物から生まれる副収入が付きます。",
+        people: "気楽でぬくもりのある間柄が増えます — 食事や集まりの場で縁がやわらぎ、後輩や子どもに寛大になれます。",
+        risk: "居心地の良い場所に甘えて成長が鈍くなること",
+        fix: "今週出した成果物1つと来週出す1つを金曜ごとに書き留める",
+        tip: "毎週金曜に30分、今週出した成果物と来週出す成果物をノート一枚に書いておきましょう。",
+        riskShort: "現状への甘え",
+        leadSame: "コツコツ成果物を作り続けて暮らしを立てる10年"
+      },
+      "상관": {
+        work: "自分で企画し形にして名前で見せる仕事（発表・文章・コンテンツ・転職）",
+        money: "才能や技から生まれる副収入が付きます — 講義・コンテンツ・外注のように自分の手で作った成果物がお金になります。",
+        people: "言葉が直球になり、近い間柄ほどぶつかりやすい時期です — 結論より過程から話すと摩擦が減ります。",
+        risk: "広げたまま仕上げられないこと・言葉が先走り上司や配偶者と衝突すること",
+        fix: "完成作を1〜2本に絞って残りは手放す、発表前に核心を一文で書く",
+        tip: "大事な発表やメッセージを送る前に核心を一文で書いてみて、長ければ一度削ってから送りましょう。",
+        riskShort: "広げて仕上げられない",
+        leadSame: "自分で企画し形にして名前で見せる10年"
+      },
+      "편재": {
+        work: "外へ出て場を広げる仕事（取引先・営業・事業・サイドプロジェクト）",
+        money: "給料以外の収入の道がいくつも開きます — プロジェクト報酬・事業収入・投資のように出どころの違うお金が付きます。",
+        people: "明るく活発な新しい縁が増え、集まりの場で目立ちます — 軽くなりやすいので長く続く人は別に大切にしましょう。",
+        risk: "出費・投資・誘惑が一緒に膨らみ、入ったお金を使い切ること",
+        fix: "収入が入った日すぐに20%を別口座へ移す",
+        tip: "収入が入った日に使うお金と残すお金を二つの口座に分け、投資アプリは月に一度だけ開きましょう。",
+        riskShort: "出費・誘惑",
+        leadSame: "外へ出て場を広げ、お金の道を開く10年"
+      },
+      "정재": {
+        work: "一つの場で実績をコツコツ積む仕事（予算・管理・会計・資格）",
+        money: "給料・年収のように決まった収入が積み上がる流れです — 貯蓄・マイホーム・長期積立に有利です。",
+        people: "家庭・配偶者・身内に心が向かい安定して深まります — 結婚・同居・家族の行事のように場を定めることが自然に結びつきます。",
+        risk: "安定に甘えて支出の見直しを後回しにすること",
+        fix: "給料日には固定の貯蓄・積立を先に自動振替で差し引く",
+        tip: "給料日に貯蓄と積立を自動振替で先に引き、残った分で一か月を過ごしてみましょう。",
+        riskShort: "支出の見直しを後回し",
+        leadSame: "一つの場で実績と暮らしを固めて足場を築く10年"
+      },
+      "편관": {
+        work: "プレッシャーの大きい場を任され責任を負う仕事（組織改編・リストラ・難題の収拾）",
+        money: "実績・売上に応じて入るお金です — 仕事が重なるほど収入も付きますが、借入・保証・罰金のような負担も一緒に大きくなります。",
+        people: "強い相手・上司・競争相手とぶつかり忍耐が要ります — 権威的な人の前でも気圧されないよう、言うことは短くても伝えましょう。",
+        risk: "プレッシャーを一人で飲み込み、睡眠・胃腸・頭痛として体に出ること",
+        fix: "仕事が重なる週は優先順位を3つだけ書き、寝る前に仕事の通知を切る",
+        tip: "仕事が重なる週はやることを三つだけ書いておき、寝る30分前には仕事の通知をオフにしましょう。",
+        riskShort: "プレッシャーを体に溜める",
+        leadSame: "プレッシャーの大きい場を任され、責任と立場を固める10年"
+      },
+      "정관": {
+        work: "役職と資格で認められる仕事（昇進・チームリーダー・公式の肩書き）",
+        money: "役職・年収が上がり収入が安定する流れです — ただし公共料金・教育費・保険料のように決まった支出も一緒に増えます。",
+        people: "礼儀と公式な関係が増えます — 職場の上司・結婚・共同事業のように名前のはっきりした縁が入ってきます。",
+        risk: "体面と規則にとらわれて言いたいことを先延ばし、胸の内で傷つくこと",
+        fix: "今年取る資格・役職の目標を1つに決め、上司には月に一度文書で報告する",
+        tip: "今年中に取る資格か役職を一つに決め、上司には毎月の進捗を三行で報告しましょう。",
+        riskShort: "体面で言うのをためらう",
+        leadSame: "役職と資格で立場を固める10年"
+      },
+      "편인": {
+        work: "新しい分野を掘り下げる仕事（再教育・資格・専門技術）",
+        money: "入るお金より先に出ていくお金が多い時期です — 学費・機材・住まい・書類の費用が先に立ち、収入は後から追ってきます。",
+        people: "一人の時間が必要になり、神経質になりやすい時期です — 連絡が減っても誤解せず、短くても安否を伝えましょう。",
+        risk: "考えるばかりで実行が遅れること・眠りが浅く神経質になること",
+        fix: "悩みはタイマー20分と決め、結論が出なければ紙に三行だけ書く",
+        tip: "悩みが長引いたらタイマーを20分に合わせ、結論が出なければ紙に三行だけ書いて体を先に動かしましょう。",
+        riskShort: "考えばかりで実行が遅れる",
+        leadSame: "新しい分野を掘り下げて武器を替える10年"
+      },
+      "정인": {
+        work: "学び教える仕事（師・メンター・教育・論文・組織内の後押し）",
+        money: "収入より出費が大きくなる側です — 学費・書籍・資格・住まい（不動産）・賃料の資金のように自分の実力のための支出が増えます。",
+        people: "母・師・後援者のように面倒を見てくれる人が付きます — 感謝を言葉にすると関係がさらに深まります。",
+        risk: "考えが長引いて決断が遅れ、人の頼みを全部引受けて疲れること",
+        fix: "学んだことを今月中に一度人に説明してみる、頼みは「今週は一つだけ」と断る",
+        tip: "学んだことを今月中に一度誰かに説明してみて、頼みごとは「今週は一つだけ」と返してみましょう。",
+        riskShort: "決断が遅れ頼みで疲れる",
+        leadSame: "学び教えながら実力と人を積み上げる10年"
+      }
+    },
+    strengthFit: {
+      "비견": { strong: "一人で決めて責任を負う立場が合います", weak: "仲間と役割を分けて力を合わせる立場が楽です" },
+      "겁재": { strong: "勝負を自分から仕掛ける場が合います", weak: "チームの支えを受けて競争に出る側が良いです" },
+      "식신": { strong: "一つの井戸を深く掘る側が合います", weak: "繰り返して慣れる仕事をコツコツ担うのが良いです" },
+      "상관": { strong: "新しい場を先に提案して引っ張る側が合います", weak: "枠の中で才を発揮する立場が良いです" },
+      "편재": { strong: "自分から飛び込んで場を広げる側が合います", weak: "取引先や同僚を通じて機会を受けるのが良いです" },
+      "정재": { strong: "実績と管理を主導する側が合います", weak: "決まった業務を安定して担うのが良いです" },
+      "편관": { strong: "難しい場を先頭で担う側が合います", weak: "支援組織と一緒に圧を分けるのが良いです" },
+      "정관": { strong: "役職を担って引っ張る側が合います", weak: "資格・専門職で立場を固めるのが良いです" },
+      "편인": { strong: "誰も行っていない分野を開拓する側が合います", weak: "再教育・資格で武器を替えるのが良いです" },
+      "정인": { strong: "教えて後輩を育てる側が合います", weak: "メンターの下で学びながら力を養うのが良いです" }
+    },
+    strengthMoney: {
+      "비겁": { strong: "身強なので共同事業や共同の出費のうち自分の取り分を先に確保しましょう。", weak: "身弱なので人の頼みで立て替えるお金を切ってください。" },
+      "식상": { strong: "身強なので稼いだだけ使ってしまいやすいので、出費の上限を決めましょう。", weak: "身弱なので才能がお金になるまで時間がかかるので、現金を多めに持っておきましょう。" },
+      "재성": { strong: "身強なので欲張って増やすより、稼いだお金を守る側に残ります。", weak: "身弱なので無理な投資・拡大より貯蓄中心が安全です。" },
+      "관성": { strong: "身強なので責任や役職に伴う接待・慶弔費が膨らみます。", weak: "身弱なのでプレッシャーの中で体に使う健康・治療費を大切にしましょう。" },
+      "인성": { strong: "身強なので学びや書類の出費を全部追わず、一つだけ選びましょう。", weak: "身弱なので学費と住まいの資金が重ならないよう分けて出しましょう。" }
+    },
+    strengthPeople: {
+      "비겁": { strong: "身強なので自分の言い分を先に立てやすいので、相手の話を最後まで聞いてから答えましょう。", weak: "身弱なので人に流されやすいので、断る言葉を先に決めておきましょう。" },
+      "식상": { strong: "身強なので言葉が先に出やすいので、一拍置いて話しましょう。", weak: "身弱なので内に溜め込みやすいので、違和感はその日のうちに伝えましょう。" },
+      "재성": { strong: "身強なので相手を自分の基準で測りやすいです。", weak: "身弱なので相手に合わせて疲れやすいので、自分の時間も分けて取りましょう。" },
+      "관성": { strong: "身強なので権威的な人と正面からぶつかりやすいです。", weak: "身弱なので気圧されやすいので、根拠を書面で押さえておきましょう。" },
+      "인성": { strong: "身強なので助言が小言に聞こえることがあります。", weak: "身弱なので頼りたくなるので、決めるのは自分で行いましょう。" }
+    },
+    roleName: { yong: "用神", hee: "喜神", gi: "忌神", johu: "調候", tonggwan: "通関", neutral: "穏やかな" },
+    roleWork: {
+      yong: { strong: "用神の位置で、あふれる気を外へ活かす方向です", weak: "用神の位置で、足りない気を補う方向です" },
+      hee: "喜神の位置で、押し出せば結果がついてきます",
+      gi: { strong: "忌神の位置で、すでに強い力をさらに足すので広げるより整えるべきです", weak: "忌神の位置で、気をさらに削ぐのでペースを大事にしましょう" },
+      johu: "調候の位置で、仕事の結びを程よく整えてくれます",
+      tonggwan: "通関の位置で、詰まった所をつなぐ役割が似合います",
+      neutral: "穏やかな位置で、無理をしなくても自分の分は果たせます"
+    },
+    roleMoney: {
+      yong: "用神の位置で、入るお金が元の場所へ戻ってきます",
+      hee: "喜神の位置で、使った分だけ満たされる感じです",
+      gi: "忌神の位置で、漏れる穴から先に塞ぐ必要があります",
+      johu: "調候の位置で、生活費のバランスが整います",
+      tonggwan: "通関の位置で、詰まっていたお金の道が少しずつ開けます",
+      neutral: "穏やかな位置で、大きくは動かず元の場所を保ちます"
+    },
+    rolePeople: {
+      yong: "用神の位置で、その方向の縁が味方になります",
+      hee: "喜神の位置で、先に歩み寄ると楽に解けます",
+      gi: "忌神の位置で、近づくほど線を引かないと心が傷つきます",
+      johu: "調候の位置で、関係の温度がやわらぎます",
+      tonggwan: "通関の位置で、違う人同士をつなぐ役割が似合います",
+      neutral: "穏やかな流れで、特別な出来事より穏やかな関係が続きます"
+    },
+    leadPair: {
+      "비겁": {
+        "비겁": "自分の名前で場を切り開く10年",
+        "식상": "自分の場を作り、身につけた技を外へ出す10年",
+        "재성": "自分の手で場を広げ、実りと収入に変える10年",
+        "관성": "主導権を握り、責任と立場をあわせて担う10年",
+        "인성": "押し進める力を学びに変えて積み上げる10年"
+      },
+      "식상": {
+        "비겁": "才能を積み、自分の名前で堂々と立つ10年",
+        "식상": "自ら企画したものをコツコツ形にし、自分の名前で見せる10年",
+        "재성": "才能を成果物にし、それを収入と実績に変える10年",
+        "관성": "表現と技が役職・資格として認められる10年",
+        "인성": "外へ出す才能を学んで磨き、深くする10年"
+      },
+      "재성": {
+        "비겁": "稼いだ場を自分の名で組み直し、分かち合う10年",
+        "식상": "お金を稼ぐ場から、自分の才能と発信で実りを出す10年",
+        "재성": "一つの場で実績と暮らしを固めて足場を築く10年",
+        "관성": "お金と実力を積み、役職・資格として認められる10年",
+        "인성": "稼ぐ手を止めて学びと書類で資産を整える10年"
+      },
+      "관성": {
+        "비겁": "責任を負う場から、自分の名前と主導権を取り戻す10年",
+        "식상": "枠の中の責任を越え、自分の才で表現し認められる10年",
+        "재성": "責任を成果に変え、収入と立場をともに伸ばす10年",
+        "관성": "難しい場を任され、責任と役職で足場を築く10年",
+        "인성": "重圧を耐えながら学びと資格で次の席を準備する10年"
+      },
+      "인성": {
+        "비겁": "学んだことを自分の名で出し、実際にやってみる10年",
+        "식상": "学んだことを外へ出して表現し、形にする10年",
+        "재성": "学びと準備を終え、実戦でお金と成果に変える10年",
+        "관성": "学びと資格が役職・公式の立場へつながる10年",
+        "인성": "学び教えながら実力と人を着実に積む10年"
+      }
+    },
+    arenaCareer: { year: "家・住まい", month: "仕事・所属", day: "暮らしの場", time: "長期計画" },
+    careerChung: {
+      year: "仕事と住まいを一緒に移す変化が来ることがあります。",
+      month: "転職・部署異動が起きやすいので、次の席を決めてから動きましょう。",
+      day: "在宅・引っ越し・勤務地の変更のように、仕事と暮らしを一緒に調整することになります。",
+      time: "新しいプロジェクトや資格への挑戦へ向きを変えやすくなります。"
+    },
+    careerHyeong: {
+      year: "家の用事と仕事が重なるので、書類や契約をこまめに確認しましょう。",
+      month: "分担をめぐってぶつかりやすいので、任された仕事は文書に残しましょう。",
+      day: "家庭と仕事の間で神経質になりやすいので、大事な約束は書面で確認しましょう。",
+      time: "後輩や長期計画でずれやすいので、方向を文書に書き留めましょう。"
+    },
+    careerHae: {
+      year: "家からの頼みは、できる範囲を先に伝えましょう。",
+      month: "年俸や業務範囲を書面で確認しましょう。",
+      day: "期待がずれてやるせなさが積もるので、言葉で確かめましょう。",
+      time: "後輩や長期計画の期待は書面ですり合わせましょう。"
+    },
+    careerYukhap: {
+      year: "家や住まいが結ばれ、一つの場所に根を下ろすことになります。",
+      month: "職場・所属に根を下ろし、任された仕事が長く続きます。",
+      day: "暮らしの場が安定し、家庭と仕事がともに落ち着きます。",
+      time: "長期計画や後輩との仕事が長く結ばれます。"
+    },
+    careerYukhapGi: "変化を急がず、準備ができてから動きましょう。",
+    elDir: { "목": "企画・教育・成長", "화": "表現・広報・営業", "토": "管理・組織・不動産", "금": "規律・財務・技術", "수": "戦略・研究・流通" },
+    arenaMoney: {
+      year: "家・住まいの資金（引っ越し・賃貸・修繕）",
+      month: "仕事・収入（給与条件・転職の空白）",
+      day: "暮らしの場の資金（家・車・生活費）",
+      time: "子ども・長期資金（教育費・投資）"
+    },
+    elMoneyDir: { "목": "教育・出版・企画", "화": "広報・営業・コンテンツ", "토": "不動産・管理・組織", "금": "金融・契約・技術", "수": "流通・研究・戦略" },
+    sinsal: {
+      cheoneul: (z) => `地支${z}に天乙貴人が付き、行き詰まったときに助けてくれる人が現れます。`,
+      munchang: (z) => `地支${z}に文昌貴人が付き、助言・書類・契約に役立つ人が付きます。`,
+      hongyeom: (z) => `地支${z}に紅艶殺が付き、目つきや雰囲気で人を引きつける魅力が引き立ちます。`,
+      dohwa: (z) => `地支${z}に桃花殺が付き、視線と人気が集まり、その分誤解も付いてきます。`,
+      yeokma: (z) => `地支${z}に駅馬殺が付き、場所を移し遠くへ出かけて出会う縁が増えます。`,
+      hwagae: (z) => `地支${z}に華蓋殺が付き、芸術・学問・宗教のように一人で深く掘る方面に縁が集まります。`
+    },
+    elTrait: {
+      "목": { trait: "頑固さと競争心が強まります", fix: "人の話を最後まで聞いてから答える" },
+      "화": { trait: "情熱が先走って熱くなり眠りが浅くなります", fix: "寝る時間とカフェインの時間を決める" },
+      "토": { trait: "考えが重くなり消化が鈍くなります", fix: "夕食は軽めにして30分歩く" },
+      "금": { trait: "神経質になり基準が厳しくなりすぎます", fix: "完璧の基準を80%に下げてみる" },
+      "수": { trait: "考えが増えて夜更かしがちになります", fix: "夜11時前に結論を出して端末を切る" }
+    },
+    elMissing: {
+      "목": { trait: "慣れない推進力が湧き、無理に広げて疲れます", fix: "最初の1〜2年は仕事を一つずつ増やす" },
+      "화": { trait: "慣れない情熱で熱くなり疲れやすいです", fix: "睡眠と体力のペースをまず測る" },
+      "토": { trait: "慣れない安定に甘えるか、体が重くなります", fix: "毎日30分歩いて体を起こす" },
+      "금": { trait: "慣れない規律に神経質になり基準が厳しくなります", fix: "完璧の基準を80%に下げてみる" },
+      "수": { trait: "慣れない考えに眠りが浅くなり心配が増えます", fix: "寝る前の心配は紙に三行だけ書く" }
+    },
+    arenaRisk: { year: "家族・住まい・長い目での住処", month: "仕事・所属", day: "配偶者・家庭", time: "子ども・長期計画" },
+    riskAct: {
+      chung: {
+        year: "引っ越し・賃貸は半年前から準備する",
+        month: "転職・部署異動は次の席を決めてから動く",
+        day: "週末に30分、家庭の会話時間を取る",
+        time: "子どもや長期の計画は四半期ごとに見直す"
+      }
+    }
+  }
+};
+
+/* ============================================================
+ * 7-b) v4 — 대운 1줄 훅 + '이거 하나만' 템플릿 (10 십신 × 앞/뒤 5년 · 용신/기신 · 沖)
+ *   조합 순서: ① 지지 십신 base → ② 천간(앞 5년)·지지(뒤 5년) 장면 → ③ 용신·희신/기신(또는 조후·통관) 문장
+ *   → ④ 원국 지지와 沖이 있으면 沖 문장 → ⑤ oneThing(이거 하나만) 1개.
+ * ============================================================ */
+const HOOK = {
+  ko: {
+    base: {
+      "비견": "내 이름과 주도를 세우는 10년",
+      "겁재": "경쟁이 곧 실력이 되는 10년",
+      "식신": "먹고사는 재능이 결과물로 굳는 10년",
+      "상관": "틀을 깨는 말과 재주가 값이 되는 10년",
+      "편재": "판이 넓어지는 10년",
+      "정재": "벌어서 지키는 살림이 자리 잡는 10년",
+      "편관": "압박이 경력서로 바뀌는 10년",
+      "정관": "평가받을 자리에 서는 10년",
+      "편인": "낯선 공부·기술이 무기가 되는 10년",
+      "정인": "배움·문서·윗사람이 나를 받쳐 주는 10년"
+    },
+    mid: {
+      "비견": "주도권을 잡고",
+      "겁재": "실력을 겨루고",
+      "식신": "결과물을 쌓고",
+      "상관": "틀을 깨고",
+      "편재": "거래처와 기회를 넓히고",
+      "정재": "월급과 살림을 지키고",
+      "편관": "압박과 책임을 버티고",
+      "정관": "자격과 직책을 챙기고",
+      "편인": "낯선 공부와 기술을 파고들고",
+      "정인": "배움과 문서로 힘을 받고"
+    },
+    end: {
+      "비견": "내 이름을 세워요",
+      "겁재": "경쟁에서 내 몫을 지켜요",
+      "식신": "결과물을 쌓아요",
+      "상관": "말과 재주를 밖으로 꺼내요",
+      "편재": "거래처와 기회를 끌어들여요",
+      "정재": "월급과 살림을 차곡차곡 모아요",
+      "편관": "책임을 맡아 자리를 굳혀요",
+      "정관": "자격과 직책이 따라와요",
+      "편인": "낯선 공부와 기술로 무장해요",
+      "정인": "배움과 문서로 힘을 받아요"
+    },
+    rolePrefix: { yong: "용신 자리라", hee: "희신 자리라", gi: "기신 자리라", johu: "조후 자리라", tonggwan: "통관 자리라", neutral: "무난한 자리라" },
+    roleGood: {
+      "비견": "내 편이 생겨 판이 커지니, 함께할 사람을 골라요",
+      "겁재": "치고 나갈 동료가 생기면 판이 커지니, 함께 이기는 쪽으로 써요",
+      "식신": "좋아서 시작한 일이 부수입이 되니, 하나를 꾸준히 팔아 봐요",
+      "상관": "직접 기획·발표·콘텐츠로 내 이름이 드러나니, 무대가 생기면 올라가요",
+      "편재": "새 시장·새 거래처가 돈이 되니, 작게라도 먼저 걸어 봐요",
+      "정재": "장부·계약·집 한 채가 손에 남으니, 하나를 끝까지 챙겨요",
+      "편관": "힘든 자리가 승진·전문성으로 바뀌니, 버티는 사람이 이겨요",
+      "정관": "자격·승진·공식 자리가 붙으니, 한 번 더 시험을 봐요",
+      "편인": "자격·연구·손기술로 방향이 잡히니, 깊이 파고들어요",
+      "정인": "학위·자격·문서가 나를 보호해 주니, 공부를 중단하지 마세요"
+    },
+    roleGi: {
+      "비견": "남의 판에 내 이름이 묻히기 쉬우니, 공동명의·공동계좌부터 점검해요",
+      "겁재": "빌려준 돈·보증·동업에서 새기 쉬우니, 지갑의 문을 반만 열어요",
+      "식신": "편하게 늘어지기 쉬우니, 일정표가 나를 지켜요",
+      "상관": "말 한마디가 오해를 만드니, 윗사람·가족에게는 글로 한 번 더 적어요",
+      "편재": "들어오는 만큼 새기 쉬우니, 큰 지출은 하루 뒤에 결정해요",
+      "정재": "월급은 그대로인데 고정지출이 늘기 쉬우니, 구독·보험료부터 점검해요",
+      "편관": "일정과 책임이 겹쳐 몸이 먼저 신호를 보내니, 수면이 곧 성과예요",
+      "정관": "규정·평가에 눌려 숨이 막히기 쉬우니, 기대에 다 답하지 않아도 돼요",
+      "편인": "생각이 길어져 잠이 흐려지기 쉬우니, 고민은 메모로 꺼내 두세요",
+      "정인": "도움과 간섭이 한 묶음으로 오니, 결정은 내가 하되 조언은 들어요"
+    },
+    roleOther: {
+      johu: "계절의 온도를 맞추듯 생활 리듬부터 챙겨요",
+      tonggwan: "막힌 곳을 이어 주는 역할이 잘 맞아요",
+      neutral: "무리하지 않아도 제 몫은 해내요"
+    },
+    chung: {
+      "비견": "팀·가족 구성이 바뀌기 쉬우니, 역할을 글로 남겨요",
+      "겁재": "사람 물갈이가 시작되기 쉬우니, 정리할 인연은 미련 없이 정리해요",
+      "식신": "직장·거처를 옮기기 쉬우니, 이사·이직은 절차를 두 번 확인해요",
+      "상관": "관계의 경계가 다시 그어지기 쉬우니, 선을 말로 정해요",
+      "편재": "거주지·직장을 옮기기 쉬우니, 계약서를 두 번 읽어요",
+      "정재": "보증·전세·담보 한 건을 두 번 확인해야 해요",
+      "편관": "직장·부서·직무가 바뀌기 쉬우니, 새 자리 조건을 글로 확인해요",
+      "정관": "회사·직책이 바뀌기 쉬우니, 이직은 다음 자리를 확인하고 움직여요",
+      "편인": "거처·생활 리듬이 바뀌기 쉬우니, 규칙적인 시간을 먼저 정해요",
+      "정인": "집·가족·오래된 자리와의 관계가 정리되기 쉬우니, 서운함은 말로 풀어요"
+    },
+    oneThing: {
+      "비견": "동업·큰 계약은 지분과 역할을 한 장으로 적어 남기기.",
+      "겁재": "큰돈을 빌려주거나 보증을 서기 전, '안 돌아와도 괜찮은가' 한 번 적어 보기.",
+      "식신": "매주 같은 요일에 결과물 하나를 남에게 보여 주기.",
+      "상관": "세게 말하고 싶은 순간, 같은 내용을 '부드러운 문장'으로 한 번 적어서 전하기.",
+      "편재": "새 거래·투자 전에 '나가는 돈'부터 먼저 적어 보기.",
+      "정재": "매달 마지막 날, 수입·지출을 숫자로 한 장 적기.",
+      "편관": "잠들기 한 시간 전에 화면 끄기 — 이번 10년의 체력이 성과를 가릅니다.",
+      "정관": "이번 10년 안에 딸 자격·평가 한 가지를 골라 시험 날짜를 달력에 넣기.",
+      "편인": "배우고 싶던 것 하나를 골라 3개월 안에 첫 결과물 만들기.",
+      "정인": "고마운 사람에게 이번 10년 안에 한 번 말로 고맙다고 전하기."
+    },
+    /* 천간·지지 십신이 같을 때(10년 내내 같은 결)는 oneThing을 다르게 */
+    oneThingSame: {
+      "비견": "내 이름을 걸고 끝낼 일 하나를 정해, 분기마다 진행 상황을 한 줄로 남기기.",
+      "겁재": "경쟁 상대를 한 명 정해 실력을 비교해 보고, 이기고 지는 결과를 숫자로 적기.",
+      "식신": "10년 안에 낼 결과물 하나를 정해, 매달 마지막 주에 진척도를 한 줄로 적기.",
+      "상관": "틀을 깨는 제안 하나를 골라, 사람들 앞에서 5분 발표로 꺼내 보기.",
+      "편재": "새로 만나는 거래처 하나를 골라, 이번 달에 커피 한 잔 하고 이름을 적어 두기.",
+      "정재": "매달 급여일 다음 날, 고정지출 세 줄만 적어 두고 한 줄을 줄이기.",
+      "편관": "가장 부담되는 업무 하나를 골라, 이번 주에 상사에게 진행 상황을 글로 보고하기.",
+      "정관": "이번 10년 안에 받을 자격·직책 중 하나를 정해, 신청서를 먼저 내기.",
+      "편인": "관심 있는 새 분야 하나를 골라, 이번 달에 입문 강의 한 개를 끝내기.",
+      "정인": "배운 것을 한 장으로 정리해, 이번 달에 한 사람에게 설명해 보기."
+    }
+  },
+  ja: {
+    base: {
+      "비견": "自分の名前と主導権を立てる10年",
+      "겁재": "競争がそのまま実力になる10年",
+      "식신": "暮らしを立てる才能が成果物として固まる10年",
+      "상관": "枠を破る言葉と才覚が値になる10年",
+      "편재": "場が広がる10年",
+      "정재": "稼いで守る暮らしが定着する10年",
+      "편관": "プレッシャーが経歴書に変わる10年",
+      "정관": "評価される立場に立つ10年",
+      "편인": "新しい学び・技術が武器になる10年",
+      "정인": "学び・書類・目上の人が支えてくれる10年"
+    },
+    mid: {
+      "비견": "主導権を握り",
+      "겁재": "実力を競い",
+      "식신": "成果物をコツコツ積み",
+      "상관": "枠を破り",
+      "편재": "取引先と機会を広げ",
+      "정재": "給料と暮らしを守り",
+      "편관": "プレッシャーと責任に耐え",
+      "정관": "資格と役職を整え",
+      "편인": "新しい学びと技術を掘り下げ",
+      "정인": "学びと書類で力を受け"
+    },
+    end: {
+      "비견": "自分の名前を立てます",
+      "겁재": "競争の中で自分の取り分を守ります",
+      "식신": "成果物をコツコツ積み上げます",
+      "상관": "言葉と才覚を外へ出します",
+      "편재": "取引先と機会を引き込みます",
+      "정재": "給料と暮らしをコツコツ貯めます",
+      "편관": "責任を担って立場を固めます",
+      "정관": "資格と役職がついてきます",
+      "편인": "新しい学びと技術で備えます",
+      "정인": "学びと書類で力を受けます"
+    },
+    rolePrefix: { yong: "用神の位置で", hee: "喜神の位置で", gi: "忌神の位置で", johu: "調候の位置で", tonggwan: "通関の位置で", neutral: "穏やかな位置で" },
+    roleGood: {
+      "비견": "味方ができて場が広がるので、一緒にやる人を選びましょう",
+      "겁재": "攻めに出る仲間ができれば場が広がるので、一緒に勝つ側に使いましょう",
+      "식신": "好きで始めたことが副収入になるので、一つをコツコツ売ってみましょう",
+      "상관": "自分で企画・発表・発信して名前が出るので、舞台ができたら上がりましょう",
+      "편재": "新しい市場や取引先がお金になるので、小さくても先に踏み出しましょう",
+      "정재": "帳簿・契約・家一軒が手元に残るので、一つを最後まで大切にしましょう",
+      "편관": "きつい場所が昇進や専門性に変わるので、耐えた人が勝ちます",
+      "정관": "資格・昇進・公式の立場がつくので、もう一度試験を受けてみましょう",
+      "편인": "資格・研究・手に職で方向が定まるので、深く掘り下げましょう",
+      "정인": "学位・資格・書類が自分を守ってくれるので、学びを止めないでください"
+    },
+    roleGi: {
+      "비견": "人の場に自分の名前が埋もれやすいので、共同名義・共同口座から点検しましょう",
+      "겁재": "貸したお金・保証・共同事業で漏れやすいので、財布の扉は半分だけ開けましょう",
+      "식신": "楽な場所に甘えやすいので、予定表が自分を守ってくれます",
+      "상관": "一言が誤解を生みやすいので、目上の人や家族には文書でもう一度伝えましょう",
+      "편재": "入る分だけ漏れやすいので、大きな出費は一日置いて決めましょう",
+      "정재": "給料はそのままに固定費が増えやすいので、サブスクと保険料から点検しましょう",
+      "편관": "予定と責任が重なって体が先に知らせるので、睡眠がそのまま成果です",
+      "정관": "規則や評価に押されて息が詰まりやすいので、期待にすべて応えなくても大丈夫です",
+      "편인": "考えが長引いて眠りが浅くなりやすいので、悩みはメモに書き出しましょう",
+      "정인": "助けと干渉がひと束で来るので、決めるのは自分、助言は聞きましょう"
+    },
+    roleOther: {
+      johu: "季節の温度を整えるように生活リズムから整えましょう",
+      tonggwan: "詰まった所をつなぐ役割がよく合います",
+      neutral: "無理をしなくても自分の分は果たせます"
+    },
+    chung: {
+      "비견": "チームや家族の構成が変わりやすいので、役割を文書に残しましょう",
+      "겁재": "人の入れ替わりが始まりやすいので、整理する縁は思い切って整理しましょう",
+      "식신": "職場や住まいを移しやすいので、引っ越し・転職は手続きを二度確認しましょう",
+      "상관": "関係の境界が引き直されやすいので、線引きは言葉で決めましょう",
+      "편재": "住まいや職場を移しやすいので、契約書を二度読みましょう",
+      "정재": "保証・賃貸・担保を一件は二度確認しましょう",
+      "편관": "職場・部署・職務が変わりやすいので、新しい場所の条件を文書で確認しましょう",
+      "정관": "会社や役職が変わりやすいので、転職は次の場所を確認してから動きましょう",
+      "편인": "住まいや生活リズムが変わりやすいので、規則的な時間を先に決めましょう",
+      "정인": "家・家族・古い場所との関係が整理されやすいので、もやもやは言葉で解きほぐしましょう"
+    },
+    oneThing: {
+      "비견": "共同事業や大きな契約は、持分と役割を一枚の紙に書いて残す。",
+      "겁재": "大金を貸したり保証人になる前に、「返ってこなくても平気か」を一度書いてみる。",
+      "식신": "毎週同じ曜日に、成果物を一つ人に見せる。",
+      "상관": "強く言いたくなった瞬間、同じ内容を「やわらかい文」にして一度書いてから伝える。",
+      "편재": "新しい取引や投資の前に、「出ていくお金」から先に書き出す。",
+      "정재": "毎月最後の日、収入と支出を数字で一枚に書く。",
+      "편관": "寝る一時間前に画面を消す — この10年の体力が成果を分けます。",
+      "정관": "この10年の中で取る資格・評価を一つ選び、試験日をカレンダーに入れる。",
+      "편인": "学びたいことを一つ選び、3か月以内に最初の成果物を作る。",
+      "정인": "感謝したい人に、この10年の中で一度、言葉で「ありがとう」と伝える。"
+    },
+    oneThingSame: {
+      "비견": "自分の名前でやり遂げる仕事を一つ決め、四半期ごとに進み具合を一行で残す。",
+      "겁재": "競争相手を一人決めて実力を比べ、勝ち負けの結果を数字で書いておく。",
+      "식신": "この10年で出す成果物を一つ決め、毎月最後の週に進み具合を一行で書く。",
+      "상관": "枠を破る提案を一つ選び、人の前で5分の発表として出してみる。",
+      "편재": "新しく出会う取引先を一つ選び、今月中にコーヒー一杯の場で名前を書き留める。",
+      "정재": "毎月の給料日の翌日に、固定費を三行だけ書いて一行減らす。",
+      "편관": "一番負担な仕事を一つ選び、今週中に上司へ進み具合を文書で報告する。",
+      "정관": "この10年の中で取る資格・役職を一つ決め、申込書を先に出す。",
+      "편인": "気になる新しい分野を一つ選び、今月中に入門の講座を一つ終わらせる。",
+      "정인": "学んだことを一枚にまとめ、今月中に一人に説明してみる。"
+    }
+  }
+};
+
+/* ---------- 8) 조립 헬퍼 ---------- */
+function roleOfLang(role, strengthLabel) {
+  return role === "yong" || role === "gi" ? strengthLabel : role;
+}
+function roleText(C, role, strengthKey) {
+  const v = C.roleWork[role];
+  if (v && typeof v === "object") return v[strengthKey];
+  return v || "";
+}
+function roleMoneyText(C, role) { return C.roleMoney[role] || ""; }
+function rolePeopleText(C, role) { return C.rolePeople[role] || ""; }
+
+function posLabel(lang, note, kind) {
+  const P = POS[lang];
+  const keys = note.posKeys || [];
+  const out = [];
+  for (const k of keys) {
+    const v = P[k] && (kind === "stem" ? P[k].stem : P[k].label);
+    if (v && !out.includes(v)) out.push(v);
+  }
+  return out.join(lang === "ja" ? "・" : "·");
+}
+function primarySlot(note, pref) {
+  const keys = note.posKeys || [];
+  for (const k of pref) if (keys.includes(k)) return k;
+  return keys[0] || "day";
+}
+function elRef(lang, r) {
+  const joiner = lang === "ja" ? "・" : "·";
+  const of = lang === "ja" ? "の" : "의";
+  const ew = (e) => (lang === "ja" ? elJa(e) : elKo(e));
+  if (r.ganEl === r.zhiEl) {
+    return lang === "ja"
+      ? `天干${r.ganChar}${joiner}地支${r.zhiChar}${of}${ew(r.ganEl)}`
+      : `천간 ${r.ganChar}${joiner}지지 ${r.zhiChar}${of} ${ew(r.ganEl)}`;
+  }
+  return lang === "ja"
+    ? `天干${r.ganChar}${of}${ew(r.ganEl)}${joiner}地支${r.zhiChar}${of}${ew(r.zhiEl)}`
+    : `천간 ${r.ganChar}의 ${ew(r.ganEl)}${joiner}지지 ${r.zhiChar}의 ${ew(r.zhiEl)}`;
+}
+function ganYears(r) { return `${r.startYear}~${Math.min(r.endYear, r.startYear + 4)}`; }
+function zhiYears(r) { return `${Math.min(r.endYear, r.startYear + 5)}~${r.endYear}`; }
+
+/* ---------- 9) 4칸 빌더 ---------- */
+/* 💼 일 · 커리어 */
+function careerNoteText(note, r, lang) {
+  const C = CONTENT[lang];
+  const z = r.zhiChar, g = r.ganChar;
+  const b = note.branch;
+  const pos = posLabel(lang, note);
+  const slot = primarySlot(note, ["month", "year", "day", "time"]);
+  const arena = C.arenaCareer[slot];
+  if (lang === "ko") {
+    switch (note.type) {
+      case "chung":
+        return `${pos} ${b}${branchWa(b)} ${z}충 — ${arena}${wordI(arena)} 흔들려요. ${C.careerChung[slot]}`;
+      case "hyeong":
+        return `${pos} ${b}${branchWa(b)} ${z}형 — ${arena}에서 마찰이 생기기 쉬워요. ${C.careerHyeong[slot]}`;
+      case "hae":
+        return `${pos} ${b}${branchWa(b)} ${z}해 — ${arena}에서 기대와 다른 조건이 나오기 쉬워요. ${C.careerHae[slot]}`;
+      case "yukhap": {
+        const gi = roleOfElement(note.el, r.yongsin) === "gi";
+        if (gi) return `${pos} ${b}${branchWa(b)} ${z}육합(기신) — ${arena}에 묶여 있지만 답답함이 쌓일 수 있어요. ${C.careerYukhapGi}`;
+        return `${pos} ${b}${branchWa(b)} ${z}육합 — ${C.careerYukhap[slot]}`;
+      }
+      case "hapHyeong":
+        return `${pos} ${b}${branchWa(b)} ${z}육합이면서 형 — ${arena}에 깊이 묶이지만 예민하게 부딪히기 쉬워요. 좋을수록 거리를 조금 두세요.`;
+      case "jahyeong":
+        return `${pos} ${b}${branchWa(b)} ${z}가 같은 글자로 겹쳐(자형) — 같은 방식으로 일을 반복하지 않게 한 번 더 점검하세요.`;
+      case "stemChung": {
+        const sp = posLabel(lang, note, "stem");
+        const tail = slot === "day"
+          ? "하고 싶은 일과 현실 조건이 부딪치니 급한 전업·이직은 한 박자 늦추세요."
+          : "직장의 요구와 내 생각이 어긋나니 결정을 서두르지 마세요.";
+        return `${sp} ${note.stem}${stemWa(note.stem)} ${g}천간충 — ${tail}`;
+      }
+      case "stemHap": {
+        const sp = posLabel(lang, note, "stem");
+        const tail = slot === "day"
+          ? "내 이름과 일이 묶여 책임이 커지는 대신 자리가 탄탄해져요."
+          : "직장·소속과 일이 문서로 묶여 맡은 자리가 굳어져요.";
+        return `${sp} ${note.stem}${stemWa(note.stem)} ${g}천간합 — ${tail}`;
+      }
+      case "samhap":
+      case "banghap": {
+        const nb = (note.natalBranches || []).join("");
+        const elW = elKo(note.el);
+        return `원국 ${nb}${branchWa(nb.slice(-1))} ${note.name} ${note.kind}이 이뤄져 ${elW} 기운이 크게 모여요. 일의 방향이 ${C.elDir[note.el]} 쪽으로 크게 기울어요.`;
+      }
+      default:
+        return "";
+    }
+  }
+  /* ja */
   switch (note.type) {
     case "chung":
-      return {
-        conn: `지지 ${z}${branchI(z)} ${pos} ${branch}${bWa} 충해 ${arena}에 이동·변화가 생기기 쉬우니 큰 결정은 서두르지 않는 게 좋고`,
-        fin: `지지 ${z}${branchI(z)} ${pos} ${branch}${bWa} 충해 ${arena}에 이동·변화가 생기기 쉬워요 — 큰 결정은 서두르지 말고 절차를 확인하세요`
-      };
+      return `${pos}の${b}と${z}の衝 — ${arena}が揺れます。${C.careerChung[slot]}`;
     case "hyeong":
-      return {
-        conn: `지지 ${z}${branchI(z)} ${pos} ${branch}${bWa} 형(刑)해 ${arena}에 예민한 마찰이 생기기 쉬우니 말 한마디를 조심하고`,
-        fin: `지지 ${z}${branchI(z)} ${pos} ${branch}${bWa} 형(刑)해 ${arena}에 예민한 마찰이 생기기 쉬워요 — 말 한마디와 계약서 한 줄을 챙기세요`
-      };
+      return `${pos}の${b}と${z}の刑 — ${arena}で摩擦が起きやすいです。${C.careerHyeong[slot]}`;
     case "hae":
-      return {
-        conn: `지지 ${z}${branchI(z)} ${pos} ${branch}${bWa} 해(害)해 ${arena}에서 기대와 어긋남이 은근히 쌓이기 쉬우니 기대는 말로 확인하고`,
-        fin: `지지 ${z}${branchI(z)} ${pos} ${branch}${bWa} 해(害)해 ${arena}에서 기대와 어긋남이 은근히 쌓이기 쉬워요 — 기대는 말로 확인하세요`
-      };
+      return `${pos}の${b}と${z}の害 — ${arena}で期待と違う条件が出やすいです。${C.careerHae[slot]}`;
     case "yukhap": {
-      const role = roleOfElement(note.el, r.yongsin);
-      if (role === "gi") return {
-        conn: `지지 ${z}${branchI(z)} ${pos} ${branch}${bWa} 육합해 ${elKo(note.el)} 기운으로 묶이지만 그 기운이 기신 쪽이라 답답해지지 않게 숨통을 틔우고`,
-        fin: `지지 ${z}${branchI(z)} ${pos} ${branch}${bWa} 육합해 ${elKo(note.el)} 기운으로 묶이지만 그 기운이 기신 쪽이라 답답해지지 않게 숨통을 틔워 두세요`
-      };
-      return {
-        conn: `지지 ${z}${branchI(z)} ${pos} ${branch}${bWa} 육합해 ${elKo(note.el)} 기운으로 묶이며 인연이 깊어지거나 뿌리내리는 안정이 생기고`,
-        fin: `지지 ${z}${branchI(z)} ${pos} ${branch}${bWa} 육합해 ${elKo(note.el)} 기운으로 묶여, 인연이 깊어지거나 뿌리내리는 안정이 생겨요`
-      };
+      const gi = roleOfElement(note.el, r.yongsin) === "gi";
+      if (gi) return `${pos}の${b}と${z}の六合（忌神） — ${arena}に結ばれてはいますが息苦しさが積もることがあります。${C.careerYukhapGi}`;
+      return `${pos}の${b}と${z}の六合 — ${C.careerYukhap[slot]}`;
     }
     case "hapHyeong":
-      return {
-        conn: `지지 ${z}${branchI(z)} ${pos} ${branch}${bWa} 육합이면서 형(刑)도 걸려 가깝게 묶이지만 서로 예민하게 부딪히기 쉬우니 거리를 조금 두고`,
-        fin: `지지 ${z}${branchI(z)} ${pos} ${branch}${bWa} 육합이면서 형(刑)도 걸려 가깝게 묶이지만 서로 예민하게 부딪히기 쉬워요 — 좋을수록 거리를 조금 두세요`
-      };
+      return `${pos}の${b}と${z}の六合・刑 — ${arena}に深く結ばれますが、神経質にぶつかりやすいです。良いほど少し距離を置きましょう。`;
     case "jahyeong":
-      return {
-        conn: `지지 ${z}${branchI(z)} 원국 ${pos} ${branch}${bWa} 같은 글자로 겹쳐(자형) 같은 실수를 반복하지 않게 한 번 더 점검하고`,
-        fin: `지지 ${z}${branchI(z)} 원국 ${pos} ${branch}${bWa} 같은 글자로 겹쳐(자형) — 같은 실수를 반복하지 않게 한 번 더 점검하세요`
-      };
+      return `${pos}の${b}と${z}の自刑 — 同じやり方で仕事を繰り返さないよう、もう一度点検しましょう。`;
+    case "stemChung": {
+      const sp = posLabel(lang, note, "stem");
+      const tail = slot === "day"
+        ? "やりたいことと現実の条件がぶつかるので、急な独立・転職は一拍遅らせましょう。"
+        : "職場の要求と自分の考えがずれるので、決断を急がないようにしましょう。";
+      return `${sp}の${note.stem}と${g}の天干衝 — ${tail}`;
+    }
+    case "stemHap": {
+      const sp = posLabel(lang, note, "stem");
+      const tail = slot === "day"
+        ? "自分の名前と仕事が結ばれ、責任は増えますが立場は固くなります。"
+        : "職場・所属と仕事が書類で結ばれ、任された立場が固まります。";
+      return `${sp}の${note.stem}と${g}の天干合 — ${tail}`;
+    }
     case "samhap":
     case "banghap": {
-      const nb = (note.natalBranches || []).join("·");
-      const role = roleOfElement(note.el, r.yongsin);
-      const head = `원국 ${nb}${branchWa(nb.slice(-1))} 함께 ${note.name} ${note.kind}을 이뤄 ${elKo(note.el)} 기운이 크게 결집`;
-      if (role === "gi") return {
-        conn: `${head}하지만 기신 쪽이라 쏠림이 과해지지 않게 균형을 챙기고`,
-        fin: `${head}하지만 기신 쪽이라 쏠림이 과해지지 않게 균형을 챙기세요`
-      };
-      if (role === "yong" || role === "hee") return {
-        conn: `${head}해 원국의 용신·희신에 닿는 반가운 합이 되고`,
-        fin: `${head}해요 — 원국의 용신·희신에 닿는 반가운 합이에요`
-      };
-      return {
-        conn: `${head}해 흐름이 한껏 커지고`,
-        fin: `${head}해 흐름이 한껏 커져요`
-      };
-    }
-    case "stemHap":
-      return {
-        conn: `천간 ${g}${stemI(g)} ${pos} ${note.stem}${stemWa(note.stem)} 천간 합을 이뤄 ${arena}에서 사람과 일이 묶이기 쉽고`,
-        fin: `천간 ${g}${stemI(g)} ${pos} ${note.stem}${stemWa(note.stem)} 천간 합을 이뤄 ${arena}에서 사람과 일이 묶이기 쉬워요`
-      };
-    case "stemChung":
-      return {
-        conn: `천간 ${g}${stemI(g)} ${pos} ${note.stem}${stemWa(note.stem)} 천간 충(沖)을 이뤄 생각과 현실이 부딪치기 쉬우니 급한 결정은 하루 두고 하고`,
-        fin: `천간 ${g}${stemI(g)} ${pos} ${note.stem}${stemWa(note.stem)} 천간 충(沖)을 이뤄 생각과 현실이 부딪치기 쉬워요 — 급한 결정은 하루 두고 하세요`
-      };
-    default:
-      return null;
-  }
-}
-
-function noteFormsJa(note, r) {
-  const z = r.zhiChar;
-  const g = r.ganChar;
-  const branch = note.branch;
-  const pos = posListOf(note, "ja", note.type.startsWith("stem") ? "stem" : "branch");
-  const arena = arenaOf(note, "ja");
-  switch (note.type) {
-    case "chung":
-      return {
-        conn: `地支${z}が${pos}の${branch}と衝し、${arena}に移動・変化が起きやすいので、大きな決断は急がず`,
-        fin: `地支${z}が${pos}の${branch}と衝し、${arena}に移動・変化が起きやすいです — 大きな決断は急がず、手順を確かめましょう`
-      };
-    case "hyeong":
-      return {
-        conn: `地支${z}が${pos}の${branch}と刑し、${arena}に敏感な摩擦が起きやすいので、ひと言と契約書の一行を確かめ`,
-        fin: `地支${z}が${pos}の${branch}と刑し、${arena}に敏感な摩擦が起きやすいです — ひと言と契約書の一行を確かめましょう`
-      };
-    case "hae":
-      return {
-        conn: `地支${z}が${pos}の${branch}と害し、${arena}で期待のずれが静かに積もりやすいので、期待は言葉で確かめ`,
-        fin: `地支${z}が${pos}の${branch}と害し、${arena}で期待のずれが静かに積もりやすいです — 期待は言葉で確かめましょう`
-      };
-    case "yukhap": {
-      const role = roleOfElement(note.el, r.yongsin);
-      if (role === "gi") return {
-        conn: `地支${z}が${pos}の${branch}と六合し、${elJa(note.el)}の気で結ばれますが忌神側なので、息苦しくならないよう余白を残し`,
-        fin: `地支${z}が${pos}の${branch}と六合し、${elJa(note.el)}の気で結ばれますが忌神側なので、息苦しくならないよう余白を残しましょう`
-      };
-      return {
-        conn: `地支${z}が${pos}の${branch}と六合し、${elJa(note.el)}の気で結ばれて縁が深まるか根を下ろす安定が生まれ`,
-        fin: `地支${z}が${pos}の${branch}と六合し、${elJa(note.el)}の気で結ばれて縁が深まるか根を下ろす安定が生まれます`
-      };
-    }
-    case "hapHyeong":
-      return {
-        conn: `地支${z}が${pos}の${branch}と六合しながら刑もかかり、近く結ばれるほど敏感にぶつかりやすいので少し距離を置き`,
-        fin: `地支${z}が${pos}の${branch}と六合しながら刑もかかり、近く結ばれるほど敏感にぶつかりやすいです — 良いほど少し距離を置きましょう`
-      };
-    case "jahyeong":
-      return {
-        conn: `地支${z}が命式${pos}の${branch}と同じ文字で重なり（自刑）、同じ失敗を繰り返さないようもう一度点検し`,
-        fin: `地支${z}が命式${pos}の${branch}と同じ文字で重なり（自刑）— 同じ失敗を繰り返さないようもう一度点検しましょう`
-      };
-    case "samhap":
-    case "banghap": {
-      const nb = (note.natalBranches || []).join("・");
-      const role = roleOfElement(note.el, r.yongsin);
+      const nb = (note.natalBranches || []).join("");
       const kindJa = note.type === "samhap" ? "三合" : "方合";
-      const head = `命式の${nb}とともに${note.name}${kindJa}を成し、${elJa(note.el)}の気が大きく集まり`;
-      if (role === "gi") return {
-        conn: `${head}ますが忌神側なので、偏りすぎないよう均衡を整え`,
-        fin: `${head}ますが忌神側なので、偏りすぎないよう均衡を整えましょう`
-      };
-      if (role === "yong" || role === "hee") return {
-        conn: `${head}、命式の用神・喜神に届く嬉しい合になり`,
-        fin: `${head}、命式の用神・喜神に届く嬉しい合です`
-      };
-      return { conn: `${head}、流れが大きく広がり`, fin: `${head}、流れが大きく広がります` };
+      return `命式の${nb}と${note.name}${kindJa}が成り、${elJa(note.el)}の気が大きく集まります。仕事の方向が${C.elDir[note.el]}へ大きく傾きます。`;
     }
-    case "stemHap":
-      return {
-        conn: `天干${g}が${pos}の${note.stem}と天干合し、${arena}で人と仕事が結びつきやすく`,
-        fin: `天干${g}が${pos}の${note.stem}と天干合し、${arena}で人と仕事が結びつきやすいです`
-      };
-    case "stemChung":
-      return {
-        conn: `天干${g}が${pos}の${note.stem}と天干衝し、考えと現実がぶつかりやすいので急な決断は一日置き`,
-        fin: `天干${g}が${pos}の${note.stem}と天干衝し、考えと現実がぶつかりやすいです — 急な決断は一日置きましょう`
-      };
     default:
-      return null;
+      return "";
   }
 }
 
-function joinClauses(parts, lang) {
-  const clean = parts.filter(Boolean);
-  if (!clean.length) return "";
-  const sep = lang === "ja" ? "、" : ", ";
-  const dot = lang === "ja" ? "。" : ".";
-  let out = clean.length === 1
-    ? clean[0].fin
-    : clean.slice(0, -1).map((p) => p.conn).join(sep) + sep + clean[clean.length - 1].fin;
-  if (!/[.!?。！？]$/.test(out)) out += dot;
-  return out;
+function moneyNoteText(note, r, lang) {
+  const C = CONTENT[lang];
+  const z = r.zhiChar, g = r.ganChar;
+  const b = note.branch;
+  const pos = posLabel(lang, note);
+  const slot = primarySlot(note, ["day", "month", "year", "time"]);
+  const arena = C.arenaMoney[slot];
+  if (lang === "ko") {
+    switch (note.type) {
+      case "chung":
+        return `${pos} ${b}${branchWa(b)} ${z}충 — ${arena} 쪽이 흔들리니 큰 계약·이사 자금은 일정에 여유를 두세요.`;
+      case "hyeong":
+        return `${pos} ${b}${branchWa(b)} ${z}형 — ${arena} 서류·계약서의 한 줄을 더 확인하세요.`;
+      case "hae":
+        return `${pos} ${b}${branchWa(b)} ${z}해 — ${arena} 조건·수수료가 기대와 어긋나기 쉬우니 만기·요율을 확인하세요.`;
+      case "yukhap": {
+        const gi = roleOfElement(note.el, r.yongsin) === "gi";
+        if (gi) return `${pos} ${b}${branchWa(b)} ${z}육합(기신) — ${arena} 쪽이 묶여 자금이 답답해질 수 있어요.`;
+        return `${pos} ${b}${branchWa(b)} ${z}육합 — ${arena} 쪽이 오래 가는 돈으로 묶여요.`;
+      }
+      case "hapHyeong":
+        return `${pos} ${b}${branchWa(b)} ${z}육합·형 — ${arena} 쪽이 묶이면서도 예민해지니 조건을 문서로 못 박으세요.`;
+      case "jahyeong":
+        return `${pos} ${b}${branchWa(b)} ${z}자형 — ${arena} 같은 지출을 반복하지 않게 내역을 적어 두세요.`;
+      case "stemHap": {
+        const sp = posLabel(lang, note, "stem");
+        return `${sp} ${note.stem}${stemWa(note.stem)} ${g}천간합 — ${arena} 쪽 조건이 문서·계약으로 굳어져요.`;
+      }
+      case "stemChung": {
+        const sp = posLabel(lang, note, "stem");
+        return `${sp} ${note.stem}${stemWa(note.stem)} ${g}천간충 — 소득원과 내 판단이 부딪치니 급한 퇴사·전업은 위험해요.`;
+      }
+      case "samhap":
+      case "banghap": {
+        const nb = (note.natalBranches || []).join("");
+        return `원국 ${nb}${branchWa(nb.slice(-1))} ${note.name} ${note.kind}이 이뤄져 ${elKo(note.el)} 기운이 결집해요 — ${C.elMoneyDir[note.el]} 쪽 돈이 크게 움직여요.`;
+      }
+      default:
+        return "";
+    }
+  }
+  switch (note.type) {
+    case "chung":
+      return `${pos}の${b}と${z}の衝 — ${arena}が揺れやすいので、大きな契約や引っ越し資金は予定に余裕を取りましょう。`;
+    case "hyeong":
+      return `${pos}の${b}と${z}の刑 — ${arena}の書類・契約書の一行をもう一度確認しましょう。`;
+    case "hae":
+      return `${pos}の${b}と${z}の害 — ${arena}の条件や手数料が期待とずれやすいので、満期・利率を確認しましょう。`;
+    case "yukhap": {
+      const gi = roleOfElement(note.el, r.yongsin) === "gi";
+      if (gi) return `${pos}の${b}と${z}の六合（忌神） — ${arena}が縛られて資金が窮屈になりやすいです。`;
+      return `${pos}の${b}と${z}の六合 — ${arena}が長く続くお金として結ばれます。`;
+    }
+    case "hapHyeong":
+      return `${pos}の${b}と${z}の六合・刑 — ${arena}が結ばれつつも神経質になりやすいので、条件を書面で固めましょう。`;
+    case "jahyeong":
+      return `${pos}の${b}と${z}の自刑 — ${arena}で同じ出費を繰り返さないよう内訳を書き留めましょう。`;
+    case "stemHap": {
+      const sp = posLabel(lang, note, "stem");
+      return `${sp}の${note.stem}と${g}の天干合 — ${arena}の条件が書類・契約で固まります。`;
+    }
+    case "stemChung": {
+      const sp = posLabel(lang, note, "stem");
+      return `${sp}の${note.stem}と${g}の天干衝 — 収入源と自分の判断がぶつかるので、急な退職・独立は危険です。`;
+    }
+    case "samhap":
+    case "banghap": {
+      const nb = (note.natalBranches || []).join("");
+      const kindJa = note.type === "samhap" ? "三合" : "方合";
+      return `命式の${nb}と${note.name}${kindJa}が成り、${elJa(note.el)}の気が集まります — ${C.elMoneyDir[note.el]}方面のお金が大きく動きます。`;
+    }
+    default:
+      return "";
+  }
 }
 
-/* ---------- 8) 키워드 ---------- */
+function peopleNoteText(note, r, lang) {
+  const z = r.zhiChar, g = r.ganChar, b = note.branch;
+  const isStem = note.type === "stemHap" || note.type === "stemChung";
+  const slot = primarySlot(note, ["day", "month", "year", "time"]);
+  if (lang === "ko") {
+    if (isStem) {
+      const sp = posLabel(lang, note, "stem");
+      if (note.type === "stemChung" && slot === "day") return `일간 ${note.stem}${stemWa(note.stem)} ${g}천간충 — 배우자와 생각 차이가 그대로 드러나니 다투기 전에 근거부터 맞춰 보세요.`;
+      if (note.type === "stemHap" && slot === "day") return `일간 ${note.stem}${stemWa(note.stem)} ${g}천간합 — 배우자·가까운 사람과 일이 묶여 함께 움직이는 일이 생겨요.`;
+      if (note.type === "stemHap" && slot === "month") return `월간 ${note.stem}${stemWa(note.stem)} ${g}천간합 — 직장 동료·상사와 일이 묶여 가까워져요.`;
+      if (note.type === "stemChung" && slot === "month") return `월간 ${note.stem}${stemWa(note.stem)} ${g}천간충 — 상사·동료와 생각이 어긋나니 말다툼 전에 메모로 맞춰 보세요.`;
+      return "";
+    }
+    const pos = posLabel(lang, note);
+    switch (note.type) {
+      case "chung":
+        return slot === "day"
+          ? `${pos} ${b}${branchWa(b)} ${z}충 — 배우자·가정에서 사소한 일로 목소리가 커지기 쉬워요.`
+          : `${pos} ${b}${branchWa(b)} ${z}충 — 가까운 사람과 부딪히거나 소속이 바뀌며 사람이 갈릴 수 있어요.`;
+      case "hyeong":
+        return slot === "day"
+          ? `${pos} ${b}${branchWa(b)} ${z}형 — 가까운 사이일수록 말꼬리가 예민하게 걸려요.`
+          : `${pos} ${b}${branchWa(b)} ${z}형 — 주변 사람과 예민한 마찰이 생기기 쉬워요.`;
+      case "hae":
+        return `${pos} ${b}${branchWa(b)} ${z}해 — 기대와 어긋난 서운함이 은근히 쌓이기 쉬워요.`;
+      case "yukhap": {
+        const gi = roleOfElement(note.el, r.yongsin) === "gi";
+        if (gi) return `${pos} ${b}${branchWa(b)} ${z}육합(기신) — 가까울수록 답답해질 수 있어요.`;
+        return `${pos} ${b}${branchWa(b)} ${z}육합 — 배우자·가까운 사람과의 인연이 깊어지고 안정돼요.`;
+      }
+      case "hapHyeong":
+        return `${pos} ${b}${branchWa(b)} ${z}육합이면서 형 — 가깝게 묶이지만 서로 예민하게 부딪히기 쉬워요.`;
+      case "jahyeong":
+        return `${pos} ${b}${branchWa(b)} ${z}자형 — 같은 이유로 또 다투지 않게 한 번 더 물어보세요.`;
+      default:
+        return "";
+    }
+  }
+  /* ja */
+  if (isStem) {
+    const sp = posLabel(lang, note, "stem");
+    if (note.type === "stemChung" && slot === "day") return `日干${note.stem}と${g}の天干衝 — 配偶者との考えの違いがそのまま表れやすいので、言い争う前に根拠から合わせましょう。`;
+    if (note.type === "stemHap" && slot === "day") return `日干${note.stem}と${g}の天干合 — 配偶者や身近な人と仕事が結ばれ、一緒に動くことが生まれます。`;
+    if (note.type === "stemHap" && slot === "month") return `月干${note.stem}と${g}の天干合 — 職場の同僚・上司と仕事が結びつき、近くなります。`;
+    if (note.type === "stemChung" && slot === "month") return `月干${note.stem}と${g}の天干衝 — 上司や同僚と考えがずれやすいので、言い争う前にメモですり合わせましょう。`;
+    return "";
+  }
+  const pos = posLabel(lang, note);
+  switch (note.type) {
+    case "chung":
+      return slot === "day"
+        ? `${pos}の${b}と${z}の衝 — 配偶者・家庭で小さなことで声が大きくなりやすいです。`
+        : `${pos}の${b}と${z}の衝 — 身近な人とぶつかったり所属が変わったりして、人が入れ替わりやすいです。`;
+    case "hyeong":
+      return slot === "day"
+        ? `${pos}の${b}と${z}の刑 — 近い間柄ほど言葉の端が神経質に引っかかります。`
+        : `${pos}の${b}と${z}の刑 — 周囲の人とデリケートな摩擦が起きやすいです。`;
+    case "hae":
+      return `${pos}の${b}と${z}の害 — 期待とずれたやるせなさが静かに積もりやすいです。`;
+    case "yukhap": {
+      const gi = roleOfElement(note.el, r.yongsin) === "gi";
+      if (gi) return `${pos}の${b}と${z}の六合（忌神） — 近づくほど息苦しさを感じることがあります。`;
+      return `${pos}の${b}と${z}の六合 — 配偶者や身近な人との縁が深まり安定します。`;
+    }
+    case "hapHyeong":
+      return `${pos}の${b}と${z}の六合・刑 — 近く結ばれるほど繊細にぶつかりやすいです。`;
+    case "jahyeong":
+      return `${pos}の${b}と${z}の自刑 — 同じ理由でまた言い合わないよう、もう一度確かめましょう。`;
+    default:
+      return "";
+  }
+}
+
+function watchNoteText(note, r, lang) {
+  const C = CONTENT[lang];
+  const z = r.zhiChar, g = r.ganChar, b = note.branch;
+  const negType = ["chung", "hyeong", "hae", "hapHyeong", "jahyeong", "stemChung"].includes(note.type)
+    || (note.type === "yukhap" && roleOfElement(note.el, r.yongsin) === "gi");
+  const pos = posLabel(lang, note);
+  const slot = primarySlot(note, ["day", "month", "year", "time"]);
+  const arenaRisk = C.arenaRisk[slot];
+  if (lang === "ko") {
+    if (negType) {
+      switch (note.type) {
+        case "chung":
+          return `${pos} ${b}${branchWa(b)} ${z}충 — ${arenaRisk}에서 변동이 생기기 쉬워요 → ${C.riskAct.chung[slot]}`;
+        case "hyeong":
+          return `${pos} ${b}${branchWa(b)} ${z}형 — ${arenaRisk}에서 예민한 마찰이 생기기 쉬워요 → 말 한마디와 계약서 한 줄을 더 확인하기`;
+        case "hae":
+          return `${pos} ${b}${branchWa(b)} ${z}해 — ${arenaRisk}에서 기대와 어긋남이 은근히 쌓이기 쉬워요 → 기대는 말로 직접 확인하기`;
+        case "stemChung": {
+          const sp = posLabel(lang, note, "stem");
+          return `${sp} ${note.stem}${stemWa(note.stem)} ${g}천간충 — 생각과 현실이 부딪치기 쉬워요 → 급한 결정은 하루 두고 하기`;
+        }
+        case "hapHyeong":
+          return `${pos} ${b}${branchWa(b)} ${z}육합이면서 형 — 가깝게 묶이지만 서로 예민하게 부딪히기 쉬워요 → 좋을수록 거리를 조금 두기`;
+        case "jahyeong":
+          return `${pos} ${b}${branchWa(b)} ${z}자형 — 같은 실수를 반복하기 쉬워요 → 결정을 내리기 전에 한 번 더 되묻기`;
+        case "yukhap":
+          return `${pos} ${b}${branchWa(b)} ${z}육합(기신) — ${arenaRisk}에 묶여 답답해지기 쉬워요 → 숨통 틔울 취미·약속을 따로 두기`;
+        default:
+          return "";
+      }
+    }
+    switch (note.type) {
+      case "yukhap":
+        return `${pos} ${b}${branchWa(b)} ${z}육합 — ${arenaRisk}에 뿌리내리기 좋은 10년이에요 → 계약·약속을 길게 묶어 두면 오래가요`;
+      case "stemHap": {
+        const sp = posLabel(lang, note, "stem");
+        return `${sp} ${note.stem}${stemWa(note.stem)} ${g}천간합 — 사람과 일이 묶이는 10년이에요 → 합의한 조건은 문서로 남겨 두면 오래가요`;
+      }
+      case "samhap":
+      case "banghap": {
+        const nb = (note.natalBranches || []).join("");
+        return `원국 ${nb}${branchWa(nb.slice(-1))} ${note.name} ${note.kind} — ${elKo(note.el)} 기운이 크게 모여 힘이 실려요 → 그 기운을 쓸 일 하나를 정해 몰아 보세요`;
+      }
+      default:
+        return "";
+    }
+  }
+  /* ja */
+  if (negType) {
+    switch (note.type) {
+      case "chung":
+        return `${pos}の${b}と${z}の衝 — ${arenaRisk}で変動が起きやすいです → ${C.riskAct.chung[slot]}`;
+      case "hyeong":
+        return `${pos}の${b}と${z}の刑 — ${arenaRisk}でデリケートな摩擦が起きやすいです → ひと言と契約書の一行をもう一度確認する`;
+      case "hae":
+        return `${pos}の${b}と${z}の害 — ${arenaRisk}で期待のずれが静かに積もりやすいです → 期待は言葉で直接確かめる`;
+      case "stemChung": {
+        const sp = posLabel(lang, note, "stem");
+        return `${sp}の${note.stem}と${g}の天干衝 — 考えと現実がぶつかりやすいです → 急な決断は一日置く`;
+      }
+      case "hapHyeong":
+        return `${pos}の${b}と${z}の六合・刑 — 近く結ばれるほど繊細にぶつかりやすいです → 良いほど少し距離を置く`;
+      case "jahyeong":
+        return `${pos}の${b}と${z}の自刑 — 同じ失敗を繰り返しやすいです → 決める前にもう一度聞き返す`;
+      case "yukhap":
+        return `${pos}の${b}と${z}の六合（忌神） — ${arenaRisk}に縛られて息苦しくなりやすいです → 息抜きの趣味や約束を別に持つ`;
+      default:
+        return "";
+    }
+  }
+  switch (note.type) {
+    case "yukhap":
+      return `${pos}の${b}と${z}の六合 — ${arenaRisk}に根を下ろすのに良い10年です → 契約や約束を長く結んでおくと続きます`;
+    case "stemHap": {
+      const sp = posLabel(lang, note, "stem");
+      return `${sp}の${note.stem}と${g}の天干合 — 人と仕事が結ばれる10年です → 合意した条件は文書に残すと長持ちします`;
+    }
+    case "samhap":
+    case "banghap": {
+      const nb = (note.natalBranches || []).join("");
+      const kindJa = note.type === "samhap" ? "三合" : "方合";
+      return `命式の${nb}と${note.name}${kindJa} — ${elJa(note.el)}の気が大きく集まり力が宿ります → その気を使うことを一つ決めて集中しましょう`;
+    }
+    default:
+      return "";
+  }
+}
+
+/* 노트 선택 — 같은 노트를 다른 칸에서 같은 말로 반복하지 않게 칸별로 나눠 쓴다 */
+function pickCareerNote(r) {
+  const notes = r.notes || [];
+  /* 1순위: 천간 합·충 */
+  for (const n of notes) if (n.type === "stemHap" || n.type === "stemChung") return n;
+  /* 2순위: 삼합·방합 */
+  for (const n of notes) if (n.type === "samhap" || n.type === "banghap") return n;
+  /* 3순위: 월지 충·형·해·육합 */
+  for (const n of notes) {
+    if (["chung", "hyeong", "hae", "yukhap", "hapHyeong"].includes(n.type) && (n.posKeys || []).includes("month")) return n;
+  }
+  /* 4순위: 일지 충·형 */
+  for (const n of notes) {
+    if (["chung", "hyeong"].includes(n.type) && (n.posKeys || []).includes("day")) return n;
+  }
+  /* 5순위: 년지 육합만 (년지 충·해는 돈·주의 칸에서 다룬다) */
+  for (const n of notes) {
+    if (n.type === "yukhap" && (n.posKeys || []).includes("year")) return n;
+  }
+  return null;
+}
+function pickMoneyNote(r, used) {
+  for (const n of r.notes || []) {
+    if (used.includes(n)) continue;
+    if (["chung", "hyeong", "hae", "yukhap", "hapHyeong", "jahyeong", "stemHap", "stemChung", "samhap", "banghap"].includes(n.type)) return n;
+  }
+  /* 남는 노트가 없으면 일·관계 칸에서 쓴 노트를 돈 관점으로 다시 풀어 쓴다 */
+  return used.find((n) => n) || null;
+}
+function pickPeopleNote(r, exclude) {
+  for (const n of r.notes || []) {
+    if (n === exclude) continue;
+    const touchesDay = (n.posKeys || []).includes("day");
+    if (n.type === "stemHap" || n.type === "stemChung") return n;
+    if (touchesDay && ["chung", "hyeong", "hae", "yukhap", "hapHyeong", "jahyeong"].includes(n.type)) return n;
+  }
+  return null;
+}
+function isNegNote(r, n) {
+  if (["chung", "hyeong", "hae", "hapHyeong", "jahyeong", "stemChung"].includes(n.type)) return true;
+  if (n.type === "yukhap" && roleOfElement(n.el, r.yongsin) === "gi") return true;
+  return false;
+}
+function pickWatchNote(r) {
+  const notes = r.notes || [];
+  const neg = notes.find((n) => isNegNote(r, n));
+  if (neg) return neg;
+  return notes.find((n) => ["yukhap", "stemHap", "samhap", "banghap"].includes(n.type)) || null;
+}
+
+/* 💼 일 · 커리어 */
+function buildWork(r, lang) {
+  const C = CONTENT[lang];
+  const sk = r.strength.label === "신강" ? "strong" : "weak";
+  const ganGod = r.ganGod, zhiGod = r.zhiGod;
+  const lines = [];
+  const gj = (g) => (lang === "ja" ? GOD_JA[g] : g);
+  if (lang === "ko") {
+    if (ganGod === zhiGod) {
+      lines.push(`10년 내내 ${ganGod}${godRa(ganGod)} ${C.god[zhiGod].work}에 힘이 붙어요.`);
+    } else {
+      lines.push(`앞 5년(${ganYears(r)})은 ${ganGod}${godRa(ganGod)} ${C.god[ganGod].work}에 힘이 붙고, 뒤 5년(${zhiYears(r)})은 ${zhiGod}${godRa(zhiGod)} ${C.god[zhiGod].work}에 힘이 실려요.`);
+    }
+  } else {
+    if (ganGod === zhiGod) {
+      lines.push(`10年間ずっと${gj(zhiGod)} — ${C.god[zhiGod].work}で力が出ます。`);
+    } else {
+      lines.push(`前半5年（${ganYears(r)}）は${gj(ganGod)} — ${C.god[ganGod].work}で力が出て、後半5年（${zhiYears(r)}）は${gj(zhiGod)} — ${C.god[zhiGod].work}に力が集まります。`);
+    }
+  }
+  /* 역할 + 강약 */
+  const sameElRole = r.ganEl === r.zhiEl && r.roleGan === r.roleZhi;
+  let roleLine;
+  const rwGan = roleText(C, r.roleGan, sk);
+  const rwZhi = roleText(C, r.roleZhi, sk);
+  if (lang === "ko") {
+    const fit = ` ${sk === "strong" ? "신강" : "신약"}한 일간이라 ${C.strengthFit[zhiGod][sk]}.`;
+    if (sameElRole) roleLine = `${elRef(lang, r)} — ${rwZhi}.${fit}`;
+    else roleLine = `천간 ${r.ganChar}의 ${elKo(r.ganEl)} — ${rwGan}. 지지 ${r.zhiChar}의 ${elKo(r.zhiEl)} — ${rwZhi}.${fit}`;
+  } else {
+    const fit = ` ${sk === "strong" ? "身強" : "身弱"}なので、${C.strengthFit[zhiGod][sk]}。`;
+    if (sameElRole) roleLine = `${elRef(lang, r)} — ${rwZhi}。${fit}`;
+    else roleLine = `天干${r.ganChar}の${elJa(r.ganEl)} — ${rwGan}。地支${r.zhiChar}の${elJa(r.zhiEl)} — ${rwZhi}。${fit}`;
+  }
+  lines.push(roleLine);
+  /* 상호작용(일·커리어) */
+  const careerNote = pickCareerNote(r);
+  if (careerNote) {
+    const t = careerNoteText(careerNote, r, lang);
+    if (t) lines.push(t);
+  }
+  return lines;
+}
+
+/* 💰 돈 */
+function buildMoney(r, lang) {
+  const C = CONTENT[lang];
+  const sk = r.strength.label === "신강" ? "strong" : "weak";
+  const ganGod = r.ganGod, zhiGod = r.zhiGod;
+  const gj = (g) => (lang === "ja" ? GOD_JA[g] : g);
+  const lines = [];
+  if (lang === "ko") {
+    if (ganGod === zhiGod) lines.push(`10년 내내 ${ganGod}${godRa(ganGod)} — ${C.god[zhiGod].money}`);
+    else lines.push(`앞 5년(${ganYears(r)})은 ${ganGod}${godRa(ganGod)} — ${C.god[ganGod].money} 뒤 5년(${zhiYears(r)})은 ${zhiGod}${godRa(zhiGod)} — ${C.god[zhiGod].money}`);
+  } else {
+    if (ganGod === zhiGod) lines.push(`10年間ずっと${gj(zhiGod)} — ${C.god[zhiGod].money}`);
+    else lines.push(`前半5年（${ganYears(r)}）は${gj(ganGod)} — ${C.god[ganGod].money} 後半5年（${zhiYears(r)}）は${gj(zhiGod)} — ${C.god[zhiGod].money}`);
+  }
+  /* 역할 + 강약 */
+  const sameElRole = r.ganEl === r.zhiEl && r.roleGan === r.roleZhi;
+  const sm = C.strengthMoney[r.zhiRel][sk];
+  let roleLine;
+  if (lang === "ko") {
+    if (sameElRole) roleLine = `${elRef(lang, r)} — ${roleMoneyText(C, r.roleZhi)}. ${sm}`;
+    else roleLine = `천간 ${r.ganChar}의 ${elKo(r.ganEl)} — ${roleMoneyText(C, r.roleGan)}. 지지 ${r.zhiChar}의 ${elKo(r.zhiEl)} — ${roleMoneyText(C, r.roleZhi)}. ${sm}`;
+  } else {
+    if (sameElRole) roleLine = `${elRef(lang, r)} — ${roleMoneyText(C, r.roleZhi)}。${sm}`;
+    else roleLine = `天干${r.ganChar}の${elJa(r.ganEl)} — ${roleMoneyText(C, r.roleGan)}。地支${r.zhiChar}の${elJa(r.zhiEl)} — ${roleMoneyText(C, r.roleZhi)}。${sm}`;
+  }
+  lines.push(roleLine);
+  /* 상호작용(돈) */
+  const cNote = pickCareerNote(r);
+  const mNote = pickMoneyNote(r, [cNote, pickPeopleNote(r, cNote)]);
+  if (mNote) {
+    const t = moneyNoteText(mNote, r, lang);
+    if (t) lines.push(t);
+  }
+  return lines;
+}
+
+/* ❤️ 사람 · 관계 */
+function buildPeople(r, lang) {
+  const C = CONTENT[lang];
+  const sk = r.strength.label === "신강" ? "strong" : "weak";
+  const ganGod = r.ganGod, zhiGod = r.zhiGod;
+  const gj = (g) => (lang === "ja" ? GOD_JA[g] : g);
+  const lines = [];
+  if (lang === "ko") {
+    if (ganGod === zhiGod) lines.push(`10년 내내 ${ganGod}${godRa(ganGod)} — ${C.god[zhiGod].people}`);
+    else lines.push(`앞 5년(${ganYears(r)})은 ${ganGod}${godRa(ganGod)} — ${C.god[ganGod].people} 뒤 5년(${zhiYears(r)})은 ${zhiGod}${godRa(zhiGod)} — ${C.god[zhiGod].people}`);
+  } else {
+    if (ganGod === zhiGod) lines.push(`10年間ずっと${gj(zhiGod)} — ${C.god[zhiGod].people}`);
+    else lines.push(`前半5年（${ganYears(r)}）は${gj(ganGod)} — ${C.god[ganGod].people} 後半5年（${zhiYears(r)}）は${gj(zhiGod)} — ${C.god[zhiGod].people}`);
+  }
+  /* 신살 + 역할 + 강약 (한 덩어리로) */
+  const sList = r.sinsal || [];
+  const sinsalLine = sList.length
+    ? sList.map((k) => (C.sinsal[k] ? C.sinsal[k](r.zhiChar) : "")).filter(Boolean).join(" ")
+    : "";
+  const rpGan = rolePeopleText(C, r.roleGan);
+  const rpZhi = rolePeopleText(C, r.roleZhi);
+  const sp = C.strengthPeople[r.zhiRel][sk];
+  let roleLine;
+  if (lang === "ko") {
+    const ref = r.ganEl === r.zhiEl && r.roleGan === r.roleZhi
+      ? `${elRef(lang, r)} — ${rpZhi}.`
+      : `천간 ${r.ganChar}의 ${elKo(r.ganEl)} — ${rpGan}. 지지 ${r.zhiChar}의 ${elKo(r.zhiEl)} — ${rpZhi}.`;
+    roleLine = `${ref} ${sp}`;
+  } else {
+    const ref = r.ganEl === r.zhiEl && r.roleGan === r.roleZhi
+      ? `${elRef(lang, r)} — ${rpZhi}。`
+      : `天干${r.ganChar}の${elJa(r.ganEl)} — ${rpGan}。地支${r.zhiChar}の${elJa(r.zhiEl)} — ${rpZhi}。`;
+    roleLine = `${ref} ${sp}`;
+  }
+  lines.push(sinsalLine ? `${sinsalLine} ${roleLine}` : roleLine);
+  /* 상호작용(관계) */
+  const pNote = pickPeopleNote(r, pickCareerNote(r));
+  if (pNote) {
+    const t = peopleNoteText(pNote, r, lang);
+    if (t) lines.push(t);
+  }
+  return lines;
+}
+
+/* ⚠️ 피할 것 · 챙길 것 */
+function elIssueOf(el, r) {
+  const pct = Number(r.elementPcts[el] || 0);
+  const role = roleOfElement(el, r.yongsin);
+  if (role === "gi") return { el, pct, kind: "gi", pri: 5 };
+  if (pct === 0) return { el, pct, kind: "missing", pri: 4 };
+  if (pct >= EXCESS_PCT) return { el, pct, kind: "excess", pri: 3 };
+  if (pct > 0 && pct <= ZERO_PCT) return { el, pct, kind: "thin", pri: 2 };
+  return { el, pct, kind: "normal", pri: 1 };
+}
+function buildWatch(r, lang) {
+  const C = CONTENT[lang];
+  const ganGod = r.ganGod, zhiGod = r.zhiGod;
+  const items = [];
+  /* ① 십신 실수 패턴 + 고치는 법 */
+  const gz = C.god[zhiGod];
+  if (lang === "ko") {
+    let t = `${gz.risk} → ${gz.fix}`;
+    if (ganGod !== zhiGod) t += ` (앞 5년 ${ganGod}의 ${C.god[ganGod].riskShort}도 함께 조심)`;
+    items.push(t);
+  } else {
+    let t = `${gz.risk} → ${gz.fix}`;
+    if (ganGod !== zhiGod) t += `（前半5年の${GOD_JA[ganGod]}の「${C.god[ganGod].riskShort}」も一緒に注意）`;
+    items.push(t);
+  }
+  /* ② 오행 — 기신 / 없던 / 과다 / 얇던 / 고른 */
+  const els = [];
+  for (const el of [r.ganEl, r.zhiEl]) if (el && !els.includes(el)) els.push(el);
+  let best = null;
+  for (const el of els) {
+    const is = elIssueOf(el, r);
+    if (!best || is.pri >= best.pri) best = is; // 동률이면 지지 쪽 우선
+  }
+  if (best) {
+    const el = best.el;
+    const ew = lang === "ja" ? elJa(el) : elKo(el);
+    if (lang === "ko") {
+      const pfx = `뒤 5년 ${zhiGod} 기준 — `;
+      if (best.kind === "gi") items.push(`${pfx}기신 ${ew}${josaI(el)} 더해져 ${C.elTrait[el].trait} → ${C.elTrait[el].fix}`);
+      else if (best.kind === "missing") items.push(`${pfx}원국에 없던 ${ew}${josaI(el)} 통째로 들어와 ${C.elMissing[el].trait} → ${C.elMissing[el].fix}`);
+      else if (best.kind === "excess") items.push(`${pfx}원국에 이미 ${best.pct}%인 ${ew}${josaI(el)} 더해져 ${C.elTrait[el].trait} → ${C.elTrait[el].fix}`);
+      else if (best.kind === "thin") items.push(`${pfx}원국에 ${best.pct}%뿐이던 ${ew}${josaI(el)} 보태져 그 기운이 처음으로 자리를 잡아요 → 낯설어도 첫 1~2년은 시행착오로 받아들이기`);
+      else items.push(`${pfx}원국에 ${best.pct}%로 자리한 ${ew}${josaI(el)} 보태져 기운이 한쪽으로 기울지 않아요 → 지금 잘하는 일에 한 가지를 더해 볼 좋은 때예요`);
+    } else {
+      const pfx = `後半5年（${GOD_JA[zhiGod]}）— `;
+      if (best.kind === "gi") items.push(`${pfx}忌神の${ew}が加わり${C.elTrait[el].trait} → ${C.elTrait[el].fix}`);
+      else if (best.kind === "missing") items.push(`${pfx}命式になかった${ew}が丸ごと入り、${C.elMissing[el].trait} → ${C.elMissing[el].fix}`);
+      else if (best.kind === "excess") items.push(`${pfx}命式にすでに${best.pct}%ある${ew}がさらに加わり${C.elTrait[el].trait} → ${C.elTrait[el].fix}`);
+      else if (best.kind === "thin") items.push(`${pfx}命式に${best.pct}%しかなかった${ew}が加わり、その気が初めて居場所を得ます → 不慣れでも最初の1〜2年は試行錯誤として受け止める`);
+      else items.push(`${pfx}命式に${best.pct}%ある${ew}が加わり、気が片方に偏りません → 今得意なことに一つ足してみる良い時期です`);
+    }
+  }
+  /* ③ 원국과의 충·형·해·합 */
+  const wNote = pickWatchNote(r);
+  let wText = "";
+  if (wNote) wText = watchNoteText(wNote, r, lang);
+  if (!wText) wText = lang === "ja"
+    ? "命式とぶつかる衝・刑がなく穏やかな流れです → 今得意なことを一つさらに押し出しましょう"
+    : "원국과 부딪히는 충·형 없이 고른 흐름이에요 → 지금 잘하는 것 하나를 더 밀어붙이세요";
+  items.push(wText);
+  let tip = C.god[zhiGod].tip;
+  if (ganGod !== zhiGod) tip = (lang === "ja" ? "後半5年基準 — " : "뒤 5년 기준 — ") + tip;
+  return { items, tip };
+}
+
+/* 한 줄 요약 + 앞/뒤 5년 보조 */
+function buildLead(r, lang) {
+  const C = CONTENT[lang];
+  let lead = (C.leadPair[r.ganRel] && C.leadPair[r.ganRel][r.zhiRel]) || "";
+  if (r.ganGod === r.zhiGod && C.god[r.zhiGod] && C.god[r.zhiGod].leadSame) lead = C.god[r.zhiGod].leadSame;
+  const sub = lang === "ja"
+    ? `前半5年 ${ganYears(r)}（${GOD_JA[r.ganGod]}）・後半5年 ${zhiYears(r)}（${GOD_JA[r.zhiGod]}）`
+    : `앞 5년 ${ganYears(r)}(${r.ganGod}) · 뒤 5년 ${zhiYears(r)}(${r.zhiGod})`;
+  return { lead, sub };
+}
+
+/* v4: 대운 1줄 훅 — 10 십신 기본 훅 + 앞/뒤 5년 장면 + 용신·희신/기신 + 沖 */
+function buildHook(r, lang) {
+  const H = HOOK[lang] || HOOK.ko;
+  const g = r.ganGod, z = r.zhiGod;
+  if (!H.base[z]) return { full: r.lead || "", core: r.lead || "", note: "" };
+  const endMark = lang === "ja" ? "。" : ".";
+  let five;
+  if (g === z) {
+    five = lang === "ja"
+      ? `10年間ずっと${GOD_JA[z] || z}で${H.end[z]}${endMark}`
+      : `10년 내내 ${z}${godRo(z)} ${H.end[z]}${endMark}`;
+  } else {
+    five = lang === "ja"
+      ? `前半5年は${GOD_JA[g] || g}で${H.mid[g]}、後半5年は${GOD_JA[z] || z}で${H.end[z]}${endMark}`
+      : `앞 5년 ${g}${godRo(g)} ${H.mid[g]}, 뒤 5년 ${z}${godRo(z)} ${H.end[z]}${endMark}`;
+  }
+  const head = `${H.base[z]} — ${five}`;
+
+  /* 역할: 지지 → 천간 순으로 용신·희신·기신을 찾고, 없으면 조후·통관·neutral */
+  let roleKey = "";
+  for (const c of [r.roleZhi, r.roleGan]) {
+    if (c === "yong" || c === "hee" || c === "gi") { roleKey = c; break; }
+  }
+  if (!roleKey) {
+    for (const c of [r.roleZhi, r.roleGan]) {
+      if (c && H.rolePrefix[c]) { roleKey = c; break; }
+    }
+  }
+  if (!roleKey) roleKey = "neutral";
+  let roleBody = "";
+  if (roleKey === "yong" || roleKey === "hee") roleBody = H.roleGood[z] || "";
+  else if (roleKey === "gi") roleBody = H.roleGi[z] || "";
+  else roleBody = H.roleOther[roleKey] || H.roleOther.neutral;
+  const roleSentence = roleBody ? `${H.rolePrefix[roleKey] || H.rolePrefix.neutral}${lang === "ja" ? "" : " "}${roleBody}${endMark}` : "";
+
+  /* 원국 지지와 沖이 있으면 沖 문장 */
+  const chungNote = (r.notes || []).find((n) => n && n.type === "chung");
+  let chungSentence = "";
+  if (chungNote && H.chung[z]) {
+    const pos = posLabel(lang, chungNote);
+    const b = chungNote.branch;
+    chungSentence = lang === "ja"
+      ? `${pos}の${b}と${r.zhiChar}の沖がかかり、${H.chung[z]}${endMark}`
+      : `${pos} ${b}${branchWa(b)} ${r.zhiChar}충이 걸려 ${H.chung[z]}${endMark}`;
+  }
+  const note = [roleSentence, chungSentence].filter(Boolean).join(lang === "ja" ? "" : " ");
+  const full = [head, note].filter(Boolean).join(lang === "ja" ? "" : " ");
+  return { full, core: head, note };
+}
+
+/* ---------- 10) 키워드 ---------- */
 function buildKeywords(r, lang) {
   const kws = [];
   const add = (k) => { if (k && !kws.includes(k)) kws.push(k); };
@@ -950,7 +1776,7 @@ function buildKeywords(r, lang) {
   const mainNote = r.notes && r.notes[0];
   if (mainNote) add(IL_KEYWORD[lang][mainNote.type]);
   if (kws.length < 3) {
-    for (const el of uniqueEls(r)) {
+    for (const el of [r.ganEl, r.zhiEl]) {
       const pct = Number(r.elementPcts[el] || 0);
       if (pct === 0 || pct <= ZERO_PCT) { add(EXTRA_KEYWORD[lang].fill); break; }
       if (pct >= EXCESS_PCT) { add(EXTRA_KEYWORD[lang].excess); break; }
@@ -961,17 +1787,14 @@ function buildKeywords(r, lang) {
   return kws.slice(0, 3);
 }
 
-/* ---------- 8-1) 한 줄 요약 ---------- */
-function buildSummary(r, lang) {
-  const bodyTable = SUMMARY_BODY[lang] || SUMMARY_BODY.ko;
-  const body = r.tone === "neutral"
-    ? bodyTable.neutral(r.ganGod, r.zhiGod)
-    : ((bodyTable[r.tone] || {})[r.zhiRel] || "");
-  if (lang === "ja") return `${r.gz}大運（${r.startAge}~${r.endAge}歳）— ${r.headline}。${body}`;
-  return `${r.gz} 대운(${r.startAge}~${r.endAge}세) — ${r.headline}. ${body}`;
+/* ---------- 11) 한 줄 앱 요약 (오늘의 운세 '겹쳐 보는 운 흐름'에서도 읽는다) ---------- */
+function buildSummary(r, lead, lang) {
+  const short = String(lead || "").replace(/\s*10년$/, "").replace(/10年$/, "");
+  if (lang === "ja") return `${r.gz}大運（${r.startAge}~${r.endAge}歳）— ${short}時期`;
+  return `${r.gz} 대운(${r.startAge}~${r.endAge}세) — ${short} 시기`;
 }
 
-/* ---------- 9) 대운 하나 → 해석 객체 ---------- */
+/* ---------- 12) 대운 하나 → 해석 객체 ---------- */
 function buildOne(result, d, index, lang, currentYear) {
   const gz = String(d.gz || "");
   const ganChar = gz[0] || "";
@@ -1004,25 +1827,45 @@ function buildOne(result, d, index, lang, currentYear) {
     startAge: d.startAge, endAge: d.endAge, startYear, endYear,
     status, tone, score: Math.round(total * 100) / 100,
     dayStem: result.palja ? result.palja.dS : "", dayEl,
+    palja: result.palja || {},
     strength: { label: strength.label === "신강" ? "신강" : "신약", ratioPct: strength.ratioPct },
     yongsin: result.yongsin || {},
     elementPcts: result.elementPcts || {},
     notes: il.notes, interactionScore: Math.round(il.score * 100) / 100
   };
-
+  r.sinsal = daySinsalOf(r).slice(0, 1);
   r.headline = (HEADLINE[lang] || HEADLINE.ko)[zhiRel]
     ? (HEADLINE[lang] || HEADLINE.ko)[zhiRel][tone]
     : (HEADLINE.ko[zhiRel] ? HEADLINE.ko[zhiRel][tone] : "");
   r.keywords = buildKeywords(r, lang);
-  r.sentences = lang === "ja" ? buildJa(r) : buildKo(r);
-  r.summary = buildSummary(r, lang);
+
+  /* v3: 한 줄 요약 + 현실 4칸 — v4: 상단 1줄 훅 + 이거 하나만 */
+  const ld = buildLead(r, lang);
+  r.lead = ld.lead;
+  r.leadSub = ld.sub;
+  const hkres = buildHook(r, lang);
+  r.hook = hkres.full;
+  r.hookCore = hkres.core;
+  r.hookNote = hkres.note;
+  const hk = HOOK[lang] || HOOK.ko;
+  r.oneThing = (ganGod === zhiGod ? hk.oneThingSame[zhiGod] : hk.oneThing[zhiGod]) || hk.oneThing[zhiGod] || "";
+  const watch = buildWatch(r, lang);
+  r.cells = [
+    { key: "work", lines: buildWork(r, lang) },
+    { key: "money", lines: buildMoney(r, lang) },
+    { key: "people", lines: buildPeople(r, lang) },
+    { key: "watch", lines: watch.items, tip: watch.tip }
+  ];
+  r.tip = watch.tip;
+  r.sentences = r.cells.reduce((acc, c) => acc.concat(c.lines), []);
+  r.summary = buildSummary(r, r.lead, lang);
   r.oneLine = lang === "ja"
     ? `${r.gz}大運（${r.startAge}~${r.endAge}歳）— ${r.headline}。${GOD_JA[ganGod] || ganGod}・${GOD_JA[zhiGod] || zhiGod}が流れる時期`
-    : `${r.gz} 대운(${r.startAge}~${r.endAge}세) — ${r.headline}. ${ganGod}·${zhiGod}${godI(zhiGod)} 흐르는 시기`;
+    : `${r.gz} 대운(${r.startAge}~${r.endAge}세) — ${r.headline}. ${ganGod}·${zhiGod}${GOD_FINAL[zhiGod] ? "이" : "가"} 흐르는 시기`;
   return r;
 }
 
-/* ---------- 10) 공개 API ---------- */
+/* ---------- 13) 공개 API ---------- */
 export function buildDaYunReadings(result, opts = {}) {
   const lang = opts.lang === "ja" ? "ja" : "ko";
   const currentYear = Number.isFinite(Number(opts.currentYear)) ? Number(opts.currentYear) : new Date().getFullYear();
@@ -1034,11 +1877,11 @@ export function buildDaYunReadings(result, opts = {}) {
 /* 톤·상태 라벨(다른 화면·테스트용) */
 export const READINGS_META = {
   toneLabel: {
-    ko: { good: "길한 흐름", neutral: "무난한 흐름", caution: "주의·관리" },
-    ja: { good: "追い風", neutral: "穏やか", caution: "注意・管理" }
+    ko: { good: "길한 흐름", neutral: "무난한 흐름", caution: "조율 필요" },
+    ja: { good: "追い風", neutral: "穏やか", caution: "調整が必要" }
   },
   statusLabel: {
-    ko: { past: "지나간 시기", now: "지금", future: "앞으로" },
-    ja: { past: "過ぎた時期", now: "今", future: "これから" }
+    ko: { past: "지나간 시기", now: "지금 지나는 대운", future: "다가올 대운" },
+    ja: { past: "過ぎた時期", now: "今の大運", future: "これから来る大運" }
   }
 };

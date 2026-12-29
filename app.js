@@ -12,7 +12,7 @@ import {
 } from "./account.js?v=5";
 import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=21";
 import { computeStrength, computeYongsin, computeLuck } from "./manseryeok/manseryeok-calc.js?v=5";
-import { buildDaYunReadings } from "./manseryeok/manseryeok-luck-readings.js?v=2";
+import { buildDaYunReadings } from "./manseryeok/manseryeok-luck-readings.js?v=4";
 import { logSajuSearch } from "./saju-search-log.js?v=1";
 
 // Firebase configuration (reused from Todac)

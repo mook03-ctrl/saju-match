@@ -795,6 +795,9 @@ html[lang="ja"] .yr-doc * { word-break: normal; line-break: strict; }
 /* ── 좁은 화면(≤ 370px) 미세 조정 ───────────────────── */
 @media (max-width: 370px) {
     .yr-hook { font-size: 0.92rem; }
+    .yr-slogan-hook { font-size: 0.83rem; }
+    .yr-onething { padding: 0.32rem 0.44rem; gap: 0.32rem; }
+    .yr-onething-text { font-size: 0.77rem; }
     .yr-cat-line { font-size: 0.79rem; }
     .yr-cat-body p { font-size: 0.77rem; }
     .yr-month-gods { font-size: 0.69rem; }
@@ -836,6 +839,56 @@ html[lang="ja"] .yr-doc * { word-break: normal; line-break: strict; }
     word-break: keep-all;
 }
 .yr-slogan-sub:empty { display: none; }
+/* v3: 슬로건 아래 보조 훅 1줄 + '이거 하나만' 배지 박스 */
+.yr-slogan-hook {
+    margin: 0.5rem auto 0;
+    max-width: 28rem;
+    font-size: 0.86rem;
+    font-weight: 600;
+    line-height: 1.65;
+    color: #442c14;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+.yr-slogan-hook:empty { display: none; }
+.yr-onething {
+    margin: 0.6rem auto 0;
+    max-width: 28rem;
+    display: flex;
+    align-items: baseline;
+    gap: 0.38rem;
+    text-align: left;
+    background: #ffffff;
+    border: 1.5px solid #f59e0b;
+    border-radius: 12px;
+    padding: 0.36rem 0.5rem;
+    box-shadow: 0 8px 18px -14px rgba(180, 83, 9, 0.55);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+.yr-onething[hidden] { display: none; }
+.yr-onething-label {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.16rem;
+    font-size: 0.64rem;
+    font-weight: 800;
+    color: #ffffff;
+    background: #d97706;
+    border-radius: 999px;
+    padding: 0.1rem 0.4rem;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+.yr-onething-text {
+    flex: 1 1 6rem;
+    min-width: 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #78350f;
+    line-height: 1.55;
+}
 
 /* 계절생 1문단 */
 .yr-season { margin-top: 0.2rem; }

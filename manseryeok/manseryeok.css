@@ -1018,7 +1018,183 @@ html[lang="ja"] .ms-hero h1 { font-size: clamp(1.3rem, 5.6vw, 1.8rem); }
 .ms-dy-gods { font-size: 0.64rem; font-weight: 600; color: #64748b; line-height: 1.4; }
 .ms-dy-body { margin-top: 0.38rem; display: flex; flex-direction: column; gap: 0.26rem; }
 .ms-dy-sent { margin: 0; font-size: 0.79rem; line-height: 1.68; color: #1f2937; }
+/* v3 — 한 줄 핵심 요약 + 현실 4칸(일·돈·관계·피할 것/챙길 것) */
+.ms-dy-lead {
+    margin: 0.44rem 0 0;
+    font-size: 0.87rem;
+    font-weight: 800;
+    color: #1f2937;
+    line-height: 1.5;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+.ms-dy-lead-sub {
+    margin: 0.1rem 0 0;
+    font-size: 0.62rem;
+    font-weight: 600;
+    color: #64748b;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+.ms-dy-cells {
+    margin-top: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+.ms-dy-cell {
+    border: 1px solid #e8edf3;
+    border-radius: 11px;
+    background: #ffffff;
+    padding: 0.42rem 0.5rem 0.44rem;
+    min-width: 0;
+}
+.ms-dy-cell.is-work { border-left: 3px solid #6366f1; background: #fbfbff; }
+.ms-dy-cell.is-money { border-left: 3px solid #10b981; background: #f7fdfa; }
+.ms-dy-cell.is-people { border-left: 3px solid #f43f5e; background: #fffafb; }
+.ms-dy-cell.is-watch { border-left: 3px solid #f59e0b; background: #fffdf7; }
+.ms-dy-cell-title {
+    margin: 0 0 0.22rem;
+    display: flex;
+    align-items: center;
+    gap: 0.24rem;
+    font-size: 0.71rem;
+    font-weight: 800;
+    color: #334155;
+    line-height: 1.4;
+}
+.ms-dy-cell-ico { font-size: 0.76rem; line-height: 1; }
+.ms-dy-cell-body { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.ms-dy-line {
+    margin: 0;
+    font-size: 0.78rem;
+    line-height: 1.66;
+    color: #1f2937;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+.ms-dy-watch {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.22rem;
+    counter-reset: dywatch;
+}
+.ms-dy-watch li {
+    position: relative;
+    margin: 0;
+    padding-left: 0.95rem;
+    font-size: 0.78rem;
+    line-height: 1.66;
+    color: #1f2937;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    counter-increment: dywatch;
+}
+.ms-dy-watch li::before {
+    content: counter(dywatch);
+    position: absolute;
+    left: 0;
+    top: 0.2rem;
+    width: 0.68rem;
+    height: 0.68rem;
+    border-radius: 50%;
+    background: #fde68a;
+    color: #92400e;
+    font-size: 0.5rem;
+    font-weight: 800;
+    line-height: 0.68rem;
+    text-align: center;
+}
+.ms-dy-tip {
+    margin: 0.14rem 0 0;
+    padding: 0.32rem 0.42rem;
+    display: flex;
+    align-items: baseline;
+    gap: 0.3rem;
+    background: #fffbeb;
+    border: 1px dashed #fcd34d;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    line-height: 1.6;
+    color: #78350f;
+    min-width: 0;
+}
+.ms-dy-tip-label {
+    flex: 0 0 auto;
+    font-size: 0.58rem;
+    font-weight: 800;
+    color: #ffffff;
+    background: #d97706;
+    border-radius: 999px;
+    padding: 0.04rem 0.34rem;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+.ms-dy-tip-text {
+    flex: 1 1 4rem;
+    min-width: 0;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
 .ms-dy-kws { margin-top: 0.45rem; display: flex; flex-wrap: wrap; gap: 0.24rem; }
+.ms-dy-hook {
+    margin: 0.46rem 0 0;
+    font-size: 0.87rem;
+    font-weight: 800;
+    color: #1f2937;
+    line-height: 1.56;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+.ms-dy-hook-note {
+    margin: 0.22rem 0 0;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #475569;
+    line-height: 1.62;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+.ms-dy-onething {
+    margin: 0.5rem 0 0;
+    padding: 0.36rem 0.46rem;
+    display: flex;
+    align-items: baseline;
+    gap: 0.34rem;
+    background: #fffbeb;
+    border: 1.5px solid #f59e0b;
+    border-radius: 10px;
+    min-width: 0;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+.ms-dy-onething-label {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.14rem;
+    font-size: 0.6rem;
+    font-weight: 800;
+    color: #ffffff;
+    background: #d97706;
+    border-radius: 999px;
+    padding: 0.05rem 0.36rem;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+.ms-dy-onething-text {
+    flex: 1 1 5rem;
+    min-width: 0;
+    font-size: 0.79rem;
+    font-weight: 700;
+    color: #78350f;
+    line-height: 1.55;
+}
 .ms-dy-kw {
     font-size: 0.64rem;
     font-weight: 700;
@@ -1032,6 +1208,12 @@ html[lang="ja"] .ms-hero h1 { font-size: clamp(1.3rem, 5.6vw, 1.8rem); }
 .ms-dy-card .ms-gloss-legend { margin-top: 0.45rem; gap: 0.22rem; }
 .ms-dy-card .ms-gloss-chip { padding: 0.07rem 0.36rem; font-size: 0.63rem; gap: 0.12rem; }
 html[lang="ja"] .ms-dy-card { word-break: normal; line-break: strict; }
+html[lang="ja"] .ms-dy-card .ms-dy-line,
+html[lang="ja"] .ms-dy-card .ms-dy-watch li { font-size: 0.75rem; line-height: 1.72; }
+html[lang="ja"] .ms-dy-card .ms-dy-lead,
+html[lang="ja"] .ms-dy-card .ms-dy-hook { font-size: 0.84rem; }
+html[lang="ja"] .ms-dy-card .ms-dy-hook-note { font-size: 0.75rem; line-height: 1.72; }
+html[lang="ja"] .ms-dy-card .ms-dy-onething-text { font-size: 0.76rem; }
 html[lang="ja"] .ms-dy-card .ms-gloss-legend { gap: 0.18rem; }
 html[lang="ja"] .ms-dy-card .ms-gloss-chip { padding: 0.05rem 0.28rem; font-size: 0.58rem; }
 html[lang="ja"] .ms-dy-card .ms-gloss-legend-title { font-size: 0.6rem; }
@@ -1192,5 +1374,12 @@ html[lang="ja"] .ms-dy-card .ms-gloss-legend-title { font-size: 0.6rem; }
     .ms-luck-grid { gap: 0.22rem; }
     .ms-luck-gz { font-size: 0.92rem; }
     .ms-dy-sent { font-size: 0.77rem; }
+    .ms-dy-lead { font-size: 0.84rem; }
+    .ms-dy-hook { font-size: 0.84rem; }
+    .ms-dy-hook-note { font-size: 0.76rem; }
+    .ms-dy-onething { padding-left: 0.4rem; padding-right: 0.4rem; }
+    .ms-dy-onething-text { font-size: 0.77rem; }
+    .ms-dy-line, .ms-dy-watch li { font-size: 0.76rem; }
+    .ms-dy-cell { padding-left: 0.42rem; padding-right: 0.42rem; }
     .ms-share-btn { font-size: 0.68rem; }
 }

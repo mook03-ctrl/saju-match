@@ -8,7 +8,7 @@
 
 import {
   buildSeun2027, paljaFromBirth, paljaString, paljaFromString
-} from "./seun2027-core.js?v=4";
+} from "./seun2027-core.js?v=5";
 import { logSajuSearch } from "/saju-search-log.js?v=1";
 
 const $ = (id) => document.getElementById(id);
@@ -101,6 +101,7 @@ const I18N = {
     meetCheck: "내 사주로 확인하는 체크리스트",
     meetCheckSub: "사주 여덟 글자에 있는 글자와 오행을 기준으로 추려 보여 드려요.",
     sloganKicker: "2027년 내 일간의 한 마디",
+    oneThingLabel: "이거 하나만",
     flowTitle: "2026 → 2027 → 2028, 이어지는 흐름",
     flowSub: "지난해를 돌아보고, 올해를 챙기고, 다음 해로 넘기는 한 줄이에요.",
     monthTurn: "전환",
@@ -188,6 +189,7 @@ const I18N = {
     meetCheck: "自分の命式で確かめるチェックリスト",
     meetCheckSub: "命式の八字にある文字と五行をもとに選んで表示しています。",
     sloganKicker: "2027年の自分の日干のひとこと",
+    oneThingLabel: "これだけは",
     flowTitle: "2026 → 2027 → 2028、つながる流れ",
     flowSub: "昨年を振り返り、今年を整え、次の年へつなぐ一行です。",
     monthTurn: "転換",
@@ -518,6 +520,14 @@ function runResult(opts = {}) {
   $("yr-theme-badge").textContent = r.badge;
   $("yr-slogan").textContent = r.slogan || "";
   $("yr-slogan-sub").textContent = r.sloganSub || "";
+  const sHook = $("yr-slogan-hook");
+  if (sHook) sHook.textContent = r.sloganHook || "";
+  const otBox = $("yr-onething");
+  if (otBox) {
+    const otText = $("yr-onething-text");
+    if (otText) otText.textContent = r.oneThing || "";
+    otBox.hidden = !r.oneThing;
+  }
   $("yr-hook").textContent = r.hook;
   $("yr-me-line").textContent = meLine(r);
   renderMeeting(r);

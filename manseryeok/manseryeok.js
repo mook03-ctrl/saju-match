@@ -14,7 +14,7 @@ import {
   SINSAL_INFO, DI_SHI_MAP, glossEntry
 } from "./manseryeok-data.js?v=6";
 import { logSajuSearch } from "/saju-search-log.js?v=1";
-import { buildDaYunReadings } from "./manseryeok-luck-readings.js?v=2";
+import { buildDaYunReadings } from "./manseryeok-luck-readings.js?v=4";
 
 /* ---------- 1) 언어 ---------- */
 const LANG_KEY = "sajuSiteLang";
@@ -156,11 +156,18 @@ const I18N = {
     luckUnavailable: "생년월일이 공개되지 않아 이 사람의 대운·세운·월운은 계산하지 않았어요. 원국표와 신강·신약, 용신은 공개된 사주 카드만으로 계산했어요.",
     dyStatusPast: "지나간 시기",
     dyStatusNow: "지금 지나는 대운",
-    dyStatusFuture: "앞으로 올 시기",
+    dyStatusFuture: "다가올 대운",
     dyToneGood: "길한 흐름",
     dyToneNeutral: "무난한 흐름",
-    dyToneCaution: "주의·관리",
+    dyToneCaution: "조율 필요",
     dyReadAria: "선택한 대운의 해석",
+    dyCellWork: "일 · 커리어",
+    dyCellMoney: "돈",
+    dyCellPeople: "사람 · 관계",
+    dyCellWatch: "피할 것 · 챙길 것",
+    dyTipLabel: "실행 팁",
+    dyOneThingLabel: "이거 하나만",
+    dyLeadSubAria: "앞뒤 5년 구분",
 
     copiedResult: "만세력 요약을 복사했어요.",
     copiedLink: "페이지 링크를 복사했어요. 생년월일은 담기지 않아요.",
@@ -297,11 +304,18 @@ const I18N = {
     luckUnavailable: "生年月日が公開されていないため、この方の大運・年運・月運は計算していません。命式表と身強・身弱、用神は公開された四柱カードだけで計算しました。",
     dyStatusPast: "過ぎた時期",
     dyStatusNow: "今の大運",
-    dyStatusFuture: "これから",
+    dyStatusFuture: "これから来る大運",
     dyToneGood: "追い風",
     dyToneNeutral: "穏やか",
-    dyToneCaution: "注意・管理",
+    dyToneCaution: "調整が必要",
     dyReadAria: "選んだ大運の読み解き",
+    dyCellWork: "仕事・キャリア",
+    dyCellMoney: "お金",
+    dyCellPeople: "人・関係",
+    dyCellWatch: "避けたいこと・大切にすること",
+    dyTipLabel: "実行のヒント",
+    dyOneThingLabel: "これだけは",
+    dyLeadSubAria: "前後5年の区切り",
 
     copiedResult: "万年暦のまとめをコピーしました。",
     copiedLink: "ページリンクをコピーしました。生年月日は含まれません。",
@@ -887,7 +901,22 @@ function renderLuckGrids() {
   renderDaYunReading();
 }
 
-/* 선택한 대운의 해석 카드 (대운 칩 아래) */
+/* 선택한 대운의 해석 카드 (대운 칩 아래) — v3: 한 줄 요약 + 현실 4칸 */
+const DY_CELLS = [
+  { key: "work", icon: "💼", titleKey: "dyCellWork" },
+  { key: "money", icon: "💰", titleKey: "dyCellMoney" },
+  { key: "people", icon: "❤️", titleKey: "dyCellPeople" },
+  { key: "watch", icon: "⚠️", titleKey: "dyCellWatch" }
+];
+function dyCellBody(cell) {
+  const lines = (cell.lines || []).filter(Boolean);
+  if (cell.key === "watch") {
+    const ol = lines.length ? `<ol class="ms-dy-watch">${lines.map((ln) => `<li>${esc(ln)}</li>`).join("")}</ol>` : "";
+    const tip = cell.tip ? `<p class="ms-dy-tip"><span class="ms-dy-tip-label">${esc(T("dyTipLabel"))}</span><span class="ms-dy-tip-text">${esc(cell.tip)}</span></p>` : "";
+    return `${ol}${tip}`;
+  }
+  return lines.map((ln) => `<p class="ms-dy-line">${esc(ln)}</p>`).join("");
+}
 function renderDaYunReading() {
   const box = $("ms-dayun-reading");
   if (!box) return;
@@ -895,12 +924,26 @@ function renderDaYunReading() {
   if (!rd) { box.innerHTML = ""; return; }
   const statusKey = rd.status === "past" ? "dyStatusPast" : rd.status === "now" ? "dyStatusNow" : "dyStatusFuture";
   const toneKey = rd.tone === "good" ? "dyToneGood" : rd.tone === "caution" ? "dyToneCaution" : "dyToneNeutral";
-  const sents = rd.sentences.map((s) => `<p class="ms-dy-sent">${esc(s)}</p>`).join("");
   const kws = rd.keywords.map((k) => `<span class="ms-dy-kw">#${esc(k)}</span>`).join("");
   const gloss = ["g_daewun", "g_yongsin", "g_hee", "g_gi"].map((k) => {
     const g = glossEntry(k, LANG);
     return g ? `<button type="button" class="ms-gloss-chip" ${glossAttr(k)}>${esc(g.term)}<span aria-hidden="true">🔍</span></button>` : "";
   }).join("");
+  const hook = rd.hook
+    ? `<p class="ms-dy-hook">${esc(rd.hookCore || rd.hook)}</p>` + (rd.hookNote ? `<p class="ms-dy-hook-note">${esc(rd.hookNote)}</p>` : "")
+    : (rd.lead ? `<p class="ms-dy-lead">${esc(rd.lead)}</p>` : "");
+  const leadSub = rd.leadSub
+    ? `<p class="ms-dy-lead-sub" aria-label="${esc(T("dyLeadSubAria"))}">${esc(rd.leadSub)}</p>` : "";
+  const cells = (rd.cells || []).map((cell) => {
+    const meta = DY_CELLS.find((m) => m.key === cell.key) || { icon: "", titleKey: "" };
+    return `<section class="ms-dy-cell is-${esc(cell.key)}">
+        <h5 class="ms-dy-cell-title"><span class="ms-dy-cell-ico" aria-hidden="true">${meta.icon}</span>${esc(T(meta.titleKey))}</h5>
+        <div class="ms-dy-cell-body">${dyCellBody(cell)}</div>
+      </section>`;
+  }).join("");
+  const oneThing = rd.oneThing
+    ? `<p class="ms-dy-onething"><span class="ms-dy-onething-label"><span aria-hidden="true">🎯</span><span class="ms-dy-onething-label-text">${esc(T("dyOneThingLabel"))}</span></span><span class="ms-dy-onething-text">${esc(rd.oneThing)}</span></p>`
+    : "";
   box.innerHTML = `
     <div class="ms-dy-card tone-${rd.tone} is-${rd.status}">
       <div class="ms-dy-top">
@@ -913,7 +956,10 @@ function renderDaYunReading() {
         <span class="ms-dy-headline">${esc(rd.headline)}</span>
         <span class="ms-dy-gods">${LANG === "ja" ? "天干" : "천간"} ${esc(tenGodLabel(rd.ganGod, LANG))} · ${LANG === "ja" ? "地支" : "지지"} ${esc(tenGodLabel(rd.zhiGod, LANG))}</span>
       </div>
-      <div class="ms-dy-body">${sents}</div>
+      ${hook}
+      ${leadSub}
+      <div class="ms-dy-cells">${cells}</div>
+      ${oneThing}
       <div class="ms-dy-kws">${kws}</div>
       <p class="ms-gloss-legend"><span class="ms-gloss-legend-title">${esc(T("glossLegend"))}</span>${gloss}</p>
     </div>`;
