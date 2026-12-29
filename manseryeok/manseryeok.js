@@ -152,12 +152,11 @@ const I18N = {
     luckYear: (y) => `${y}년`,
     luckMonth: (m) => `${m}월`,
     luckUnknownNote: "태어난 시간을 몰라 정오(12:00) 기준으로 대운 시작 시점을 계산했어요.",
-    luckHint: "대운을 누르면 그 10년의 해석 카드와 세운이, 세운을 누르면 그해의 월운이 바뀌어요. 지나간 대운은 그 시절의 기억과 견줘 보세요.",
+    luckHint: "대운을 누르면 그 10년의 해석 카드와 세운이, 세운을 누르면 그해의 월운이 바뀌어요.",
     luckUnavailable: "생년월일이 공개되지 않아 이 사람의 대운·세운·월운은 계산하지 않았어요. 원국표와 신강·신약, 용신은 공개된 사주 카드만으로 계산했어요.",
     dyStatusPast: "지나간 시기",
     dyStatusNow: "지금 지나는 대운",
     dyStatusFuture: "앞으로 올 시기",
-    dyPastHint: "그 시절의 기억과 견줘 보세요 — 비슷한 일이 있었는지 떠올려 보면 이 대운의 결을 더 쉽게 가늠할 수 있어요.",
     dyToneGood: "길한 흐름",
     dyToneNeutral: "무난한 흐름",
     dyToneCaution: "주의·관리",
@@ -294,12 +293,11 @@ const I18N = {
     luckYear: (y) => `${y}年`,
     luckMonth: (m) => `${m}月`,
     luckUnknownNote: "生まれた時刻がわからないため、正午（12:00）基準で大運の始まりを計算しました。",
-    luckHint: "大運を押すとその十年の読み解きカードと年運が、年運を押すとその年の月運が切り替わります。過ぎた大運はあの頃の記憶と照らし合わせてみてください。",
+    luckHint: "大運を押すとその十年の読み解きカードと年運が、年運を押すとその年の月運が切り替わります。",
     luckUnavailable: "生年月日が公開されていないため、この方の大運・年運・月運は計算していません。命式表と身強・身弱、用神は公開された四柱カードだけで計算しました。",
     dyStatusPast: "過ぎた時期",
     dyStatusNow: "今の大運",
     dyStatusFuture: "これから",
-    dyPastHint: "あの頃の記憶と照らし合わせてみてください — 似たことがあったか思い出すと、この大運の結びがつかみやすくなります。",
     dyToneGood: "追い風",
     dyToneNeutral: "穏やか",
     dyToneCaution: "注意・管理",
@@ -899,7 +897,6 @@ function renderDaYunReading() {
   const toneKey = rd.tone === "good" ? "dyToneGood" : rd.tone === "caution" ? "dyToneCaution" : "dyToneNeutral";
   const sents = rd.sentences.map((s) => `<p class="ms-dy-sent">${esc(s)}</p>`).join("");
   const kws = rd.keywords.map((k) => `<span class="ms-dy-kw">#${esc(k)}</span>`).join("");
-  const pastHint = rd.status === "past" ? `<p class="ms-dy-past-hint">${esc(T("dyPastHint"))}</p>` : "";
   const gloss = ["g_daewun", "g_yongsin", "g_hee", "g_gi"].map((k) => {
     const g = glossEntry(k, LANG);
     return g ? `<button type="button" class="ms-gloss-chip" ${glossAttr(k)}>${esc(g.term)}<span aria-hidden="true">🔍</span></button>` : "";
@@ -918,7 +915,6 @@ function renderDaYunReading() {
       </div>
       <div class="ms-dy-body">${sents}</div>
       <div class="ms-dy-kws">${kws}</div>
-      ${pastHint}
       <p class="ms-gloss-legend"><span class="ms-gloss-legend-title">${esc(T("glossLegend"))}</span>${gloss}</p>
     </div>`;
 }

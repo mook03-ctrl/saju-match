@@ -1029,16 +1029,6 @@ html[lang="ja"] .ms-hero h1 { font-size: clamp(1.3rem, 5.6vw, 1.8rem); }
     padding: 0.08rem 0.44rem;
     line-height: 1.45;
 }
-.ms-dy-past-hint {
-    margin: 0.42rem 0 0;
-    font-size: 0.68rem;
-    line-height: 1.55;
-    color: #64748b;
-    background: #f8fafc;
-    border-left: 2px solid #cbd5e1;
-    padding: 0.26rem 0.48rem;
-    border-radius: 0 8px 8px 0;
-}
 .ms-dy-card .ms-gloss-legend { margin-top: 0.45rem; gap: 0.22rem; }
 .ms-dy-card .ms-gloss-chip { padding: 0.07rem 0.36rem; font-size: 0.63rem; gap: 0.12rem; }
 html[lang="ja"] .ms-dy-card { word-break: normal; line-break: strict; }
