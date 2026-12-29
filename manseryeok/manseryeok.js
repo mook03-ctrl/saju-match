@@ -12,8 +12,9 @@ import {
 import {
   ELEMENTS, ELEMENT_HAN, ELEMENT_HAN_JA, ELEMENT_CLASS,
   SINSAL_INFO, DI_SHI_MAP, glossEntry
-} from "./manseryeok-data.js?v=5";
+} from "./manseryeok-data.js?v=6";
 import { logSajuSearch } from "/saju-search-log.js?v=1";
+import { buildDaYunReadings } from "./manseryeok-luck-readings.js?v=2";
 
 /* ---------- 1) 언어 ---------- */
 const LANG_KEY = "sajuSiteLang";
@@ -151,8 +152,16 @@ const I18N = {
     luckYear: (y) => `${y}년`,
     luckMonth: (m) => `${m}월`,
     luckUnknownNote: "태어난 시간을 몰라 정오(12:00) 기준으로 대운 시작 시점을 계산했어요.",
-    luckHint: "대운을 누르면 그 10년의 세운이, 세운을 누르면 그해의 월운이 바뀌어요.",
+    luckHint: "대운을 누르면 그 10년의 해석 카드와 세운이, 세운을 누르면 그해의 월운이 바뀌어요. 지나간 대운은 그 시절의 기억과 견줘 보세요.",
     luckUnavailable: "생년월일이 공개되지 않아 이 사람의 대운·세운·월운은 계산하지 않았어요. 원국표와 신강·신약, 용신은 공개된 사주 카드만으로 계산했어요.",
+    dyStatusPast: "지나간 시기",
+    dyStatusNow: "지금 지나는 대운",
+    dyStatusFuture: "앞으로 올 시기",
+    dyPastHint: "그 시절의 기억과 견줘 보세요 — 비슷한 일이 있었는지 떠올려 보면 이 대운의 결을 더 쉽게 가늠할 수 있어요.",
+    dyToneGood: "길한 흐름",
+    dyToneNeutral: "무난한 흐름",
+    dyToneCaution: "주의·관리",
+    dyReadAria: "선택한 대운의 해석",
 
     copiedResult: "만세력 요약을 복사했어요.",
     copiedLink: "페이지 링크를 복사했어요. 생년월일은 담기지 않아요.",
@@ -276,8 +285,16 @@ const I18N = {
     luckYear: (y) => `${y}年`,
     luckMonth: (m) => `${m}月`,
     luckUnknownNote: "生まれた時刻がわからないため、正午（12:00）基準で大運の始まりを計算しました。",
-    luckHint: "大運を押すとその十年の年運が、年運を押すとその年の月運が切り替わります。",
+    luckHint: "大運を押すとその十年の読み解きカードと年運が、年運を押すとその年の月運が切り替わります。過ぎた大運はあの頃の記憶と照らし合わせてみてください。",
     luckUnavailable: "生年月日が公開されていないため、この方の大運・年運・月運は計算していません。命式表と身強・身弱、用神は公開された四柱カードだけで計算しました。",
+    dyStatusPast: "過ぎた時期",
+    dyStatusNow: "今の大運",
+    dyStatusFuture: "これから",
+    dyPastHint: "あの頃の記憶と照らし合わせてみてください — 似たことがあったか思い出すと、この大運の結びがつかみやすくなります。",
+    dyToneGood: "追い風",
+    dyToneNeutral: "穏やか",
+    dyToneCaution: "注意・管理",
+    dyReadAria: "選んだ大運の読み解き",
 
     copiedResult: "万年暦のまとめをコピーしました。",
     copiedLink: "ページリンクをコピーしました。生年月日は含まれません。",
@@ -388,6 +405,7 @@ const state = {
   profile: null,
   dy: 0,
   ln: 0,
+  readings: [],
   lastFocus: null
 };
 const LAST_KEY = "sajuManseryeokLast";
@@ -767,6 +785,7 @@ function renderLuckSection(result) {
     <div class="ms-luck-block">
       <h4 class="ms-h4">${esc(T("luckDaYun"))} ${glossBtn("g_daewun")}</h4>
       <div class="ms-luck-grid" id="ms-dayun-grid"></div>
+      <div class="ms-dayun-reading" id="ms-dayun-reading" role="region" aria-live="polite" aria-label="${esc(T("dyReadAria"))}"></div>
     </div>
     <div class="ms-luck-block">
       <h4 class="ms-h4">${esc(T("luckSeWun"))} ${glossBtn("g_sewun")}</h4>
@@ -778,8 +797,10 @@ function renderLuckSection(result) {
     </div>
     ${result.meta.timeUnknown ? `<p class="ms-luck-note">${esc(T("luckUnknownNote"))}</p>` : ""}
     <p class="ms-luck-note">${esc(T("luckHint"))}</p>`;
-  // 처음 선택: 지금 해에 해당하는 대운·세운
+  // 대운별 해석(2~4문장·키워드·톤) — 대운 산출 결과는 그대로 읽고 해석 층만 더한다.
   const thisYear = currentYear();
+  state.readings = buildDaYunReadings(result, { lang: LANG, currentYear: thisYear });
+  // 처음 선택: 지금 해에 해당하는 대운·세운
   let dy = luck.daYun.findIndex((d) => d.startYear <= thisYear && d.endYear >= thisYear);
   if (dy < 0) dy = thisYear < luck.daYun[0].startYear ? 0 : luck.daYun.length - 1;
   state.dy = dy;
@@ -805,12 +826,15 @@ function renderLuckGrids() {
   if (dayunGrid) {
     dayunGrid.innerHTML = luck.daYun.map((d, i) => {
       const cur = d.startYear <= thisYear && d.endYear >= thisYear;
+      const past = d.endYear < thisYear;
+      const rd = state.readings && state.readings[i];
       const inner = `
         <span class="ms-luck-age">${esc(T("luckAges", d.startAge, d.endAge))}</span>
         <b class="ms-luck-gz">${esc(d.gz)}</b>
         <span class="ms-luck-yr">${d.startYear}~${d.endYear}</span>
-        <span class="ms-luck-tg">${esc(tenGodLabel(d.gan, LANG))}·${esc(tenGodLabel(d.zhi, LANG))}</span>`;
-      return luckChipHtml("data-dy", i, `${i === state.dy ? "is-selected" : ""}${cur ? " is-current" : ""}`, inner, cur);
+        <span class="ms-luck-tg">${esc(tenGodLabel(d.gan, LANG))}·${esc(tenGodLabel(d.zhi, LANG))}</span>${rd && rd.headline ? `
+        <span class="ms-luck-kw">${esc(rd.headline)}</span>` : ""}`;
+      return luckChipHtml("data-dy", i, `${i === state.dy ? "is-selected" : ""}${cur ? " is-current" : ""}${past ? " is-past" : ""}`, inner, cur);
     }).join("");
   }
 
@@ -842,6 +866,41 @@ function renderLuckGrids() {
       return luckChipHtml("data-lm", i, `${cur ? "is-current" : ""}`, inner, cur);
     }).join("");
   }
+  renderDaYunReading();
+}
+
+/* 선택한 대운의 해석 카드 (대운 칩 아래) */
+function renderDaYunReading() {
+  const box = $("ms-dayun-reading");
+  if (!box) return;
+  const rd = state.readings && state.readings[state.dy];
+  if (!rd) { box.innerHTML = ""; return; }
+  const statusKey = rd.status === "past" ? "dyStatusPast" : rd.status === "now" ? "dyStatusNow" : "dyStatusFuture";
+  const toneKey = rd.tone === "good" ? "dyToneGood" : rd.tone === "caution" ? "dyToneCaution" : "dyToneNeutral";
+  const sents = rd.sentences.map((s) => `<p class="ms-dy-sent">${esc(s)}</p>`).join("");
+  const kws = rd.keywords.map((k) => `<span class="ms-dy-kw">#${esc(k)}</span>`).join("");
+  const pastHint = rd.status === "past" ? `<p class="ms-dy-past-hint">${esc(T("dyPastHint"))}</p>` : "";
+  const gloss = ["g_daewun", "g_yongsin", "g_hee", "g_gi"].map((k) => {
+    const g = glossEntry(k, LANG);
+    return g ? `<button type="button" class="ms-gloss-chip" ${glossAttr(k)}>${esc(g.term)}<span aria-hidden="true">🔍</span></button>` : "";
+  }).join("");
+  box.innerHTML = `
+    <div class="ms-dy-card tone-${rd.tone} is-${rd.status}">
+      <div class="ms-dy-top">
+        <span class="ms-dy-status is-${rd.status}">${esc(T(statusKey))}</span>
+        <span class="ms-dy-range">${esc(T("luckAges", rd.startAge, rd.endAge))} · ${rd.startYear}~${rd.endYear}</span>
+        <span class="ms-dy-tone is-${rd.tone}">${esc(T(toneKey))}</span>
+      </div>
+      <div class="ms-dy-title">
+        <span class="ms-dy-gz">${esc(rd.gz)}</span>
+        <span class="ms-dy-headline">${esc(rd.headline)}</span>
+        <span class="ms-dy-gods">${LANG === "ja" ? "天干" : "천간"} ${esc(tenGodLabel(rd.ganGod, LANG))} · ${LANG === "ja" ? "地支" : "지지"} ${esc(tenGodLabel(rd.zhiGod, LANG))}</span>
+      </div>
+      <div class="ms-dy-body">${sents}</div>
+      <div class="ms-dy-kws">${kws}</div>
+      ${pastHint}
+      <p class="ms-gloss-legend"><span class="ms-gloss-legend-title">${esc(T("glossLegend"))}</span>${gloss}</p>
+    </div>`;
 }
 
 function renderResult(result) {
@@ -1057,6 +1116,7 @@ function retry() {
   show($("ms-result"), false);
   state.result = null;
   state.profile = null;
+  state.readings = [];
   clearLastInput();
   clearProfileParam();
   show($("ms-profile-banner"), false);

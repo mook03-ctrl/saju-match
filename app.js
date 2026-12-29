@@ -12,6 +12,7 @@ import {
 } from "./account.js?v=5";
 import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=21";
 import { computeStrength, computeYongsin, computeLuck } from "./manseryeok/manseryeok-calc.js?v=5";
+import { buildDaYunReadings } from "./manseryeok/manseryeok-luck-readings.js?v=2";
 import { logSajuSearch } from "./saju-search-log.js?v=1";
 
 // Firebase configuration (reused from Todac)
@@ -2440,6 +2441,7 @@ async function startConsultingAnalysis(opts = {}) {
     //   상수 가중치로 합산한다(난수 없음 · 같은 입력 → 항상 같은 값). saju-fortune-calc.js
     // 다층 운: 오늘 세운·월운은 오늘 만세력(입춘·절기 기준)에서, 대운은 만세력 대운 계산을 재사용해 지금 구간을 찾는다.
     let daeunLayer = null;
+    let daeunReading = null;
     try {
         const todayYearGan = todayBaZi.getYearGan(), todayYearZhi = todayBaZi.getYearZhi();
         let sajuYear = now.getFullYear();
@@ -2449,12 +2451,24 @@ async function startConsultingAnalysis(opts = {}) {
         }
         const luck = computeLuck(baZi, fortunePalja.dS, gender, year);
         const cur = (luck && luck.daYun || []).find(d => sajuYear >= d.startYear && sajuYear <= d.endYear);
-        if (cur && cur.gz && cur.gz.length === 2) daeunLayer = { stem: cur.gz[0], branch: cur.gz[1] };
+        if (cur && cur.gz && cur.gz.length === 2) {
+            daeunLayer = { stem: cur.gz[0], branch: cur.gz[1] };
+            // 지금 대운 한 줄 해석 — /manseryeok/ 대운별 해석 카드와 같은 생성기(해석 층)를 그대로 읽는다.
+            const ysInfo = getYongsinInfo(fortunePalja);
+            if (ysInfo && ysInfo.strength && ysInfo.yongsin) {
+                const readings = buildDaYunReadings({
+                    palja: fortunePalja, strength: ysInfo.strength, yongsin: ysInfo.yongsin,
+                    elementPcts: ysInfo.strength.pcts, luck
+                }, { lang: currentSajuLang() === "ja" ? "ja" : "ko", currentYear: sajuYear });
+                daeunReading = readings[luck.daYun.indexOf(cur)] || null;
+            }
+        }
     } catch (e) { /* 대운 계산을 실패해도 세운·월운만으로 진행 */ }
     const seunLayer = { stem: todayBaZi.getYearGan(), branch: todayBaZi.getYearZhi() };
     const wolunLayer = { stem: todayBaZi.getMonthGan(), branch: todayBaZi.getMonthZhi() };
     const fortune = computeTodayFortune({ palja: fortunePalja, todayStem, todayBranch, now,
         layers: { daeun: daeunLayer, seun: seunLayer, wolun: wolunLayer } });
+    if (daeunReading) fortune.daewunReading = daeunReading;
     const stemTenGod = fortune.stemTenGod;
     const branchTenGod = fortune.branchTenGod;
     const tenGodLabel = fortune.tenGodLabel;
@@ -2507,6 +2521,10 @@ async function startConsultingAnalysis(opts = {}) {
             `<div style="font-weight:700; color:#1e293b; margin-bottom:0.2rem;">🧭 겹쳐 보는 운 흐름</div>`,
             `<div style="color:#475569;">${ly.pillarLine}</div>`
         ];
+        if (f.daewunReading && f.daewunReading.summary) {
+            const escLine = String(f.daewunReading.summary).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+            rows.push(`<div style="margin-top:0.3rem; padding-top:0.3rem; border-top:1px dashed #e2e8f0; color:#9d174d;">↳ ${escLine}</div>`);
+        }
         if (timing.length) {
             rows.push(`<div style="margin-top:0.3rem;">${badge("#fef3c7", "#92400e", "⏱ 타이밍 신호")} ${timing.slice(0, 4).map(i => i.short).join(" · ")}</div>`);
         }

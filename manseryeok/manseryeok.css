@@ -951,6 +951,101 @@ html[lang="ja"] .ms-hero h1 { font-size: clamp(1.3rem, 5.6vw, 1.8rem); }
     padding: 0.6rem 0.65rem;
 }
 
+/* ── 대운 해석 카드 (대운 칩 아래) ──────────────────── */
+.ms-luck-kw {
+    font-size: 0.5rem;
+    font-weight: 800;
+    color: #9d174d;
+    line-height: 1.4;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ms-luck-chip.is-past { background: #fcfcfd; }
+.ms-luck-chip.is-past .ms-luck-gz { color: #475569; }
+.ms-luck-chip.is-past .ms-luck-kw { color: #64748b; }
+
+.ms-dayun-reading { margin-top: 0.55rem; }
+.ms-dayun-reading:empty { display: none; }
+.ms-dy-card {
+    border: 1px solid var(--ms-card-line);
+    border-radius: 14px;
+    background: #ffffff;
+    padding: 0.62rem 0.7rem 0.58rem;
+    box-shadow: 0 8px 22px -18px rgba(15, 23, 42, 0.35);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+.ms-dy-card.tone-good { border-color: #bbf7d0; background: linear-gradient(180deg, #f4fdf8 0%, #ffffff 60%); }
+.ms-dy-card.tone-neutral { border-color: #e2e8f0; background: linear-gradient(180deg, #f8fafc 0%, #ffffff 60%); }
+.ms-dy-card.tone-caution { border-color: #fde68a; background: linear-gradient(180deg, #fffdf3 0%, #ffffff 60%); }
+.ms-dy-top { display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; }
+.ms-dy-status {
+    font-size: 0.6rem;
+    font-weight: 800;
+    border-radius: 999px;
+    padding: 0.08rem 0.44rem;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+.ms-dy-status.is-past { color: #475569; background: #e2e8f0; }
+.ms-dy-status.is-now { color: #ffffff; background: var(--rose); }
+.ms-dy-status.is-future { color: #6d28d9; background: #ede9fe; }
+.ms-dy-range { font-size: 0.62rem; font-weight: 700; color: #475569; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ms-dy-tone {
+    margin-left: auto;
+    font-size: 0.6rem;
+    font-weight: 800;
+    border-radius: 999px;
+    padding: 0.08rem 0.44rem;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+.ms-dy-tone.is-good { color: #166534; background: #dcfce7; }
+.ms-dy-tone.is-neutral { color: #475569; background: #eef2f7; }
+.ms-dy-tone.is-caution { color: #92400e; background: #fef3c7; }
+.ms-dy-title { display: flex; align-items: baseline; gap: 0.34rem 0.45rem; flex-wrap: wrap; margin-top: 0.34rem; }
+.ms-dy-gz {
+    font-family: 'Noto Serif JP', 'Nanum Myeongjo', Georgia, serif;
+    font-size: 1.24rem;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+}
+.ms-dy-headline { font-size: 0.86rem; font-weight: 800; color: #9d174d; line-height: 1.35; }
+.ms-dy-gods { font-size: 0.64rem; font-weight: 600; color: #64748b; line-height: 1.4; }
+.ms-dy-body { margin-top: 0.38rem; display: flex; flex-direction: column; gap: 0.26rem; }
+.ms-dy-sent { margin: 0; font-size: 0.79rem; line-height: 1.68; color: #1f2937; }
+.ms-dy-kws { margin-top: 0.45rem; display: flex; flex-wrap: wrap; gap: 0.24rem; }
+.ms-dy-kw {
+    font-size: 0.64rem;
+    font-weight: 700;
+    color: #475569;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    padding: 0.08rem 0.44rem;
+    line-height: 1.45;
+}
+.ms-dy-past-hint {
+    margin: 0.42rem 0 0;
+    font-size: 0.68rem;
+    line-height: 1.55;
+    color: #64748b;
+    background: #f8fafc;
+    border-left: 2px solid #cbd5e1;
+    padding: 0.26rem 0.48rem;
+    border-radius: 0 8px 8px 0;
+}
+.ms-dy-card .ms-gloss-legend { margin-top: 0.45rem; gap: 0.22rem; }
+.ms-dy-card .ms-gloss-chip { padding: 0.07rem 0.36rem; font-size: 0.63rem; gap: 0.12rem; }
+html[lang="ja"] .ms-dy-card { word-break: normal; line-break: strict; }
+html[lang="ja"] .ms-dy-card .ms-gloss-legend { gap: 0.18rem; }
+html[lang="ja"] .ms-dy-card .ms-gloss-chip { padding: 0.05rem 0.28rem; font-size: 0.58rem; }
+html[lang="ja"] .ms-dy-card .ms-gloss-legend-title { font-size: 0.6rem; }
+
 /* ── 결과 아래 버튼·관련 메뉴 ────────────────────────── */
 .ms-actions {
     display: grid;
@@ -1106,5 +1201,6 @@ html[lang="ja"] .ms-hero h1 { font-size: clamp(1.3rem, 5.6vw, 1.8rem); }
     .ms-sinsal-chip { font-size: 0.54rem; padding: 0.04rem 0.16rem; }
     .ms-luck-grid { gap: 0.22rem; }
     .ms-luck-gz { font-size: 0.92rem; }
+    .ms-dy-sent { font-size: 0.77rem; }
     .ms-share-btn { font-size: 0.68rem; }
 }
