@@ -665,7 +665,7 @@
 .nob-w-ul { margin-top: 8px; }
 .nob-w-ul li { font-size: 0.77rem; line-height: 1.62; }
 
-/* ② 추천 투자 대상 순위 */
+/* ② 자산 유형 참고 */
 .nob-w-assets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .nob-w-asset {
   background: #ffffff;
@@ -727,7 +727,7 @@
 .nob-w-alloc-chip em { font-style: normal; font-size: 0.55rem; color: var(--nob-faint); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .nob-w-alloc-note { margin: 5px 0 0; font-size: 0.64rem; line-height: 1.5; color: var(--nob-faint); word-break: keep-all; }
 
-/* ④ 주의 패턴 & 부자 루틴 */
+/* ④ 주의 패턴 & 생활 습관 참고 */
 .nob-w-leak { margin-top: 5px; }
 .nob-w-leak li { font-size: 0.76rem; }
 .nob-w-leak li b { color: #9f1239; font-weight: 800; }
@@ -1029,7 +1029,7 @@
   .nob-axis-ends { font-size: 0.57rem; }
 }
 
-/* ── 19+ 비밀 해석 로그인 게이트(비로그인) ── */
+/* ── 비밀 해석 로그인 게이트(비로그인) ── */
 .nob-acc.is-adult-locked { border-color: #c4b5fd; }
 .nob-acc.is-adult-locked .nob-acc-icon { filter: none; }
 .nob-adult-btn {

@@ -245,7 +245,6 @@
     padding: 0.16rem 0.55rem;
     line-height: 1.5;
 }
-.lg-19-badge { font-style: normal; font-size: 0.58rem; letter-spacing: 0.02em; background: rgba(255, 255, 255, 0.22); border-radius: 999px; padding: 0 0.32rem; }
 .lg-step-title {
     margin-top: 0.35rem;
     font-family: 'Noto Serif KR', 'Noto Serif JP', serif;
@@ -508,7 +507,7 @@
     .lg-clue-chars { font-size: 0.84rem; }
 }
 
-/* ── STEP 4 (19+) 비로그인 소프트 잠금: 본문 블러 + Google 로그인 해제 ── */
+/* ── STEP 4 비로그인 소프트 잠금: 본문 블러 + Google 로그인 해제 ── */
 .lg-step4-body { position: relative; }
 .lg-step4-body.is-locked > .lg-step4-inner {
     filter: blur(6px);

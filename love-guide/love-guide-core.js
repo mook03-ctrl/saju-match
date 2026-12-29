@@ -11,10 +11,10 @@
  * ============================================================ */
 
 import { exactTenGod, paljaString } from "../destiny/destiny-core.js?v=3";
-import { evaluateNobleSaju } from "../saju-noble.js?v=20";
+import { evaluateNobleSaju } from "../saju-noble.js?v=21";
 import {
   JIJANGGAN, ELEMENTS_KR, YIN_YANG_STEM, CTRL_NEXT, ELEMENTS, ELEMENT_HAN
-} from "../saju-noble-data.js?v=7";
+} from "../saju-noble-data.js?v=8";
 import { diShiOf } from "../manseryeok/manseryeok-calc.js?v=5";
 import { EL_META, GOD_META, TG_META, SINSAL_META, STAGE_META, AXES_META, GRAB_META, CLUES_META } from "./love-guide-data.js?v=5";
 
@@ -40,7 +40,7 @@ const CHEONGAN_HAP = { "甲": "己", "己": "甲", "乙": "庚", "庚": "乙", "
 /* 지지 → 띠 이름 */
 const ZODIAC_KO = { "子": "쥐", "丑": "소", "寅": "호랑이", "卯": "토끼", "辰": "용", "巳": "뱀", "午": "말", "未": "양", "申": "원숭이", "酉": "닭", "戌": "개", "亥": "돼지" };
 const ZODIAC_JA = { "子": "ねずみ", "丑": "うし", "寅": "とら", "卯": "うさぎ", "辰": "たつ", "巳": "へび", "午": "うま", "未": "ひつじ", "申": "さる", "酉": "とり", "戌": "いぬ", "亥": "いのしし" };
-/* 띠별 대표 출생연도(성인 기준, 1984~1995년 기준으로 ±12년) */
+/* 띠별 대표 출생연도(1984~1995년 기준으로 ±12년) */
 const ZODIAC_BASE_YEAR = { "子": 1984, "丑": 1985, "寅": 1986, "卯": 1987, "辰": 1988, "巳": 1989, "午": 1990, "未": 1991, "申": 1992, "酉": 1993, "戌": 1994, "亥": 1995 };
 /* 한자 읽기(한국어·일본어) */
 const STEM_READ = {

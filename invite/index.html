@@ -28,6 +28,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/content.css?v=2">
     <link rel="stylesheet" href="/invite/invite.css?v=3">
+    <!-- Google AdSense -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7863183620197765" crossorigin="anonymous"></script>
     <!-- Google Analytics 4 (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-EBN14CPTZB"></script>
     <script>
@@ -41,6 +43,7 @@
     <!-- 카드 이미지 캡처 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <link rel="stylesheet" href="/social.css?v=2">
+    <link rel="stylesheet" href="/p0-guide.css?v=1">
 </head>
 <body class="inv-body">
     <header class="site-nav inv-nav">
@@ -247,6 +250,32 @@
             </div>
         </section>
 
+        <!-- 정적 가이드 (JS 미실행 크롤러·첫 방문자용) -->
+        <section class="p0-guide" id="p0-guide-invite" aria-labelledby="p0-invite-guide-title">
+            <p class="p0-kicker">궁합 초대장 · 이용 안내</p>
+            <h2 id="p0-invite-guide-title">궁합 초대장은 이렇게 오가요</h2>
+            <p>궁합 초대장은 마음이 닿는 사람에게 내 생일 정보로 초대 링크를 만들어 보내고, 링크를 받은 사람이 자기 생일을 넣어 확인하는 순간 두 사람의 궁합 카드가 함께 열리는 무료 도구입니다. 받는 사람은 Google 가입 없이도 확인할 수 있어요.</p>
+            <h3>초대장 만드는 순서</h3>
+            <ol>
+                <li>내 생년월일과 태어난 시간(모르면 ‘시간 모름’)을 넣고 초대장을 만듭니다.</li>
+                <li>만들어진 링크를 카카오톡·문자 등 편한 방법으로 상대에게 보냅니다.</li>
+                <li>상대가 링크를 열고 자기 생년월일을 넣으면 두 사람의 궁합 카드가 열립니다.</li>
+                <li>결과 카드는 이미지로 저장하거나 링크로 다시 볼 수 있습니다.</li>
+            </ol>
+            <h3>궁합 카드에서 보는 것</h3>
+            <p>두 사람의 사주를 겹쳐 종합 궁합 점수와 함께 <strong>성격</strong>, <strong>재물</strong>, <strong>은밀한 궁합</strong>의 결을 나눠 보여 줍니다. 일간 오행의 관계, 일지의 합·충, 서로 부족한 오행을 채워 주는지를 근거로 문장을 만들며, 같은 생일이면 언제나 같은 결과가 나와요.</p>
+            <h3>개인정보와 공유 범위</h3>
+            <p>상대 화면에는 생년월일이 그대로 보이지 않고, 궁합에 필요한 사주 정보만 담깁니다. 초대 링크를 받은 사람만 결과를 확인할 수 있으며, 링크를 다른 사람에게 공유하면 그 사람도 같은 결과를 볼 수 있으니 원하는 상대에게만 보내 주세요. 생년월일·출생 시각은 사이트 서버에 저장하지 않고 브라우저 안에서 계산합니다.</p>
+            <h3>자주 묻는 질문</h3>
+            <p class="p0-faq-q">상대가 Google 로그인을 해야 하나요?</p>
+            <p class="p0-faq-a">아니요. 초대 링크를 받은 사람은 Google 가입·로그인 없이 생년월일만 넣으면 궁합을 확인할 수 있습니다.</p>
+            <p class="p0-faq-q">태어난 시간을 모르면 어떻게 하나요?</p>
+            <p class="p0-faq-a">‘시간 모름’을 체크하면 시주를 비우고 년·월·일 세 기둥으로 계산합니다.</p>
+            <p class="p0-faq-q">초대장은 몇 번까지 보낼 수 있나요?</p>
+            <p class="p0-faq-a">만든 링크는 원하는 만큼 다시 보낼 수 있습니다. 다만 같은 링크를 아무에게나 공유하면 결과가 함께 보일 수 있으니 주의해 주세요.</p>
+            <p class="p0-note">궁합 초대장은 사주·오행 풀이를 바탕으로 한 참고·재미 콘텐츠이며, 전문 상담이나 실제 관계의 결과를 보장하지 않아요. 더 알아보기: <a href="/#pair">나와 상대방 궁합 보기</a> · <a href="/love-guide/">운명의 상대 꼬시기 가이드</a> · <a href="/matching/">운명의 사랑 매칭</a> · <a href="/privacy/">개인정보처리방침</a></p>
+        </section>
+
         <!-- 하단: 다른 메뉴 -->
         <section class="inv-cta">
             <p data-i18n="ctaText">두 사람의 궁합이 궁금하다면, 사주매치에서 더 깊은 궁합과 인연도 무료로 확인해 보세요.</p>
@@ -274,6 +303,6 @@
 
     <div id="inv-toast" class="inv-toast" role="status" hidden></div>
 
-    <script type="module" src="/invite/invite.js?v=8"></script>
+    <script type="module" src="/invite/invite.js?v=9"></script>
 </body>
 </html>

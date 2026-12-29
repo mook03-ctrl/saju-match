@@ -12,7 +12,7 @@
  * ============================================================ */
 
 import { computeStrength, computeYongsin, diShiOf, HIDDEN_STEMS } from "./manseryeok/manseryeok-calc.js?v=5";
-import { CHEONEUL_MAP, TAEJUK_MAP, MUNCHANG_MAP, HAKDANG_MAP, DOHWA_BY_SAMHAP } from "./saju-noble-data.js?v=7";
+import { CHEONEUL_MAP, TAEJUK_MAP, MUNCHANG_MAP, HAKDANG_MAP, DOHWA_BY_SAMHAP } from "./saju-noble-data.js?v=8";
 
 /* ---------- 0. 천간·지지 기본 상수 ---------- */
 export const ELEMENTS_KR = {
@@ -200,22 +200,22 @@ const EXCESS_HEALTH_WARN = {
     "화": {
         symptom: "심혈관·혈압이 오르고 염증·피부 트러블·수면 불안이 생기기 쉬워요",
         counter: "수", counterPart: "신장·귀",
-        care: "늦은 밤 흥분과 카페인·매운 음식을 줄이고, 물을 충분히 마시고 일찍 잠자리에 드세요"
+        care: "늦은 밤 흥분과 카페인·매운 음식을 줄이고, 물을 충분히 마시고 일찍 취침하세요"
     },
     "토": {
         symptom: "속이 더부룩하거나 체하기 쉽고 피부·관절이 무겁게 느껴지기 쉬워요",
         counter: "목", counterPart: "간·근골격·눈",
-        care: "과식·야식을 줄이고 식사를 규칙적으로 하며, 가볍게 걸어 소화를 돕고 일찍 잠자리에 드세요"
+        care: "과식·야식을 줄이고 식사를 규칙적으로 하며, 가볍게 걸어 소화를 돕고 일찍 취침하세요"
     },
     "금": {
         symptom: "기침·비염·피부 건조·변비가 생기기 쉬워요",
         counter: "화", counterPart: "심혈관·수면",
-        care: "찬 바람을 피하고 물과 보습을 챙기며, 몸을 따뜻하게 하고 일찍 잠자리에 드세요"
+        care: "찬 바람을 피하고 물과 보습을 챙기며, 몸을 따뜻하게 하고 일찍 취침하세요"
     },
     "수": {
         symptom: "허리·무릎이 시리고 수면·청력이 흔들리며 붓기가 생기기 쉬워요",
         counter: "토", counterPart: "소화기",
-        care: "몸을 따뜻하게 하고 밤늦은 수분·염분 과다를 줄이며, 허리를 덥게 하고 일찍 잠자리에 드세요"
+        care: "몸을 따뜻하게 하고 밤늦은 수분·염분 과다를 줄이며, 허리를 덥게 하고 일찍 취침하세요"
     }
 };
 

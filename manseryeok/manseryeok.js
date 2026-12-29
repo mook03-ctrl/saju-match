@@ -14,7 +14,7 @@ import {
   SINSAL_INFO, DI_SHI_MAP, glossEntry
 } from "./manseryeok-data.js?v=6";
 import { logSajuSearch } from "/saju-search-log.js?v=1";
-import { buildDaYunReadings } from "./manseryeok-luck-readings.js?v=4";
+import { buildDaYunReadings } from "./manseryeok-luck-readings.js?v=5";
 
 /* ---------- 1) 언어 ---------- */
 const LANG_KEY = "sajuSiteLang";

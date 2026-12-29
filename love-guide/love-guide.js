@@ -7,8 +7,8 @@
  * ============================================================ */
 
 import { paljaFromBirthInputs, paljaString, paljaFromString } from "../destiny/destiny-core.js?v=3";
-import { buildLoveGuide } from "./love-guide-core.js?v=9";
-import { getSectionMode, isSectionUnlocked, requestNobleUnlock } from "../saju-noble.js?v=20";
+import { buildLoveGuide } from "./love-guide-core.js?v=10";
+import { getSectionMode, isSectionUnlocked, requestNobleUnlock } from "../saju-noble.js?v=21";
 import { shareElement, copyText, captureToCanvas } from "/saju-share.js?v=1";
 import { logSajuSearch } from "/saju-search-log.js?v=1";
 
@@ -42,7 +42,7 @@ let LANG = detectLang();
 const I18N = {
   ko: {
     pageTitle: "운명의 상대 꼬시기 가이드 — 내 사주로 읽는 인연의 취향·진도·은밀한 전략 | 사주매치",
-    pageDesc: "내 사주만 넣으면 운명의 상대의 성향·결정적 시그널·첫 연락·단계별 진도·은밀한 전략까지 카드로. 1~3단계는 가입비 없이 무료, 4단계 은밀한 진도 전략(19+)은 Google 로그인으로 무료로 열려요.",
+    pageDesc: "내 사주만 넣으면 운명의 상대의 성향·결정적 시그널·첫 연락·단계별 진도·은밀한 전략까지 카드로. 1~3단계는 가입비 없이 무료, 4단계 은밀한 진도 전략은 Google 로그인으로 무료로 열려요.",
     kicker: "내 사주에 적힌 그 사람",
     h1: "운명의 상대 꼬시기 가이드",
     lead: "내 사주 여덟 글자로 ‘운명의 상대’를 읽어요. 어떤 사람인지, 어떤 순간 잡아야 하는지, 첫 연락부터 마지막 은밀한 전략까지 한눈에.",
@@ -104,7 +104,7 @@ const I18N = {
     stepLabels: ["첫 연락", "첫 만남", "마음이 열리는 타이밍", "손이 닿는 순간"],
     stepSignal: "다음 신호",
     step4Title: "마지막 — 은밀한 진도 전략",
-    step4Sub: "밤의 온도·경계·좋아하는 방식 — 은유로만 읽은 19+ 참고",
+    step4Sub: "밤의 온도·경계·좋아하는 방식 — 은유로만 읽는 은밀한 참고",
     step4Teaser: "밤에 마음을 여는 순간 — 은밀한 3가지 신호",
     step4Open: "🔒 은밀한 진도 전략 펼쳐 보기",
     step4Close: "접기",
@@ -113,7 +113,7 @@ const I18N = {
     step4AdDismissed: "광고를 끝까지 보면 잠금이 풀려요.",
     step4AdUnavailable: "지금은 광고를 불러올 수 없어요. 잠시 후 다시 시도해 주세요.",
     step4LockBtn: "🔓 Google 로그인으로 공략 4단계 무료 해제",
-    step4LockNote: "🌙 19금 은밀한 진도 전략 · Google 무료 로그인 후 바로 열람 (+ 무료 인연 매칭)",
+    step4LockNote: "🌙 은밀한 진도 전략 · Google 무료 로그인 후 바로 열람 (+ 무료 인연 매칭)",
     loginTrust: "🔒 비밀번호 입력·저장 없음 · Google 공식 인증만 사용",
     saveKicker: "💞 Google 무료 로그인",
     saveTitle: "이 가이드 저장 + 무료 인연 매칭",
@@ -132,7 +132,7 @@ const I18N = {
     secScene: "🕯 분위기 한 조각",
     secWhisper: "💬 결정적 한마디",
     secCaution: "🛡 조심할 선",
-    secNote: "19세 이상 참고 콘텐츠 — 사주 상징으로 풀어낸 재미 해석이에요. 모든 것은 말로 확인한 합의 위에서.",
+    secNote: "사주 상징으로 풀어낸 은밀한 재미 해석이에요. 모든 것은 말로 확인한 합의 위에서.",
     shareCardLabel: "이미지로 저장·공유할 요약 카드",
     cardTitleName: (n) => `${n} 님의 그 사람`,
     cardTitle: "나의 그 사람",
@@ -185,7 +185,7 @@ const I18N = {
   },
   ja: {
     pageTitle: "運命の人を落とす恋愛ガイド — 四柱で読むご縁の好み・進め方・密やかな作戦 | 四柱推命マッチ",
-    pageDesc: "生年月日と時刻を入れるだけで、運命の人の性格・決め手のサイン・最初の連絡・段階ごとの進め方・密やかな作戦までカードで。1〜3ステップは登録料なしで無料、4ステップの密やかな作戦（19+）はGoogleログインで無料で開きます。",
+    pageDesc: "生年月日と時刻を入れるだけで、運命の人の性格・決め手のサイン・最初の連絡・段階ごとの進め方・密やかな作戦までカードで。1〜3ステップは登録料なしで無料、4ステップの密やかな作戦はGoogleログインで無料で開きます。",
     kicker: "自分の四柱に書かれたあの人",
     h1: "運命の人を落とす恋愛ガイド",
     lead: "自分の四柱八字から「運命の人」を読み解きます。どんな人で、どの瞬間に離さないでおくべきか、最初の連絡から最後の密やかな作戦まで一気に。",
@@ -247,7 +247,7 @@ const I18N = {
     stepLabels: ["最初の連絡", "初デート", "心が開くタイミング", "手が触れる瞬間"],
     stepSignal: "次の合図",
     step4Title: "最後 — 密やかな進め方の作戦",
-    step4Sub: "夜の温度・境界・好きなやり方 — 比喩だけで読む19歳以上の参考",
+    step4Sub: "夜の温度・境界・好きなやり方 — 比喩だけで読む密やかな参考",
     step4Teaser: "夜に心を開く瞬間 — 秘密の3つのサイン",
     step4Open: "🔒 秘密のステップを開いて見る",
     step4Close: "閉じる",
@@ -256,7 +256,7 @@ const I18N = {
     step4AdDismissed: "広告を最後まで見るとロックが解除されます。",
     step4AdUnavailable: "今は広告を読み込めません。しばらくしてからもう一度お試しください。",
     step4LockBtn: "🔓 Googleログインで作戦ステップ4を無料解除",
-    step4LockNote: "🌙 19歳以上の密やかな作戦 · Googleログインですぐ閲覧（＋ 無料ご縁マッチング）",
+    step4LockNote: "🌙 密やかな作戦 · Googleログインですぐ閲覧（＋ 無料ご縁マッチング）",
     loginTrust: "🔒 パスワード入力・保存なし · Google公式認証のみ使用",
     saveKicker: "💞 Googleで無料ログイン",
     saveTitle: "このガイドを保存 ＋ 無料ご縁マッチング",
@@ -275,7 +275,7 @@ const I18N = {
     secScene: "🕯 雰囲気のひと匙",
     secWhisper: "💬 決め手のひと言",
     secCaution: "🛡 気をつけたい一線",
-    secNote: "19歳以上の参考コンテンツ — 四柱の象徴で読む娯楽で、実際の関係を決めつけるものではありません。すべては言葉で確かめた合意の上で。",
+    secNote: "四柱の象徴で読む娯楽の参考コンテンツで、実際の関係を決めつけるものではありません。すべては言葉で確かめた合意の上で。",
     shareCardLabel: "画像で保存・シェアするまとめカード",
     cardTitleName: (n) => `${n}さんのあの人`,
     cardTitle: "私のあの人",
@@ -379,7 +379,7 @@ const state = {
   result: null,
   saved: null /* { palja, gender, name, source } */
 };
-let loggedIn = false;     // Google 로그인 상태 — 비로그인일 때만 4단계(19+)를 블러로 가린다
+let loggedIn = false;     // Google 로그인 상태 — 비로그인일 때만 4단계를 블러로 가린다
 let loggedInUid = null;
 let step4WantOpen = false; // 4단계 잠금 해제 버튼으로 로그인 중 — 로그인 후 렌더에서도 펼쳐 둔다
 
@@ -976,7 +976,7 @@ async function initLogin() {
         catch (e) { if (msg) { msg.textContent = T("loginFail"); show(msg, true); } }
       });
     }
-    /* STEP 4 19+ 잠금 해제 · 저장 CTA · 로그아웃 */
+    /* STEP 4 잠금 해제 · 저장 CTA · 로그아웃 */
     document.addEventListener("click", async (e) => {
       const t = e.target && e.target.closest ? e.target : null;
       if (!t || !t.closest) return;

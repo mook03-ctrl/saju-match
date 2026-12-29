@@ -12,10 +12,10 @@ import {
   CHEONEUL_MAP, DOHWA_BRANCHES, DOHWA_BY_SAMHAP, HONGYEOM_BY_STEM, SINSAL12_START, SINSAL12_NAMES,
   GOEGANG_PILLARS, YANGIN_MAP, BAECKHO_PILLARS, YUKHAP_PAIRS, CHUNG_PAIRS, CHEONGAN_HAP,
   TEN_GODS_MAP, GEN_NEXT, CTRL_NEXT
-} from "./saju-noble-data.js?v=7";
+} from "./saju-noble-data.js?v=8";
 import {
   TENDENCY_TYPES, TRAIT_META, TRAIT_HOOKS, GOD_PHRASE, hookHash, pickHook
-} from "./saju-hook-data.js?v=4";
+} from "./saju-hook-data.js?v=5";
 import { computeStrength } from "./manseryeok/manseryeok-calc.js?v=5";
 
 const EXACT_GODS = ["비견", "겁재", "식신", "상관", "편재", "정재", "편관", "정관", "편인", "정인"];
@@ -527,7 +527,7 @@ export function tendencyCardHtml(t, opts = {}) {
     : "";
 
   const secretNote = (!isFriend && opts.showSecretNote !== false)
-    ? `<p class="tend-secret-note">🌙 더 은밀한 밤사주 이야기는 아래 <b>비밀 해석(19+)</b>에서 이어져요.</p>`
+    ? `<p class="tend-secret-note">🌙 더 은밀한 밤사주 이야기는 아래 <b>비밀 해석</b>에서 이어져요.</p>`
     : "";
 
   const guestName = opts.name ? `<p class="tend-name">${esc(opts.name)} 님의 낮사밤사</p>` : "";

@@ -42,6 +42,8 @@
       "isPartOf": { "@type": "WebSite", "name": "사주 매치", "url": "https://saju-match.com/" }
     }
     </script>
+    <!-- Google AdSense -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7863183620197765" crossorigin="anonymous"></script>
     <!-- Google Analytics 4 (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-EBN14CPTZB"></script>
     <script>
@@ -53,6 +55,7 @@
     <!-- 만세력 계산 라이브러리 (기존 사이트와 동일) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/lunar-javascript/1.7.4/lunar.min.js"></script>
     <link rel="stylesheet" href="/social.css?v=2">
+    <link rel="stylesheet" href="/p0-guide.css?v=1">
 </head>
 <body class="ms-body">
     <header class="site-nav ms-nav">
@@ -185,6 +188,34 @@
                 <li data-i18n="aboutL5"><b>태양시 보정</b>은 표준시 경선(135°E)과 출생지 경도의 차이를 시각에 반영하는 것이에요. 한국은 −30분, 일본은 0분이고, 끄면 표준시 그대로 계산해요.</li>
             </ul>
             <p class="ms-disclaimer" data-i18n="disclaimer">사주 해석은 전통 상징 체계에 기반한 참고·재미용 콘텐츠이며, 사람이나 미래를 단정하지 않아요. 같은 입력에는 늘 같은 답이 나와요.</p>
+        </section>
+
+        <!-- 정적 가이드 (JS 미실행 크롤러·첫 방문자용) -->
+        <section class="p0-guide" id="p0-guide-manseryeok" aria-labelledby="p0-manseryeok-guide-title">
+            <p class="p0-kicker">상세 만세력 · 용어와 읽는 순서</p>
+            <h2 id="p0-manseryeok-guide-title">상세 만세력은 이렇게 읽어요</h2>
+            <p>상세 만세력은 태어난 연·월·일·시로 사주팔자 원국표를 세우고, 십신·십이운성·신살·공망·납음, 대운·세운·월운, 신강·신약과 용신까지 한 화면에서 보여 주는 무료 도구입니다. 이름·성별·생년월일·태어난 시간을 넣으면 결과가 나오고, Google 로그인을 하면 저장된 내 사주로 바로 열 수 있어요.</p>
+            <h3>원국표와 일간</h3>
+            <p>원국표는 태어난 연주·월주·일주·시주 네 기둥, 여덟 글자를 표로 정리한 것입니다. 일주(日柱)의 천간인 일간이 ‘나’를 뜻하고, 다른 글자와의 관계를 일간 기준으로 읽습니다. 태어난 시간을 모르면 시주를 비우고 년·월·일 세 기둥으로 계산해요.</p>
+            <h3>용어 한눈에 정리</h3>
+            <ul>
+                <li><strong>십신</strong> — 비견·겁재·식신·상관·편재·정재·편관·정관·편인·정인의 열 가지로, 일간과 다른 글자의 관계를 이름 붙인 것</li>
+                <li><strong>십이운성</strong> — 장생·목욕·관대·건록·제왕·쇠·병·사·묘·절·태·양 열두 단계로 기운의 흐름을 보는 표시</li>
+                <li><strong>신살</strong> — 도화·역마·화개·천을귀인·양인·괴강 같은 특수한 기운을 나타내는 별</li>
+                <li><strong>공망·납음</strong> — 비어 있는 자리(공망)와 60갑자를 오행·오음으로 묶은 납음오행</li>
+                <li><strong>대운·세운·월운</strong> — 10년·1년·1달 단위로 바뀌는 흐름이에요. 대운은 성별과 생년월일, 절기까지의 거리로 시작 시기를 정합니다.</li>
+                <li><strong>신강·신약과 용신</strong> — 일간을 돕는 기운(비겁·인성)이 절반을 넘는지로 신강·신약을 보고, 용신은 억부(메인)·조후(궁통보감 일간×월지 표)·통관(오행의 다리) 셋으로 나눠 잡습니다.</li>
+            </ul>
+            <h3>계산 기준</h3>
+            <p>사주팔자는 24절기를 반영하는 만세력으로 계산하며, 태양시 보정은 표준시 경선(135°E)과 출생지 경도의 차이를 시각에 반영합니다. 한국은 −30분, 일본은 0분 기준이고, 끄면 표준시 그대로 계산해요. 어려운 용어 옆의 돋보기를 누르면 짧은 설명이 열립니다.</p>
+            <h3>자주 묻는 질문</h3>
+            <p class="p0-faq-q">생년월일만 있어도 볼 수 있나요?</p>
+            <p class="p0-faq-a">네. 태어난 시간을 모르면 ‘시간 모름’으로 두고 년·월·일 세 기둥 기준으로 볼 수 있습니다. 시간이 있으면 시주까지 반영됩니다.</p>
+            <p class="p0-faq-q">생년월일은 양력 기준으로 넣으면 되나요?</p>
+            <p class="p0-faq-a">네. 입력 칸은 양력 생년월일 기준입니다. 음력 생일은 양력으로 변환해 입력해 주세요.</p>
+            <p class="p0-faq-q">같은 사주면 결과가 같은가요?</p>
+            <p class="p0-faq-a">네. 같은 입력에는 언제나 같은 원국과 해석이 나옵니다.</p>
+            <p class="p0-note">사주 해석은 전통 상징 체계에 기반한 참고·재미용 콘텐츠이며, 사람이나 미래를 단정하지 않아요. 더 알아보기: <a href="/saju/">사주 기초 가이드</a> · <a href="/saju/oheng/">오행 균형과 보충법</a> · <a href="/saju/sipsin/">십신 10가지 정리</a> · <a href="/2027/">2027년 운세</a></p>
         </section>
 
         <footer class="ms-footer">

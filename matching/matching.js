@@ -1,5 +1,5 @@
 /* ============================================================
- * 사주매치 · 운명의 사랑 매칭 (v1.5, 2026-12-20 — 외모·인기 평가: 도화살 핵심 축 + 가감점, 매력 타입·선천/후천·체감 매력)
+ * 사주매치 · 운명의 사랑 매칭 (v1.5, 2026-12-20 — 사주 인상·호감 분위기: 도화살 핵심 축 + 가감점, 매력 타입·선천/후천·체감 매력)
  *  - Firebase Auth(Google 원클릭 간편 로그인 우선 + 기존 이메일/비밀번호 로그인·가입) + Cloud Firestore
  *  - 기존 사이트(saju-match.com)의 만세력 계산 로직·궁합 계산 로직 재사용
  *  - 결제(PG) 연동 전 1차 버전:
@@ -26,11 +26,11 @@ import {
   evaluateNobleSaju, evaluateNobleFromSummary,
   renderNobleBlock, nobleFreeCardHtml, nobleMiniHtml, nobleMeCardHtml,
   requestNobleUnlock, makeNobleSpecs, setAdultGate, refreshNobleBlocks
-} from "../saju-noble.js?v=20";
+} from "../saju-noble.js?v=21";
 import {
   TEN_GOD_SEX, SEX_TAG, EL_OVER_SEX, TOUCH_LABEL, TOUCH_PAIR_SEX, EL_STAMINA,
   SEDUCE_TEMPO, SEDUCE_TG, SEDUCE_TOUCH, SEDUCE_EL
-} from "../saju-noble-data.js?v=7";
+} from "../saju-noble-data.js?v=8";
 import { initShareActions } from "../saju-share.js?v=1";
 import {
   isInAppBrowser, getInAppBlockError, trackLoginCta as trackSharedLoginCta,
@@ -167,7 +167,7 @@ function buildSajuSummaryFromInputs(birthDate, birthTime, opts = {}) {
   let counts = saju.counts;
   if (timeUnknown) {
     // 시간 미상: 시주는 비우고(삼주) 분포도 년·월·일 6글자로 다시 센다.
-    // palja(시주 12시 원국)는 귀격 계산처럼 여덟 글자가 필요한 곳에만 쓰고, 외모·인기 계산은 charmPalja를 쓴다.
+    // palja(시주 12시 원국)는 귀격 계산처럼 여덟 글자가 필요한 곳에만 쓰고, 인상·호감 계산은 charmPalja를 쓴다.
     charmPalja = { ...palja, hS: "", hB: "" };
     counts = { "목": 0, "화": 0, "토": 0, "금": 0, "수": 0 };
     Object.values(charmPalja).forEach(ch => { const el = ELEMENTS_KR[ch]; if (el) counts[el]++; });
@@ -205,7 +205,7 @@ const CHUNG = { "子": "午", "午": "子", "丑": "未", "未": "丑", "寅": "
 const SAMHAP = [["亥", "卯", "未"], ["寅", "午", "戌"], ["巳", "酉", "丑"], ["申", "子", "辰"]];
 
 /* ------------------------------------------------------------
- * 사주 해석용 천간·지지 속성 (성격·재물·속궁합 상세 해석에 사용)
+ * 사주 해석용 천간·지지 속성 (성격·재물·은밀한 궁합 상세 해석에 사용)
  * ------------------------------------------------------------ */
 const STEM_ATTR = {
   "甲": { el: "목", yy: "양" }, "乙": { el: "목", yy: "음" },
@@ -349,7 +349,7 @@ function computeCompat(my, other) {
   }
   wealth = clampPct(wealth, 35, 95);
 
-  /* 3) 속궁합 — 일지의 합·충·방합·오행 관계(대칭) */
+  /* 3) 은밀한 궁합 — 일지의 합·충·방합·오행 관계(대칭) */
   const b1el = (BRANCH_ATTR[b1] || {}).el || ELEMENTS_KR[b1] || "", b2el = (BRANCH_ATTR[b2] || {}).el || ELEMENTS_KR[b2] || "";
   const yukhap = YUKHAP[b1] === b2;
   const chung = CHUNG[b1] === b2;
@@ -386,7 +386,7 @@ function computeCompat(my, other) {
 }
 
 /* ------------------------------------------------------------
- * 사주 기반 외모·인기 수준 — 도화살 핵심 축 + 나머지 가감점 (2026-12-20, v4)
+ * 사주 기반 인상·호감 분위기 — 도화살 핵심 축 + 나머지 가감점 (2026-12-20, v4)
  *  - 절대 평가: 도화 기운(원국 지지의 子·午·卯·酉 개수, 일지·월지 도화, 삼합 도화)을
  *    가장 큰 비중의 핵심 기본 점수로 삼고, 금수쌍청(金水雙淸)·목화통명(木火通明) 조화,
  *    식상(食神·傷官) 발달, 홍염살(눈웃음·말투·다정함), 월지 첫인상·일지 조화는 가점(+),
@@ -428,7 +428,7 @@ const CHEONEUL_BY_STEM = {
 const DAY_MASTER_CHARM = {
   "辛": { tag: "일간 辛金·세련청순", type: "세련·청순형(辛金)", desc: "보석 같은 辛金 일간 — 피부가 고르고 이목구비가 정돈된 세련·청순한 결" },
   "庚": { tag: "일간 庚金·선명입체", type: "선명·입체형(庚金)", desc: "쇠를 벼린 庚金 일간 — 선이 선명하고 입체적인 결" },
-  "丁": { tag: "일간 丁火·섬세관능", type: "섬세·관능형(丁火)", desc: "촛불 같은 丁火 일간 — 눈빛에 섬세한 매혹이 배어 있는 결" },
+  "丁": { tag: "일간 丁火·섬세매혹", type: "섬세·매혹형(丁火)", desc: "촛불 같은 丁火 일간 — 눈빛에 섬세한 매혹이 배어 있는 결" },
   "丙": { tag: "일간 丙火·화사시선", type: "화사·시선형(丙火)", desc: "태양 같은 丙火 일간 — 밝고 화사해 시선을 먼저 끄는 결" },
   "乙": { tag: "일간 乙木·부드러움", type: "부드러운 선형(乙木)", desc: "풀잎 같은 乙木 일간 — 부드럽고 섬세한 선의 결" },
   "甲": { tag: "일간 甲木·시원골격", type: "시원 골격형(甲木)", desc: "큰 나무 甲木 일간 — 시원한 골격과 기개가 느껴지는 결" },
@@ -919,9 +919,9 @@ function charmForProfile(p) {
 function charmChipsHtml(charm, opts = {}) {
   if (!charm) return "";
   const cls = opts.cls ? ` ${opts.cls}` : "";
-  return `<div class="charm-row${cls}" aria-label="사주 외모 ${esc(charm.lookGrade)} · 인기 ${esc(charm.popGrade)}">
-      <span class="charm-chip charm-look">✨ 외모 <b>${esc(charm.lookGrade)}</b></span>
-      <span class="charm-chip charm-pop">💫 인기 <b>${esc(charm.popGrade)}</b></span>
+  return `<div class="charm-row${cls}" aria-label="사주 인상 ${esc(charm.headline || "")} · 호감 ${esc(charm.popGrade)}">
+      <span class="charm-chip charm-look">✨ 인상 <b>${esc(charm.headline || "—")}</b></span>
+      <span class="charm-chip charm-pop">💫 호감 <b>${esc(charm.popGrade)}</b></span>
     </div>`;
 }
 function myPaljaFromBirth(charmOnly = false) {
@@ -951,10 +951,10 @@ function myCharmCardHtml(basis) {
   const typeChips = c.types.slice(0, 3).map(t => `<span class="chip charm-type">${esc(t)}</span>`).join("");
   return `
     <div class="card plain charm-me-card mt10" id="my-charm-card">
-      <div class="charm-me-head"><span class="charm-me-title">✨ 내 사주 외모 · 인기 수준</span><span class="charm-me-sub">도화살 핵심 · 금수쌍청·목화통명 · 식상 · 홍염 · 일간·천을귀인 · 월지</span></div>
+      <div class="charm-me-head"><span class="charm-me-title">✨ 내 사주 인상 · 호감 분위기</span><span class="charm-me-sub">도화살 핵심 · 금수쌍청·목화통명 · 식상 · 홍염 · 일간·천을귀인 · 월지</span></div>
       <div class="charm-grid">
-        <div class="charm-box look"><span>내 외모 수준</span><b>${esc(c.lookGrade)}</b><small>${c.look}점 · 상위 ${c.lookTop}%</small></div>
-        <div class="charm-box pop"><span>내 인기 수준</span><b>${esc(c.popGrade)}</b><small>${c.pop}점 · 상위 ${c.popTop}%</small></div>
+        <div class="charm-box look"><span>내 인상 분위기</span><b>${esc(c.types[0] || c.headline || "—")}</b><small>${esc(c.headline || "")}</small></div>
+        <div class="charm-box pop"><span>내 호감 분위기</span><b>${esc(c.popGrade)}</b><small>표현·인기 매력 참고</small></div>
       </div>
       ${typeChips ? `<div class="charm-types"><span class="charm-types-label">매력 타입</span>${typeChips}</div>` : ""}
       ${tags ? `<div class="chips mt8">${tags}</div>` : ""}
@@ -1010,7 +1010,7 @@ function matchReportBodyHtml(report, barMe, barOther) {
           <div class="stat-box main"><span>종합 궁합</span><b>${report.compat.overall}%</b></div>
           <div class="stat-box"><span>성격 궁합</span><b>${report.compat.personality}</b></div>
           <div class="stat-box"><span>재물 시너지</span><b>${report.compat.wealth}</b></div>
-          <div class="stat-box"><span>속궁합</span><b>${report.compat.sexual}</b></div>
+          <div class="stat-box"><span>은밀한 궁합</span><b>${report.compat.sexual}</b></div>
         </div>
       </div>
       <div class="match-sub">왜 잘 맞을까요 — 오행 밸런스</div>
@@ -1019,7 +1019,7 @@ function matchReportBodyHtml(report, barMe, barOther) {
         <hr class="card-divider">
         <p style="font-size:0.8rem; line-height:1.65; color:var(--text-light);">${report.balance}</p>
       </div>
-      <div class="match-sub">성격·재물·속궁합 사주 해석</div>
+      <div class="match-sub">성격·재물·은밀한 궁합 사주 해석</div>
       ${insightCardsHtml(report)}
     </div>`;
 }
@@ -1077,7 +1077,7 @@ function mountNobleDetail(containerId, { target, targetNoble, myNoble, myName, k
     palja: target && target.palja ? target.palja : null,
     name: target ? target.nickname : "",
     freeTitle: target ? `👑 ${target.nickname} 님의 사주 귀격(희소성) 등급` : "👑 사주 귀격(희소성) 등급",
-    secretHeading: "상대 비밀 해석(성적 기질·속궁합 심층) & 추가 정보 보기",
+    secretHeading: "상대 비밀 해석(은밀한 끌림·친밀 궁합 심층) & 추가 정보 보기",
     shareUrl: location.origin + location.pathname + (location.hash && location.hash !== "#list" ? location.hash : ""),
     showClassic: true,
     showSecret: true,
@@ -1092,10 +1092,10 @@ function mountNobleDetail(containerId, { target, targetNoble, myNoble, myName, k
       key: `${keyPrefix}:compat`,
       cardClass: "nob-card nob-acc-compat",
       icon: "✨",
-      kicker: "궁합 · 외모·인기 비교",
-      summary: "외모·인기 등급과 나와의 체감 비교",
-      teaser: "상대의 외모·인기 등급과 매력 타입, 나와 비교했을 때의 체감 포인트를 펼쳐서 확인해 보세요.",
-      label: "궁합·외모·인기 비교",
+      kicker: "궁합 · 인상·호감 분위기 비교",
+      summary: "인상·호감 분위기와 나와의 체감 비교",
+      teaser: "상대의 인상·호감 분위기와 매력 타입, 나와 비교했을 때의 체감 포인트를 펼쳐서 확인해 보세요.",
+      label: "궁합·인상·호감 분위기 비교",
       bodyHtml: `<div class="match-acc-body">${charmInner}</div>`
     });
   }
@@ -1108,8 +1108,8 @@ function mountNobleDetail(containerId, { target, targetNoble, myNoble, myName, k
       cardClass: "nob-card nob-acc-report",
       icon: "📊",
       kicker: "사주 궁합 리포트",
-      summary: "오행 밸런스 · 성격·재물·속궁합 해석",
-      teaser: "종합 궁합 점수와 오행 밸런스, 성격·재물·속궁합 해석을 펼쳐서 확인해 보세요.",
+      summary: "오행 밸런스 · 성격·재물·은밀한 궁합 해석",
+      teaser: "종합 궁합 점수와 오행 밸런스, 성격·재물·은밀한 궁합 해석을 펼쳐서 확인해 보세요.",
       label: "사주 궁합 리포트",
       bodyHtml: matchReportBodyHtml(report, barMe, barOther)
     });
@@ -1147,7 +1147,7 @@ function mountNobleDetail(containerId, { target, targetNoble, myNoble, myName, k
 /* 상세 비교표 — 나 vs 상대: 절대 등급은 유지하고 타고난 인상·표현·인기 매력을 나눠 보여 준다 */
 function charmVsBlockHtml(who, charm, cls) {
   return `
-        <div class="charm-vs-row ${cls}"><span class="charm-vs-who">${esc(who)}</span><span class="charm-vs-cell">외모 <b>${esc(charm.lookGrade)}</b></span><span class="charm-vs-cell">인기 <b>${esc(charm.popGrade)}</b></span></div>
+        <div class="charm-vs-row ${cls}"><span class="charm-vs-who">${esc(who)}</span><span class="charm-vs-cell">인상 <b>${esc(charm.headline || "—")}</b></span><span class="charm-vs-cell">호감 <b>${esc(charm.popGrade)}</b></span></div>
         <div class="charm-vs-sub ${cls}">
           <div class="cs-line"><b>타고난 인상</b> ${esc(charm.innateText)}</div>
           <div class="cs-line"><b>표현·인기 매력</b> ${esc(charm.acquiredText)}</div>
@@ -1164,9 +1164,9 @@ function charmFitHtml(myCharm, targetSummary, targetCharm) {
   const han = ELEMENT_HAN[lacking];
   if (strongFill) {
     const bonus = Math.min(5, 2 + n);
-    return `<p class="charm-fit mt8">💡 <b>내 사주 기준 체감 매력</b> — 상대 원국에 ${esc(lacking)}(${esc(han)}) ${n}개가 있어, 내 사주에 부족한 ${esc(lacking)}(${esc(han)}) 오행을 채워 줘요. 그래서 상대의 ${esc(targetCharm.lookGrade)} 외모·${esc(targetCharm.popGrade)} 인기가 내 기준에서 더 크게 와닿아요. <span class="charm-fit-b">상성 포인트 · 체감 보정 +${bonus}</span> <span class="charm-fit-note">(절대 등급은 그대로)</span></p>`;
+    return `<p class="charm-fit mt8">💡 <b>내 사주 기준 체감 매력</b> — 상대 원국에 ${esc(lacking)}(${esc(han)}) ${n}개가 있어, 내 사주에 부족한 ${esc(lacking)}(${esc(han)}) 오행을 채워 줘요. 그래서 상대의 ${esc(targetCharm.headline || "")} 인상·${esc(targetCharm.popGrade)} 호감이 내 기준에서 더 크게 와닿아요. <span class="charm-fit-b">상성 포인트 · 체감 보정 +${bonus}</span></p>`;
   }
-  return `<p class="charm-fit mt8">💡 <b>내 사주 기준 체감 매력</b> — 내 사주에 부족한 ${esc(lacking)}(${esc(han)}) 오행은 상대 원국에 ${n}개로 옅어요. 체감 보정보다는 상대 고유의 ${esc(targetCharm.lookGrade)} 외모·${esc(targetCharm.popGrade)} 인기를 그대로 봐 주세요.</p>`;
+  return `<p class="charm-fit mt8">💡 <b>내 사주 기준 체감 매력</b> — 내 사주에 부족한 ${esc(lacking)}(${esc(han)}) 오행은 상대 원국에 ${n}개로 옅어요. 체감 보정보다는 상대 고유의 ${esc(targetCharm.headline || "")} 인상·${esc(targetCharm.popGrade)} 호감을 그대로 봐 주세요.</p>`;
 }
 function charmDetailInnerHtml(target, myCharm) {
   const c = charmForProfile(target);
@@ -1180,8 +1180,8 @@ function charmDetailInnerHtml(target, myCharm) {
   const fit = charmFitHtml(myCharm, target.sajuSummary, c);
   return `
       <div class="charm-grid">
-        <div class="charm-box look"><span>외모 수준</span><b>${esc(c.lookGrade)}</b><small>${c.look}점 · 상위 ${c.lookTop}%</small></div>
-        <div class="charm-box pop"><span>인기 수준</span><b>${esc(c.popGrade)}</b><small>${c.pop}점 · 상위 ${c.popTop}%</small></div>
+        <div class="charm-box look"><span>인상 분위기</span><b>${esc(c.types[0] || c.headline || "—")}</b><small>${esc(c.headline || "")}</small></div>
+        <div class="charm-box pop"><span>호감 분위기</span><b>${esc(c.popGrade)}</b><small>표현·인기 매력 참고</small></div>
       </div>
       ${typeChips ? `<div class="charm-types"><span class="charm-types-label">매력 타입</span>${typeChips}</div>` : ""}
       ${tags ? `<div class="chips mt8">${tags}</div>` : ""}
@@ -1194,7 +1194,7 @@ function charmDetailSectionHtml(target, myCharm) {
   const inner = charmDetailInnerHtml(target, myCharm);
   if (!inner) return "";
   return `
-    <div class="section-title">사주 외모 · 인기 수준</div>
+    <div class="section-title">사주 인상 · 호감 분위기</div>
     <div class="card charm-card">${inner}
     </div>`;
 }
@@ -1455,7 +1455,7 @@ const REPORT_REASONS = [
   ["fake", "허위 프로필 · 타인 명의 도용"],
   ["fraud", "금전 요구 · 투자 권유 · 사기"],
   ["harassment", "욕설 · 괴롭힘 · 반복 연락"],
-  ["sexual", "성적 불쾌감 · 음란한 내용"],
+  ["sexual", "불쾌한 내용 · 부적절한 표현"],
   ["spam", "영업 · 홍보 · 스팸"],
   ["other", "기타"]
 ];
@@ -1478,7 +1478,7 @@ const CONSENTS = [
   {
     key: "adult", required: true, title: "(필수) 만 19세 이상이며 타인 정보를 도용하지 않았습니다",
     sub: "욕설·금전 요구·반복 연락 등 운영 원칙을 지킵니다.",
-    body: "본인은 만 19세 이상이며, 입력한 정보가 본인의 정보(또는 정당한 권한이 있는 정보)임을 확인합니다. 타인의 신분·연락처를 도용하거나 허위 정보를 입력하지 않겠으며, 아래 운영 원칙을 지키겠습니다.\n\n• 성적 수치심을 주는 표현, 욕설·위협, 반복적인 연락, 금전 요구·투자 권유(사기)를 하지 않습니다.\n• 수락 전에는 상대의 연락처를 요구하지 않으며, 매칭 요청 메시지에 전화번호·SNS ID 등 연락처를 적지 않습니다.\n• 위반 시 프로필 숨김·이용 정지·관련 기록 삭제 등의 조치를 받을 수 있습니다."
+    body: "본인은 만 19세 이상이며, 입력한 정보가 본인의 정보(또는 정당한 권한이 있는 정보)임을 확인합니다. 타인의 신분·연락처를 도용하거나 허위 정보를 입력하지 않겠으며, 아래 운영 원칙을 지키겠습니다.\n\n• 성희롱·불쾌감을 주는 표현, 욕설·위협, 반복적인 연락, 금전 요구·투자 권유(사기)를 하지 않습니다.\n• 수락 전에는 상대의 연락처를 요구하지 않으며, 매칭 요청 메시지에 전화번호·SNS ID 등 연락처를 적지 않습니다.\n• 위반 시 프로필 숨김·이용 정지·관련 기록 삭제 등의 조치를 받을 수 있습니다."
   },
   {
     key: "marketing", required: false, title: "(선택) 이메일 알림 받기",
@@ -2089,7 +2089,7 @@ function elementLineText(my, other) {
   return `일간 ${dS}·${el} — 무난하게 균형을 맞춰 가는 결이에요`;
 }
 /* ------------------------------------------------------------
- * 성격·재물·속궁합 사주 해석 (상세 리포트 전용)
+ * 성격·재물·은밀한 궁합 사주 해석 (상세 리포트 전용)
  *  - 두 사람의 일간·일지·오행 분포·부족 오행을 실제 계산값으로 사용해 문장을 동적으로 만든다.
  * ------------------------------------------------------------ */
 function stemLabel(s) {
@@ -2278,7 +2278,7 @@ function sexualFirstSent(t) {
   const i = s.indexOf(". ");
   return i >= 0 ? s.slice(0, i + 1) : s;
 }
-/* 궁합 리포트의 속궁합 카드용 — 요약(일간·일지·오행 분포·주된 십성)으로 밤의 성향을 근사한다 */
+/* 궁합 리포트의 은밀한 궁합 카드용 — 요약(일간·일지·오행 분포·주된 십성)으로 밤의 성향을 근사한다 */
 function sexualMiniProfile(s) {
   const dS = s.dS || "";
   const st = STEM_ATTR[dS] || { el: s.primaryElement || "토", yy: "양" };
@@ -2362,7 +2362,7 @@ function buildSexualInsight(my, other, compat) {
     title = doesRoughYuk
       ? `일지 육합(${b1}${b2}合${hh}) — 끌림과 부딪힘이 함께 겹친 합`
       : `일지 육합(${b1}${b2}合${hh}) — 말없이도 리듬이 맞는 밀착 궁합`;
-    body = `일지(日支)는 배우자궁이자 친밀감·속궁합을 보는 자리예요. 내 일지 ${B1}${elJosa(el1, "과", "와")} 상대 일지 ${B2}${elJosa(el2, "이", "가")} <b>육합(${b1}${b2}合${hh})</b>을 이뤄 두 기운이 서로 묶이는 구조예요. 합에는 마땅한 합과 그렇지 않은 합이 있어(적천수 '합유의불의'), 합이 되면 말없이도 리듬이 맞고 스킨십·표현의 온도가 빠르게 올라가요.${doesRoughYuk ? ` 다만 ${b1}${b2}는 육합이면서 ${(b1 === "巳" || b1 === "申") ? "형(三刑)·파(破)" : "파(破)"}도 겹쳐 끌림이 큰 만큼 부딪힘도 함께 다스려야 해요.` : ""} 합으로 묶이는 만큼 서로의 경계와 속도도 함께 확인하면 좋아요. ${dohwaLine} ${yyLine}`;
+    body = `일지(日支)는 배우자궁이자 친밀감·은밀한 궁합을 보는 자리예요. 내 일지 ${B1}${elJosa(el1, "과", "와")} 상대 일지 ${B2}${elJosa(el2, "이", "가")} <b>육합(${b1}${b2}合${hh})</b>을 이뤄 두 기운이 서로 묶이는 구조예요. 합에는 마땅한 합과 그렇지 않은 합이 있어(적천수 '합유의불의'), 합이 되면 말없이도 리듬이 맞고 스킨십·표현의 온도가 빠르게 올라가요.${doesRoughYuk ? ` 다만 ${b1}${b2}는 육합이면서 ${(b1 === "巳" || b1 === "申") ? "형(三刑)·파(破)" : "파(破)"}도 겹쳐 끌림이 큰 만큼 부딪힘도 함께 다스려야 해요.` : ""} 합으로 묶이는 만큼 서로의 경계와 속도도 함께 확인하면 좋아요. ${dohwaLine} ${yyLine}`;
   } else if (samWithWang) {
     relLabel = `일지 ${B1} ↔ ${B2} · 반합 ${sam.el}局`;
     title = `일지 반합(${sam.el}局) — 旺支(子午卯酉)를 낀 생왕의 합, 에너지 호흡이 잘 맞아요`;
@@ -2381,7 +2381,7 @@ function buildSexualInsight(my, other, compat) {
     const chungNote = fourStoreChung
       ? "辰戌·丑未는 四庫 충이라 저장해 둔 것을 꺼내 쓰는 자리로, 오히려 환기와 기회가 돼요."
       : ((isWang(b1) && isWang(b2)) ? "子午·卯酉는 팽팽한 긴장의 충이에요." : "寅申·巳亥는 생활 리듬의 변화가 큰 충이에요.");
-    body = `일지 ${B1}${elJosa(el1, "과", "와")} ${B2}${elJosa(el2, "이", "가")} 정면으로 <b>충(${b1}${b2}沖)</b>하는 배열이에요. 서로 다른 기운이 부딪히는 만큼 끌림 자체는 강하지만, 생활 리듬·표현 방식·취향이 정반대여서 크고 작은 마찰이 생기기 쉬워요. 충에는 길흉이 있어 일률적으로 나쁘게 보지 않아요 — ${chungNote} 속궁합 점수는 '안 맞는다'기보다 '에너지의 방향이 반대라 조율이 필요하다'는 뜻이에요. 화가 올라올 때 결론을 미루고 하루 뒤에 다시 이야기하는 습관이 이 관계의 친밀감을 살려요. ${dohwaLine} ${yyLine}`;
+    body = `일지 ${B1}${elJosa(el1, "과", "와")} ${B2}${elJosa(el2, "이", "가")} 정면으로 <b>충(${b1}${b2}沖)</b>하는 배열이에요. 서로 다른 기운이 부딪히는 만큼 끌림 자체는 강하지만, 생활 리듬·표현 방식·취향이 정반대여서 크고 작은 마찰이 생기기 쉬워요. 충에는 길흉이 있어 일률적으로 나쁘게 보지 않아요 — ${chungNote} 은밀한 궁합 점수는 '안 맞는다'기보다 '에너지의 방향이 반대라 조율이 필요하다'는 뜻이에요. 화가 올라올 때 결론을 미루고 하루 뒤에 다시 이야기하는 습관이 이 관계의 친밀감을 살려요. ${dohwaLine} ${yyLine}`;
   } else {
     let relText = "", relKind = "";
     if (el1 === el2) { relText = `같은 <b>${el1}</b> 기운끼리라 결이 비슷해 편안하게 끌리는 배열`; relKind = "비화"; }
@@ -2397,19 +2397,19 @@ function buildSexualInsight(my, other, compat) {
     if (el1 === el2) title = `일지 오행이 같은 ${el1} — 결이 비슷해 편안하게 끌려요`;
     else if (relKind === "상생") title = `일지 ${el1}·${el2} 상생 — 감정이 자연스럽게 번지는 흐름`;
     else title = `일지 ${el1}·${el2} 상극 — 긴장이 끌림으로 바뀌는 결`;
-    body = `일지(日支)는 배우자궁이자 친밀감·속궁합을 보는 자리예요. 내 일지 ${B1}${elJosa(el1, "과", "와")} 상대 일지 ${B2}${elJosa(el2, "은", "는")} ${relText}이에요.${extra} ${dohwaLine} ${yyLine} 서로의 감정을 말로 확인해 주는 만큼 친밀감의 온도가 안정적으로 올라가요.`;
+    body = `일지(日支)는 배우자궁이자 친밀감·은밀한 궁합을 보는 자리예요. 내 일지 ${B1}${elJosa(el1, "과", "와")} 상대 일지 ${B2}${elJosa(el2, "은", "는")} ${relText}이에요.${extra} ${dohwaLine} ${yyLine} 서로의 감정을 말로 확인해 주는 만큼 친밀감의 온도가 안정적으로 올라가요.`;
   }
   /* 밤의 성향 — 십성·오행·손길의 결·주도/수용·체력으로 상대를 상상하게 한다 */
   const p1 = sexualMiniProfile(my), p2 = sexualMiniProfile(other);
   const touchKey = p1.touch <= p2.touch ? `${p1.touch}|${p2.touch}` : `${p2.touch}|${p1.touch}`;
-  const sceneLine = `침대 위에서 나는 ${SEX_TAG[p1.group]}이고, 상대는 ${SEX_TAG[p2.group]}이에요. 손길의 결은 나 ${TOUCH_LABEL[p1.touch]}, 상대 ${TOUCH_LABEL[p2.touch]}이에요. ${TOUCH_PAIR_SEX[touchKey] || ""} 밤의 강도는 나 — ${sexualFirstSent(EL_STAMINA[p1.strongEl])} 상대 — ${sexualFirstSent(EL_STAMINA[p2.strongEl])}`;
+  const sceneLine = `둘만의 시간에 나는 ${SEX_TAG[p1.group]}이고, 상대는 ${SEX_TAG[p2.group]}이에요. 손길의 결은 나 ${TOUCH_LABEL[p1.touch]}, 상대 ${TOUCH_LABEL[p2.touch]}이에요. ${TOUCH_PAIR_SEX[touchKey] || ""} 밤의 강도는 나 — ${sexualFirstSent(EL_STAMINA[p1.strongEl])} 상대 — ${sexualFirstSent(EL_STAMINA[p2.strongEl])}`;
   const sedTempo = SEDUCE_TEMPO[p2.tempo] || SEDUCE_TEMPO.mixed;
   const sedTg = SEDUCE_TG[p2.group] || SEDUCE_TG["인성"];
   const sedTouch = SEDUCE_TOUCH[p2.touch] || SEDUCE_TOUCH.mixed;
   const sedEl = SEDUCE_EL[p2.strongEl] || SEDUCE_EL["토"];
   const seduceLine = `유혹하는 법 — 상대는 ${sedTempo.line} 이 사람이 좋아하는 것: ${sedTg.like}. ${sedTg.how} 결정적 키워드는 ${sedTouch.like} · ${sedEl.like} — ${sedTouch.how}`;
-  const scoreLine = `속궁합은 <b>${compat.sexual}%</b>로, ${sexualScoreLabel(compat.sexual)}.`;
-  return { key: "sexual", label: "속궁합", score: compat.sexual, title, basis: relLabel, body: `${body} ${sceneLine} ${seduceLine} ${scoreLine}`.replace(/\s+/g, " ") };
+  const scoreLine = `은밀한 궁합은 <b>${compat.sexual}%</b>로, ${sexualScoreLabel(compat.sexual)}.`;
+  return { key: "sexual", label: "은밀한 궁합", score: compat.sexual, title, basis: relLabel, body: `${body} ${sceneLine} ${seduceLine} ${scoreLine}`.replace(/\s+/g, " ") };
 }
 
 function buildSajuInsights(my, other, compat) {
@@ -2660,7 +2660,7 @@ function buildReport(my, other, otherProfile, detail) {
     compat,
     insights: buildSajuInsights(my, other, compat),
     headline: headerScoreLabel(compat.overall),
-    sentence: `성격·재물·속궁합을 내 사주(${my.dS}·${my.primaryElement})와 비교했어요.`,
+    sentence: `성격·재물·은밀한 궁합을 내 사주(${my.dS}·${my.primaryElement})와 비교했어요.`,
     personaTitle: `일간 ${other.dS}(${ELEMENT_HAN[el]}) · ${other.dominantTenGod}이 강한 사람`,
     personaSub: tg.title,
     personaText,
@@ -2706,7 +2706,7 @@ function scoreRowHtml(compat) {
       <div class="score-axes">
         <div><span>성격</span><b>${compat.personality}</b></div>
         <div><span>재물</span><b>${compat.wealth}</b></div>
-        <div><span>속궁합</span><b>${compat.sexual}</b></div>
+        <div><span>은밀한 궁합</span><b>${compat.sexual}</b></div>
       </div>
     </div>`;
 }
@@ -3476,7 +3476,7 @@ function updateRegPreview() {
   const pvCharm = document.getElementById("pv-charm");
   if (pvCharm) {
     pvCharm.innerHTML = previewCharm
-      ? `<div class="charm-row"><span class="charm-chip charm-look">✨ 외모 <b>${esc(previewCharm.lookGrade)}</b></span><span class="charm-chip charm-pop">💫 인기 <b>${esc(previewCharm.popGrade)}</b></span></div>
+      ? `<div class="charm-row"><span class="charm-chip charm-look">✨ 인상 <b>${esc(previewCharm.headline || "—")}</b></span><span class="charm-chip charm-pop">💫 호감 <b>${esc(previewCharm.popGrade)}</b></span></div>
          <p class="hint mt6" style="color:var(--text-light);">사주 근거: ${esc(previewCharm.headline)}</p>`
       : "";
   }
@@ -3706,7 +3706,7 @@ function listDeckCardHtml(c, idx) {
         <div class="ds-cell main"><span>전체</span><b>${compat.overall}<small>%</small></b></div>
         <div class="ds-cell"><span>성격</span><b>${compat.personality}<small>%</small></b></div>
         <div class="ds-cell"><span>재물</span><b>${compat.wealth}<small>%</small></b></div>
-        <div class="ds-cell"><span>속궁합</span><b>${compat.sexual}<small>%</small></b></div>
+        <div class="ds-cell"><span>은밀한 궁합</span><b>${compat.sexual}<small>%</small></b></div>
       </div>
       ${reqNote}
       <div class="locked-row deck-locked">
@@ -3904,7 +3904,7 @@ function paintDetailPreView(target, compat) {
     <div class="card mt14">
       <h3>궁합 리포트에서 볼 수 있는 내용</h3>
       <ul class="advice-list mt10">
-        <li><b>성격·재물·속궁합 사주 해석</b> — 일간 관계·재성/식상 보완·일지 관계를 근거로 각 항목이 왜 잘 맞는지 풀이</li>
+        <li><b>성격·재물·은밀한 궁합 사주 해석</b> — 일간 관계·재성/식상 보완·일지 관계를 근거로 각 항목이 왜 잘 맞는지 풀이</li>
         <li><b>사주 궁합 상세 리포트</b> — 오행 밸런스, 상대 성향 분석, 관계 조언, 대화 주제, 주의할 점</li>
         <li><b>상대 상세 프로필</b> — 자기소개 전문, 가치관, 데이트 스타일, 관심사 전체, 사주 단자</li>
       </ul>
@@ -4395,7 +4395,7 @@ function sampleDeckCardHtml(item, basis, idx) {
         <div class="ds-cell main"><span>전체</span><b>${compat.overall}<small>%</small></b></div>
         <div class="ds-cell"><span>성격</span><b>${compat.personality}<small>%</small></b></div>
         <div class="ds-cell"><span>재물</span><b>${compat.wealth}<small>%</small></b></div>
-        <div class="ds-cell"><span>속궁합</span><b>${compat.sexual}<small>%</small></b></div>
+        <div class="ds-cell"><span>은밀한 궁합</span><b>${compat.sexual}<small>%</small></b></div>
       </div>
       <div class="locked-row deck-locked">
         <span>🔒</span>
@@ -4425,7 +4425,7 @@ function poolDeckCardHtml(item, basis, idx) {
         <div class="ds-cell main"><span>전체</span><b>${compat.overall}<small>%</small></b></div>
         <div class="ds-cell"><span>성격</span><b>${compat.personality}<small>%</small></b></div>
         <div class="ds-cell"><span>재물</span><b>${compat.wealth}<small>%</small></b></div>
-        <div class="ds-cell"><span>속궁합</span><b>${compat.sexual}<small>%</small></b></div>
+        <div class="ds-cell"><span>은밀한 궁합</span><b>${compat.sexual}<small>%</small></b></div>
       </div>
       <div class="locked-row deck-locked">
         <span>🔒</span>
@@ -4873,7 +4873,7 @@ function paintRequests() {
     return `
       <article class="card">
         ${pcardTopHtml(p, { badges: `<span class="badge badge-soft">${esc(relTime(r.createdAt))}</span>` })}
-        ${comp ? elementLineHtml(S.myProfile.sajuSummary, p.sajuSummary, `궁합 ${comp.overall}% · 성격 ${comp.personality} · 재물 ${comp.wealth} · 속궁합 ${comp.sexual}`) : ""}
+        ${comp ? elementLineHtml(S.myProfile.sajuSummary, p.sajuSummary, `궁합 ${comp.overall}% · 성격 ${comp.personality} · 재물 ${comp.wealth} · 은밀한 궁합 ${comp.sexual}`) : ""}
         <div class="bubble">${esc(r.message || "")}</div>
         <div class="btn-row mt10">
           <button type="button" class="btn btn-ghost" data-action="request-decline" data-id="${esc(r.id)}">거절</button>
@@ -6131,8 +6131,8 @@ async function handleUser(user) {
 }
 
 /* ------------------------------------------------------------
- * 19+ 비밀 해석 로그인 게이트 연결 (saju-noble.js · 2026-12-27)
- *  - 예시·미인증 후보 상세의 「비밀 해석 · 19+」 아코디언은 로그인(이메일 인증) 전에는 잠금.
+ * 비밀 해석 로그인 게이트 연결 (saju-noble.js · 2026-12-27)
+ *  - 예시·미인증 후보 상세의 「비밀 해석」 아코디언은 로그인(이메일 인증) 전에는 잠금.
  *  - 잠금 카드를 누르면 Google 로그인 팝업(signInWithGoogle)을 열고,
  *    완료되면 보고 있던 상세 화면으로 돌아와 그 아코디언을 자동으로 펼친다.
  * ------------------------------------------------------------ */
@@ -6169,7 +6169,7 @@ async function resumeAdultReturnRoute() {
     smSuppressPush = false;
   }
   try { refreshNobleBlocks("secret"); } catch (_) { /* ignore */ }
-  showToast("🔓 Google 로그인 완료 — 19+ 비밀 해석을 열었어요.");
+  showToast("🔓 Google 로그인 완료 — 비밀 해석을 열었어요.");
 }
 
 setAdultGate({

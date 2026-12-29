@@ -866,7 +866,7 @@ html, body { overflow-x: hidden; }
 .deck-dot.on { width: 18px; border-radius: 999px; background: var(--accent); }
 .deck-hint { margin-top: 8px; text-align: center; font-size: 0.68rem; color: var(--text-soft); }
 
-/* ── 성격·재물·속궁합 사주 해석 ── */
+/* ── 성격·재물·은밀한 궁합 사주 해석 ── */
 .insight-list { display: flex; flex-direction: column; gap: 10px; }
 .insight-list .card + .card { margin-top: 0; }
 .insight-card { border-left: 3px solid var(--accent); padding: 13px 13px 14px; }

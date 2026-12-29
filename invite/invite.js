@@ -20,7 +20,7 @@ import {
 import {
   buildSajuSummaryFromInputs, computeCompat, buildReport,
   personalityScoreLabel, wealthScoreLabel, sexualScoreLabel, elementLineText, E_SYNERGY, ELEMENT_HAN, esc
-} from "/compat-engine.js?v=7";
+} from "/compat-engine.js?v=8";
 import { shareElement, copyText, prepareShareImage, captureToCanvas, canvasToShareFile } from "/saju-share.js?v=1";
 import { logSajuSearch } from "/saju-search-log.js?v=1";
 
@@ -177,10 +177,10 @@ const I18N = {
     bannerInviterReturn: "💌 상대가 보내온 결과 링크예요 — 두 사람의 궁합 카드가 열렸어요",
     icKicker: "💌 궁합 초대장",
     icBrand: "saju-match.com · 사주매치",
-    scoreSentence: "성격·재물·속궁합을 합친 궁합 총점이에요.",
+    scoreSentence: "성격·재물·은밀한 궁합을 합친 궁합 총점이에요.",
     axisPersonality: "성격 궁합",
     axisWealth: "재물 시너지",
-    axisSexual: "속궁합",
+    axisSexual: "은밀한 궁합",
     shareTitle: (n) => `궁합 초대장 · 궁합 ${n}% — 사주매치`,
     btnShare: "이 카드 공유하기",
     btnDownload: "이미지로 저장",

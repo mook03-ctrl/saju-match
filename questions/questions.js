@@ -20,8 +20,8 @@ import {
   initAccount, onAccountChange, getCurrentUser, signInWithGoogle,
   googleAuthErrorMessage, loadSavedProfile, trackLoginCta
 } from "/account.js?v=4";
-import { buildSajuSummaryFromInputs, calcAppearancePopularity, computeCompat } from "/compat-engine.js?v=7";
-import { evaluateNobleSaju, evaluateNobleFromSummary } from "/saju-noble.js?v=20";
+import { buildSajuSummaryFromInputs, calcAppearancePopularity, computeCompat } from "/compat-engine.js?v=8";
+import { evaluateNobleSaju, evaluateNobleFromSummary } from "/saju-noble.js?v=21";
 
 /* ------------------------------------------------------------
  * 0) Firebase (account.js 와 같은 설정·같은 앱 인스턴스)
@@ -200,8 +200,8 @@ const I18N = {
     lackingElement: "부족한 오행",
     zodiacLabel: "띠",
     nobleLabel: "귀격 등급",
-    lookLabel: "외모 등급",
-    popLabel: "인기",
+    lookLabel: "인상 분위기",
+    popLabel: "호감",
     charmTypeLabel: "매력 타입",
     oneLinerLabel: "성향 한 줄",
     measureCompat: "💘 나와 궁합 보기",
@@ -359,8 +359,8 @@ const I18N = {
     lackingElement: "不足している五行",
     zodiacLabel: "十二支",
     nobleLabel: "貴格グレード",
-    lookLabel: "外見グレード",
-    popLabel: "人気",
+    lookLabel: "印象の雰囲気",
+    popLabel: "好印象",
     charmTypeLabel: "魅力タイプ",
     oneLinerLabel: "性格ひとこと",
     measureCompat: "💘 この人と相性を見る",
@@ -1720,9 +1720,9 @@ function sajuCardHtml(card) {
   if (zodiacText) facts.push({ k: T("zodiacLabel"), v: zodiacText });
   if (noble && noble.grade) facts.push({ k: T("nobleLabel"), v: `${noble.grade} · ${noble.score ?? ""}${LANG === "ko" ? "점" : "点"}` });
   if (charm) {
-    facts.push({ k: T("lookLabel"), v: `${charm.lookGrade} (${charm.look})` });
+    facts.push({ k: T("lookLabel"), v: charm.typeLabel || charm.headline || "-" });
     const popText = LANG === "ja" ? ((I18N.ja.popGrades || {})[charm.popGrade] || charm.popGrade) : charm.popGrade;
-    facts.push({ k: T("popLabel"), v: `${popText} (${charm.pop})` });
+    facts.push({ k: T("popLabel"), v: `${popText}` });
     if (LANG === "ko" && charm.typeLabel) facts.push({ k: T("charmTypeLabel"), v: charm.typeLabel });
   }
   const factsHtml = facts.map(f => `<div class="q-fact"><small>${esc(f.k)}</small><b>${esc(f.v)}</b></div>`).join("");

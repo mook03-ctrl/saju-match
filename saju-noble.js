@@ -1,8 +1,8 @@
 /* ============================================================
- * 사주매치 · 사주 귀격(희소성) 엔진 + 심층/비밀/재물복·투자 해석 + 잠금 해제 공통 모듈 (v3)
+ * 사주매치 · 사주 귀격(희소성) 엔진 + 고전/비밀/재물 성향 참고 해석 + 잠금 해제 공통 모듈 (v3)
  *  - 홈(app.js) · 내 사주 보기·오늘 운세(#fortune) · 운명의 사랑 매칭(matching/matching.js)이 함께 불러 쓴다.
  *  - 격국(格局) · 납음오행(納音) · 귀인(貴人) · 12신살·특수 신살 → 귀격 등급·상위 %·원국 별칭
- *  - 4개 섹션(① 사주 귀격 등급 · ② 고전 세부 해석 · ③ 비밀 해석 · ④ 재물복·투자 대상 및 전략)을
+ *  - 4개 섹션(① 사주 귀격 등급 · ② 고전 세부 해석 · ③ 비밀 해석 · ④ 재물 성향·자산 유형 참고)을
  *    헤더 핵심 요약 + [펼쳐보기/접기] 버튼 아코디언으로 열고 닫는다.
  *  - SAJU_MONETIZATION.sections 로 버튼(섹션)별 독립 정책 ('free' | 'ad' | 'ad_preview' | 'paid')
  * ============================================================ */
@@ -27,8 +27,8 @@ import {
   ADVICE_MOVES,
   WEALTH_TYPE_INFO, WEALTH_ASSET_DEFS, WEALTH_ILJIN, EL_SEASON, ELEMENT_STORE,
   NOBLE_STRUCTURE_INFO, NOBLE_COMBO_PM, NOBLE_CALIBRATION
-} from "./saju-noble-data.js?v=7";
-import { pickHook, NOBLE_GRADE_HOOKS, CLASSIC_HOOKS, WEALTH_HOOKS, SECRET_HOOKS } from "./saju-hook-data.js?v=4";
+} from "./saju-noble-data.js?v=8";
+import { pickHook, NOBLE_GRADE_HOOKS, CLASSIC_HOOKS, WEALTH_HOOKS, SECRET_HOOKS } from "./saju-hook-data.js?v=5";
 import { computeStrength, computeYongsin } from "./manseryeok/manseryeok-calc.js?v=5";
 import { googleAuthErrorMessage } from "./account.js?v=4";
 
@@ -43,8 +43,8 @@ import { googleAuthErrorMessage } from "./account.js?v=4";
  *    sections:
  *      noble          : ① 사주 귀격 등급
  *      classic        : ② 고전 세부 해석
- *      secret         : ③ 비밀 해석(성적 기질·연애 취향 / 상대 속궁합 심층)
- *      wealth         : ④ 재물복 · 투자 대상 및 전략 (홈·#fortune — 사주 원국 기반)
+ *      secret         : ③ 비밀 해석(은밀한 끌림과 텐션 / 상대 친밀 궁합 심층)
+ *      wealth         : ④ 재물 성향·자산 유형 참고 (홈·#fortune — 사주 원국 기반)
  *      matchingCompat : 매칭 상대 상세 ① 궁합·외모/인기 비교
  *      matchingReport : 매칭 상대 상세 ⑤ 사주 궁합 리포트
  *      matchingAdvice : 매칭 상대 상세 ⑥ 관계 조언·대화 주제
@@ -55,10 +55,10 @@ export const SAJU_MONETIZATION = {
   sections: {
     noble: "free",          // ① 사주 귀격 등급
     classic: "free",        // ② 고전 세부 해석
-    secret: "free",         // ③ 비밀 해석(성적 기질·연애 취향 / 속궁합)
-    wealth: "free",         // ④ 재물복 · 투자 대상 및 전략 (홈·#fortune)
+    secret: "free",         // ③ 비밀 해석(은밀한 끌림과 텐션 / 친밀 궁합)
+    wealth: "free",         // ④ 재물 성향·자산 유형 참고 (홈·#fortune)
     story: "free",          // ⑤ 내 사주의 숙제 4~6번 더보기 (#fortune 스토리텔링 요약 — saju-story.js)
-    loveGuideStep4: "free", // ⑥ 꼬시기 가이드 STEP 4 — 은밀한 진도 전략(19+)
+    loveGuideStep4: "free", // ⑥ 꼬시기 가이드 STEP 4 — 은밀한 진도 전략
     matchingCompat: "free", // 매칭 상대 상세 ① 궁합·외모/인기 비교
     matchingReport: "free", // 매칭 상대 상세 ⑤ 사주 궁합 리포트
     matchingAdvice: "free", // 매칭 상대 상세 ⑥ 관계 조언·대화 주제
@@ -79,10 +79,10 @@ const SECTION_MODES = ["free", "ad", "ad_preview", "paid"];
 const SECTION_LABELS = {
   noble: "사주 귀격 등급",
   classic: "고전 세부 해석",
-  secret: "비밀 성적 기질·속궁합 심층",
-  wealth: "재물복 · 투자 대상 및 전략",
+  secret: "비밀 — 은밀한 끌림과 텐션·친밀 궁합 심층",
+  wealth: "재물 성향·자산 유형 참고",
   story: "내 사주의 숙제 더보기",
-  loveGuideStep4: "은밀한 진도 전략 19+",
+  loveGuideStep4: "은밀한 진도 전략",
   matchingCompat: "궁합·외모·인기 비교",
   matchingReport: "사주 궁합 리포트",
   matchingAdvice: "관계 조언·대화 주제",
@@ -247,10 +247,10 @@ function paidSheetItemsHtml(section) {
   const items = [];
   if (locked("noble")) items.push(`<li><b>사주 귀격 등급</b> — 격국·납음·귀인·신살로 읽은 희소성 등급과 원국 별칭, 현실 조언</li>`);
   if (locked("classic")) items.push(`<li><b>고전 세부 해석</b> — 격국 성패 · 용신 작동 원리 · 납음오행 심화 · 귀인·12신살 발현 시기 · 합충형파해</li>`);
-  if (locked("secret")) items.push(`<li><b>비밀 해석</b> — 타고난 성적 기질 · 끌리는 분위기와 스킨십 취향 · 주도와 반응의 온도 · 속궁합</li>`);
-  if (locked("wealth")) items.push(`<li><b>재물복 · 투자 대상 및 전략</b> — 타고난 재물복과 돈의 그릇 · 사주에 맞는 추천 투자 대상 · 매매 호흡 · 주의 패턴과 부자 루틴</li>`);
-  if (locked("matchingCompat")) items.push(`<li><b>궁합·외모·인기 비교</b> — 상대의 외모·인기 등급과 나와 비교한 체감 포인트</li>`);
-  if (locked("matchingReport")) items.push(`<li><b>사주 궁합 리포트</b> — 종합 궁합 점수 · 오행 밸런스 · 성격·재물·속궁합 해석</li>`);
+  if (locked("secret")) items.push(`<li><b>비밀 해석</b> — 타고난 은밀한 끌림과 텐션 · 끌리는 분위기와 스킨십 취향 · 주도와 반응의 온도 · 친밀 궁합</li>`);
+  if (locked("wealth")) items.push(`<li><b>재물 성향·자산 유형 참고</b> — 타고난 재물 성향과 돈의 그릇 · 사주 성향과 겹쳐 보는 자산 유형 참고 · 투자 성향 참고 · 주의 패턴과 생활 습관 참고</li>`);
+  if (locked("matchingCompat")) items.push(`<li><b>궁합·인상·호감 분위기 비교</b> — 상대의 인상·호감 분위기와 나와 비교한 체감 포인트</li>`);
+  if (locked("matchingReport")) items.push(`<li><b>사주 궁합 리포트</b> — 종합 궁합 점수 · 오행 밸런스 · 성격·재물·은밀한 궁합 해석</li>`);
   if (locked("matchingAdvice")) items.push(`<li><b>관계 조언·대화 주제</b> — 상대 성향 분석 · 관계 조언 · 첫 데이트 · 주의할 점</li>`);
   if (locked("matchingProfile")) items.push(`<li><b>상대 프로필</b> — 자기소개 · 가치관 · 데이트 스타일 · 관심사 · 사주 단자</li>`);
   if (locked("matchingMore")) items.push(`<li><b>추천 인연 더보기</b> — 궁합 점수가 높은 다음 인연을 이어서 보기</li>`);
@@ -1426,7 +1426,7 @@ function buildSecretSingle(f, opts = {}) {
     : "오행이 고루 받쳐 줘서 어느 하나에 기대지 않고 꾸준히 밤의 리듬을 이어 갈 수 있어요.";
   const sec6 = `밤의 강도는 체력에서 나와요. ${strongStam} ${weakNote}`.replace(/\s+/g, " ").trim();
 
-  /* 잠자리에서의 반응 — 리액션 축 점수 밴드 × 일간 오행 × 도화·신살·충 */
+  /* 둘만의 시간에서의 반응 — 리액션 축 점수 밴드 × 일간 오행 × 도화·신살·충 */
   const axes = p.axes || {};
   const rBand = (axes.reaction && axes.reaction.band) || "mid";
   const rEnds = (SECRET_AXIS_META.reaction && SECRET_AXIS_META.reaction.ends) || ["잔잔·절제형", "상황형", "큰 리액션·표현형"];
@@ -1449,7 +1449,7 @@ function buildSecretSingle(f, opts = {}) {
   }
   const secReact = `${REACTION_SEX[rBand] || ""} ${EL_REACTION[dayEl] || ""} ${reactDohwaBranch ? DOHWA_REACT[reactDohwaBranch] : ""} ${reactSin} ${chungReact}`.replace(/\s+/g, " ").trim();
 
-  /* 선호하는 자세와 리듬(흐름) — 주도성 밴드 × 손길의 결 × 점화 속도 × 새로운 시도 밴드 */
+  /* 선호하는 무드와 둘만의 리듬 — 주도성 밴드 × 손길의 결 × 점화 속도 × 새로운 시도 밴드 */
   const leadKind = p.leadKind;
   const poseKey = leadKind === "lead" ? "face" : leadKind === "follow" ? "hug" : "mixed";
   const nBand = (axes.novelty && axes.novelty.band) || "mid";
@@ -1469,23 +1469,23 @@ function buildSecretSingle(f, opts = {}) {
       leadKind: p.leadKind, handling: p.handling, axes
     },
     sections: [
-      { h: "타고난 성적 기질", b: sec1 },
+      { h: "타고난 은밀한 끌림과 텐션", b: sec1 },
       { h: "끌리는 분위기와 스킨십 취향", b: sec2 },
       { h: "주도와 반응의 온도", b: sec3 },
-      { h: "침대 위의 습관과 반응 — 십성 × 오행", b: sec4 },
+      { h: "둘만의 시간의 습관과 반응 — 십성 × 오행", b: sec4 },
       { h: "굵은 손길, 세밀한 손길", b: sec5 },
       { h: "체력과 밤의 강도", b: sec6 },
-      { h: `잠자리에서의 반응 — ${rLabel}`, b: secReact },
-      { h: "선호하는 자세와 리듬(흐름)", b: secPose },
+      { h: `둘만의 시간에서의 반응 — ${rLabel}`, b: secReact },
+      { h: "선호하는 무드와 둘만의 리듬", b: secPose },
       { h: "은밀한 포인트 & 조심할 선", b: sec7 }
     ]
   };
 }
 
 /* ------------------------------------------------------------
- * 8-B) 재물복 · 투자 대상 및 전략 (wealth) — 사주 원국 기반 심층 성향 분석
+ * 8-B) 재물 성향·자산 유형 참고 (wealth) — 사주 원국 기반 성향 분석
  *  - 십성(정재·편재·식신·상관·비견·겁재·인성·관성) · 오행 균형 · 용신 · 재고(辰戌丑未) · 합충 · 오늘의 일진(선택)
- *  - 4개 하위 카드: ① 타고난 재물복과 돈의 그릇 ② 추천 투자 대상 ③ 투자 방법·매매 호흡 ④ 주의 패턴 & 부자 루틴 3
+ *  - 4개 하위 카드: ① 타고난 재물 성향과 돈의 그릇 ② 자산 유형 참고 ③ 투자 성향과 자산 관리 참고 ④ 주의 패턴 & 생활 습관 참고 3
  * ------------------------------------------------------------ */
 function wClamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 function wJosaIga(word) {
@@ -1626,7 +1626,7 @@ function buildWealth(parts) {
   wScore = wClamp(Math.round(wScore), 18, 96);
   const wGrade = wScore >= 82 ? "넉넉한 저장형" : wScore >= 68 ? "단단한 성장형" : wScore >= 52 ? "균형 성장형" : wScore >= 38 ? "보완형" : "인공 창고 필요형";
 
-  /* 6) 추천 투자 대상 — 오행·십성·용신·재고로 점수화 */
+  /* 6) 성향 참고 자산 유형 — 오행·십성·용신·재고로 점수화 */
   const tgCountOf = (t) => t === "인성" ? g.in : t === "관성" ? g.gwan : t === "식상" ? g.food : t === "비겁" ? g.bi : t === "재성" ? g.jae : (tg[t] || 0);
   const assets = WEALTH_ASSET_DEFS.map(def => {
     let sc = 0;
@@ -1733,26 +1733,26 @@ function buildWealth(parts) {
   s1b.push(`<b>용신</b> — ${yongEl}(${ELEMENT_HAN[yongEl]}) 기운${yongRel ? `(${yongRel})` : ""}이 ${singang ? "넘치는 기운을 덜어 주는" : "부족한 일간을 받쳐 주는"} 자리예요. 용신은 가장 약한 곳을 메우는 기운이라기보다, 구조의 불균형을 조절해 강점이 성과로 이어지는 통로를 여는 핵심 기능이에요.${johu ? ` ${mB}(${BRANCH_KO[mB] || mB})월생 조후로는 궁통보감 표 기준 ${johuChar ? johuChar + "·" : ""}${johuEl}(${ELEMENT_HAN[johuEl]}) 기운을 함께 봐요.` : ""}`);
   s1 += `<ul class="nob-ul nob-w-ul">${s1b.map(t => `<li>${t}</li>`).join("")}</ul>`;
 
-  /* ② 내 사주에 맞는 추천 투자 대상 */
+  /* ② 사주 성향과 겹쳐 보는 자산 유형 참고 */
   const top1 = topAssets[0], top2 = topAssets[1];
   const assetLead = typeKey === "무재형"
-    ? `재성이 없어 돈이 머물 통로를 만들어 줄 자산을 우선순위로 매겼어요 — 1순위는 <b>${escHtml(top1.name)}</b>.`
-    : `용신 ${yongEl}(${ELEMENT_HAN[yongEl]}) 기운과 ${escHtml(typeKey)} 성향에 맞춰 우선순위를 매겼어요 — 1순위는 <b>${escHtml(top1.name)}</b>.`;
+    ? `재성이 없어 돈이 머물 통로를 만들어 줄 자산 유형을 성향 순으로 정리했어요 — 가장 먼저 보이는 유형은 <b>${escHtml(top1.name)}</b>.`
+    : `용신 ${yongEl}(${ELEMENT_HAN[yongEl]}) 기운과 ${escHtml(typeKey)} 성향과 겹쳐 본 자산 유형 참고예요 — 가장 먼저 보이는 유형은 <b>${escHtml(top1.name)}</b>.`;
   let s2 = `<p class="nob-w-lead">${assetLead}</p>
     <ol class="nob-w-assets">` + topAssets.map((a, i) => `
       <li class="nob-w-asset${i === 0 ? " is-top" : ""}">
         <div class="nob-w-asset-head">
-          <span class="nob-w-rank">${i + 1}순위</span>
+          <span class="nob-w-rank">${i + 1}번째 참고</span>
           <span class="nob-w-asset-name">${escHtml(a.name)}</span>
-          <span class="nob-w-fit">궁합 ${a.fit}</span>
+          <span class="nob-w-fit">성향 일치 ${a.fit}</span>
         </div>
         <p class="nob-w-asset-desc">${escHtml(a.desc)}</p>
         <p class="nob-w-asset-why"><b>사주 이유</b> ${escHtml(a.why.join(" "))}</p>
-        <p class="nob-w-asset-how"><b>시작 방법</b> ${escHtml(a.how)}</p>
+        <p class="nob-w-asset-how"><b>특징·활용 메모</b> ${escHtml(a.how)}</p>
       </li>`).join("") + `</ol>
-    <p class="nob-w-disc">※ 이 추천은 사주 오행·십성 성향을 바탕으로 한 참고용 성향 분석이며, 실제 투자 권유·자문이 아니에요. 투자 판단과 책임은 본인에게 있습니다.</p>`;
+    <p class="nob-w-disc">※ 이 내용은 사주 오행·십성 성향을 바탕으로 한 참고 정보이며, 실제 투자 권유·자문이 아니에요. 특정 상품의 매수·매도를 권하지 않으며, 투자 판단과 책임은 본인에게 있습니다.</p>`;
 
-  /* ③ 나에게 맞는 투자 방법과 매매 호흡 */
+  /* ③ 투자 성향과 자산 관리 참고 */
   let drip = 50, split = 40, cashPose = 40;
   drip += typeKey === "정재형" ? 28 : typeKey === "정재·편재형" ? 20 : typeKey === "편재형" ? 0 : 12;
   drip += Math.min(10, g.gwan * 5) + Math.min(8, g.in * 2) + (foodSaengJae ? 4 : 0);
@@ -1825,14 +1825,14 @@ function buildWealth(parts) {
       <span class="nob-w-alloc-chip"><small>위성</small><b>${growthPct}%</b><em>성장·테마</em></span>
       <span class="nob-w-alloc-chip"><small>현금</small><b>${cashPct}%</b><em>파킹·단기</em></span>
     </div>
-    <p class="nob-w-alloc-note">예시 비중은 사주 성향에 맞춘 출발점이에요 — 소득·지출·투자 기간에 맞춰 조정하세요.</p>
+    <p class="nob-w-alloc-note">예시 비중은 사주 성향을 참고로 보여 주는 예시일 뿐이며, 실제 비중은 소득·지출·투자 기간을 기준으로 본인이 정할 일입니다. 투자 권유가 아니에요.</p>
     <ul class="nob-ul nob-w-ul">
       <li><b>레버리지·신용 적합도 — ${levLabel}</b> · ${escHtml(levText)}</li>
       <li><b>단타·스윙 적합도 — ${scalpLabel}</b> · ${escHtml(scalpText)}</li>
       ${flow.map(f => `<li><b>${escHtml(f.k)}</b> — ${escHtml(f.t)}</li>`).join("")}
     </ul>`;
 
-  /* ④ 재물 손실 주의 패턴 & 부자 루틴 3가지 */
+  /* ④ 재물 손실 주의 패턴 & 생활 습관 참고 3가지 */
   const leakCands = [];
   const pushLeak = (pts, title, text) => leakCands.push({ pts, title, text });
   if (g.bi >= 2) pushLeak(92, "비겁 탈재 — 사람과 경쟁에 돈이 샘", `비견·겁재가 ${g.bi}개로 힘이 있어 친구·동료와의 동업, 보증, ‘같이 하자’는 제안, 경쟁심에 따른 과시 소비로 돈이 새기 쉬워요. 돈 거래는 문서로, 보증은 거절이 기본값이에요.`);
@@ -1844,7 +1844,7 @@ function buildWealth(parts) {
       : "시세 알림·커뮤니티 글에 지갑이 열리기 쉬운 날이 있어요. 매수 전 24시간 규칙과 한 종목 10% 한도만 지켜도 큰 손실을 막아요.");
   pushLeak(g.gwan >= 1 ? 78 : 72, "과도한 보증·빚 — 책임이 재물을 압박함",
     g.gwan >= 1
-      ? `관성(정관·편관)이 ${g.gwan}개 있어 책임과 신용이 곧 재물과 연결돼요. 대출·보증·명의 대여·카드 할부는 서명 전 하루 묵혀 확인하고, 부채 상환액을 수입의 30% 이내로 묶으세요.`
+      ? `관성(정관·편관)이 ${g.gwan}개 있어 책임과 신용이 곧 재물과 연결돼요. 빚·보증·명의 대여·카드 할부는 서명 전 하루 묵혀 확인하고, 부채 상환액을 수입의 30% 이내로 묶으세요.`
       : "관성이 옅어 규율의 틀이 약할 수 있어요. 보증·명의 대여·과한 할부는 서명 전 하루 묵혀 확인하고, 부채 상환액을 수입의 30% 이내로 묶으세요.");
   if (storeCount === 0) pushLeak(76, "창고 없음 — 들어온 돈이 곧장 나감", "원국에 辰戌丑未 창고가 없어 저장력이 약해요. 자동이체·청약·연금처럼 손대기 어려운 ‘인공 창고’를 세워 두세요.");
   if (storeOpen) pushLeak(82, "창고가 충으로 열리는 때 — 큰 지출·투자 결정이 몰림", `${storeOpen.b}${storeOpen.other} 충으로 창고가 열리는 배열이에요. 이사·큰 지출·투자 결정이 몰리기 쉬우니 미리 3분할·현금 바구니를 마련해 두세요.`);
@@ -1854,7 +1854,7 @@ function buildWealth(parts) {
 
   const routineCands = [];
   const pushRoutine = (pts, title, text) => routineCands.push({ pts, title, text });
-  pushRoutine(96, "월급날 1순위 자동이체 — ‘인공 창고’ 만들기", `월급이 들어오는 날 바로 1순위 ${top1.name}${top2 ? `, 2순위 ${top2.name}` : ""} 쪽으로 자동이체하세요. 손에 들어오기 전에 묶어 두면 의지력 없이도 쌓여요.`);
+  pushRoutine(96, "월급날 자동이체 습관 — ‘인공 창고’ 만들기", `재물 성향상 눈에 띄는 자산 유형은 ${top1.name}${top2 ? `, ${top2.name}` : ""} 쪽이에요. 월급이 들어오는 날 바로 자동이체로 묶어 두는 생활 습관을 참고로 적어 둘 수 있어요.`);
   pushRoutine((typeKey === "무재형" || storeCount === 0 || g.bi >= 2) ? 90 : 58, "통장 3분할 — 생활비 / 비상금 / 투자", "생활비 통장, 비상금 파킹통장(3~6개월치), 투자 계좌를 따로 두고 쓰는 통장에만 체크카드를 연결하세요.");
   pushRoutine((g.sang >= 1 || g.pyeonjae >= 1) ? 88 : 60, "매수 전 24시간 룰 + 월 1회 결산", "충동이 오르면 종목을 장바구니에만 담고 하루 뒤 다시 확인하세요. 매달 말일 30분, 수익률보다 ‘지킨 규칙’을 기록하면 돈이 새는 구멍이 보여요.");
   pushRoutine(((g.jae >= 1 && g.gwan >= 1) || g.in >= 3) ? 80 : 54, "연 1회 포트폴리오 점검 — 수수료·세제·리밸런싱", "1년에 한 번 ISA·연금저축 한도와 수수료·세금을 확인하고, 비중이 틀어진 자산만 되돌리세요.");
@@ -1866,7 +1866,7 @@ function buildWealth(parts) {
   const s4 = `<p class="nob-p-sub"><b>💸 돈이 새는 지점 — 주의 패턴</b></p>
     <ul class="nob-ul nob-w-leak">${leaks.map(l => `<li><b>${escHtml(l.title)}</b><br>${escHtml(l.text)}</li>`).join("")}</ul>
     <div class="nob-w-routine">
-      <p class="nob-w-routine-head">🏦 돈을 묶어 두는 부자 루틴 3가지</p>
+      <p class="nob-w-routine-head">🏦 재물 관리 생활 습관 참고 3가지</p>
       <ol class="nob-w-routine-list">${routines.map((r, i) => `<li><span class="nob-num">${i + 1}</span><span><b>${escHtml(r.title)}</b> ${escHtml(r.text)}</span></li>`).join("")}</ol>
     </div>`;
 
@@ -1878,17 +1878,17 @@ function buildWealth(parts) {
     topAssets: topAssets.map(a => ({ id: a.id, name: a.name, kw: a.kw, fit: a.fit })),
     topKw,
     headline,
-    teaser: `${typeKey}(${typeInfo.han}) — ${typeInfo.short}. 추천 1순위 ${top1.name}, 투자 호흡과 매매 호흡, 주의 패턴·부자 루틴 3가지를 펼쳐서 확인해 보세요.`,
+    teaser: `${typeKey}(${typeInfo.han}) — ${typeInfo.short}. 성향상 눈에 띄는 자산 유형 ${top1.name}, 투자 성향 참고, 주의 패턴·생활 습관 참고 3가지를 펼쳐서 확인해 보세요.`,
     sections: [
-      { h: "① 타고난 재물복과 돈의 그릇", b: s1 },
-      { h: "② 내 사주에 맞는 추천 투자 대상", b: s2 },
-      { h: "③ 나에게 맞는 투자 방법과 매매 호흡", b: s3 },
-      { h: "④ 재물 손실 주의 패턴 & 부자 루틴 3가지", b: s4 }
+      { h: "① 타고난 재물 성향과 돈의 그릇", b: s1 },
+      { h: "② 사주 성향과 겹쳐 보는 자산 유형 참고", b: s2 },
+      { h: "③ 투자 성향과 자산 관리 참고", b: s3 },
+      { h: "④ 재물 손실 주의 패턴 & 생활 습관 참고 3가지", b: s4 }
     ]
   };
 }
 
-/* 나 vs 상대 속궁합 심층 (매칭 상세 · #pair 비밀 섹션) */
+/* 나 vs 상대 친밀 궁합 심층 (매칭 상세 · #pair 비밀 섹션) */
 function secretProfileOf(n) {
   if (!n || !n.features) return null;
   const p = n.secret && n.secret.profile;
@@ -1971,8 +1971,8 @@ export function buildPairSecret(me, other, meta = {}) {
     return `${EL_SEX_BASE[f.dayEl] || ""} ${STEM_SEX[f.dS] || ""} ${p && p.godLine ? p.godLine : ""}${doBits}${f.hongyeomCount >= 1 ? ` ${HONGYEOM_SEX}` : ""}${tag}`.replace(/\s+/g, " ").trim();
   };
   const sections = [
-    { h: `${myName}의 성적 기질`, b: `${shortSex(me, mp)} 배우자궁(${mf.dB}·${mf.dbEl})은 ${DB_PREF[mf.dbEl] || ""} 주도 ${myLead} : 반응 ${100 - myLead}.` },
-    { h: `${otherName} 님의 성적 기질`, b: `${shortSex(other, op)} 배우자궁(${of.dB}·${of.dbEl})은 ${DB_PREF[of.dbEl] || ""} 주도 ${otLead} : 반응 ${100 - otLead}.` }
+    { h: `${myName}의 은밀한 끌림과 텐션`, b: `${shortSex(me, mp)} 배우자궁(${mf.dB}·${mf.dbEl})은 ${DB_PREF[mf.dbEl] || ""} 주도 ${myLead} : 반응 ${100 - myLead}.` },
+    { h: `${otherName} 님의 은밀한 끌림과 텐션`, b: `${shortSex(other, op)} 배우자궁(${of.dB}·${of.dbEl})은 ${DB_PREF[of.dbEl] || ""} 주도 ${otLead} : 반응 ${100 - otLead}.` }
   ];
   const steps = buildSeduceSteps(op);
   if (steps.length) {
@@ -2034,7 +2034,7 @@ export function buildPairSecret(me, other, meta = {}) {
   if (mf.foodEl === of.gwanEl && mf.foodEl && mf.foodCount >= 1 && of.gwanCount >= 1) points.push(`${myName}의 식상(${mf.foodEl})이 ${otherName}의 관성(${of.gwanEl})을 자극해요 — 표현이 상대의 규율을 부드럽게 풀어 주는 조합이에요.`);
   else if (of.foodEl === mf.gwanEl && of.foodEl && of.foodCount >= 1 && mf.gwanCount >= 1) points.push(`${otherName}의 식상(${of.foodEl})이 ${myName}의 관성(${mf.gwanEl})을 자극해요 — 상대의 표현이 내 절제를 녹여 주는 조합이에요.`);
   if (mp && op) points.push(`<b>체력과 밤의 강도</b> — ${staminaPairLine(mp, op)}`);
-  sections.push({ h: "맞물리는 속궁합 포인트", b: `<ul class="nob-ul">${points.map(p => `<li>${p}</li>`).join("")}</ul>`, html: true });
+  sections.push({ h: "맞물리는 친밀 궁합 포인트", b: `<ul class="nob-ul">${points.map(p => `<li>${p}</li>`).join("")}</ul>`, html: true });
   const tips = [
     `분위기 — ${EL_SKIN[mf.dayEl] || ""} ${EL_SKIN[of.dayEl] || ""}`,
     "조율 — 서로의 '멈춤' 신호를 정해 두면 리듬이 깨지지 않아요. 한 단계씩, 확인하며.",
@@ -2042,7 +2042,7 @@ export function buildPairSecret(me, other, meta = {}) {
     "오늘의 온도 — 컨디션이나 기분이 다를 때는 시작 전에 한마디로 맞춰 보세요."
   ];
   sections.push({ h: "분위기 · 리듬 · 조율 팁", b: `<ul class="nob-ul">${tips.map(p => `<li>${escHtml(p)}</li>`).join("")}</ul>`, html: true });
-  return { headline: `${myName} · ${otherName} — 성적 기질과 속궁합 심층`, sections };
+  return { headline: `${myName} · ${otherName} — 은밀한 끌림과 친밀 궁합 심층`, sections };
 }
 
 /* ------------------------------------------------------------
@@ -2262,8 +2262,8 @@ function maskHtml() {
 function unlockBtnHtml(section, key, adultLocked) {
   if (adultLocked) {
     return `<button type="button" class="nob-unlock-btn nob-adult-btn" data-adult-unlock="${escHtml(section)}" data-adult-key="${escHtml(key || "")}">` +
-      `<span class="nob-unlock-main">🔓 Google 무료 로그인으로 19+ 바로 열기</span>` +
-      `<span class="nob-unlock-sub">성적 기질·속궁합 심층 — 로그인하면 바로 열려요 (+ 무료 인연 매칭)</span></button>` +
+      `<span class="nob-unlock-main">🔓 Google 무료 로그인으로 비밀 해석 바로 열기</span>` +
+      `<span class="nob-unlock-sub">은밀한 끌림과 친밀 궁합 심층 — 로그인하면 바로 열려요 (+ 무료 인연 매칭)</span></button>` +
       `<p class="nob-adult-trust">🔒 비밀번호 입력·저장 없음 · Google 공식 인증만 사용</p>`;
   }
   const mode = getSectionMode(section);
@@ -2282,8 +2282,8 @@ function unlockBtnHtml(section, key, adultLocked) {
 }
 
 /* ------------------------------------------------------------
- * 11-B) 19+ 비밀 해석(성적 기질·속궁합) 로그인 게이트
- *  - SAJU_MONETIZATION.sections.secret 이 'free' 여도, 비로그인 상태에서는 19+ 본문을 잠근다.
+ * 11-B) 비밀 해석(은밀한 끌림·친밀 궁합) 로그인 게이트
+ *  - SAJU_MONETIZATION.sections.secret 이 'free' 여도, 비로그인 상태에서는 비밀 해석 본문을 잠근다.
  *  - 잠금 카드·버튼을 누르면 곧바로 Google 로그인(account.js signInWithGoogle)이 열리고,
  *    로그인 성공(팝업·리다이렉트 복귀 포함) 후 방금 누른 아코디언을 자동으로 펼쳐 보여 준다.
  *  - 이미 로그인된 사용자에게는 이전과 똑같이 바로 열린다.
@@ -2299,9 +2299,9 @@ export function setAdultGate(opts = {}) {
   if (typeof opts.isLoggedIn === "function") adultLoginCheck = opts.isLoggedIn;
   if (typeof opts.login === "function") adultLoginFn = opts.login;
 }
-/* 이 섹션이 19+ 로그인 게이트에 걸려 있는지
+/* 이 섹션이 비밀 해석 로그인 게이트에 걸려 있는지
  *  - fail-closed: 게이트(setAdultGate)를 등록하지 않은 페이지에서는 잠금으로 처리한다.
- *  - 확인 함수가 예외를 내도 잠금 유지. 19+ 섹션('secret')이 아니면 항상 false. */
+ *  - 확인 함수가 예외를 내도 잠금 유지. 비밀 해석 섹션('secret')이 아니면 항상 false. */
 export function isAdultGateLocked(section) {
   if (section !== "secret") return false;
   if (!adultLoginCheck) return true;
@@ -2326,7 +2326,7 @@ function adultPendingTake() {
   return p;
 }
 
-/* 19+ 잠금 버튼(아코디언 카드) 클릭 — 설명만 띄우지 않고 곧바로 Google 로그인으로 이어 간다 */
+/* 비밀 해석 잠금 버튼(아코디언 카드) 클릭 — 설명만 띄우지 않고 곧바로 Google 로그인으로 이어 간다 */
 async function adultUnlockClick(btn, section) {
   const sec = section || "secret";
   if (btn && btn.dataset) {
@@ -2340,7 +2340,7 @@ async function adultUnlockClick(btn, section) {
     if (user) {
       const pend = adultPendingTake();
       refreshNobleBlocks(pend ? pend.section : sec);
-      showNobleToast("🔓 Google 로그인 완료 — 19+ 비밀 해석을 열었어요.");
+      showNobleToast("🔓 Google 로그인 완료 — 비밀 해석을 열었어요.");
     } else {
       // 팝업이 닫혔거나 같은 탭 리다이렉트로 이동 중 — 리다이렉트면 복귀 후 자동으로 열린다
       try { if (!sessionStorage.getItem("sajuGoogleRedirectPending")) adultPendingTake(); } catch (_) { /* ignore */ }
@@ -2395,7 +2395,7 @@ function nobleShareMeta(id, n, ctx, prefix) {
   if (id === "secret") {
     const head = secretQuoteFor(n, 0);
     return {
-      title: "비밀 해석 19+", headline: head,
+      title: "비밀 해석", headline: head,
       metrics: `도화 ${(n.features && n.features.dohwaCount) || 0} · 홍염 ${(n.features && n.features.hongyeomCount) || 0} · 일지 ${n.dB || "-"}`,
       file: "saju-match-secret.png"
     };
@@ -2404,8 +2404,8 @@ function nobleShareMeta(id, n, ctx, prefix) {
     const w = n.wealth;
     const head = wealthQuoteFor(n, 0);
     return {
-      title: "재물복 · 투자 대상 및 전략", headline: head,
-      metrics: `${w.typeKey} · 재물복 ${w.score}점(${w.grade}) · 창고 ${w.storeCount}개 · 1순위 ${(w.topAssets && w.topAssets[0] && w.topAssets[0].name) || "-"}`,
+      title: "재물 성향·자산 유형 참고", headline: head,
+      metrics: `${w.typeKey} · 재물 성향 ${w.score}점(${w.grade}) · 창고 ${w.storeCount}개 · 참고 유형 ${(w.topAssets && w.topAssets[0] && w.topAssets[0].name) || "-"}`,
       file: "saju-match-wealth.png"
     };
   }
@@ -2476,16 +2476,16 @@ function classicDetailHtml(n) {
     + `<p class="nob-note">격국·용신·납음·귀인·신살·합충형파해를 전통 명리 규칙으로 풀어낸 참고용 콘텐츠예요.</p>`;
 }
 
-/* ④ 재물복 · 투자 대상 및 전략 — 헤더 요약 + 4개 하위 카드 본문 */
+/* ④ 재물 성향·자산 유형 참고 — 헤더 요약 + 4개 하위 카드 본문 */
 function wealthSummaryHtml(n, locked) {
-  if (locked) return `<span class="nob-sum-muted">재물복 · 추천 투자 대상 · 투자 호흡</span>`;
+  if (locked) return `<span class="nob-sum-muted">재물 성향 · 자산 유형 참고</span>`;
   const w = n && n.wealth;
-  if (!w) return `<span class="nob-sum-muted">재물복 · 추천 투자 대상 · 투자 호흡</span>`;
+  if (!w) return `<span class="nob-sum-muted">재물 성향 · 자산 유형 참고</span>`;
   return `<span class="nob-sum-tok"><b class="nob-w-sum-type">${escHtml(w.typeKey)}</b><span class="nob-sum-sep">·</span></span><span class="nob-sum-tok">창고 ${w.storeCount}개<span class="nob-sum-sep">·</span></span><span class="nob-sum-tok nob-w-sum-assets">${escHtml((w.topKw || []).join("·"))}</span>`;
 }
 function wealthTodayHtml(t) {
   const line = WEALTH_ILJIN[t.tenGod] || "오늘은 정해 둔 원칙만 지켜도 충분한 날이에요.";
-  return `<div class="nob-w-today"><span class="nob-w-today-k">📅 오늘의 일진 투자 한 줄</span><p><b>${escHtml(String(t.stem || "") + String(t.branch || ""))}일 · [${escHtml(t.tenGod || "")}]</b> ${escHtml(line)}</p></div>`;
+  return `<div class="nob-w-today"><span class="nob-w-today-k">📅 오늘의 일진 재물 성향 한 줄</span><p><b>${escHtml(String(t.stem || "") + String(t.branch || ""))}일 · [${escHtml(t.tenGod || "")}]</b> ${escHtml(line)}</p></div>`;
 }
 function wealthBodyHtml(n, ctx) {
   const w = n && n.wealth;
@@ -2493,7 +2493,7 @@ function wealthBodyHtml(n, ctx) {
   let html = `<div class="nob-wealth-body">`;
   if (ctx && ctx.today && ctx.today.tenGod) html += wealthTodayHtml(ctx.today);
   html += (w.sections || []).map((s, idx) => `<div class="nob-w-card"><h4>${escHtml(s.h)}</h4><p class="nob-quote small">“${escHtml(wealthQuoteFor(n, idx))}”</p><div class="nob-sec-body">${s.b}</div></div>`).join("");
-  html += `<p class="nob-note">전통 명리의 십성·오행·용신·재고(辰戌丑未)를 사이트 규칙으로 풀어낸 참고용 성향 분석이에요. 실제 투자 판단이나 금융 상품 가입의 근거가 될 수 없어요.</p></div>`;
+  html += `<p class="nob-note">전통 명리의 십성·오행·용신·재고(辰戌丑未)를 사이트 규칙으로 풀어낸 참고 정보이며, 실제 투자 판단이나 금융 상품 가입의 근거가 될 수 없어요. 특정 상품의 매수·매도를 권하지 않아요.</p></div>`;
   return html;
 }
 /* 비밀 해석 3축 게이지 — 주도성 · 반응·리액션 · 새로운 시도 (밝은 카드 톤, 375/360px 대응) */
@@ -2532,12 +2532,12 @@ function secretDetailHtml(n, ctx) {
   if (ctx.pair && ctx.pair.me) {
     const ps = buildPairSecret(ctx.pair.me, n, { myName: ctx.pair.myName, otherName: ctx.pair.otherName });
     const secs = ps.sections.map((s, idx) => `<div class="nob-sec"><h4>${escHtml(s.h)}</h4><p class="nob-quote small">“${escHtml(secretQuoteFor(n, idx))}”</p><div class="nob-sec-body">${s.html ? s.b : escHtml(s.b)}</div></div>`).join("");
-    return `<p class="nob-secret-headline">${escHtml(ps.headline)}</p>${secs}<p class="nob-note">19세 이상 성인 참고 콘텐츠 — 사주 오행·도화·홍염·일지와 두 사람의 일지 관계를 근거로 풀어낸 재미 해석이며, 실제 관계를 단정하지 않아요.</p>`;
+    return `<p class="nob-secret-headline">${escHtml(ps.headline)}</p>${secs}<p class="nob-note">사주 오행·도화·홍염·일지와 두 사람의 일지 관계를 근거로 풀어낸 재미 해석이며, 실제 관계를 단정하지 않아요.</p>`;
   }
   const sec = n.secret || { sections: [] };
   const gauge = secretAxesHtml(sec);
   const secs = (sec.sections || []).map((s, idx) => `<div class="nob-sec"><h4>${escHtml(s.h)}</h4><p class="nob-quote small">“${escHtml(secretQuoteFor(n, idx))}”</p><div class="nob-sec-body">${s.html ? s.b : escHtml(s.b)}</div></div>`).join("");
-  return `<p class="nob-secret-headline">${escHtml(sec.headline || "")}</p>${gauge}${secs}<p class="nob-note">19세 이상 성인 참고 콘텐츠 — 사주 오행·십성·도화·홍염·일지를 근거로 풀어낸 재미 해석이며, 실제 관계를 단정하지 않아요.</p>`;
+  return `<p class="nob-secret-headline">${escHtml(sec.headline || "")}</p>${gauge}${secs}<p class="nob-note">사주 오행·십성·도화·홍염·일지를 근거로 풀어낸 재미 해석이며, 실제 관계를 단정하지 않아요.</p>`;
 }
 
 function classicTeaserText(n) {
@@ -2547,7 +2547,7 @@ function classicTeaserText(n) {
 }
 function secretTeaserText(n, ctx) {
   const isPair = !!(ctx.pair && ctx.pair.me);
-  const base = (n.secret && n.secret.teaser) || "타고난 성적 기질·침대 위 습관과 반응·굵은 손길과 세밀한 손길·체력과 밤의 강도·잠자리 반응과 자세까지 — 은밀한 9개 장.";
+  const base = (n.secret && n.secret.teaser) || "타고난 은밀한 끌림과 텐션·둘만의 시간의 습관과 반응·굵은 손길과 세밀한 손길·체력과 밤의 분위기·둘만의 시간의 반응과 무드까지 — 은밀한 9개 장.";
   if (!isPair || !ctx.secretHeading) return base;
   return `${ctx.secretHeading} — ${base}`;
 }
@@ -2594,12 +2594,12 @@ export function makeNobleSpecs(ctx) {
       cardClass: "nob-card",
       icon: "🌙",
       lockIcon: "🔒",
-      kicker: isPair ? "상대 비밀 해석 · 19+" : "비밀 해석 · 19+",
-      summary: "성적 기질·취향·속궁합",
+      kicker: isPair ? "상대 비밀 해석" : "비밀 해석",
+      summary: "은밀한 끌림·취향·친밀 궁합",
       bodyHtml: (c) => secretDetailHtml(n, c),
       teaser: secretTeaserText(n, ctx),
-      adultNote: "19세 이상 성인을 위한 참고 콘텐츠예요. 사주 오행·도화·홍염·일지를 근거로 한 재미 해석이며, 관계를 단정하지 않아요.",
-      label: ctx.secretHeading || "비밀 해석 — 성적 기질 · 연애 취향 · 속궁합"
+      adultNote: "사주 오행·도화·홍염·일지를 근거로 한 재미 해석이며, 관계를 단정하지 않아요.",
+      label: ctx.secretHeading || "비밀 해석 — 은밀한 끌림 · 연애 취향 · 친밀 궁합"
     });
   }
   if (ctx.showWealth && n && n.wealth) {
@@ -2609,11 +2609,11 @@ export function makeNobleSpecs(ctx) {
       key: `${prefix}:wealth`,
       cardClass: "nob-card nob-acc-wealth",
       icon: "💰",
-      kicker: "재물복 · 투자 대상 및 전략",
+      kicker: "재물 성향 · 자산 유형 참고",
       summary: (locked) => wealthSummaryHtml(n, locked),
       bodyHtml: (c) => wealthBodyHtml(n, c),
-      teaser: (n.wealth && n.wealth.teaser) || "재물복과 추천 투자 대상, 매매 호흡, 주의 패턴·부자 루틴을 펼쳐서 확인해 보세요.",
-      label: "💰 재물복 · 투자 대상 및 전략"
+      teaser: (n.wealth && n.wealth.teaser) || "재물 성향과 자산 유형 참고, 투자 성향, 주의 패턴·생활 습관 참고를 펼쳐서 확인해 보세요.",
+      label: "💰 재물 성향 · 자산 유형 참고"
     });
   }
   return specs;
@@ -2630,12 +2630,12 @@ function buildAccordionHtml(spec, ctx, prefix, openMap, extraAttrs = "") {
   let bodyHtml;
   if (locked) {
     if (adultLocked) {
-      /* 19+ 비밀 해석 — 비로그인: 본문은 만들지 않고 잠금 안내 카드만 보여 준다 */
+      /* 비밀 해석 — 비로그인: 본문은 만들지 않고 잠금 안내 카드만 보여 준다 */
       bodyHtml = `<div class="nob-lock-body nob-adult-lock">
-        <p class="nob-teaser">🔒 19금 속궁합·성적 기질 — Google 무료 로그인 후 바로 열람</p>
+        <p class="nob-teaser">🔒 은밀한 끌림과 친밀 궁합 — Google 무료 로그인 후 바로 열람</p>
         ${maskHtml()}
         ${unlockBtnHtml(section, key, true)}
-        <p class="nob-adult-note">${escHtml(spec.adultNote || "19세 이상 성인을 위한 참고 콘텐츠예요. 사주 오행·도화·홍염·일지를 근거로 한 재미 해석이며, 관계를 단정하지 않아요.")}</p>
+        <p class="nob-adult-note">${escHtml(spec.adultNote || "사주 오행·도화·홍염·일지를 근거로 한 재미 해석이며, 관계를 단정하지 않아요.")}</p>
       </div>`;
     } else {
       const teaser = typeof spec.teaser === "function" ? spec.teaser(ctx) : (spec.teaser || "잠긴 해석을 펼쳐서 확인해 보세요.");
@@ -2737,9 +2737,9 @@ function unlockOptsFor(ctx, section) {
     paidTitle: SECTION_LABELS[section] || "프리미엄 리포트"
   };
   if (section === "classic") return { ...base, heading: "고전 세부 해석을 준비하고 있어요", desc: "잠시만 기다리면 격국·용신·납음·신살 심층 풀이가 열려요." };
-  if (section === "secret") return { ...base, heading: "비밀 해석을 준비하고 있어요", desc: "잠시만 기다리면 성적 기질·속궁합 심층 해석이 열려요." };
+  if (section === "secret") return { ...base, heading: "비밀 해석을 준비하고 있어요", desc: "잠시만 기다리면 은밀한 끌림·친밀 궁합 심층 해석이 열려요." };
   if (section === "noble") return { ...base, heading: "사주 귀격 등급을 준비하고 있어요", desc: "잠시만 기다리면 귀격 등급과 원국 별칭이 열려요." };
-  if (section === "wealth") return { ...base, heading: "재물복 · 투자 분석을 준비하고 있어요", desc: "잠시만 기다리면 재물복과 추천 투자 대상·전략이 열려요." };
+  if (section === "wealth") return { ...base, heading: "재물 성향 참고를 준비하고 있어요", desc: "잠시만 기다리면 재물 성향과 자산 유형 참고가 열려요." };
   return { ...base, heading: "해석을 준비하고 있어요", desc: "잠시만 기다리면 잠긴 내용이 열려요." };
 }
 
@@ -2762,7 +2762,7 @@ function bindNobleEvents() {
       const block = toggle.closest("[data-noble-block]");
       const ctx = block ? blockRegistry.get(block) : null;
       if (ctx) { if (!ctx._open) ctx._open = {}; ctx._open[kind] = willOpen; }
-      /* 19+ 비밀 해석 잠금 카드 — 펼침과 동시에 곧바로 Google 로그인으로 이어 간다 */
+      /* 비밀 해석 잠금 카드 — 펼침과 동시에 곧바로 Google 로그인으로 이어 간다 */
       if (willOpen && kind === "secret" && acc.classList.contains("is-adult-locked")) {
         adultUnlockClick(toggle, "secret");
       }
@@ -2840,7 +2840,7 @@ export function renderNobleBlock(container, ctx, opts = {}) {
       try { card.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (_) { /* ignore */ }
     }
   }
-  /* 19+ 비밀 해석을 누르다 Google 로그인을 마쳤다면(팝업·리다이렉트 복귀 무관) 자동으로 펼쳐 보여 준다 */
+  /* 비밀 해석을 누르다 Google 로그인을 마쳤다면(팝업·리다이렉트 복귀 무관) 자동으로 펼쳐 보여 준다 */
   if (!opts._fromAdultPending && !isAdultGateLocked("secret")) {
     const pend = adultPendingPeek();
     if (pend && container.querySelector('[data-noble-card="secret"]')) {
@@ -2854,7 +2854,7 @@ export function renderNobleBlock(container, ctx, opts = {}) {
 }
 
 /* 로그인 상태가 바뀌었을 때(로그인 성공·로그아웃) 모든 렌더링 블록을 다시 그린다.
- *  openId 를 주면 그 아코디언을 펼친 상태로 다시 그린다(19+ 비밀 해석이면 팝 효과 + 그 자리로 스크롤). */
+ *  openId 를 주면 그 아코디언을 펼친 상태로 다시 그린다(비밀 해석이면 팝 효과 + 그 자리로 스크롤). */
 const blockRegistryList = new Set();
 export function refreshNobleBlocks(openId) {
   for (const container of Array.from(blockRegistryList)) {

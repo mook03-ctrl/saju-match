@@ -5,7 +5,7 @@
  *    '기존 로그인 정보로 채우기' 버튼으로 언제든 저장된 사주로 되돌린다(바로 수정 가능).
  *  - 궁합 분석 결과는 Google 로그인 회원만 열람(비로그인은 구글 로그인 유도 게이트 → 로그인 후 자동으로 결과 열림)
  *  - 결과는 /matching/ 상대 상세와 같은 항목·같은 계산 엔진(compat-engine.js + saju-noble.js):
- *      ✨ 궁합·외모·인기 비교 / 👑 사주 귀격 등급 / 📜 고전 세부 해석 / 🌙 비밀 해석(성적 기질·속궁합 심층)
+ *      ✨ 궁합·인상·호감 분위기 비교 / 👑 사주 귀격 등급 / 📜 고전 세부 해석 / 🌙 비밀 해석(은밀한 끌림·친밀 궁합 심층)
  *      📊 사주 궁합 리포트(천간·지지 합충·오행 보완) / 💡 관계 조언·대화 주제·주의 포인트
  *    각 항목은 초기 접힘 아코디언이며 SAJU_MONETIZATION.sections(matchingCompat/matchingReport/matchingAdvice)를 따른다.
  * ============================================================ */
@@ -17,11 +17,11 @@ import {
   buildSajuSummaryFromInputs, computeCompat, buildReport, calcAppearancePopularity,
   charmDetailInnerHtml, matchReportBodyHtml, matchAdviceBodyHtml, elementBarsHtml,
   elementLineHtml, esc, computeCompatTimeline
-} from "./compat-engine.js?v=7";
-import { evaluateNobleSaju, makeNobleSpecs, renderNobleBlock, refreshNobleBlocks } from "./saju-noble.js?v=20";
-import { evaluateTendency, pairTendencyHtml, tendencyShareUrl } from "./saju-tendency.js?v=9";
+} from "./compat-engine.js?v=8";
+import { evaluateNobleSaju, makeNobleSpecs, renderNobleBlock, refreshNobleBlocks } from "./saju-noble.js?v=21";
+import { evaluateTendency, pairTendencyHtml, tendencyShareUrl } from "./saju-tendency.js?v=10";
 import { prepareShareImage } from "./saju-share.js?v=1";
-import { pickHook, PAIR_HOOKS } from "./saju-hook-data.js?v=4";
+import { pickHook, PAIR_HOOKS } from "./saju-hook-data.js?v=5";
 import { logSajuSearch } from "./saju-search-log.js?v=1";
 
 /* 검색 히스토리 기록용 언어(홈 페이지는 sajuSiteLang 저장값으로 판단) */
@@ -371,11 +371,11 @@ function gateHtml() {
       <button type="button" class="pg-close" data-pair-gate="close" aria-label="닫기">✕</button>
       <span class="pg-kicker">🔓 Google 로그인 한 번으로 무료 확인</span>
       <h2 class="pg-title" id="pair-gate-title">구글 로그인하면 궁합 결과가 바로 열려요</h2>
-      <p class="pg-desc">나와 상대방의 <b>상세 궁합·속궁합·조언</b>을 무료로 확인하세요. 로그인하면 방금 입력한 정보 그대로 결과가 자동으로 열려요.</p>
+      <p class="pg-desc">나와 상대방의 <b>상세 궁합·은밀한 궁합·조언</b>을 무료로 확인하세요. 로그인하면 방금 입력한 정보 그대로 결과가 자동으로 열려요.</p>
       <ul class="pg-points">
-        <li>✨ 궁합 총점과 성격·재물·속궁합</li>
-        <li>🔮 외모·인기 비교, 조언·주의 포인트</li>
-        <li>🌙 19금 비밀 해석(성적 기질·속궁합 심층)</li>
+        <li>✨ 궁합 총점과 성격·재물·은밀한 궁합</li>
+        <li>🔮 인상·호감 분위기 비교, 조언·주의 포인트</li>
+        <li>🌙 비밀 해석(은밀한 끌림·친밀 궁합 심층)</li>
         <li>💞 로그인하면 무료 인연 매칭도 바로 시작</li>
       </ul>
       <button type="button" class="pg-google" data-pair-gate="google">${GOOGLE_LOGO}<span>Google 무료 로그인</span></button>
@@ -472,7 +472,7 @@ function mountPairAccordions(elId, { myNoble, targetNoble, myName, otherName, ta
     name: target.nickname,
     shareUrl: location.origin + "/#pair",
     freeTitle: `👑 ${target.nickname} 님의 사주 귀격(희소성) 등급`,
-    secretHeading: "상대 비밀 해석(성적 기질·속궁합 심층) & 추가 정보 보기",
+    secretHeading: "상대 비밀 해석(은밀한 끌림·친밀 궁합 심층) & 추가 정보 보기",
     showClassic: true,
     showSecret: true,
     pair: { me: myNoble, myName: myName || "나", otherName: otherName || "상대" }
@@ -486,10 +486,10 @@ function mountPairAccordions(elId, { myNoble, targetNoble, myName, otherName, ta
       key: "pair:compat",
       cardClass: "nob-card nob-acc-compat",
       icon: "✨",
-      kicker: "궁합 · 외모·인기 비교",
-      summary: "외모·인기 등급과 체감 비교",
-      teaser: "상대의 외모·인기 등급과 매력 타입, 나와 비교했을 때의 체감 포인트를 펼쳐서 확인해 보세요.",
-      label: "궁합·외모·인기 비교",
+      kicker: "궁합 · 인상·호감 분위기 비교",
+      summary: "인상·호감 분위기와 체감 비교",
+      teaser: "상대의 인상·호감 분위기와 매력 타입, 나와 비교했을 때의 체감 포인트를 펼쳐서 확인해 보세요.",
+      label: "궁합·인상·호감 분위기 비교",
       bodyHtml: `<div class="match-acc-body">${charmInner}</div>`
     });
   }
@@ -502,8 +502,8 @@ function mountPairAccordions(elId, { myNoble, targetNoble, myName, otherName, ta
       cardClass: "nob-card nob-acc-report",
       icon: "📊",
       kicker: "사주 궁합 리포트",
-      summary: "오행 밸런스 · 성격·재물·속궁합",
-      teaser: "종합 궁합 점수와 오행 밸런스, 성격·재물·속궁합 해석을 펼쳐서 확인해 보세요.",
+      summary: "오행 밸런스 · 성격·재물·은밀한 궁합",
+      teaser: "종합 궁합 점수와 오행 밸런스, 성격·재물·은밀한 궁합 해석을 펼쳐서 확인해 보세요.",
       label: "사주 궁합 리포트",
       bodyHtml: matchReportBodyHtml(report, barMe, barOther)
     });
@@ -612,10 +612,10 @@ export function renderPairResult(data) {
         <div class="score-axes pair-axes">
           <div><span>성격 궁합</span><b>${compat.personality}</b></div>
           <div><span>재물 시너지</span><b>${compat.wealth}</b></div>
-          <div><span>속궁합</span><b>${compat.sexual}</b></div>
+          <div><span>은밀한 궁합</span><b>${compat.sexual}</b></div>
         </div>
         ${elementLineHtml(my.summary, partner.summary)}
-        <p class="hint mt10">아래 버튼을 눌러 <b>외모·인기 비교 · 귀격 등급 · 고전 세부 해석 · 비밀 해석(속궁합) · 궁합 리포트 · 조언</b>을 항목별로 펼쳐 보세요.</p>
+        <p class="hint mt10">아래 버튼을 눌러 <b>인상·호감 분위기 비교 · 귀격 등급 · 고전 세부 해석 · 비밀 해석(친밀 궁합) · 궁합 리포트 · 조언</b>을 항목별로 펼쳐 보세요.</p>
         <p class="share-card-brand">saju-match.com · 사주매치</p>
         <div class="sec-share-row" data-html2canvas-ignore="true">
           <button type="button" class="sec-share-btn" data-share-btn data-share-target="#pair-summary-card"

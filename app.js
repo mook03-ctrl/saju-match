@@ -1,18 +1,18 @@
 import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
 import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, where, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
-import { evaluateNobleSaju, renderNobleBlock, setAdultGate, refreshNobleBlocks } from "./saju-noble.js?v=20";
-import { evaluateTendency, setTendencyCard, tendencyShareUrl, tendencyCardHtml, decodeTendencyCode, tendencyCodeOf } from "./saju-tendency.js?v=9";
+import { evaluateNobleSaju, renderNobleBlock, setAdultGate, refreshNobleBlocks } from "./saju-noble.js?v=21";
+import { evaluateTendency, setTendencyCard, tendencyShareUrl, tendencyCardHtml, decodeTendencyCode, tendencyCodeOf } from "./saju-tendency.js?v=10";
 import { renderFortuneStory } from "./saju-story.js?v=13";
-import { computeTodayFortune, scoreBand, getYongsinInfo, pickSupplementEl } from "./saju-fortune-calc.js?v=6";
+import { computeTodayFortune, scoreBand, getYongsinInfo, pickSupplementEl } from "./saju-fortune-calc.js?v=7";
 import { shareElement, prepareShareImage, initShareActions } from "./saju-share.js?v=1";
-import { pickHook, FORTUNE_HOOKS, APPEARANCE_HOOKS } from "./saju-hook-data.js?v=4";
+import { pickHook, FORTUNE_HOOKS, APPEARANCE_HOOKS } from "./saju-hook-data.js?v=5";
 import {
     initAccount, onAccountChange, getCurrentUser, loadSavedProfile, saveSavedProfile,
     signInWithGoogle, googleAuthErrorMessage, trackLoginCta, signOutGoogle, routeAfterLogin
 } from "./account.js?v=5";
 import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=21";
 import { computeStrength, computeYongsin, computeLuck } from "./manseryeok/manseryeok-calc.js?v=5";
-import { buildDaYunReadings } from "./manseryeok/manseryeok-luck-readings.js?v=4";
+import { buildDaYunReadings } from "./manseryeok/manseryeok-luck-readings.js?v=5";
 import { logSajuSearch } from "./saju-search-log.js?v=1";
 
 // Firebase configuration (reused from Todac)
@@ -144,7 +144,7 @@ const PERSONALITY_TIPS = {
         "己": { traits: "꼼꼼하고 은근한 리더십이 있으며 자신의 울타리 안에 있는 사람에게는 희생정신과 배려심이 아주 강합니다.", attraction: "해맑고 귀여운 소녀 이미지이면서도 기댈 수 있는 어른스러운 여성(엄마나 장녀 느낌)을 좋아합니다. 자기주장이 너무 세거나 예측 불가능하게 불안하게 만드는 여성은 기피합니다." },
         "庚": { traits: "확실하고 군더더기가 없으며, 시도와 도전을 좋아해 주목받는 스타성이 있습니다.", attraction: "항상 신선하고 깨끗하며 색다른 모습으로 꾸미는 여성에게 호감이 상승합니다. 잔소리보다는 부드럽게 다독여서 자신의 실수를 스스로 깨닫게 해주는 여성에게 약합니다." },
         "辛": { traits: "겉으론 실속을 잘 챙기고 여우 같지만, 생각보다 여리고 정교합니다. 눈치가 빨라 다 알면서도 모르는 척하며 상처를 평생 잊지 않습니다.", attraction: "리더십 있고 생활력이 강하며 앞장서는 전문직 여성을 좋아합니다. 자신의 고민을 해석하고 안심시켜 주며 리드해 줄 수 있는 여성이 잘 맞습니다." },
-        "壬": { traits: "다정하게 안아주는 센스남으로, 다방면에 능하고 옷도 잘 입으며 잘 놉니다. 이상형을 만나면 집착이 심해지기도 합니다.", attraction: "눈이 상당히 높은 편이며 외모(몸매 등)가 평균 이상이어야 하며 무엇보다 여성의 능력, 생활력, 전문성을 매우 중요하게 봅니다. 속궁합과 배려가 잘 맞는 친구 같은 이성도 선호합니다." },
+        "壬": { traits: "다정하게 안아주는 센스남으로, 다방면에 능하고 옷도 잘 입으며 잘 놉니다. 이상형을 만나면 집착이 심해지기도 합니다.", attraction: "눈이 상당히 높은 편이며 외모(몸매 등)가 평균 이상이어야 하며 무엇보다 여성의 능력, 생활력, 전문성을 매우 중요하게 봅니다. 은밀한 궁합과 배려가 잘 맞는 친구 같은 이성도 선호합니다." },
         "癸": { traits: "속을 알 수 없지만 다정하고 섬세하게 맞춰주어 '여자들이 잊지 못하는 남자 1위'로 꼽힙니다. 가정적이지만 내 것에 대한 욕심과 계산적인 면도 있습니다.", attraction: "유치원 교사처럼 밝고 모범적인 행동으로 자신을 웃게 해주는 여성을 좋아합니다. 사소한 챙김과 배려에 크게 감동하며 권위적이거나 심부름을 유발하면 오히려 관계가 망가집니다." }
     },
     "female": {
@@ -800,7 +800,7 @@ function getSecretLoveComment(sajuResult, gender) {
     return ""; // 조건(남자 편재, 여자 편관)에 해당하지 않으면 코멘트 없음
 }
 
-// 사주 귀격(희소성) 등급 + 심층(고전 세부 해석)·비밀(성적 기질·속궁합)·재물복·투자 섹션 — 홈 사주 결과에 붙인다
+// 사주 귀격(희소성) 등급 + 고전 세부 해석·비밀(은밀한 끌림·친밀 궁합)·재물 성향 참고 섹션 — 홈 사주 결과에 붙인다
 function renderNobleSection(name, sajuResult) {
     const root = document.getElementById('noble-section');
     if (!root || !sajuResult || !sajuResult.palja) return;
@@ -824,7 +824,7 @@ function renderNobleSection(name, sajuResult) {
     }
 }
 
-// 내 사주 보기·오늘 운세(#fortune) 결과에도 같은 내 사주 분석(귀격 등급·고전 세부 해석·비밀 해석·재물복·투자) 4개 아코디언을 붙인다
+// 내 사주 보기·오늘 운세(#fortune) 결과에도 같은 내 사주 분석(귀격 등급·고전 세부 해석·비밀 해석·재물 성향 참고) 4개 아코디언을 붙인다
 function renderFortuneNobleSection(name, palja, today, noblePre) {
     const root = document.getElementById('fortune-noble-section');
     const wrap = document.getElementById('fortune-noble-wrap');
@@ -1690,7 +1690,7 @@ function traitLineByScore(tenGod, key, score) {
 }
 
 /* =========================================================
-   💰 오늘의 투자 방향 + 🛡 사주 맞춤 보험 제안
+   💰 재물 성향·자산 유형 참고 + 🛡 오행 기반 보장 영역 참고
    사주 원국의 오행 분포와 오늘 일진의 십신을 조합한 참고 콘텐츠
    ========================================================= */
 const FIN_ASSET_CHIPS = ["적립식 ETF", "배당주", "예적금·채권", "파킹통장·CMA", "금·달러 환테크", "ISA·연금저축", "분산투자·리스크 관리"];
@@ -1701,42 +1701,42 @@ const FIN_ELEMENT_INFO = {
     "목": {
         han: "木", organ: "근골격·눈·간",
         assets: ["적립식 ETF", "ISA·연금저축"],
-        strongTip: "계획만 세우고 실행이 밀리기 쉬운 구조입니다. 자동이체로 '한 번 정하면 손대지 않는' 적립식 ETF가 잘 맞습니다.",
-        weakTip: "성장의 동력이 얇은 구조입니다. ISA·연금저축 안에서 적립식 ETF를 길게 쌓는 편이 어울립니다.",
+        strongTip: "계획만 세우고 실행이 밀리기 쉬운 구조입니다. 자동이체로 '한 번 정하면 손대지 않는' 적립식 ETF 같은 유형이 성향 참고로 잘 어울립니다.",
+        weakTip: "성장의 동력이 얇은 구조입니다. ISA·연금저축 안에서 적립식 ETF를 길게 쌓는 유형이 성향상 어울린다고 봅니다.",
         insurance: "골절·상해보험",
-        insReason: "木은 근골격과 눈을 주관합니다. 木이 {w} 사주라, 운동·이동 중 다리와 허리 부상에 대한 대비가 다른 보장보다 먼저입니다."
+        insReason: "木은 근골격과 눈을 주관합니다. 木이 {w} 사주라, 운동·이동 중 다리와 허리 부상에 대한 보장 영역을 참고로 함께 살펴볼 수 있습니다."
     },
     "화": {
         han: "火", organ: "심혈관·혈압",
         assets: ["분산투자·리스크 관리"],
-        strongTip: "오르내림에 끌려 매매 횟수가 늘기 쉬운 구조입니다. 분산투자·리스크 관리 규칙을 종이에 적어 두세요.",
-        weakTip: "수익보다 방어가 먼저인 구조입니다. 예적금·채권 비중을 확인하고 무리한 베팅은 미루는 편이 낫습니다.",
+        strongTip: "오르내림에 끌려 매매 횟수가 늘기 쉬운 구조입니다. 분산투자·리스크 관리 규칙을 종이에 적어 두는 유형이 어울립니다.",
+        weakTip: "수익보다 방어가 먼저인 구조입니다. 예적금·채권 비중을 살펴보고 무리한 베팅을 미루는 성향이 어울립니다.",
         insurance: "암·심뇌혈관 2대 질병 진단비",
-        insReason: "火는 심혈관과 혈압을 주관합니다. 火가 {w} 사주라, 큰 병으로 한 번에 생기는 목돈을 2대 질병 진단비로 미리 세워 두는 편이 맞습니다."
+        insReason: "火는 심혈관과 혈압을 주관합니다. 火가 {w} 사주라, 큰 병으로 한 번에 생기는 목돈을 2대 질병 진단비 영역과 함께 참고해 살펴볼 수 있습니다."
     },
     "토": {
         han: "土", organ: "소화기·위장",
         assets: ["예적금·채권", "파킹통장·CMA"],
-        strongTip: "안정만 좇다 물가에 뒤처지기 쉬운 구조입니다. 예적금·채권에만 두지 말고 적립식 ETF를 소액이라도 섞으세요.",
-        weakTip: "돈이 새는 구멍이 생기기 쉬운 구조입니다. 파킹통장·CMA로 생활비를 분리하고 고정지출을 먼저 잠그세요.",
+        strongTip: "안정만 좇다 물가에 뒤처지기 쉬운 구조입니다. 예적금·채권에만 두지 않고 적립식 ETF를 소액이라도 섞는 유형을 참고해 볼 수 있습니다.",
+        weakTip: "돈이 새는 구멍이 생기기 쉬운 구조입니다. 파킹통장·CMA로 생활비를 분리하고 고정지출을 먼저 잠그는 유형이 어울립니다.",
         insurance: "실손의료비보험",
-        insReason: "土는 소화기와 위장을 주관합니다. 土가 {w} 사주라, 통원과 처방이 잦아질 때를 대비해 실손의료비를 촘촘히 채우는 게 우선입니다."
+        insReason: "土는 소화기와 위장을 주관합니다. 土가 {w} 사주라, 통원과 처방이 잦아질 때를 대비한 실손의료비 영역을 참고로 함께 살펴볼 수 있습니다."
     },
     "금": {
         han: "金", organ: "치아·호흡기·뼈",
         assets: ["배당주", "분산투자·리스크 관리"],
-        strongTip: "지나친 절약과 규칙으로 기회를 놓치기 쉬운 구조입니다. 배당주처럼 현금흐름이 남는 자산을 소량 편입해 보세요.",
-        weakTip: "결실을 챙기는 힘이 약한 구조입니다. 배당주와 리스크 관리 규칙으로 '남는 구조'를 만들어 두세요.",
+        strongTip: "지나친 절약과 규칙으로 기회를 놓치기 쉬운 구조입니다. 배당주처럼 현금흐름이 남는 자산 유형이 성향 참고로 어울립니다.",
+        weakTip: "결실을 챙기는 힘이 약한 구조입니다. 배당주와 리스크 관리 규칙으로 '남는 구조'를 만들어 두는 유형이 어울립니다.",
         insurance: "치아보험",
-        insReason: "金은 치아와 호흡기, 뼈를 주관합니다. 金이 {w} 사주라, 임플란트·보철처럼 보험 적용이 적은 치과 치료비를 치아보험으로 메워 두세요."
+        insReason: "金은 치아와 호흡기, 뼈를 주관합니다. 金이 {w} 사주라, 임플란트·보철처럼 보험 적용이 적은 치과 치료비를 치아보험 영역과 함께 비교해 보는 참고가 될 수 있습니다."
     },
     "수": {
         han: "水", organ: "신장·관절·방광",
         assets: ["파킹통장·CMA", "금·달러 환테크"],
-        strongTip: "유동성만 쌓이고 굴리는 힘이 떨어지기 쉬운 구조입니다. 파킹통장·CMA에 세워 둔 돈의 상한을 정해 두세요.",
-        weakTip: "비상금의 흐름이 마른 구조입니다. 파킹통장·CMA로 생활비 3~6개월치를 먼저 세우고, 금·달러 환테크로 분산해 보세요.",
+        strongTip: "유동성만 쌓이고 굴리는 힘이 떨어지기 쉬운 구조입니다. 파킹통장·CMA에 세워 둔 돈의 상한을 정해 두는 유형이 어울립니다.",
+        weakTip: "비상금의 흐름이 마른 구조입니다. 파킹통장·CMA로 생활비 3~6개월치를 먼저 세우고, 금·달러 환테크로 분산하는 유형이 어울립니다.",
         insurance: "간병·장기요양보험",
-        insReason: "水는 신장과 관절을 주관합니다. 水가 {w} 사주라, 나이가 들며 길어지는 관절 치료와 간병 기간을 미리 준비해 두면 좋습니다."
+        insReason: "水는 신장과 관절을 주관합니다. 水가 {w} 사주라, 나이가 들며 길어지는 관절 치료와 간병 기간을 대비한 간병·장기요양 영역을 참고로 함께 살펴볼 수 있습니다."
     }
 };
 
@@ -1751,52 +1751,52 @@ const FIN_TENGOD_ASSETS = {
 const FIN_TENGODS = {
     "비견": {
         key: "주관과 독립",
-        line: "내 돈은 내가 결정하는 날입니다. 남의 수익 인증에 흔들리지 말고, 정해 둔 적립식 ETF 자동이체 금액만 확인하세요.",
+        line: "내 돈은 내가 결정하는 날로 보는 성향입니다. 남의 수익 인증에 흔들리기보다 정해 둔 적립식 ETF 자동이체 금액을 되짚어 보기 좋은 날이에요.",
         caution: "동업·보증·'같이 하자'는 제안은 오늘 결정하지 마세요."
     },
     "겁재": {
         key: "경쟁과 자극",
-        line: "라이벌의 성과가 눈에 들어오는 날입니다. 비교 대신 내 계좌의 분산투자·리스크 관리 비중을 점검하는 데 쓰세요.",
+        line: "라이벌의 성과가 눈에 들어오는 날로 보는 성향입니다. 비교보다 내 계좌의 분산투자·리스크 관리 비중을 점검해 보기 좋은 날이에요.",
         caution: "경쟁심에 따른 과시 소비와 레버리지(신용·미수)는 오늘 가장 비싼 실수입니다."
     },
     "식신": {
         key: "생산과 여유",
-        line: "현금흐름이 부드러운 날입니다. 고정지출을 정리하고 남는 돈을 적립식 ETF·예적금으로 자동 배분해 두기 좋습니다.",
+        line: "현금흐름이 부드러운 날로 보는 성향입니다. 고정지출을 정리하고 남는 돈을 적립식 ETF·예적금으로 자동 배분해 보기 좋은 날이에요.",
         caution: "기분 좋은 소비가 늘기 쉬우니 먹고 마시는 데 쓰는 돈의 상한만 정해 두세요."
     },
     "상관": {
         key: "표현과 파격",
-        line: "남다른 아이디어가 떠오르는 날입니다. 다만 새로운 금융상품에 끌리는 충동은 메모만 하고 하루 묵혀 두세요.",
+        line: "남다른 아이디어가 떠오르는 날로 보는 성향입니다. 다만 새로운 금융상품에 끌리는 충동은 메모만 해 두고 하루 묵혀 보는 편이 낫습니다.",
         caution: "수익 구조가 복잡한 신상품은 오늘 결론을 내리지 않는 편이 안전합니다."
     },
     "편재": {
         key: "확장과 기회",
-        line: "돈이 크게 들어오고 크게 나가는 날입니다. 기회가 보이면 소액 분산으로 접근하고, 금·달러 환테크 같은 분산 수단을 함께 두세요.",
+        line: "돈이 크게 들어오고 크게 나가는 날로 보는 성향입니다. 기회가 보이면 소액 분산으로 접근하고, 금·달러 환테크 같은 분산 수단을 함께 두는 유형으로 설명돼요.",
         caution: "한 곳에 몰아 넣는 베팅은 금물입니다. 들어온 돈의 절반은 파킹통장·CMA에 세워 두세요."
     },
     "정재": {
         key: "안정과 결과",
-        line: "재테크에 가장 정직한 날입니다. 적립식 ETF 납입일, 예적금 만기, 배당주 배당일을 확인하고 계획대로만 굴리세요.",
+        line: "재테크에 가장 정직한 날로 보는 성향입니다. 적립식 ETF 납입일, 예적금 만기, 배당주 배당일을 확인하고 계획대로 굴리는 유형이 어울립니다.",
         caution: "수익률을 서두르지 마세요. 오늘의 성과는 '계획을 지켰는가'로만 판단하면 됩니다."
     },
     "편관": {
         key: "압박과 인내",
-        line: "외부 압박이 큰 날입니다. 수익을 내야 한다는 조급함이 판단을 흐리니 방어 자산(예적금·채권) 비중부터 확인하세요.",
+        line: "외부 압박이 큰 날로 보는 성향입니다. 수익을 내야 한다는 조급함이 판단을 흐릴 수 있으니 방어 자산(예적금·채권) 비중부터 확인해 보기 좋은 날이에요.",
         caution: "고위험·고수익 제안과 급한 돈 쓸 일로 인한 손절은 오늘 피하세요."
     },
     "정관": {
         key: "명예와 규칙",
-        line: "원칙이 통하는 날입니다. ISA·연금저축의 세제 한도와 연말정산 공제 항목을 정리하기에 가장 좋습니다.",
+        line: "원칙이 통하는 날로 보는 성향입니다. ISA·연금저축의 세제 한도와 연말정산 공제 항목을 정리해 보기 좋은 날이에요.",
         caution: "규정을 벗어난 편법·우회 투자 제안은 오늘 거절하는 게 이득입니다."
     },
     "편인": {
         key: "직관과 몰입",
-        line: "공부가 돈이 되는 날입니다. 배당주와 ETF의 구조, 금리와 환율의 관계를 한 시간만 파고들어 보세요.",
+        line: "공부가 돈이 되는 날로 보는 성향입니다. 배당주와 ETF의 구조, 금리와 환율의 관계를 한 시간만 파고들기 좋은 날이에요.",
         caution: "혼자만의 확신으로 검증 없이 뛰어드는 것은 경계하세요."
     },
     "정인": {
         key: "수용과 보살핌",
-        line: "도움을 받아 정리하는 날입니다. 연금저축·ISA처럼 세제 혜택으로 지켜 주는 계좌를 점검하기 좋습니다.",
+        line: "도움을 받아 정리하는 날로 보는 성향입니다. 연금저축·ISA처럼 세제 혜택으로 지켜 주는 계좌를 점검해 보기 좋은 날이에요.",
         caution: "권유에 따른 가입은 하루 묵혀 두고 수수료와 해지 조건을 먼저 확인하세요."
     }
 };
@@ -1810,8 +1810,8 @@ const FIN_CARD_INFO = {
         fee: "월 실적 낮은 카드 우선, 연회비 대비 혜택 계산",
         style: "대중교통·구독·생활비 할인형 신용카드, 친환경·모빌리티 혜택 카드",
         benefit: "출퇴근 대중교통과 구독료(음악·영상), 편의점·카페 같은 생활 지출에 청구할인이나 캐시백이 붙는 구조가 잘 맞습니다.",
-        check: "월 실적 조건이 낮은 카드부터 보세요. 혜택을 못 채우면 연회비만 남습니다.",
-        caution: "구독 자동결제를 늘려 실적을 채우면 오히려 새는 돈이 커집니다. 지금 쓰는 구독만 옮겨 담으세요.",
+        check: "월 실적 조건이 낮은 카드부터 비교해 보는 것이 참고 포인트입니다. 혜택을 못 채우면 연회비만 남습니다.",
+        caution: "구독 자동결제를 늘려 실적을 채우면 오히려 새는 돈이 커집니다. 지금 쓰는 구독만 옮겨 담는 편이 낫습니다.",
         cards: [
             {
                 name: "BC 바로카드 그린카드", issuer: "BC카드", tag: "무연회비",
@@ -1845,7 +1845,7 @@ const FIN_CARD_INFO = {
         fee: "프리미엄은 연간 혜택이 연회비를 넘는지 계산",
         style: "외식·쇼핑·여행 적립형 신용카드, 프리미엄 라이프스타일 카드",
         benefit: "외식·카페·온라인 쇼핑·여행 결제에 포인트 적립이 큰 구조가 어울립니다. 여행 적립은 카드사 포인트로 모아 두면 항공·숙박에 쓰기 좋습니다.",
-        check: "연회비가 높은 프리미엄 카드는 한 해 혜택이 연회비를 넘는지 계산해 보고 고르세요.",
+        check: "연회비가 높은 프리미엄 카드는 한 해 혜택이 연회비를 넘는지 계산해 보고 비교하는 것이 참고 포인트입니다.",
         caution: "할인율이 높은 카드일수록 지출도 같이 늘기 쉽습니다. 한도보다 결제 습관이 먼저입니다.",
         cards: [
             {
@@ -1880,8 +1880,8 @@ const FIN_CARD_INFO = {
         fee: "마일리지 유효기간·사용처, 청구할인 월 한도 확인",
         style: "항공 마일리지 적립형, 백화점·대형마트 청구할인형 신용카드",
         benefit: "마일리지 적립이나 백화점·마트 청구할인처럼 살림 지출에 바로 돌아오는 혜택이 잘 맞습니다. 가족 지출이 큰 달에 특히 유리합니다.",
-        check: "마일리지는 사용처와 유효기간을, 청구할인은 월 한도와 제외 항목을 먼저 확인하세요.",
-        caution: "포인트를 쌓기만 하고 안 쓰기 쉽습니다. 연에 한 번은 현금성 혜택으로 정리하세요.",
+        check: "마일리지는 사용처와 유효기간을, 청구할인은 월 한도와 제외 항목을 먼저 확인하는 것이 참고 포인트입니다.",
+        caution: "포인트를 쌓기만 하고 안 쓰기 쉽습니다. 연에 한 번은 현금성 혜택으로 정리해 보는 것이 좋습니다.",
         cards: [
             {
                 name: "현대카드 GOLD FOR LOTTE DEPARTMENT STORE", issuer: "현대카드", tag: "백화점 특화",
@@ -1915,8 +1915,8 @@ const FIN_CARD_INFO = {
         fee: "무실적·연회비 확인, 적립률은 낮아도 단순함",
         style: "전가맹점 무실적 적립형 신용카드, 간편결제 할인형 카드",
         benefit: "실적 조건 없이 모든 가맹점에서 포인트 적립·캐시백이 쌓이는 구조, 카카오페이·삼성페이 같은 간편결제 할인이 붙는 카드가 어울립니다.",
-        check: "무실적 카드는 적립률이 낮은 대신 관리가 쉽습니다. 연회비 대비 실제 적립액을 석 달만 기록해 보세요.",
-        caution: "카드 혜택을 계산하는 데 시간을 쓰기 쉽습니다. 계산이 아까우면 단순한 카드 하나로 끝내세요.",
+        check: "무실적 카드는 적립률이 낮은 대신 관리가 쉽습니다. 연회비 대비 실제 적립액을 석 달만 기록해 비교해 보는 것이 참고 포인트입니다.",
+        caution: "카드 혜택을 계산하는 데 시간을 쓰기 쉽습니다. 계산이 번거로우면 단순한 카드 하나로 끝내는 선택도 있습니다.",
         cards: [
             {
                 name: "현대카드 ZERO Edition3(할인형)", issuer: "현대카드", tag: "무실적",
@@ -1950,8 +1950,8 @@ const FIN_CARD_INFO = {
         fee: "해외 이용 수수료·환율 기준, 라운지 연회비",
         style: "공과금·통신비 자동이체 할인형, 해외결제·공항 라운지 특화 신용카드",
         benefit: "공과금·통신비 자동이체 청구할인, 해외 결제 수수료 우대·환전 혜택, 공항 라운지처럼 '새는 돈을 막는' 혜택이 잘 맞습니다.",
-        check: "해외겸용 카드는 해외 이용 수수료와 환율 기준을 확인하세요. 라운지 카드는 출국 횟수로 연회비를 따져 보면 됩니다.",
-        caution: "결제가 잦은 사주라 자동이체를 카드로 몰면 청구서가 커집니다. 고정지출만 묶어 두세요.",
+        check: "해외겸용 카드는 해외 이용 수수료와 환율 기준을 확인하는 것이 참고 포인트입니다. 라운지 카드는 출국 횟수로 연회비를 따져 보면 됩니다.",
+        caution: "결제가 잦은 사주라 자동이체를 카드로 몰면 청구서가 커집니다. 고정지출만 묶어 두는 편이 낫습니다.",
         cards: [
             {
                 name: "현대카드 MX Black Edition2", issuer: "현대카드", tag: "프리미엄",
@@ -2082,7 +2082,6 @@ function renderWealthDirection(targetId, saju) {
             <h4>재물 성향과 보충 방향</h4>
             ${wealthHtml}
             <div class="wd-actions">
-                <a class="wd-btn" href="/finance/loan-calculator/">대출 이자·상환 계산해 보기</a>
                 <a class="wd-btn wd-btn-sub" href="/finance/region-guide/">지역·방향 가이드 보기</a>
             </div>
         </div>
@@ -2148,8 +2147,8 @@ function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod, todaySt
         const strongList = EL_ORDER.filter(el => counts[el] === counts[strongest]);
         const elNames = (list) => list.map(el => `${FIN_ELEMENT_INFO[el].han}(${el})`).join("·");
         const elSummary = flat
-            ? `사주 원국의 오행은 ${distText}로 비교적 고르게 퍼져 있습니다. ${dayText} — 투자 태도의 키는 "${finData.key}"입니다.`
-            : `사주 원국의 오행은 ${distText}입니다. ${elNames(weakList)} 기운이 가장 얇고 ${elNames(strongList)} 기운이 가장 두텁습니다. ${dayText} — 투자 태도의 키는 "${finData.key}"입니다.`;
+            ? `사주 원국의 오행은 ${distText}로 비교적 고르게 퍼져 있습니다. ${dayText} — 재물 성향의 키는 "${finData.key}"입니다.`
+            : `사주 원국의 오행은 ${distText}입니다. ${elNames(weakList)} 기운이 가장 얇고 ${elNames(strongList)} 기운이 가장 두텁습니다. ${dayText} — 재물 성향의 키는 "${finData.key}"입니다.`;
 
         const weakInfo = FIN_ELEMENT_INFO[weakest];
         const weakLine = counts[weakest] >= 3
@@ -2157,9 +2156,9 @@ function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod, todaySt
             : `<strong>${weakInfo.han}(${weakest}) 부족</strong> — ${weakInfo.weakTip}`;
 
         const shapeLine = `<strong>오늘의 십신 천간 ${stemTG}·지지 ${todayTenGod}(${finData.key})</strong> — ${finData.line}`;
-        const checkLine = `<strong>오늘 확인할 것</strong> — ${activeList.join(" · ")}의 비중과 자동이체·납입일.`;
+        const checkLine = `<strong>오늘의 참고 포인트</strong> — ${activeList.join(" · ")} 유형의 비중과 자동이체·납입일을 살펴보는 날.`;
 
-        // 첫 카드(오늘의 투자 방향 / 자산·재테크 성향)는 재물복·투자 아코디언으로 통합돼
+        // 첫 카드(재물 성향 / 자산·재테크 성향)는 재물 성향 참고 아코디언으로 통합돼
         // 요소가 남아 있을 때만 갱신한다 (오늘의 일진 한 줄은 아코디언 본문 상단에 표시).
         const finSummaryEl = document.getElementById('fin-summary');
         if (finSummaryEl) {
@@ -2171,7 +2170,7 @@ function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod, todaySt
             if (finActionsEl) finActionsEl.innerHTML = [weakLine, shapeLine, checkLine]
                 .map(t => `<li>${t}</li>`).join("");
             const finCautionEl = document.getElementById('fin-caution');
-            if (finCautionEl) finCautionEl.innerHTML = `<strong>오늘의 금기</strong> — ${finData.caution}`;
+            if (finCautionEl) finCautionEl.innerHTML = `<strong>오늘의 주의 포인트</strong> — ${finData.caution}`;
         }
 
         // --- 사주 구조: 역마·충·재성 ---
@@ -2200,25 +2199,25 @@ function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod, todaySt
             insItems.push({ name, priority, reason });
         };
 
-        addIns("실손의료비보험", "기본", "어떤 사주든 병원비의 첫 방어선입니다. 입원·통원·처방 실손을 먼저 채워 두면 다른 보장의 빈틈이 줄어듭니다.");
-        addIns(FIN_ELEMENT_INFO[weakest].insurance, "우선", FIN_ELEMENT_INFO[weakest].insReason.replace("{w}", stateWord(counts[weakest])));
-        addIns(FIN_ELEMENT_INFO[second].insurance, "우선", FIN_ELEMENT_INFO[second].insReason.replace("{w}", stateWord(counts[second])));
+        addIns("실손의료비보험", "기본 참고", "일반적인 보장 구조에서 먼저 살펴보는 기본 영역이라는 참고 설명입니다. 입원·통원·처방 실손 영역의 특징을 비교해 보는 자료로 활용할 수 있습니다.");
+        addIns(FIN_ELEMENT_INFO[weakest].insurance, "성향 참고", FIN_ELEMENT_INFO[weakest].insReason.replace("{w}", stateWord(counts[weakest])));
+        addIns(FIN_ELEMENT_INFO[second].insurance, "성향 참고", FIN_ELEMENT_INFO[second].insReason.replace("{w}", stateWord(counts[second])));
         if (move) {
-            addIns("운전자보험·여행자보험", "구조", `사주에 ${hasYeokma ? "역마" : "충"}의 움직임이 보여 이동과 변동이 잦은 구조입니다. 차를 몰거나 떠나는 일이 많은 만큼 운전자보험·여행자보험으로 밖에서의 사고를 방어해 두세요.`);
+            addIns("운전자보험·여행자보험", "구조 참고", `사주에 ${hasYeokma ? "역마" : "충"}의 움직임이 보여 이동과 변동이 잦은 구조입니다. 차를 몰거나 떠나는 일이 많은 만큼 운전자보험·여행자보험 영역을 참고로 함께 비교해 볼 수 있습니다.`);
         }
-        addIns("연금보험", "노후", (jaeCount > 0
-            ? `사주에 재성이 ${jaeCount}개 있습니다. 지금 들어오는 돈의 일부를 연금보험·연금저축으로 옮겨 두면 은퇴 후에도 현금흐름이 끊기지 않습니다.`
-            : `사주에 재성이 거의 보이지 않는 구조입니다. 들어오는 돈을 쌓아 두는 장치가 필요하니 연금보험·연금저축으로 노후 현금흐름을 미리 만들어 두세요.`));
-        addIns("간병·장기요양보험", "노후", "사주가 길게 늘어지는 병을 견디는 힘을 봅니다. 간병·장기요양보험은 가족의 부담을 돈으로 바꿔 두는 보장입니다.");
-        addIns("치아보험", "참고", "사주에서 金(치아·뼈)의 결을 함께 봅니다. 보험 적용이 적은 임플란트·보철을 대비해 두면 좋습니다.");
-        addIns("골절·상해보험", "참고", "木(근골격)의 결을 함께 봅니다. 운동·이동 중 생기는 골절과 상해는 실손만으로는 부족할 때가 있습니다.");
-        addIns("암·심뇌혈관 2대 질병 진단비", "참고", "火(심혈관)의 결을 함께 봅니다. 큰 병의 진단비는 실손과 별개로 목돈을 만들어 두는 보장입니다.");
+        addIns("연금보험", "노후 참고", (jaeCount > 0
+            ? `사주에 재성이 ${jaeCount}개 있습니다. 들어오는 돈의 일부를 연금저축·연금 영역으로 옮겨 두는 흐름을 참고로 볼 수 있으며, 은퇴 후 현금흐름과도 연결해 볼 수 있습니다.`
+            : `사주에 재성이 거의 보이지 않는 구조입니다. 들어오는 돈을 쌓아 두는 장치가 필요한 구조로, 연금 영역을 노후 현금흐름 참고로 함께 살펴볼 수 있습니다.`));
+        addIns("간병·장기요양보험", "노후 참고", "사주가 길게 늘어지는 병을 견디는 힘을 봅니다. 간병·장기요양 영역은 길어진 간병 기간의 부담을 함께 살펴보는 보장 영역으로 참고할 수 있습니다.");
+        addIns("치아보험", "참고", "사주에서 金(치아·뼈)의 결을 함께 봅니다. 보험 적용이 적은 임플란트·보철 비용 영역을 비교해 볼 수 있는 참고입니다.");
+        addIns("골절·상해보험", "참고", "木(근골격)의 결을 함께 봅니다. 운동·이동 중 생기는 골절과 상해 영역은 실손 영역과 함께 비교해 보는 참고가 될 수 있습니다.");
+        addIns("암·심뇌혈관 2대 질병 진단비", "참고", "火(심혈관)의 결을 함께 봅니다. 큰 병의 진단비 영역은 실손과 별개로 목돈을 준비하는 보장 영역으로 참고할 수 있습니다.");
 
         const remaining = FIN_INSURANCE_ALL.filter(name => !used.has(name));
 
         const insSummary = flat
-            ? `오행이 고르게 퍼진 사주라 ${FIN_ELEMENT_INFO[weakest].han}(${weakest}) ${counts[weakest]}개 축부터 보장의 우선순위를 잡았습니다.${move ? " 역마·충의 움직임이 있어 이동·변동 보장도 함께 봅니다." : ""}`
-            : `${FIN_ELEMENT_INFO[weakest].han}(${weakest}) ${counts[weakest]}개, ${FIN_ELEMENT_INFO[second].han}(${second}) ${counts[second]}개로 약한 축을 기준으로 우선순위를 잡았습니다.${move ? " 역마·충의 움직임이 있어 이동·변동 보장도 함께 봅니다." : ""}${isSinyak ? " 신약(쓰임이 넓은 결) 구조라 노후 대비 보장의 비중을 조금 더 두었습니다." : ""}`;
+            ? `오행이 고르게 퍼진 사주라 ${FIN_ELEMENT_INFO[weakest].han}(${weakest}) ${counts[weakest]}개 축부터 보장 영역 참고를 정리했습니다.${move ? " 역마·충의 움직임이 있어 이동·변동 보장 영역도 함께 봅니다." : ""}`
+            : `${FIN_ELEMENT_INFO[weakest].han}(${weakest}) ${counts[weakest]}개, ${FIN_ELEMENT_INFO[second].han}(${second}) ${counts[second]}개로 약한 축을 기준으로 보장 영역 참고를 정리했습니다.${move ? " 역마·충의 움직임이 있어 이동·변동 보장 영역도 함께 봅니다." : ""}${isSinyak ? " 신약(쓰임이 넓은 결) 구조라 노후 대비 보장 영역을 조금 더 함께 봤습니다." : ""}`;
 
         document.getElementById('ins-summary').innerHTML = insSummary;
         document.getElementById('ins-list').innerHTML = insItems.map(it =>
@@ -2230,10 +2229,10 @@ function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod, todaySt
                 <p class="insurance-reason">${it.reason}</p>
             </li>`).join("");
         const restEl = document.getElementById('ins-rest');
-        if (restEl) restEl.innerHTML = remaining.length ? `함께 점검할 보장 — ${remaining.join(" · ")}` : "";
+        if (restEl) restEl.innerHTML = remaining.length ? `함께 비교해 볼 보장 영역 — ${remaining.join(" · ")}` : "";
 
-        // --- 💳 보충 오행 컬러별 카드 추천 (실제 플레이트 색 매칭) ---
-        //     기신 오행은 색으로 권하지 않는다(추천 코디와 같은 규칙). 가장 얇은 오행이 기신이면
+        // --- 💳 보충 오행 컬러별 카드 디자인 특징 비교 (실제 플레이트 색 매칭) ---
+        //     기신 오행은 색으로 권하지 않는다(보충 컬러 규칙과 같은 원칙). 가장 얇은 오행이 기신이면
         //     그다음으로 얇은 오행(기신 제외)을 보충 색으로 잡는다.
         const cardOrder = EL_ORDER.slice()
             .sort((a, b) => (counts[a] - counts[b]) || (EL_ORDER.indexOf(a) - EL_ORDER.indexOf(b)))
@@ -2246,10 +2245,10 @@ function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod, todaySt
         const cardList = cardInfo.cards || [];
         const subCardList = (cardSub.cards || []).filter(c => !cardList.some(o => o.name === c.name));
         const cardSummary = flat
-            ? `오행이 고르게 퍼진 사주라 보충 색은 ${cardInfo.han}(${cardEl}) ${cardInfo.colorName} 계열로 잡았습니다. 아래 카드들은 <strong>실제 플레이트(디자인) 색이 그 계열인 국내 신용카드</strong>입니다.`
+            ? `오행이 고르게 퍼진 사주라 보충 색은 ${cardInfo.han}(${cardEl}) ${cardInfo.colorName} 계열로 잡았습니다. 아래 카드는 <strong>실제 플레이트(디자인) 색이 그 계열로 확인된 국내 신용카드</strong>의 디자인·혜택 특징 비교 정보입니다. 특정 카드 가입을 권하지 않습니다.`
             : cardFellBack
-                ? `가장 얇은 ${FIN_ELEMENT_INFO[weakest].han}(${weakest}) 기운은 기신이라 색으로 권하지 않고, 그다음으로 얇은 ${cardInfo.han}(${cardEl}) 기운을 보충 색(<strong>${cardInfo.colorName}</strong> 계열)으로 잡았습니다. 아래 카드들은 <strong>실제 플레이트(디자인) 색이 그 계열로 확인된 국내 신용카드</strong>입니다.`
-                : `사주에서 ${cardInfo.han}(${cardEl}) 기운이 ${counts[cardEl]}개로 가장 얇아, 보충 색은 <strong>${cardInfo.colorName}</strong> 계열입니다. 지갑을 열 때마다 그 색이 보충 오행을 떠올리게 하는 가벼운 개운 아이템으로 보시면 됩니다. 아래 카드들은 <strong>실제 플레이트(디자인) 색이 그 계열로 확인된 국내 신용카드</strong>입니다.`;
+                ? `가장 얇은 ${FIN_ELEMENT_INFO[weakest].han}(${weakest}) 기운은 기신이라 색으로 권하지 않고, 그다음으로 얇은 ${cardInfo.han}(${cardEl}) 기운을 보충 색(<strong>${cardInfo.colorName}</strong> 계열)으로 잡았습니다. 아래 카드는 <strong>실제 플레이트(디자인) 색이 그 계열로 확인된 국내 신용카드</strong>의 디자인·혜택 특징 비교 정보입니다. 특정 카드 가입을 권하지 않습니다.`
+                : `사주에서 ${cardInfo.han}(${cardEl}) 기운이 ${counts[cardEl]}개로 가장 얇아, 보충 색은 <strong>${cardInfo.colorName}</strong> 계열로 참고해 볼 수 있습니다. 지갑을 열 때마다 그 색이 보충 오행을 떠올리게 하는 가벼운 개운 아이템으로 보시면 됩니다. 아래 카드는 <strong>실제 플레이트(디자인) 색이 그 계열로 확인된 국내 신용카드</strong>의 디자인·혜택 특징 비교 정보이며, 특정 카드 가입을 권하지 않습니다.`;
 
         const cardEls = {
             summary: document.getElementById('card-summary'),
@@ -2298,16 +2297,16 @@ function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod, todaySt
                         <span class="card-benefit-text">${cardInfo.pattern}</span>
                     </div>
                     <div class="card-benefit-row">
-                        <span class="card-benefit-label">고르는 기준</span>
+                        <span class="card-benefit-label">비교 참고 기준</span>
                         <span class="card-benefit-text">${cardInfo.check}</span>
                     </div>`;
             }
             cardEls.actions.innerHTML = [
-                `<strong>이 색이 맞는 이유</strong> — ${cardInfo.benefit}`,
-                `<strong>실적·연회비 체크</strong> — 전월 실적을 못 채우면 혜택이 사라지고 연회비만 남습니다. 위 카드의 전월실적과 연회비를 내 소비 규모에 먼저 대 보세요.`,
-                `<strong>신용카드가 부담되면</strong> — 같은 컬러의 체크카드로 시작해도 됩니다. 체크카드는 연회비·실적 부담이 적고 캐시백이 바로 붙는 경우가 많습니다.`
+                `<strong>색과 성향 참고</strong> — ${cardInfo.benefit}`,
+                `<strong>실적·연회비 참고</strong> — 전월 실적을 못 채우면 혜택이 사라지고 연회비만 남습니다. 위 카드의 전월실적과 연회비를 내 소비 규모와 비교해 보는 참고 항목입니다.`,
+                `<strong>신용카드가 부담되면</strong> — 같은 컬러의 체크카드도 비교해 볼 수 있습니다. 체크카드는 연회비·실적 부담이 적고 캐시백이 바로 붙는 경우가 많습니다.`
             ].map(t => `<li>${t}</li>`).join("");
-            if (cardEls.caution) cardEls.caution.innerHTML = `<strong>오늘의 카드 주의</strong> — ${cardInfo.caution}`;
+            if (cardEls.caution) cardEls.caution.innerHTML = `<strong>카드 관련 참고</strong> — ${cardInfo.caution}`;
         }
 
         renderWealthDirection('wd-section-consulting', { palja, counts });
@@ -2585,14 +2584,14 @@ async function startConsultingAnalysis(opts = {}) {
     document.getElementById('c-remedy').innerHTML = `${astroData.remedy} ${fortune.remedyNote}`;
 
     // 🛡 사주 맞춤 보험 제안 · 💳 보충 오행 컬러 카드 (사주 원국·오늘 일진 기반)
-    //    (기존 '오늘의 투자 방향 / 자산·재테크 성향' 카드는 아래 재물복·투자 아코디언으로 통합)
+    //    (기존 '재물 성향 / 자산·재테크 성향' 카드는 아래 재물 성향 참고 아코디언으로 통합)
     renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod, stemTenGod, fortune.yongsin.giEl);
 
     // 🌗 낮사밤사 — #fortune 결과 안에는 넣지 않는다(별도 #tendency 화면·퀵메뉴에서만)
     // 탭별 해석 카드마다 쌍따옴표 후킹 한마디(점수 구간에 맞는 문구만) + 섹션 공유 버튼
     decorateFortuneAnalysisCards(fortunePalja, { stem: todayStem, branch: todayBranch, tenGod: todayTenGod, tenGodLabel, scores: fortune.scores });
 
-    // 🔎 내 사주 분석(사주 귀격 등급 · 고전 세부 해석 · 비밀 해석 · 재물복·투자 대상 및 전략) — 4개 토글 아코디언
+    // 🔎 내 사주 분석(사주 귀격 등급 · 고전 세부 해석 · 비밀 해석 · 재물 성향·자산 유형 참고) — 4개 토글 아코디언
     const fortuneNoble = renderFortuneNobleSection(name, fortunePalja, { stem: todayStem, branch: todayBranch, tenGod: todayTenGod, tenGodLabel });
 
     // 📜 내 사주 스토리텔링 요약 — 별명·희소성 종 곡선·모순·핵심 미니카드 3종·숙제 3+3
@@ -2653,7 +2652,7 @@ const FEEDBACK_SECTIONS = [
     { key: 'romance', label: '연애·대인' },
     { key: 'wealth', label: '재물·투자' },
     { key: 'health', label: '건강·심리' },
-    { key: 'secret', label: '속궁합·비밀' }
+    { key: 'secret', label: '비밀·은밀한 궁합' }
 ];
 let fortuneFeedbackPalja = null;
 let fbState = { key: '', uid: '', sig: '', overall: 0, matched: [], unmatched: [] };
@@ -2984,8 +2983,8 @@ async function onSajuAccountChanged(u) {
     // (저장된 사주는 '기존 로그인 정보로 조회' 바와 빈칸 조회에서만 사용한다.)
     applySavedProfileUI();
     if (u) { try { sessionStorage.removeItem('sajuGoogleRedirectPending'); } catch (_) { /* ignore */ } }
-    /* 19+ 비밀 해석 로그인 게이트 — 로그인/로그아웃에 맞춰 모든 해석 블록을 다시 그린다
-     * (직전에 누른 19+ 아코디언이 있으면 로그인 직후 자동으로 펼쳐지고, 로그아웃하면 다시 잠긴다) */
+    /* 비밀 해석 로그인 게이트 — 로그인/로그아웃에 맞춰 모든 해석 블록을 다시 그린다
+     * (직전에 누른 비밀 해석 아코디언이 있으면 로그인 직후 자동으로 펼쳐지고, 로그아웃하면 다시 잠긴다) */
     try { refreshNobleBlocks(); } catch (_) { /* ignore */ }
     refreshPairFormIfOpen();
     paintFortuneFeedback();
@@ -3511,7 +3510,7 @@ function initSajuRouting() {
     window.addEventListener('popstate', handleSajuRouteEvent);
     window.addEventListener('hashchange', handleSajuRouteEvent);
 
-    // 공통 메뉴 칩·결과 하단 추천 카드 중 홈 화면 안에서 이동하는 링크
+    // 공통 메뉴 칩·결과 하단 바로가기 카드 중 홈 화면 안에서 이동하는 링크
     document.addEventListener('click', (e) => {
         const link = e.target.closest ? e.target.closest('a[data-saju-nav]') : null;
         if (!link) return;
@@ -3672,7 +3671,7 @@ async function googleSignInWithCta(ctaLocation) {
     }
 }
 
-/* 19+ 비밀 해석(성적 기질·속궁합) 로그인 게이트 — 비로그인 클릭 시 곧바로 Google 로그인, 성공 시 자동으로 펼침 */
+/* 비밀 해석(은밀한 끌림·친밀 궁합) 로그인 게이트 — 비로그인 클릭 시 곧바로 Google 로그인, 성공 시 자동으로 펼침 */
 setAdultGate({
     isLoggedIn: () => !!sajuAccountUser,
     login: async (section) => googleSignInWithCta('adult_gate_' + (section || 'secret'))
