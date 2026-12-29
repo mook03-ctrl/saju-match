@@ -1,7 +1,7 @@
 import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
 import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, where, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
-import { evaluateNobleSaju, renderNobleBlock, setAdultGate, refreshNobleBlocks } from "./saju-noble.js?v=21";
-import { evaluateTendency, setTendencyCard, tendencyShareUrl, tendencyCardHtml, decodeTendencyCode, tendencyCodeOf } from "./saju-tendency.js?v=10";
+import { evaluateNobleSaju, renderNobleBlock, setAdultGate, refreshNobleBlocks, openNobleSection } from "./saju-noble.js?v=22";
+import { evaluateTendency, setTendencyCard, tendencyShareUrl, tendencyCardHtml, decodeTendencyCode, tendencyCodeOf } from "./saju-tendency.js?v=11";
 import { renderFortuneStory } from "./saju-story.js?v=13";
 import { computeTodayFortune, scoreBand, getYongsinInfo, pickSupplementEl } from "./saju-fortune-calc.js?v=7";
 import { shareElement, prepareShareImage, initShareActions } from "./saju-share.js?v=1";
@@ -10,7 +10,7 @@ import {
     initAccount, onAccountChange, getCurrentUser, loadSavedProfile, saveSavedProfile,
     signInWithGoogle, googleAuthErrorMessage, trackLoginCta, signOutGoogle, routeAfterLogin
 } from "./account.js?v=5";
-import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=21";
+import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=22";
 import { computeStrength, computeYongsin, computeLuck } from "./manseryeok/manseryeok-calc.js?v=5";
 import { buildDaYunReadings } from "./manseryeok/manseryeok-luck-readings.js?v=5";
 import { logSajuSearch } from "./saju-search-log.js?v=1";
@@ -850,6 +850,35 @@ function renderFortuneNobleSection(name, palja, today, noblePre) {
         console.warn('[noble] fortune render failed:', e && e.message || e);
         root.innerHTML = '';
         if (wrap) wrap.classList.add('hidden');
+        return null;
+    }
+}
+
+/* 🌙 낮사밤사(#tendency) 카드 바로 아래 — 비밀 해석 아코디언 하나만 붙인다.
+ *   카드 안내 문구의 '아래 비밀 해석' 링크·'비밀 해석 바로 보기' 버튼이 이 아코디언으로 이어진다. */
+function renderTendencyNobleSection(name, palja) {
+    const root = document.getElementById('tendency-noble-section');
+    if (!root || !palja) return null;
+    try {
+        const noble = evaluateNobleSaju(palja);
+        if (!noble) { root.innerHTML = ''; root.classList.add('hidden'); return null; }
+        root.classList.remove('hidden');
+        renderNobleBlock(root, {
+            keyPrefix: 'tendency',
+            noble,
+            palja,
+            name,
+            freeTitle: '👑 사주 귀격(희소성) 등급',
+            shareUrl: location.origin + '/#tendency',
+            showFree: false,
+            showClassic: false,
+            showSecret: true,
+            showWealth: false
+        });
+        return noble;
+    } catch (e) {
+        console.warn('[noble] tendency render failed:', e && e.message || e);
+        root.innerHTML = '';
         return null;
     }
 }
@@ -3469,6 +3498,7 @@ async function startTendencyAnalysis(opts = {}) {
 
     beginSajuView('tendency', opts.push !== false);
     setTendencyCard(host, t, { key: 'standalone', name, variant: 'full' });
+    renderTendencyNobleSection(name, palja); // 🌙 카드 아래 비밀 해석 아코디언 — 안내 문구의 '비밀 해석' 링크가 여기로 이어짐
     markViewRendered('tendency');
     sajuPendingView = null;
     showOnlySajuScreen('tendency-section');
@@ -3517,6 +3547,23 @@ function initSajuRouting() {
         e.preventDefault();
         tendencySharedView = null;
         goSajuView(link.dataset.sajuNav);
+    });
+
+    // 🌗 낮사밤사 카드의 '아래 비밀 해석' 링크·'비밀 해석 바로 보기' 버튼 — 같은 화면 카드 아래 비밀 해석 아코디언을 펼치고 그 자리로 이동
+    document.addEventListener('click', (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest('[data-tend-secret]') : null;
+        if (!btn) return;
+        e.preventDefault();
+        const screen = btn.closest('.screen');
+        const screenId = screen ? screen.id : '';
+        let block = null;
+        if (screenId === 'tendency-section') block = document.getElementById('tendency-noble-section');
+        else if (screenId === 'result-section') block = document.getElementById('noble-section');
+        if (!block && screen) block = screen.querySelector('[data-noble-block]');
+        if (block && openNobleSection(block, 'secret')) return;
+        // 아직 비밀 해석 블록이 없으면 오늘 운세·내 사주 보기 화면으로 안내한다
+        goSajuView('fortune');
+        showFormHint('오늘 운세·내 사주 보기의 내 사주 분석에서 비밀 해석을 펼쳐 볼 수 있어요.', 'notice');
     });
 
     // 홈 진입 버튼: 나와 상대방 궁합 보기 / 낮사밤사 반전 분석

@@ -18,8 +18,8 @@ import {
   charmDetailInnerHtml, matchReportBodyHtml, matchAdviceBodyHtml, elementBarsHtml,
   elementLineHtml, esc, computeCompatTimeline
 } from "./compat-engine.js?v=8";
-import { evaluateNobleSaju, makeNobleSpecs, renderNobleBlock, refreshNobleBlocks } from "./saju-noble.js?v=21";
-import { evaluateTendency, pairTendencyHtml, tendencyShareUrl } from "./saju-tendency.js?v=10";
+import { evaluateNobleSaju, makeNobleSpecs, renderNobleBlock, refreshNobleBlocks } from "./saju-noble.js?v=22";
+import { evaluateTendency, pairTendencyHtml, tendencyShareUrl } from "./saju-tendency.js?v=11";
 import { prepareShareImage } from "./saju-share.js?v=1";
 import { pickHook, PAIR_HOOKS } from "./saju-hook-data.js?v=5";
 import { logSajuSearch } from "./saju-search-log.js?v=1";

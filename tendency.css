@@ -161,7 +161,28 @@
   font-size: 0.76rem; line-height: 1.62; color: #4a3d37;
 }
 .tend-basis-k { font-weight: 800; color: #0f172a; }
-.tend-secret-note { margin: 4px 0 2px; font-size: 0.73rem; color: #6d28d9; font-weight: 600; }
+.tend-secret-note { margin: 4px 0 0; font-size: 0.73rem; color: #6d28d9; font-weight: 600; line-height: 1.6; }
+/* ── 🌙 비밀 해석 연결: 문구 속 링크 + 바로 보기 버튼 ── */
+.tend-secret-inline {
+  display: inline; margin: 0; padding: 0 1px; border: 0; background: none;
+  font: inherit; font-weight: 800; color: #5b21b6; text-decoration: underline; text-underline-offset: 2px;
+  cursor: pointer;
+}
+.tend-secret-cta {
+  display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 7px; padding: 10px 12px;
+  border: 1px solid #ddd6fe; border-radius: 12px; background: linear-gradient(135deg, #f5f3ff 0%, #eef2ff 100%);
+  color: #4c1d95; text-align: left; font-family: 'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.2s;
+}
+.tend-secret-cta:hover { box-shadow: 0 8px 16px -12px rgba(109, 40, 217, 0.55); }
+.tend-secret-cta:active { transform: scale(0.99); }
+.tend-secret-cta-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.tend-secret-cta-main { display: block; font-size: 0.84rem; font-weight: 800; line-height: 1.3; color: #4c1d95; }
+.tend-secret-cta-sub { display: block; font-size: 0.68rem; font-weight: 600; line-height: 1.3; color: #6d28d9; opacity: 0.9; }
+.tend-secret-cta-arrow { flex: 0 0 auto; font-size: 0.95rem; font-weight: 800; line-height: 1; color: #6d28d9; }
+/* 낮사밤사 단독 화면(#tendency) 카드 바로 아래 비밀 해석 아코디언 자리 */
+.tendency-noble-section { margin: 1.1rem 0 0; min-width: 0; }
+.tendency-noble-section:empty { display: none; }
 .tend-foot { margin: 9px 0 0; text-align: center; font-size: 0.64rem; color: #a3958d; }
 
 /* 버튼 */

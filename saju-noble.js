@@ -2868,3 +2868,48 @@ export function refreshNobleBlocks(openId) {
     renderNobleBlock(container, ctx, openId ? { justUnlocked: openId } : {});
   }
 }
+
+/* 낮사밤사 카드의 '비밀 해석' 안내 링크·버튼에서 호출 — 지정한 아코디언(기본 secret)을 펼치고 그 자리로 스크롤한다.
+ *  - 잠긴 비밀 해석(비로그인)은 펼쳐서 잠금 안내와 Google 로그인 버튼이 보이게만 한다(로그인 팝업은 직접 누를 때만).
+ *  - 로그인 상태가 바뀌어 블록을 다시 그려도 펼친 상태가 유지되도록 ctx._open 도 함께 기록한다. */
+export function openNobleSection(container, id = "secret", opts = {}) {
+  if (!container) return false;
+  const ctx = blockRegistry.get(container);
+  if (ctx) {
+    if (!ctx._open || typeof ctx._open !== "object") ctx._open = {};
+    ctx._open[id] = true;
+  }
+  const card = container.querySelector(`[data-noble-card="${id}"]`);
+  if (!card) return false;
+  if (!card.classList.contains("is-open")) {
+    card.classList.add("is-open");
+    const toggle = card.querySelector(`[data-noble-toggle="${id}"]`);
+    if (toggle) toggle.setAttribute("aria-expanded", "true");
+    const body = card.querySelector(".nob-acc-body");
+    if (body) body.setAttribute("aria-hidden", "false");
+    const label = card.querySelector("[data-noble-toggle-label]");
+    if (label) label.textContent = "접기";
+  }
+  card.classList.remove("nob-pop");
+  void card.offsetWidth;
+  card.classList.add("nob-pop");
+  setTimeout(() => card.classList.remove("nob-pop"), 950);
+  if (opts.scroll !== false) {
+    /* 펼침 transition(grid-template-rows 0.3s)이 끝난 뒤 문서 높이로 다시 한 번 계산해 스크롤한다 —
+     * 몸통이 펼쳐지는 중에 계산하면 페이지 끝에 걸려 중간까지만 내려가 멈춘다. */
+    const doScroll = () => {
+      try {
+        const bar = document.getElementById("saju-quick-nav");
+        const barBottom = bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0;
+        const top = card.getBoundingClientRect().top + (window.pageYOffset || 0) - barBottom - 10;
+        window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+      } catch (_) {
+        try { card.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (_) { /* ignore */ }
+      }
+    };
+    doScroll();
+    setTimeout(doScroll, 380);
+  }
+  return true;
+}
+

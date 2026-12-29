@@ -18,7 +18,7 @@ import {
 } from "./saju-noble-data.js?v=8";
 import { SINSAL_INFO } from "./manseryeok/manseryeok-data.js?v=5";
 import { describePalja, computeStrength, computeYongsin } from "./manseryeok/manseryeok-calc.js?v=5";
-import { getSectionMode, isSectionUnlocked, requestNobleUnlock } from "./saju-noble.js?v=21";
+import { getSectionMode, isSectionUnlocked, requestNobleUnlock } from "./saju-noble.js?v=22";
 
 const GROUP_ORDER = ["비겁", "식상", "재성", "관성", "인성"];
 const EL_CLASS = { "목": "wood", "화": "fire", "토": "earth", "금": "metal", "수": "water" };

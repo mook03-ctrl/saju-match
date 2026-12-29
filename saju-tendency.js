@@ -526,8 +526,15 @@ export function tendencyCardHtml(t, opts = {}) {
       </div>`
     : "";
 
+  /* 🌙 비밀 해석 연결 — 문구 안의 '아래 비밀 해석'과 바로 아래 '비밀 해석 바로 보기' 버튼 모두
+   *    같은 화면 카드 아래 비밀 해석 아코디언으로 이어진다(app.js 가 [data-tend-secret] 클릭을 처리).
+   *    공유 이미지에는 문구만 남기고 버튼은 data-html2canvas-ignore 로 뺀다. */
   const secretNote = (!isFriend && opts.showSecretNote !== false)
-    ? `<p class="tend-secret-note">🌙 더 은밀한 밤사주 이야기는 아래 <b>비밀 해석</b>에서 이어져요.</p>`
+    ? `<p class="tend-secret-note">🌙 더 은밀한 밤사주 이야기는 <button type="button" class="tend-secret-inline" data-tend-secret="1">아래 비밀 해석</button>에서 이어져요.</p>
+    <button type="button" class="tend-secret-cta" data-tend-secret="1" data-html2canvas-ignore="true">
+      <span class="tend-secret-cta-text"><span class="tend-secret-cta-main">🌙 비밀 해석 바로 보기</span><span class="tend-secret-cta-sub">은밀한 끌림 · 친밀 궁합 심층</span></span>
+      <span class="tend-secret-cta-arrow" aria-hidden="true">→</span>
+    </button>`
     : "";
 
   const guestName = opts.name ? `<p class="tend-name">${esc(opts.name)} 님의 낮사밤사</p>` : "";
