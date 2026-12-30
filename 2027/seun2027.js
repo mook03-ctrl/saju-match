@@ -122,8 +122,8 @@ const I18N = {
     disc2: "재물 이야기는 참고용 재미 콘텐츠이며 투자 권유가 아니에요.",
     disc3: "건강 이야기는 전통 상징에 기반한 참고이며 의료 조언이 아니에요.",
     relatedTitle: "다른 메뉴로 이어서 보기",
-    rel1: "나의 만세력", rel1Sub: "원국표·대운·세운·월운까지 상세하게",
-    rel2: "오늘 운세·내 사주 보기", rel2Sub: "오늘 흐름과 내 사주 전체 해석",
+    rel1: "내 사주·만세력", rel1Sub: "원국표·대운·세운·내 사주 스토리텔링·내 사주 분석까지",
+    rel2: "오늘의 운세", rel2Sub: "오늘 흐름과 재물·건강·이동운까지",
     rel3: "운명이 이끄는 여행", rel3Sub: "인연이 오는 달 × 여행지",
     rel4: "사주 기초 가이드", rel4Sub: "오행·십신·일주·재물·궁합 읽는 순서",
     relGoals: "2027 꼭 될 목표 잡기", relGoalsSub: "새해 목표 10가지 100점 기준 평가·실행 시점",
@@ -666,7 +666,7 @@ async function getAccount() {
   accountMod = await import("/account.js?v=4");
   return accountMod;
 }
-async function onSignedIn(user) {
+async function onSignedIn(user, opts = {}) {
   const mod = await getAccount();
   const sameUser = loggedIn && loggedInUid === user.uid;
   loggedIn = true;
@@ -687,9 +687,10 @@ async function onSignedIn(user) {
       return;
     }
   }
-  /* 저장된 사주가 없는 새 회원 — 방금 본 2027 운세의 입력값이 있으면 그 사주를 계정에 자동 저장 */
+  /* 저장된 사주가 없는 새 회원 — '저장' CTA(로그인 → 내 2027 운세 저장)를 직접 눌러 로그인한 경우에만 현재 입력을 계정에 저장한다.
+   *  자동 로그인 반영·'저장된 사주로 보기' 버튼·다른 사람 사주를 보고 있을 때의 로그인에서는 저장하지 않는다(덮어쓰기 방지). */
   let savedNow = false;
-  if (state.palja && state.dob && state.time && !state.timeUnknown) {
+  if (opts.allowSave && state.palja && state.dob && state.time && !state.timeUnknown) {
     try {
       savedNow = await mod.saveSavedProfile(user, { name: state.name, gender: state.gender, dob: state.dob, time: state.time });
     } catch (_) { savedNow = false; }
@@ -718,7 +719,7 @@ function onSignedOut() {
 }
 
 /* 로그인 유도 버튼 공통 — GA4 login_cta_click 전송 후 Google 로그인 */
-async function yrGoogleLogin(loc, msgEl) {
+async function yrGoogleLogin(loc, msgEl, opts = {}) {
   const mod = await getAccount();
   try { mod.trackLoginCta(loc, location.pathname); } catch (_) { /* ignore */ }
   if (msgEl) { msgEl.textContent = T("loginOpening"); msgEl.hidden = false; }
@@ -726,7 +727,7 @@ async function yrGoogleLogin(loc, msgEl) {
   const u = await sw.startGoogleSignIn();
   if (u) {
     if (msgEl) { msgEl.textContent = T("loginLoading"); msgEl.hidden = false; }
-    await onSignedIn(u);
+    await onSignedIn(u, opts);
   } else if (msgEl) msgEl.hidden = true;
   return u;
 }
@@ -757,7 +758,7 @@ async function initLogin() {
         if (ctaBusy) return;
         ctaBusy = true;
         const b = $("yr-save-cta-btn"); if (b) b.disabled = true;
-        try { await yrGoogleLogin("seun2027_save_cta", msg); }
+        try { await yrGoogleLogin("seun2027_save_cta", msg, { allowSave: true }); }
         catch (_) { if (msg) { msg.textContent = T("loginFail"); msg.hidden = false; } }
         finally { ctaBusy = false; const b2 = $("yr-save-cta-btn"); if (b2) b2.disabled = false; }
         return;

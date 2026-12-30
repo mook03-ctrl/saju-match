@@ -915,7 +915,7 @@ function storyHtml(s, opts, openMore) {
     <div class="sty-mini-grid">${salCard}${moneyCard}${balCard}</div>
     ${issueCard}
     <p class="nob-share-brand">saju-match.com · 사주매치</p>
-    <div class="nob-share-row" data-html2canvas-ignore="true"><button type="button" class="sec-share-btn" data-share-btn data-share-title="내 사주 스토리 — 사주 매치" data-share-text="${esc(shareText)}" data-share-url="${esc(shareUrl)}" data-share-file="saju-match-story.png" data-share-bg="#fffdf9" data-share-cache="story-fortune"><span class="sec-share-main">📤 내 사주 스토리 공유</span><span class="sec-share-sub">친구는 어떤 유형일까?</span></button></div>
+    <div class="nob-share-row" data-html2canvas-ignore="true"><button type="button" class="sec-share-btn" data-share-btn data-share-title="내 사주 스토리 — 사주 매치" data-share-text="${esc(shareText)}" data-share-url="${esc(shareUrl)}" data-share-file="saju-match-story.png" data-share-bg="#fffdf9" data-share-cache="story-fortune"><span class="sec-share-main">📤 내 사주 스토리 공유하기</span><span class="sec-share-sub">친구는 어떤 유형일까?</span></button></div>
   </div>`;
 }
 
@@ -969,7 +969,7 @@ function renderStoryInto(container, story, opts, openMore) {
   container.innerHTML = storyHtml(story, opts, openMore);
 }
 
-export function renderFortuneStory(name, palja, noble) {
+export function renderFortuneStory(name, palja, noble, opts = {}) {
   const host = document.getElementById("fortune-story-section");
   if (!host) return;
   if (!palja) { host.innerHTML = ""; return; }
@@ -977,7 +977,8 @@ export function renderFortuneStory(name, palja, noble) {
     const story = evaluateSajuStory(palja, noble);
     if (!story || !story.issues || !story.issues.length) { host.innerHTML = ""; return; }
     const origin = (typeof location !== "undefined" && location.origin && /^https?:/.test(location.protocol)) ? location.origin : "https://saju-match.com";
-    renderStoryInto(host, story, { name: name || "", shareUrl: origin + "/#fortune" }, false);
+    const shareUrl = (opts && opts.shareUrl) || (origin + "/#fortune");
+    renderStoryInto(host, story, { name: name || "", shareUrl }, false);
   } catch (e) {
     console.warn("[story] fortune render failed:", e && e.message || e);
     host.innerHTML = "";

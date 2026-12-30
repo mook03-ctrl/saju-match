@@ -2,7 +2,6 @@ import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.
 import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, where, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 import { evaluateNobleSaju, renderNobleBlock, setAdultGate, refreshNobleBlocks, openNobleSection } from "./saju-noble.js?v=22";
 import { evaluateTendency, setTendencyCard, tendencyShareUrl, tendencyCardHtml, decodeTendencyCode, tendencyCodeOf } from "./saju-tendency.js?v=11";
-import { renderFortuneStory } from "./saju-story.js?v=13";
 import { computeTodayFortune, scoreBand, getYongsinInfo, pickSupplementEl } from "./saju-fortune-calc.js?v=7";
 import { shareElement, prepareShareImage, initShareActions } from "./saju-share.js?v=1";
 import { pickHook, FORTUNE_HOOKS, APPEARANCE_HOOKS } from "./saju-hook-data.js?v=5";
@@ -824,36 +823,6 @@ function renderNobleSection(name, sajuResult) {
     }
 }
 
-// 내 사주 보기·오늘 운세(#fortune) 결과에도 같은 내 사주 분석(귀격 등급·고전 세부 해석·비밀 해석·재물 성향 참고) 4개 아코디언을 붙인다
-function renderFortuneNobleSection(name, palja, today, noblePre) {
-    const root = document.getElementById('fortune-noble-section');
-    const wrap = document.getElementById('fortune-noble-wrap');
-    if (!root || !palja) return null;
-    try {
-        const noble = noblePre || evaluateNobleSaju(palja);
-        if (!noble) { root.innerHTML = ''; if (wrap) wrap.classList.add('hidden'); return null; }
-        if (wrap) wrap.classList.remove('hidden');
-        renderNobleBlock(root, {
-            keyPrefix: 'fortune',
-            noble,
-            palja,
-            name,
-            today: today || null,
-            freeTitle: '👑 사주 귀격(희소성) 등급',
-            shareUrl: location.origin + '/#fortune',
-            showClassic: true,
-            showSecret: true,
-            showWealth: true
-        });
-        return noble;
-    } catch (e) {
-        console.warn('[noble] fortune render failed:', e && e.message || e);
-        root.innerHTML = '';
-        if (wrap) wrap.classList.add('hidden');
-        return null;
-    }
-}
-
 /* 🌙 낮사밤사(#tendency) 카드 바로 아래 — 비밀 해석 아코디언 하나만 붙인다.
  *   카드 안내 문구의 '아래 비밀 해석' 링크·'비밀 해석 바로 보기' 버튼이 이 아코디언으로 이어진다. */
 function renderTendencyNobleSection(name, palja) {
@@ -1486,7 +1455,7 @@ document.getElementById('consulting-download-btn').addEventListener('click', asy
         const canvas = await captureToCanvas(target, '#ffffff');
         downloadCanvasAsImage(canvas, 'saju-match-daily.png');
     } catch (err) {
-        console.warn('내 사주 보기·오늘 운세 이미지 저장 실패:', err);
+        console.warn('오늘의 운세 이미지 저장 실패:', err);
         alert('이미지 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.');
     } finally {
         button.disabled = false;
@@ -1499,8 +1468,8 @@ document.getElementById('consulting-share-btn').addEventListener('click', () => 
     shareCaptureResult({
         element: document.querySelector('#consulting-result-section .consulting-cards'),
         filename: 'saju-match-daily.png',
-        title: '오늘 운세·내 사주 보기 - 사주 매치',
-        text: `“${hook}” ${title ? `${title} ` : ''}오늘 운세·내 사주 보기 — 너는 오늘 몇 점?`,
+        title: '오늘의 운세 - 사주 매치',
+        text: `“${hook}” ${title ? `${title} ` : ''}오늘의 운세 — 너는 오늘 몇 점?`,
         button: document.getElementById('consulting-share-btn'),
         backgroundColor: '#ffffff',
         cacheKey: 'consulting',
@@ -2616,12 +2585,7 @@ async function startConsultingAnalysis(opts = {}) {
     // 탭별 해석 카드마다 쌍따옴표 후킹 한마디(점수 구간에 맞는 문구만) + 섹션 공유 버튼
     decorateFortuneAnalysisCards(fortunePalja, { stem: todayStem, branch: todayBranch, tenGod: todayTenGod, tenGodLabel, scores: fortune.scores });
 
-    // 🔎 내 사주 분석(사주 귀격 등급 · 고전 세부 해석 · 비밀 해석 · 재물 성향·자산 유형 참고) — 4개 토글 아코디언
-    const fortuneNoble = renderFortuneNobleSection(name, fortunePalja, { stem: todayStem, branch: todayBranch, tenGod: todayTenGod, tenGodLabel });
-
-    // 📜 내 사주 스토리텔링 요약 — 별명·희소성 종 곡선·모순·핵심 미니카드 3종·숙제 3+3
-    renderFortuneStory(name, fortunePalja, fortuneNoble);
-
+    // 📜 내 사주 스토리텔링·내 사주 분석(귀격·고전·비밀·재물)은 내 사주·만세력(/manseryeok/)으로 통합했다 — 여기 오늘의 운세 화면에는 넣지 않는다
     // ⭐ 내 사주 해석 자기평가(로그인 회원만) — #fortune 결과 맨 아래 1곳
     fortuneFeedbackPalja = fortunePalja;
     paintFortuneFeedback();
@@ -3211,7 +3175,7 @@ function screenIdForView(view) {
     return 'consulting-result-section';
 }
 function hintForView(view) {
-    if (view === 'fortune') return '이름·생년월일·태어난 시간을 입력하면 오늘 운세·내 사주 보기가 바로 열려요.';
+    if (view === 'fortune') return '이름·생년월일·태어난 시간을 입력하면 오늘의 운세가 바로 열려요.';
     if (view === 'tendency') return '이름·생년월일·태어난 시간을 입력하면 낮사밤사 반전 분석이 바로 열려요.';
     return '이름·생년월일·태어난 시간을 입력하면 외모·이상형 결과가 바로 열려요.';
 }
@@ -3240,7 +3204,7 @@ function entryHintFor(view) {
     if (need.missing.length) {
         const labels = { name: '이름', dob: '생년월일', time: '태어난 시간' };
         const needText = need.missing.map(k => labels[k]).join('·');
-        const target = view === 'fortune' ? '오늘 운세·내 사주 보기' : view === 'tendency' ? '낮사밤사 반전 분석' : '사주 외모·이상형 결과';
+        const target = view === 'fortune' ? '오늘의 운세' : view === 'tendency' ? '낮사밤사 반전 분석' : '사주 외모·이상형 결과';
         const last = target.charCodeAt(target.length - 1);
         const particle = (last >= 0xAC00 && last <= 0xD7A3 && (last - 0xAC00) % 28 !== 0) ? '이' : '가';
         return `${needText}을 입력하면 ${target}${particle} 바로 열려요.`;
@@ -3312,6 +3276,34 @@ function fillFormFromSession(sess) {
         unkEl.dispatchEvent(new Event('change', { bubbles: true }));
     }
     if (timeEl) timeEl.value = sess.timeUnknown ? '' : (sess.time || '');
+}
+/* 🔗 홈 → 내 사주·만세력(/manseryeok/) 이동 시 지금 입력(또는 저장된 사주)을 세션으로 넘긴다.
+ *    manseryeok.js 가 시작할 때 sajuManseryeokLast 를 읽어 입력 없이 바로 결과를 연다. */
+function handoffToManseryeok() {
+    try {
+        let inp = readFormInput();
+        if (!inp) {
+            const sess = readSajuSession();
+            if (sess) {
+                inp = { name: sess.name || '', gender: sess.gender === 'female' ? 'female' : 'male', dob: sess.dob, time: sess.time, timeUnknown: !!sess.timeUnknown };
+            } else if (savedSajuProfile && savedSajuProfile.dob && savedSajuProfile.time) {
+                inp = { name: savedSajuProfile.name || '', gender: savedSajuProfile.gender === 'female' ? 'female' : 'male', dob: savedSajuProfile.dob, time: savedSajuProfile.time, timeUnknown: false };
+            }
+        }
+        if (!inp || !isValidDobStr(inp.dob)) return;
+        const birthTime = inp.timeUnknown ? '12:00' : String(inp.time || '').slice(0, 5);
+        if (!inp.timeUnknown && !/^([01]\d|2[0-3]):[0-5]\d$/.test(birthTime)) return;
+        sessionStorage.setItem('sajuManseryeokLast', JSON.stringify({
+            v: 1, ts: Date.now(),
+            name: inp.name || '',
+            gender: inp.gender === 'female' ? 'female' : 'male',
+            birthDate: inp.dob,
+            birthTime,
+            timeUnknown: !!inp.timeUnknown,
+            solarOn: false,
+            birthplace: 'kr'
+        }));
+    } catch (_) { /* ignore */ }
 }
 function readFormInput() {
     const nameEl = document.getElementById('user-name');
@@ -3693,6 +3685,13 @@ function initSajuRouting() {
         goSajuView(link.dataset.sajuNav);
     });
 
+    // /manseryeok/ 로 떠나는 링크(타일·카드·퀵메뉴·푸터) — 지금 입력(또는 저장된 사주)을 세션으로 넘겨 만세력이 바로 열리게 한다
+    document.addEventListener('click', (e) => {
+        const link = e.target && e.target.closest ? e.target.closest('a[href="/manseryeok/"]') : null;
+        if (!link) return;
+        handoffToManseryeok();
+    });
+
     // 🌗 낮사밤사 카드의 '아래 비밀 해석' 링크·'비밀 해석 바로 보기' 버튼 — 같은 화면 카드 아래 비밀 해석 아코디언을 펼치고 그 자리로 이동
     document.addEventListener('click', (e) => {
         const btn = e.target && e.target.closest ? e.target.closest('[data-tend-secret]') : null;
@@ -3705,9 +3704,8 @@ function initSajuRouting() {
         else if (screenId === 'result-section') block = document.getElementById('noble-section');
         if (!block && screen) block = screen.querySelector('[data-noble-block]');
         if (block && openNobleSection(block, 'secret')) return;
-        // 아직 비밀 해석 블록이 없으면 오늘 운세·내 사주 보기 화면으로 안내한다
-        goSajuView('fortune');
-        showFormHint('오늘 운세·내 사주 보기의 내 사주 분석에서 비밀 해석을 펼쳐 볼 수 있어요.', 'notice');
+        // 아직 비밀 해석 블록이 없으면 내 사주·만세력의 내 사주 분석에서 펼쳐 볼 수 있다고 안내한다
+        showFormHint('내 사주 분석(비밀 해석)은 내 사주·만세력 페이지에서 펼쳐 볼 수 있어요.', 'notice');
     });
 
     // 홈 진입 버튼: 나와 상대방 궁합 보기 / 낮사밤사 반전 분석

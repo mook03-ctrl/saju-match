@@ -1393,6 +1393,39 @@ html[lang="ja"] .ms-dy-card .ms-gloss-legend-title { font-size: 0.6rem; }
     box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.6);
 }
 
+/* ── 내 사주 스토리텔링 · 내 사주 분석 (원국표·대운·세운 아래 통합 — 홈 #fortune 에서 옮긴 두 모듈) ── */
+#ms-story-wrap { margin: 1.05rem 0 0; min-width: 0; }
+#ms-noble-wrap { margin: 1.05rem 0 0; min-width: 0; }
+#ms-story-wrap.hidden, #ms-noble-wrap.hidden { display: none !important; }
+#ms-story-wrap .sty-block, #ms-noble-wrap .nob-block { min-width: 0; }
+
+/* ── 내 사주 스토리텔링 · 내 사주 분석 '섹션 공유' 버튼 — 홈 tendency.css 와 같은 톤 (이 페이지엔 tendency.css 가 없어 기본 버튼처럼 붙던 문제 수정) ── */
+/* 이미지 저장용 워터마크는 화면에 노출하지 않는다 */
+#ms-story-wrap .nob-share-brand, #ms-noble-wrap .nob-share-brand, #ms-story-wrap .share-card-brand, #ms-noble-wrap .share-card-brand {
+    display: none;
+}
+#ms-story-wrap .nob-share-row, #ms-noble-wrap .nob-share-row, #ms-story-wrap .sec-share-row, #ms-noble-wrap .sec-share-row {
+    margin-top: 4px; padding-top: 0; border-top: 0; display: flex; justify-content: center;
+}
+#ms-story-wrap .sec-share-btn, #ms-noble-wrap .sec-share-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    width: 100%; max-width: 100%; min-height: 50px; padding: 13px 16px;
+    border: 1px solid #fecdd3; border-radius: 14px;
+    background: linear-gradient(135deg, #fff1f2, #fff7ed);
+    color: #9f1239; font-family: inherit; font-size: 0.9rem; font-weight: 800; line-height: 1.3;
+    text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: transform 0.15s, box-shadow 0.2s;
+}
+#ms-story-wrap .sec-share-main, #ms-noble-wrap .sec-share-main {
+    display: block; white-space: nowrap; font-size: 0.9rem; font-weight: 800; line-height: 1.35;
+}
+#ms-story-wrap .sec-share-sub, #ms-noble-wrap .sec-share-sub {
+    display: block; white-space: nowrap; font-size: 0.72rem; font-weight: 600; line-height: 1.35; opacity: 0.68;
+}
+#ms-story-wrap .sec-share-btn:hover, #ms-noble-wrap .sec-share-btn:hover { box-shadow: 0 8px 16px -10px rgba(225, 29, 72, 0.5); }
+#ms-story-wrap .sec-share-btn:active, #ms-noble-wrap .sec-share-btn:active { transform: scale(0.98); }
+#ms-story-wrap .sec-share-btn:disabled, #ms-noble-wrap .sec-share-btn:disabled { opacity: 0.65; }
+
 /* ── 360px 이하 미세 조정 ───────────────────────────── */
 @media (max-width: 380px) {
     .ms-card { padding-left: 0.65rem; padding-right: 0.65rem; }

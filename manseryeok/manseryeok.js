@@ -15,6 +15,8 @@ import {
 } from "./manseryeok-data.js?v=6";
 import { logSajuSearch } from "/saju-search-log.js?v=1";
 import { buildDaYunReadings, buildSeWunReadings } from "./manseryeok-luck-readings.js?v=7";
+import { evaluateNobleSaju, renderNobleBlock, setAdultGate, refreshNobleBlocks } from "../saju-noble.js?v=22";
+import { renderFortuneStory } from "../saju-story.js?v=15";
 
 /* ---------- 1) 언어 ---------- */
 const LANG_KEY = "sajuSiteLang";
@@ -40,10 +42,10 @@ const REL_JA = { "비겁": "比劫", "식상": "食傷", "재성": "財星", "�
 
 const I18N = {
   ko: {
-    pageTitle: "상세 만세력 — 사주팔자 원국표·대운·세운·월운·용신 | 사주 매치",
-    kicker: "四柱推命 · 詳細命式表",
-    h1: "나의 만세력",
-    lead: "태어난 연·월·일·시로 사주팔자 원국표를 세우고, 십신·십이운성·신살·공망·납음부터 대운·세운·월운, 신강·신약과 용신까지 한 번에 펼쳐 보는 상세 만세력이에요.",
+    pageTitle: "내 사주·만세력 — 원국표·대운·세운·내 사주 스토리텔링·내 사주 분석 | 사주 매치",
+    kicker: "四柱推命 · 內 四柱 · 萬歲曆",
+    h1: "내 사주·만세력",
+    lead: "태어난 연·월·일·시로 사주팔자 원국표를 세우고, 십신·십이운성·신살·공망·납음부터 대운·세운·월운, 신강·신약과 용신, 그리고 내 사주 스토리텔링과 내 사주 분석(귀격 등급·고전 세부 해석·비밀 해석·재물 성향 참고)까지 한 번에 펼쳐 보는 내 사주·만세력이에요.",
     heroSub: "가입비 없음 · Google 로그인 무료 · 생년월일은 주소에 담기지 않아요",
     formTitle: "내 사주 넣기",
     nameLabel: "이름",
@@ -66,6 +68,8 @@ const I18N = {
     copyLink: "페이지 링크 복사",
     retry: "다시 하기",
     relatedTitle: "다른 메뉴로 이어서 보기",
+    relFortune: "오늘의 운세 보기",
+    relFortuneSub: "오늘 일진으로 보는 종합·직장·연애·재물·건강 운세",
     relPair: "나와 상대방 궁합 보기",
     relPairSub: "두 사람 사주를 겹쳐 자세히 보기",
     relQuestions: "운명의 질문",
@@ -99,8 +103,8 @@ const I18N = {
     solarPreviewJp: " (일본 · 0분)",
     solarPreviewUnknown: "시간 모름 — 시주를 비우고 표준시(정오 기준)로 계산해요",
 
-    resultKicker: "상세 만세력",
-    resultName: "나의 만세력",
+    resultKicker: "내 사주·만세력",
+    resultName: "내 사주·만세력",
     resultNameWith: (n) => `${n} 님의 만세력`,
     metaBirth: (y, m, d, h, mi) => `${y}년 ${m}월 ${d}일 ${h}시 ${String(mi).padStart(2, "0")}분 출생`,
     metaBirthUnknown: (y, m, d) => `${y}년 ${m}월 ${d}일 출생 · 태어난 시간 모름 (시주 비움)`,
@@ -196,10 +200,10 @@ const I18N = {
     savedUse: "내 사주로 보기"
   },
   ja: {
-    pageTitle: "詳細万年暦 — 四柱八字の命式表・大運・年運・月運・用神 | 四柱推命マッチ",
-    kicker: "四柱推命・詳細命式表",
-    h1: "わたしの万年暦",
-    lead: "生まれた年・月・日・時刻から四柱八字の命式表を立て、十神・十二運星・神殺・空亡・納音から大運・年運・月運、身強・身弱と用神までをまとめて見られる詳細万年暦です。",
+    pageTitle: "四柱・万年暦 — 命式表・大運・年運・月運・用神 | 四柱推命マッチ",
+    kicker: "四柱推命・四柱・万年暦",
+    h1: "わたしの四柱・万年暦",
+    lead: "生まれた年・月・日・時刻から四柱八字の命式表を立て、十神・十二運星・神殺・空亡・納音から大運・年運・月運、身強・身弱と用神までをまとめて見られる四柱・万年暦です。",
     heroSub: "登録料なし・Googleログインで無料 ／ 生年月日はURLに載りません",
     formTitle: "四柱を入れる",
     nameLabel: "名前",
@@ -222,6 +226,8 @@ const I18N = {
     copyLink: "ページリンクをコピー",
     retry: "もう一度",
     relatedTitle: "ほかのメニューにもどる",
+    relFortune: "今日の運勢を見る",
+    relFortuneSub: "今日の日辰で見る総合・仕事・恋愛・財・健康の運勢",
     relPair: "お相手との相性を見る",
     relPairSub: "二人の四柱を重ねてくわしく",
     relQuestions: "運命の質問",
@@ -1035,6 +1041,70 @@ function renderDaYunReading() {
     </div>`;
 }
 
+/* ---------- 6-B) 내 사주 스토리텔링 + 내 사주 분석(귀격·고전·비밀·재물) ----------
+ *  - 홈 #fortune 에서 떼어 낸 두 모듈(saju-story.js · saju-noble.js)을 그대로 재사용해
+ *    원국표·대운·세운 아래에 이어 붙인다.
+ *  - 시간 모름이면 palja.hS·hB 가 비어 있고, 스토리 모듈이 시주 짜리 빈 상자 없이 계산한다.
+ *  - 일본어(?lang=ja) 페이지에서는 한국어 전용 해석 모듈이라 숨긴다(페이지 자체는 그대로 동작). */
+function renderMySaju(result) {
+  const storyWrap = $("ms-story-wrap");
+  const nobleWrap = $("ms-noble-wrap");
+  const storyHost = $("fortune-story-section");
+  const nobleHost = $("fortune-noble-section");
+  if (!storyWrap && !nobleWrap) return;
+  if (LANG === "ja") {
+    show(storyWrap, false);
+    show(nobleWrap, false);
+    if (storyHost) storyHost.innerHTML = "";
+    if (nobleHost) nobleHost.innerHTML = "";
+    return;
+  }
+  const palja = result && result.palja;
+  if (!palja || !palja.dS || !palja.dB) {
+    show(storyWrap, false);
+    show(nobleWrap, false);
+    return;
+  }
+  const name = (result.meta && result.meta.name) || "";
+  const shareUrl = `${location.origin}/manseryeok/`;
+
+  let noble = null;
+  try { noble = evaluateNobleSaju(palja); } catch (e) { noble = null; }
+
+  // 📜 내 사주 스토리텔링 — 별명·희소성 종 곡선·모순·핵심 미니카드 3종·숙제 3+3
+  if (storyHost) {
+    try { renderFortuneStory(name, palja, noble, { shareUrl }); } catch (e) { storyHost.innerHTML = ""; }
+    show(storyWrap, !!storyHost.innerHTML.trim());
+  }
+
+  // 🔎 내 사주 분석 — 사주 귀격 등급 · 고전 세부 해석 · 비밀 해석 · 재물 성향 참고
+  if (nobleHost) {
+    try {
+      if (noble && noble.grade) {
+        renderNobleBlock(nobleHost, {
+          keyPrefix: "manseryeok",
+          noble,
+          palja,
+          name,
+          today: null,
+          freeTitle: "👑 사주 귀격(희소성) 등급",
+          shareUrl,
+          showClassic: true,
+          showSecret: true,
+          showWealth: true
+        });
+        show(nobleWrap, true);
+      } else {
+        nobleHost.innerHTML = "";
+        show(nobleWrap, false);
+      }
+    } catch (e) {
+      nobleHost.innerHTML = "";
+      show(nobleWrap, false);
+    }
+  }
+}
+
 function renderResult(result) {
   state.result = result;
   renderResultHead(result);
@@ -1042,6 +1112,7 @@ function renderResult(result) {
   renderStrength(result);
   renderYongsin(result);
   renderLuckSection(result);
+  renderMySaju(result);
   show($("ms-result"), true);
   show($("ms-share-msg"), false);
   $("ms-share-msg").textContent = "";
@@ -1400,6 +1471,7 @@ async function handleAccount(user) {
       state.result = null;
       show($("ms-input-card"), true);
     }
+    try { refreshNobleBlocks(); } catch (_) { /* ignore */ }
     return;
   }
   if (accountUid === user.uid) return;
@@ -1412,6 +1484,7 @@ async function handleAccount(user) {
   } catch (_) { prof = null; }
   if (token !== savedToken) return;
   savedProfile = prof && profileToInput(prof) ? prof : null;
+  try { refreshNobleBlocks(); } catch (_) { /* ignore */ }
   if (!savedProfile) { show($("ms-saved-banner"), false); return; }
   // 화면이 아직 비어 있고(직전 입력도 없고) 사용자가 직접 손대지 않았을 때만 자동으로 연다.
   if (!state.result && !state.userAction) {
@@ -1424,9 +1497,42 @@ function initAutoLogin() {
   if (paramU()) return; // 공개 사주 카드(?u=)가 우선
   getAccount().then((mod) => {
     try {
+      // 🔒 비밀 해석 로그인 게이트 — 홈(app.js)과 같은 방식으로 계정 모듈을 연결한다
+      setAdultGate({
+        isLoggedIn: () => !!(mod.getCurrentUser && mod.getCurrentUser()),
+        login: async (section) => {
+          try { sessionStorage.setItem("sajuGoogleRedirectPending", "1"); } catch (_) { /* ignore */ }
+          try {
+            const u = await mod.signInWithGoogle({ beforeRedirect: () => { try { sessionStorage.setItem("sajuGoogleRedirectPending", "1"); } catch (_) { /* ignore */ } } });
+            if (u) { try { sessionStorage.removeItem("sajuGoogleRedirectPending"); } catch (_) { /* ignore */ } }
+            return u;
+          } catch (e) {
+            try { sessionStorage.removeItem("sajuGoogleRedirectPending"); } catch (_) { /* ignore */ }
+            throw e;
+          }
+        }
+      });
       mod.onAccountChange((u) => { handleAccount(u).catch(() => {}); });
     } catch (_) { /* ignore */ }
   }).catch(() => { /* Firebase를 못 불러와도 직접 입력 계산은 그대로 동작 */ });
+}
+
+/* '오늘의 운세 보기'(/#fortune) 링크 — 지금 보고 있는 사주 입력을 홈 세션(sajuMatchLastInput)으로 넘겨
+ *  홈의 오늘의 운세가 입력 없이 바로 열리게 한다(공개 사주 카드 ?u= 모드는 생년월일이 없어 넘기지 않는다). */
+function handoffToFortune() {
+  try {
+    const r = state.result;
+    const m = r && r.meta;
+    if (!m || m.mode !== "input" || !m.birthDate) return;
+    const time = m.timeUnknown ? "12:00" : (m.birthTime || "12:00");
+    sessionStorage.setItem("sajuMatchLastInput", JSON.stringify({
+      name: m.name || "",
+      gender: m.gender === "female" ? "female" : "male",
+      dob: m.birthDate,
+      time,
+      timeUnknown: !!m.timeUnknown
+    }));
+  } catch (_) { /* ignore */ }
 }
 
 /* ---------- 9) 초기화 ---------- */
@@ -1501,7 +1607,8 @@ function init() {
     if (e.target.closest("#ms-profile-own")) { onProfileOwnClick(); return; }
     if (e.target.closest("#ms-saved-edit")) { openSavedForm(); return; }
     if (e.target.closest("#ms-saved-use")) { savedUseClick(); return; }
-    if (e.target.closest("#ms-gloss-close") || e.target.id === "ms-gloss-backdrop") { closeGloss(); }
+    if (e.target.closest("#ms-gloss-close") || e.target.id === "ms-gloss-backdrop") { closeGloss(); return; }
+    if (e.target.closest && e.target.closest('a[href="/#fortune"]')) { handoffToFortune(); return; }
   }, true);
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeGloss();
@@ -1510,7 +1617,7 @@ function init() {
   // 프로필 모드(?u=) — 있으면 그 사람 만세력을 먼저 열어 준다.
   if (paramU()) { initProfileMode(); return; }
 
-  // 같은 탭에서 직전에 본 만세력이 있으면(예: 언어 전환 후 새로고침) 다시 보여 준다.
+  // 같은 탭에서 직전에 본 만세력이 있으면(예: 홈·오늘의 운세에서 넘어오거나 언어 전환 후 새로고침) 다시 보여 준다.
   const last = readLastInput();
   if (last) {
     try {
@@ -1521,6 +1628,8 @@ function init() {
         timeUnknown: !!last.timeUnknown, solarOn: !!last.solarOn, birthplace: last.birthplace === "jp" ? "jp" : "kr"
       });
       renderResult(result);
+      // 홈·오늘의 운세에서 넘어온 사주로 바로 열리는 것이므로 결과가 바로 보이게 스크롤한다
+      setTimeout(() => { scrollToEl($("ms-result"), "auto"); }, 60);
     } catch (_) { clearLastInput(); }
   }
 

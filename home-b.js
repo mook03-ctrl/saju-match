@@ -111,7 +111,7 @@
         if (e.key === 'Escape' || e.key === 'Esc') closeSheet();
     });
 
-    /* ── 6) 하단 4탭 — 홈 · 오늘의 운세 · 공유 · 설정 ─────── */
+    /* ── 6) 하단 4탭 — 홈 · 내 사주·만세력 · 공유 · 설정 ───── */
     var homeTab = $('hb-tab-home');
     if (homeTab) {
         homeTab.addEventListener('click', function () {
@@ -165,7 +165,11 @@
         clearBtn.addEventListener('click', function () {
             var msg = $('hb-clear-status');
             var removed = false;
-            try { removed = !!sessionStorage.getItem('sajuMatchLastInput'); sessionStorage.removeItem('sajuMatchLastInput'); } catch (_) { /* ignore */ }
+            try {
+                removed = !!(sessionStorage.getItem('sajuMatchLastInput') || sessionStorage.getItem('sajuManseryeokLast'));
+                sessionStorage.removeItem('sajuMatchLastInput');
+                sessionStorage.removeItem('sajuManseryeokLast');
+            } catch (_) { /* ignore */ }
             var nameEl = $('user-name');
             if (nameEl) nameEl.value = '';
             var yEl = $('user-dob-y'), mEl = $('user-dob-m'), dEl = $('user-dob-d');

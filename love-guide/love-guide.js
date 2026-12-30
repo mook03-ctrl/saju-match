@@ -894,7 +894,7 @@ function renderSaveCta() {
   show(box, true);
 }
 
-async function onSignedIn(user) {
+async function onSignedIn(user, opts = {}) {
   const mod = await getAccount();
   const sameUser = loggedIn && loggedInUid === user.uid;
   loggedIn = true;
@@ -916,9 +916,10 @@ async function onSignedIn(user) {
       return;
     }
   }
-  /* 저장된 사주가 없는 새 회원 — 방금 비회원으로 본 결과가 있으면 그 사주를 계정에 자동 저장 */
+  /* 저장된 사주가 없는 새 회원 — '저장' CTA(로그인 → 내 사주 저장)를 직접 눌러 로그인한 경우에만 현재 입력을 계정에 저장한다.
+   *  자동 로그인 반영·'저장된 사주로 보기' 버튼·4단계 잠금 해제 로그인에서는 저장하지 않는다(다른 사람 사주로 덮어쓰기 방지). */
   let savedNow = false;
-  if (state.result && state.dob && state.time && !state.timeUnknown) {
+  if (opts.allowSave && state.result && state.dob && state.time && !state.timeUnknown) {
     try {
       savedNow = await mod.saveSavedProfile(user, { name: state.name, gender: state.gender, dob: state.dob, time: state.time });
     } catch (_) { savedNow = false; }
@@ -946,7 +947,7 @@ function onSignedOut() {
 }
 
 /* 로그인 유도 버튼 공통 — GA4 login_cta_click 전송 후 Google 로그인(팝업·필요 시 같은 탭 redirect) */
-async function loveGoogleLogin(loc, msgEl) {
+async function loveGoogleLogin(loc, msgEl, opts = {}) {
   const mod = await getAccount();
   try { mod.trackLoginCta(loc, location.pathname); } catch (_) { /* ignore */ }
   if (msgEl) { msgEl.textContent = T("loginOpening"); show(msgEl, true); }
@@ -954,7 +955,7 @@ async function loveGoogleLogin(loc, msgEl) {
   const u = await sw.startGoogleSignIn();
   if (u) {
     if (msgEl) { msgEl.textContent = T("loginLoading"); show(msgEl, true); }
-    await onSignedIn(u);
+    await onSignedIn(u, opts);
   } else if (msgEl) show(msgEl, false);
   return u;
 }
@@ -998,7 +999,7 @@ async function initLogin() {
       }
       if (t.closest("#lg-save-cta-btn")) {
         const b = $("lg-save-cta-btn"); if (b && b.disabled) return; if (b) b.disabled = true;
-        try { await loveGoogleLogin("love_guide_save_cta", msg); }
+        try { await loveGoogleLogin("love_guide_save_cta", msg, { allowSave: true }); }
         catch (_) { if (msg) { msg.textContent = T("loginFail"); show(msg, true); } }
         finally { const b2 = $("lg-save-cta-btn"); if (b2) b2.disabled = false; }
         return;

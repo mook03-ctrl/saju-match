@@ -506,6 +506,10 @@ body.hb-home-active .hb-tabbar { display: grid; }
     -webkit-tap-highlight-color: transparent;
 }
 .hb-tab svg { width: 22px; height: 22px; }
+.hb-tab > span { white-space: nowrap; }
+/* 2번째 탭 '내 사주·만세력' — 360px 폭에서도 한 줄·안 잘림 */
+#hb-tab-manseryeok { letter-spacing: -0.03em; }
+#hb-tab-manseryeok > span { font-size: clamp(10px, 2.95vw, 12px); }
 .hb-tab.is-active { color: var(--hb-ink); font-weight: 700; }
 .hb-tab.is-active::before {
     content: "";
