@@ -966,8 +966,38 @@ html[lang="ja"] .ms-hero h1 { font-size: clamp(1.3rem, 5.6vw, 1.8rem); }
 .ms-luck-chip.is-past .ms-luck-gz { color: #475569; }
 .ms-luck-chip.is-past .ms-luck-kw { color: #64748b; }
 
-.ms-dayun-reading { margin-top: 0.55rem; }
-.ms-dayun-reading:empty { display: none; }
+.ms-dayun-reading,
+.ms-sewun-reading { margin-top: 0.55rem; }
+.ms-dayun-reading:empty,
+.ms-sewun-reading:empty { display: none; }
+.ms-sw-card .ms-dy-lead { margin-top: 0; }
+/* ── 세운: 가족이 늘어나는 해 배지·요약·한 줄 팁 ── */
+.ms-sewun-family-sum {
+    margin: 0.45rem 0 0;
+    font-size: 0.66rem;
+    font-weight: 700;
+    color: #9d174d;
+    line-height: 1.55;
+}
+.ms-sewun-family-sum:empty { display: none; }
+.ms-sewun-family-sum-ico { margin-right: 0.2rem; }
+.ms-luck-fam { margin-left: 0.12rem; font-size: 0.58rem; line-height: 1; }
+.ms-sw-family {
+    margin-top: 0.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.24rem 0.4rem;
+    padding: 0.4rem 0.5rem;
+    border: 1px solid #fbcfe8;
+    border-radius: 10px;
+    background: #fff7fb;
+}
+.ms-sw-family.is-weak { border-color: #e2e8f0; background: #fafafa; }
+.ms-sw-family-badge { font-size: 0.68rem; font-weight: 800; color: #9d174d; white-space: nowrap; }
+.ms-sw-family.is-weak .ms-sw-family-badge { color: #475569; }
+.ms-sw-family-text { font-size: 0.68rem; font-weight: 600; color: #475569; line-height: 1.5; }
+.ms-sw-tip { margin-top: 0.5rem; }
 .ms-dy-card {
     border: 1px solid var(--ms-card-line);
     border-radius: 14px;

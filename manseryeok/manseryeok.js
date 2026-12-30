@@ -14,7 +14,7 @@ import {
   SINSAL_INFO, DI_SHI_MAP, glossEntry
 } from "./manseryeok-data.js?v=6";
 import { logSajuSearch } from "/saju-search-log.js?v=1";
-import { buildDaYunReadings } from "./manseryeok-luck-readings.js?v=5";
+import { buildDaYunReadings, buildSeWunReadings } from "./manseryeok-luck-readings.js?v=7";
 
 /* ---------- 1) 언어 ---------- */
 const LANG_KEY = "sajuSiteLang";
@@ -152,7 +152,7 @@ const I18N = {
     luckYear: (y) => `${y}년`,
     luckMonth: (m) => `${m}월`,
     luckUnknownNote: "태어난 시간을 몰라 정오(12:00) 기준으로 대운 시작 시점을 계산했어요.",
-    luckHint: "대운을 누르면 그 10년의 해석 카드와 세운이, 세운을 누르면 그해의 월운이 바뀌어요.",
+    luckHint: "대운을 누르면 그 10년의 해석 카드와 세운이, 세운을 누르면 그해의 해석과 월운이 바뀌어요.",
     luckUnavailable: "생년월일이 공개되지 않아 이 사람의 대운·세운·월운은 계산하지 않았어요. 원국표와 신강·신약, 용신은 공개된 사주 카드만으로 계산했어요.",
     dyStatusPast: "지나간 시기",
     dyStatusNow: "지금 지나는 대운",
@@ -168,6 +168,12 @@ const I18N = {
     dyTipLabel: "실행 팁",
     dyOneThingLabel: "이거 하나만",
     dyLeadSubAria: "앞뒤 5년 구분",
+    swReadAria: "선택한 세운의 해석",
+    swStatusPast: "지난 세운",
+    swStatusNow: "지금 세운",
+    swStatusFuture: "다가올 세운",
+    swTipLabel: "올해 한 줄",
+    swFamilySum: (years) => `이 대운에서 가족이 늘어날 수 있는 해: ${years}`,
 
     copiedResult: "만세력 요약을 복사했어요.",
     copiedLink: "페이지 링크를 복사했어요. 생년월일은 담기지 않아요.",
@@ -300,7 +306,7 @@ const I18N = {
     luckYear: (y) => `${y}年`,
     luckMonth: (m) => `${m}月`,
     luckUnknownNote: "生まれた時刻がわからないため、正午（12:00）基準で大運の始まりを計算しました。",
-    luckHint: "大運を押すとその十年の読み解きカードと年運が、年運を押すとその年の月運が切り替わります。",
+    luckHint: "大運を押すとその十年の読み解きカードと年運が、年運を押すとその年の読み解きと月運が切り替わります。",
     luckUnavailable: "生年月日が公開されていないため、この方の大運・年運・月運は計算していません。命式表と身強・身弱、用神は公開された四柱カードだけで計算しました。",
     dyStatusPast: "過ぎた時期",
     dyStatusNow: "今の大運",
@@ -316,6 +322,12 @@ const I18N = {
     dyTipLabel: "実行のヒント",
     dyOneThingLabel: "これだけは",
     dyLeadSubAria: "前後5年の区切り",
+    swReadAria: "選んだ年運の読み解き",
+    swStatusPast: "過ぎた年運",
+    swStatusNow: "今の年運",
+    swStatusFuture: "これから来る年運",
+    swTipLabel: "今年のひとこと",
+    swFamilySum: (years) => `この大運で家族が増えやすい年：${years}`,
 
     copiedResult: "万年暦のまとめをコピーしました。",
     copiedLink: "ページリンクをコピーしました。生年月日は含まれません。",
@@ -436,6 +448,7 @@ const state = {
   dy: 0,
   ln: 0,
   readings: [],
+  sewunReadings: [],
   lastFocus: null,
   userAction: false,   // 사용자가 직접 폼을 제출·다시 하기 했는지(로그인 자동 표시보다 우선)
   fromSaved: false     // 지금 결과가 로그인 계정의 저장된 사주로 자동 열린 것인지
@@ -822,6 +835,8 @@ function renderLuckSection(result) {
     <div class="ms-luck-block">
       <h4 class="ms-h4">${esc(T("luckSeWun"))} ${glossBtn("g_sewun")}</h4>
       <div class="ms-luck-grid" id="ms-sewun-grid"></div>
+      <div class="ms-sewun-family-sum" id="ms-sewun-family-sum"></div>
+      <div class="ms-sewun-reading" id="ms-sewun-reading" role="region" aria-live="polite" aria-label="${esc(T("swReadAria"))}"></div>
     </div>
     <div class="ms-luck-block">
       <h4 class="ms-h4">${esc(T("luckWolWun"))} ${glossBtn("g_wolwun")}</h4>
@@ -832,6 +847,7 @@ function renderLuckSection(result) {
   // 대운별 해석(2~4문장·키워드·톤) — 대운 산출 결과는 그대로 읽고 해석 층만 더한다.
   const thisYear = currentYear();
   state.readings = buildDaYunReadings(result, { lang: LANG, currentYear: thisYear });
+  state.sewunReadings = buildSeWunReadings(result, { lang: LANG, currentYear: thisYear });
   // 처음 선택: 지금 해에 해당하는 대운·세운
   let dy = luck.daYun.findIndex((d) => d.startYear <= thisYear && d.endYear >= thisYear);
   if (dy < 0) dy = thisYear < luck.daYun[0].startYear ? 0 : luck.daYun.length - 1;
@@ -876,13 +892,26 @@ function renderLuckGrids() {
   if (sewunGrid) {
     sewunGrid.innerHTML = curDy.liuNian.map((n, i) => {
       const cur = n.year === thisYear;
+      const srd = state.sewunReadings && state.sewunReadings[state.dy] && state.sewunReadings[state.dy][i];
+      const famIco = srd && srd.family && srd.family.level === "strong" ? `<span class="ms-luck-fam" aria-hidden="true">👨‍👩‍👧</span>` : "";
       const inner = `
-        <span class="ms-luck-age">${esc(T("luckYear", n.year))}</span>
+        <span class="ms-luck-age">${esc(T("luckYear", n.year))}${famIco}</span>
         <b class="ms-luck-gz">${esc(n.gz)}</b>
         <span class="ms-luck-yr">${esc(T("luckAge", n.age))}</span>
         <span class="ms-luck-tg">${esc(tenGodLabel(n.gan, LANG))}·${esc(tenGodLabel(n.zhi, LANG))}</span>`;
       return luckChipHtml("data-ln", i, `${i === state.ln ? "is-selected" : ""}${cur ? " is-current" : ""}`, inner, cur);
     }).join("");
+  }
+  const famSum = $("ms-sewun-family-sum");
+  if (famSum) {
+    const famYears = curDy.liuNian.filter((n2, i2) => {
+      if (n2.year < thisYear) return false;
+      const rr = state.sewunReadings && state.sewunReadings[state.dy] && state.sewunReadings[state.dy][i2];
+      return rr && rr.family && rr.family.level === "strong";
+    }).map((n2) => String(n2.year));
+    famSum.innerHTML = famYears.length
+      ? `<span class="ms-sewun-family-sum-ico" aria-hidden="true">👨‍👩‍👧</span>${esc(T("swFamilySum", famYears.join(LANG === "ja" ? "・" : " · ")))}`
+      : "";
   }
 
   const curLn = curDy.liuNian[state.ln];
@@ -899,6 +928,47 @@ function renderLuckGrids() {
     }).join("");
   }
   renderDaYunReading();
+  renderSeWunReading();
+}
+
+/* 선택한 세운의 해석 카드 (세운 칩 아래) — 한 줄 헤드라인 + 2~3문장 */
+function renderSeWunReading() {
+  const box = $("ms-sewun-reading");
+  if (!box) return;
+  const rd = state.sewunReadings && state.sewunReadings[state.dy] && state.sewunReadings[state.dy][state.ln];
+  if (!rd) { box.innerHTML = ""; return; }
+  const statusKey = rd.status === "past" ? "swStatusPast" : rd.status === "now" ? "swStatusNow" : "swStatusFuture";
+  const toneKey = rd.tone === "good" ? "dyToneGood" : rd.tone === "caution" ? "dyToneCaution" : "dyToneNeutral";
+  const kws = (rd.keywords || []).map((k) => `<span class="ms-dy-kw">#${esc(k)}</span>`).join("");
+  const body = (rd.sentences || []).map((s, i) => `<p class="${i === 0 ? "ms-dy-lead" : "ms-dy-line"}">${esc(s)}</p>`).join("");
+  const fam = rd.family && rd.family.level !== "none"
+    ? `<div class="ms-sw-family is-${rd.family.level}"><span class="ms-sw-family-badge">${esc(rd.family.badge)}</span><span class="ms-sw-family-text">${esc(rd.family.text)}</span></div>`
+    : "";
+  const tip = rd.tip
+    ? `<p class="ms-dy-tip ms-sw-tip"><span class="ms-dy-tip-label">${esc(T("swTipLabel"))}</span><span class="ms-dy-tip-text">${esc(rd.tip)}</span></p>`
+    : "";
+  const gloss = ["g_sewun", "g_yongsin", "g_hee", "g_gi"].map((k) => {
+    const g = glossEntry(k, LANG);
+    return g ? `<button type="button" class="ms-gloss-chip" ${glossAttr(k)}>${esc(g.term)}<span aria-hidden="true">🔍</span></button>` : "";
+  }).join("");
+  box.innerHTML = `
+    <div class="ms-dy-card ms-sw-card tone-${rd.tone} is-${rd.status}">
+      <div class="ms-dy-top">
+        <span class="ms-dy-status is-${rd.status}">${esc(T(statusKey))}</span>
+        <span class="ms-dy-range">${esc(T("luckYear", rd.year))} · ${esc(T("luckAge", rd.age))}</span>
+        <span class="ms-dy-tone is-${rd.tone}">${esc(T(toneKey))}</span>
+      </div>
+      <div class="ms-dy-title">
+        <span class="ms-dy-gz">${esc(rd.gz)}</span>
+        <span class="ms-dy-headline">${esc(rd.headline)}</span>
+        <span class="ms-dy-gods">${LANG === "ja" ? "天干" : "천간"} ${esc(tenGodLabel(rd.ganGod, LANG))} · ${LANG === "ja" ? "地支" : "지지"} ${esc(tenGodLabel(rd.zhiGod, LANG))}</span>
+      </div>
+      <div class="ms-dy-body">${body}</div>
+      ${fam}
+      ${tip}
+      <div class="ms-dy-kws">${kws}</div>
+      <p class="ms-gloss-legend"><span class="ms-gloss-legend-title">${esc(T("glossLegend"))}</span>${gloss}</p>
+    </div>`;
 }
 
 /* 선택한 대운의 해석 카드 (대운 칩 아래) — v3: 한 줄 요약 + 현실 4칸 */
@@ -1183,6 +1253,7 @@ function retry() {
   state.result = null;
   state.profile = null;
   state.readings = [];
+  state.sewunReadings = [];
   state.userAction = true;
   state.fromSaved = false;
   clearLastInput();

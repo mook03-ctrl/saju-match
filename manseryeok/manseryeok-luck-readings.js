@@ -62,6 +62,8 @@ function hasBatchim(word) {
 }
 const wordI = (w) => (hasBatchim(w) ? "이" : "가");
 const godRo = (god) => (GOD_FINAL[god] ? "으로" : "로");
+const godEun = (god) => (GOD_FINAL[god] ? "은" : "는");
+const branchI = (b) => (BRANCH_FINAL[b] ? "이" : "가");
 
 /* ---------- 대운 칩에 붙는 짧은 키워드 (4~6자) · 카드 키워드 칩 ---------- */
 const HEADLINE = {
@@ -1865,13 +1867,664 @@ function buildOne(result, d, index, lang, currentYear) {
   return r;
 }
 
-/* ---------- 13) 공개 API ---------- */
+/* ============================================================
+ * 13) 세운(歲運) 해석 v2 — 「대운의 큰 흐름 위에서, 그 해는 무엇이 다른가」
+ *  - v2(2026-12-30): 대운 해석을 그대로 베끼던 세운 헤드라인을 세운 전용 표(SW_HEADLINE)로 분리.
+ *    · 세운↔대운 지지·천간의 합·충 → 세운↔원국 합·충·형·해 → 대운과 같은 테마(십신) → 영역별 기본
+ *      순으로 뽑아, 같은 세운이라도 어느 대운 아래에 있느냐에 따라 헤드라인이 달라질 수 있다.
+ *    · 서술형 헤드라인 허용: 「판이 바뀌는 해」「돈이 도는 해」「일이 커지는 해」… (대운 HEADLINE과 겹치지 않음)
+ *  - sentences[0]: 「대운 흐름(대운 헤드라인 인용) → 그 위에 얹힌 세운의 차이 → 어느 자리에 무엇이
+ *    들어와/부딪혀/합해져 무엇이 바뀌는지」 이야기체 첫 문단.
+ *  - sentences[1]: 천간·지지 십신 장면 + 용신/희신/기신 이야기.
+ *  - sentences[2]: 남은 관계(대운·원국·신살) 또는 기본 흐름.
+ *  - tip: 그 해에 실제로 챙기거나 해 볼 수 있는 생활 언어 한 줄.
+ *  - marriage/child/family: 배우자성(남=재성, 여=관성)·자녀성(여=식상, 남=관성) 출현, 배우자궁(일지)·
+ *    자녀궁(시지)의 합·충·반합, 일간 천간합, 대운의 배우자성·자녀성, 홍염·도화·천을귀인으로
+ *    「가족이 늘어나는 해」 신호(강/약/없음)를 계산.
+ *  - 같은 입력 → 같은 문장(순수 함수). 단정·공포 표현 없이 담담한 존댓말.
+ * ============================================================ */
+const SEWUN = {
+  ko: {
+    ganLink: {
+      "비견": "내 몫과 주도권을 챙기는 쪽으로 기울고",
+      "겁재": "승부와 경쟁에 나서는 쪽으로 기울고",
+      "식신": "재능을 결과물로 쌓는 쪽으로 기울고",
+      "상관": "표현과 시도를 밖으로 꺼내는 쪽으로 기울고",
+      "편재": "판을 밖으로 넓히는 쪽으로 기울고",
+      "정재": "수입과 살림을 다지는 쪽으로 기울고",
+      "편관": "책임과 압박을 정면으로 받는 쪽으로 기울고",
+      "정관": "자격과 직책을 챙기는 쪽으로 기울고",
+      "편인": "새 공부와 기술을 파고드는 쪽으로 기울고",
+      "정인": "배움과 문서로 힘을 받는 쪽으로 기울고"
+    },
+    zhiScene: {
+      "비견": "내 이름을 걸고 직접 해 볼 일이 생기고 동료·친구와 역할을 나눌 일이 늘어나는 한 해가 돼요",
+      "겁재": "경쟁과 승부가 붙는 판에 서게 되고 돈이 오가는 약속이 함께 늘어나는 한 해가 돼요",
+      "식신": "꾸준히 쌓아 온 결과물이 밖으로 드러나고 그 재능에서 수입이 붙는 한 해가 돼요",
+      "상관": "직접 기획한 것을 발표·콘텐츠로 꺼내 내 이름이 드러나는 한 해가 돼요",
+      "편재": "거래처·모임·새 기회가 밖에서 들어와 판이 넓어지는 한 해가 돼요",
+      "정재": "월급·살림처럼 정해진 수입과 지출이 차분히 정리되는 한 해가 돼요",
+      "편관": "부담이 큰 일이 맡겨지고 그 자리에서 책임을 지게 되는 한 해가 돼요",
+      "정관": "직책·자격처럼 이름이 분명한 자리가 붙는 한 해가 돼요",
+      "편인": "관심이 가던 새 분야·자격증·기술에 마음이 쏠리는 한 해가 돼요",
+      "정인": "배움·문서·후원처럼 나를 받쳐 주는 기운이 들어오는 한 해가 돼요"
+    },
+    sinsalName: {
+      cheoneul: "천을귀인", munchang: "문창귀인", hongyeom: "홍염살",
+      dohwa: "도화살", yeokma: "역마살", hwagae: "화개살"
+    }
+  },
+  ja: {
+    ganLink: {
+      "비견": "自分の分と主導権を握る方へ傾き",
+      "겁재": "勝負と競争に出る方へ傾き",
+      "식신": "才能を成果物として積む方へ傾き",
+      "상관": "表現と試みを外へ出す方へ傾き",
+      "편재": "場を外へ広げる方へ傾き",
+      "정재": "収入と暮らしを固める方へ傾き",
+      "편관": "責任とプレッシャーを正面から受ける方へ傾き",
+      "정관": "資格と役職を整える方へ傾き",
+      "편인": "新しい学びと技術を掘り下げる方へ傾き",
+      "정인": "学びと書類で力を受ける方へ傾き"
+    },
+    zhiScene: {
+      "비견": "自分の名前で実際にやってみる一年になります",
+      "겁재": "競争と勝負の場に立つ一年になります",
+      "식신": "コツコツ積んできた成果物が外へ表れる一年になります",
+      "상관": "自分で企画したものを発表や発信で出し、名前が見える一年になります",
+      "편재": "取引先や集まり、新しい機会が外から入り場が広がる一年になります",
+      "정재": "給料や暮らしのように決まった収入と支出が落ち着いて整う一年になります",
+      "편관": "負担の大きい仕事が回ってきて、その場で責任を負う一年になります",
+      "정관": "役職や資格のように名前のはっきりした立場がつく一年になります",
+      "편인": "気になっていた新しい分野・資格・技術へ心が向かう一年になります",
+      "정인": "学び・書類・後押しのように自分を支える気が入る一年になります"
+    },
+    sinsalName: {
+      cheoneul: "天乙貴人", munchang: "文昌貴人", hongyeom: "紅艶殺",
+      dohwa: "桃花殺", yeokma: "驛馬殺", hwagae: "華蓋殺"
+    }
+  }
+};
+
+/* 영역 이름 — 세운 십신(오행 관계)이 그해에 움직이는 삶의 자리 */
+const SW_AREA = {
+  ko: { "비겁": "내 몫과 주도권", "식상": "표현과 결과물", "재성": "돈과 수입", "관성": "일과 직장", "인성": "공부와 자격" },
+  ja: { "비겁": "自分の分と主導権", "식상": "表現と成果物", "재성": "お金と収入", "관성": "仕事と立場", "인성": "学びと資格" }
+};
+
+/* 세운 전용 헤드라인 — 대운 HEADLINE(명사구)과 달리 「…하는 해」 서술형. 대운 문구와 절대 겹치지 않는다. */
+const SW_HEADLINE = {
+  ko: {
+    /* 세운 지지·천간 ↔ 같은 대운의 합·충·형·해 (대운 context 의존) */
+    dy: {
+      chung: { good: "흐름이 꺾이는 해", neutral: "흐름이 틀어지는 해", caution: "고삐를 다시 잡는 해" },
+      hyeong: { good: "규칙을 다시 쓰는 해", neutral: "매듭을 다시 조이는 해", caution: "속도를 낮추는 해" },
+      hae: { good: "기대를 다시 맞추는 해", neutral: "거리를 조절하는 해", caution: "기대를 낮추는 해" },
+      yukhap: { good: "판이 단단히 묶이는 해", neutral: "판이 묶이는 해", caution: "묶인 자리를 푸는 해" },
+      jahyeong: { good: "같은 길을 되짚는 해", neutral: "같은 길을 되짚는 해", caution: "같은 길을 되짚는 해" },
+      stemHap: { good: "도장이 찍히는 해", neutral: "약속이 문서가 되는 해", caution: "조건을 다시 읽는 해" },
+      stemChung: { good: "방향이 갈리는 해", neutral: "방향이 갈리는 해", caution: "결정을 하루 미루는 해" }
+    },
+    /* 세운 ↔ 원국 합·충·형·해 */
+    rel: {
+      chung: { good: "판이 바뀌는 해", neutral: "자리가 바뀌는 해", caution: "판을 다시 짜는 해" },
+      hyeong: { good: "규칙을 다시 쓰는 해", neutral: "매듭을 다시 조이는 해", caution: "속도를 낮추는 해" },
+      hae: { good: "기대를 다시 맞추는 해", neutral: "거리를 조절하는 해", caution: "기대를 낮추는 해" },
+      yukhap: { good: "인연이 자리 잡는 해", neutral: "판이 묶이는 해", caution: "묶인 자리를 푸는 해" },
+      hapHyeong: { good: "가까울수록 조심할 해", neutral: "가까울수록 조심할 해", caution: "거리를 두는 해" },
+      jahyeong: { good: "같은 길을 되짚는 해", neutral: "같은 길을 되짚는 해", caution: "같은 길을 되짚는 해" },
+      samhap: { good: "기운이 한곳에 모이는 해", neutral: "기운이 한곳에 모이는 해", caution: "기운이 쏠리는 해" },
+      banghap: { good: "기운이 한곳에 모이는 해", neutral: "기운이 한곳에 모이는 해", caution: "기운이 쏠리는 해" },
+      stemHap: { good: "도장이 찍히는 해", neutral: "약속이 문서가 되는 해", caution: "조건을 다시 읽는 해" },
+      stemChung: { good: "방향이 갈리는 해", neutral: "방향이 갈리는 해", caution: "결정을 하루 미루는 해" }
+    },
+    /* 대운과 같은 십신 테마가 겹칠 때 */
+    same: { good: "같은 판이 두 번 밀리는 해", neutral: "같은 자리가 다시 오는 해", caution: "같은 무게가 두 번 얹히는 해" },
+    /* 대운과 다른 테마가 새로 얹힐 때 — 영역별 */
+    diff: {
+      "비겁": { good: "내 판이 열리는 해", neutral: "판이 나뉘는 해", caution: "몫을 다투는 해" },
+      "식상": { good: "재능이 드러나는 해", neutral: "표현이 트이는 해", caution: "말이 앞서는 해" },
+      "재성": { good: "돈이 도는 해", neutral: "살림이 정리되는 해", caution: "지출이 새는 해" },
+      "관성": { good: "일이 커지는 해", neutral: "자리가 잡히는 해", caution: "책임이 무거워지는 해" },
+      "인성": { good: "공부가 붙는 해", neutral: "배움이 들어오는 해", caution: "쉬어 가는 해" }
+    }
+  },
+  ja: {
+    dy: {
+      chung: { good: "流れが曲がる年", neutral: "流れがねじれる年", caution: "手綱を握り直す年" },
+      hyeong: { good: "決まりごとを書き直す年", neutral: "結び目を締め直す年", caution: "速度を落とす年" },
+      hae: { good: "期待を合わせ直す年", neutral: "距離を調整する年", caution: "期待を下げる年" },
+      yukhap: { good: "流れが固く結ばれる年", neutral: "流れが結ばれる年", caution: "結び目を解く年" },
+      jahyeong: { good: "同じ道をたどり直す年", neutral: "同じ道をたどり直す年", caution: "同じ道をたどり直す年" },
+      stemHap: { good: "判が押される年", neutral: "約束が文書になる年", caution: "条件を読み直す年" },
+      stemChung: { good: "進む方向が分かれる年", neutral: "進む方向が分かれる年", caution: "決定を一日置く年" }
+    },
+    rel: {
+      chung: { good: "運びが変わる年", neutral: "居場所が変わる年", caution: "立て直す年" },
+      hyeong: { good: "決まりごとを書き直す年", neutral: "結び目を締め直す年", caution: "速度を落とす年" },
+      hae: { good: "期待を合わせ直す年", neutral: "距離を調整する年", caution: "期待を下げる年" },
+      yukhap: { good: "縁が定位置に座る年", neutral: "流れが結ばれる年", caution: "結び目を解く年" },
+      hapHyeong: { good: "近いほど気をつける年", neutral: "近いほど気をつける年", caution: "距離を置く年" },
+      jahyeong: { good: "同じ道をたどり直す年", neutral: "同じ道をたどり直す年", caution: "同じ道をたどり直す年" },
+      samhap: { good: "気が一か所に集まる年", neutral: "気が一か所に集まる年", caution: "気が一か所に偏る年" },
+      banghap: { good: "気が一か所に集まる年", neutral: "気が一か所に集まる年", caution: "気が一か所に偏る年" },
+      stemHap: { good: "判が押される年", neutral: "約束が文書になる年", caution: "条件を読み直す年" },
+      stemChung: { good: "進む方向が分かれる年", neutral: "進む方向が分かれる年", caution: "決定を一日置く年" }
+    },
+    same: { good: "同じ舞台が二度押される年", neutral: "同じ席がもう一度回ってくる年", caution: "同じ重さが二度乗る年" },
+    diff: {
+      "비겁": { good: "自分の舞台が開く年", neutral: "舞台が分かれる年", caution: "分け前を争う年" },
+      "식상": { good: "才能が表に出る年", neutral: "表現が開く年", caution: "言葉が先走る年" },
+      "재성": { good: "お金が回る年", neutral: "暮らしが整う年", caution: "出費が漏れる年" },
+      "관성": { good: "仕事が大きくなる年", neutral: "立場が決まる年", caution: "責任が重くなる年" },
+      "인성": { good: "学びが身につく年", neutral: "学びが入る年", caution: "休んで整える年" }
+    }
+  }
+};
+
+/* 세운 이야기체 문장 조각 (ko / ja) */
+const SW_TXT = {
+  ko: {
+    dyOpenNow: (gz, hl) => `지금은 ${gz} 대운의 흐름(「${hl}」) 한가운데예요.`,
+    dyOpen: (gz, hl) => `${gz} 대운의 흐름(「${hl}」) 위에`,
+    open: (o) => {
+      const y = `${o.year} ${o.gz} 세운`;
+      if (o.same) {
+        const core = `10년이 미는 ${o.dyArea}${wordI(o.dyArea)} 그해에 한 번 더 힘을 받아요.`;
+        return o.status === "now" ? `그 위에 ${y}이 같은 방향으로 얹혀요 — ${core}`
+          : o.status === "past" ? `${y}이 같은 방향으로 얹혔던 해예요 — ${core}`
+          : `${y}이 같은 방향으로 얹히는 해예요 — ${core}`;
+      }
+      const core = `10년이 미는 ${o.dyArea} 위에, 그해는 ${o.swArea}${wordI(o.swArea)} 새로 얹혀 판을 바꿔요.`;
+      return o.status === "now" ? `그 위에 ${y}이 얹혀요 — ${core}`
+        : o.status === "past" ? `${y}이 얹혔던 해예요 — ${core}`
+        : `${y}이 얹히는 해예요 — ${core}`;
+    },
+    noRel: (same, area) => same
+      ? `원국과 대운 어느 자리도 크게 부딪히지 않아, 10년의 흐름이 그해에 한 번 더 고르게 이어져요.`
+      : `새로 들어온 ${area} 기운이 원국과 크게 부딪히지 않아, 그해는 ${area} 쪽 판이 고르게 열려요.`,
+    godPair: (gc, gg, gl, zc, zg, zl) => `천간 ${gc}(${gg})${godEun(gg)} ${gl}, 지지 ${zc}(${zg})${godEun(zg)} ${zl}.`,
+    godSame: (g, zl) => `천간·지지가 모두 ${g}${godRa(g)}, ${zl}.`,
+    natal: {
+      chung: (o) => `지지 ${o.z}${branchI(o.z)} ${o.pos}의 ${o.b}${branchWa(o.b)} 정면으로 부딪쳐(충) ${o.arena} 자리가 흔들려요 — 그 자리를 지키던 방식이 바뀌는 해예요.`,
+      hyeong: (o) => `지지 ${o.z}${branchI(o.z)} ${o.pos}의 ${o.b}${branchWa(o.b)} 부딪혀(형) ${o.arena}에서 예민한 마찰이 생기기 쉬워요 — 말 한 마디를 더 다듬는 해예요.`,
+      hae: (o) => `지지 ${o.z}${branchI(o.z)} ${o.pos}의 ${o.b}${branchWa(o.b)} 어긋나(해) ${o.arena}에서 기대와 현실이 조금씩 벌어져요 — 기대는 말로 확인하는 해예요.`,
+      yukhap: (o) => `지지 ${o.z}${branchI(o.z)} ${o.pos}의 ${o.b}${branchWa(o.b)} 육합으로 묶여 ${o.arena} 자리에 인연이 붙어요 — 그 자리에 뭔가가 뿌리내리는 해예요.`,
+      yukhapGi: (o) => `지지 ${o.z}${branchI(o.z)} ${o.pos}의 ${o.b}${branchWa(o.b)} 육합으로 묶이지만 기신 자리라 ${o.arena}에 묶여 답답해지기 쉬워요 — 숨통 틔울 약속을 따로 두는 해예요.`,
+      hapHyeong: (o) => `지지 ${o.z}${branchI(o.z)} ${o.pos}의 ${o.b}${branchWa(o.b)} 육합과 형이 겹쳐 ${o.arena}에 가깝게 묶이는 만큼 예민하게 부딪혀요 — 가까울수록 거리를 두는 해예요.`,
+      jahyeong: (o) => `지지 ${o.z}${branchI(o.z)} ${o.pos}의 ${o.b}${branchWa(o.b)} 같은 글자로 겹쳐(자형) — 같은 방식이 반복되니 ${o.arena}의 루틴을 한 번 되짚는 해예요.`,
+      stemHap: (o) => `천간 ${o.z}${stemI(o.z)} ${o.pos}의 ${o.b}${stemWa(o.b)} 합을 이뤄(천간합) 사람과 일이 문서로 묶여요 — 합의한 조건은 글로 남기는 해예요.`,
+      stemChung: (o) => `천간 ${o.z}${stemI(o.z)} ${o.pos}의 ${o.b}${stemWa(o.b)} 부딪쳐(천간충) 생각과 현실이 어긋나요 — 급한 결정은 하루 두고 하는 해예요.`,
+      samhap: (o) => `원국 ${o.nb}${branchWa(o.nb.slice(-1))} ${o.name} 삼합이 이뤄져 ${o.el} 기운이 한곳에 모여요 — 그 기운을 쓸 일 하나를 정하는 해예요.`,
+      banghap: (o) => `원국 ${o.nb}${branchWa(o.nb.slice(-1))} ${o.name} 방합이 이뤄져 ${o.el} 기운이 한곳에 모여요 — 그 기운을 쓸 일 하나를 정하는 해예요.`
+    },
+    dyRel: {
+      chung: (o) => `대운 지지 ${o.dyZhi}${branchWa(o.dyZhi)} ${o.z}${branchI(o.z)} 부딪쳐(충) 10년의 방향이 그해에 한 번 시험대에 올라요 — 큰 결정은 절차를 한 번 더 확인하는 해예요.`,
+      hyeong: (o) => `대운 지지 ${o.dyZhi}${branchWa(o.dyZhi)} ${o.z}${branchI(o.z)} 형이 겹쳐 하던 일의 규칙을 다시 조여요 — 말 한 마디와 계약서 한 줄을 더 확인하는 해예요.`,
+      jahyeong: (o) => `대운 지지 ${o.dyZhi}${branchWa(o.dyZhi)} 같은 글자가 겹쳐(자형) — 하던 일의 방식을 한 번 되짚는 해예요.`,
+      hae: (o) => `대운 지지 ${o.dyZhi}${branchWa(o.dyZhi)} ${o.z}${branchI(o.z)} 해가 겹쳐 기대와 어긋남이 은근히 쌓이기 쉬워요 — 기대는 말로 직접 확인하는 해예요.`,
+      yukhap: (o) => `대운 지지 ${o.dyZhi}${branchWa(o.dyZhi)} ${o.z}${branchI(o.z)} 육합으로 묶여 10년의 흐름과 그해 일이 단단히 붙어요 — 그 인연을 길게 가져가는 해예요.`,
+      stemChung: (o) => `대운 천간 ${o.dyGan}${stemWa(o.dyGan)} ${o.gan}${stemI(o.gan)} 천간충으로 부딪쳐 생각과 현실이 어긋나요 — 급한 결정은 하루 두고 하는 해예요.`,
+      stemHap: (o) => `대운 천간 ${o.dyGan}${stemWa(o.dyGan)} ${o.gan}${stemI(o.gan)} 천간합으로 묶여 10년의 일과 사람이 문서로 이어져요 — 합의한 조건은 글로 남기는 해예요.`
+    },
+    role: {
+      yong: (ref, pct, el) => `${ref}${josaEun(el)} 용신 자리 — 원국이 기다리는 기운이 제자리에 들어와, 그 방향으로 움직이는 만큼 흐름이 따라와요.`,
+      yongThin: (ref, pct, el) => `${ref}${josaEun(el)} 용신이자 원국에 ${pct === 0 ? "없던" : `${pct}%밖에 없던`} 기운 — 비어 있던 자리가 그해에 채워지고, 미뤄 둔 일이 풀려요.`,
+      yongExcess: (ref, pct, el) => `${ref}${josaEun(el)} 용신이지만 원국에 이미 ${pct}%로 두터운 기운 — 더 보태면 넘치니 힘을 빼는 쪽으로 조절할 해예요.`,
+      hee: (ref, pct, el) => `${ref}${josaEun(el)} 희신 자리 — 먼저 다가가고 시도하는 쪽에 기회가 열려요.`,
+      heeThin: (ref, pct, el) => `${ref}${josaEun(el)} 희신이자 원국에 ${pct === 0 ? "없던" : `${pct}%밖에 없던`} 기운 — 비어 있던 자리가 그해에 채워지고, 먼저 나서는 쪽에 기회가 열려요.`,
+      heeExcess: (ref, pct, el) => `${ref}${josaEun(el)} 희신이지만 원국에 이미 ${pct}%로 두터운 기운 — 밀어붙이기보다 균형을 챙기기 좋은 해예요.`,
+      gi: (ref, pct, el) => `${ref}${josaEun(el)} 기신 자리 — 기운을 빼 가는 해라 욕심내지 말고 체력과 지출을 먼저 챙겨야 해요.`,
+      giExcess: (ref, pct, el) => `${ref}${josaEun(el)} 기신이자 원국에 이미 ${pct}%로 두터운 기운 — 지출과 무리한 확장, 늦은 밤 일정은 한 박자 늦추는 게 좋아요.`,
+      johu: (ref, pct, el) => `${ref}${josaEun(el)} 조후를 맞춰 주는 자리 — 생활 리듬이 고르게 잡히는 해예요.`,
+      tonggwan: (ref, pct, el) => `${ref}${josaEun(el)} 막힌 곳을 이어 주는 통관 자리 — 서로 다른 사람과 일을 잇는 역할이 잘 맞아요.`,
+      neutral: (ref, pct, el) => `${ref}${josaEun(el)} 용신·기신 어느 쪽으로도 크게 기울지 않는 무난한 기운 — 하던 일을 다지는 해예요.`
+    },
+    focusDefault: "원국과 대운 어느 자리도 크게 부딪히거나 묶이지 않아 흐름이 고른 해예요 — 하던 일의 속도를 그대로 이어 가기 좋아요.",
+    tip: {
+      "비겁": { good: "주변 사람과 몫을 나눠 보는 해", neutral: "가까운 사람과 선을 그어 두는 해", caution: "주변 사람을 챙기되 내 몫은 지켜야 하는 해" },
+      "식상": { good: "미뤄 둔 결과물을 꺼내 보여 주는 해", neutral: "표현의 속도를 맞춰 보는 해", caution: "말과 행동의 온도를 낮추는 해" },
+      "재성": { good: "들어오는 돈의 길을 확인하는 해", neutral: "살림의 수입과 지출을 다시 적어 보는 해", caution: "지출표를 다시 쓰는 해" },
+      "관성": { good: "윗사람에게 인정받는 해", neutral: "맡은 자리의 범위를 확인하는 해", caution: "책임의 한도를 글로 남겨 두는 해" },
+      "인성": { good: "미뤄 둔 공부·자격을 다시 잡는 해", neutral: "배움을 한 과목으로 좁혀 보는 해", caution: "몸이 보내는 신호를 먼저 듣는 해" }
+    },
+    family: {
+      badgeStrong: "👨‍👩‍👧 가족이 늘어나는 해",
+      badgeWeak: "👨‍👩‍👧 가족이 늘어나는 흐름",
+      marriageStrong: "혼담이 올 수 있는 흐름이에요",
+      marriageWeak: "인연의 자리가 살짝 움직이는 해예요",
+      childStrong: "아이를 맞이하기 좋은 흐름이에요",
+      childWeak: "자녀 자리가 살짝 움직이는 해예요",
+      bothStrong: "혼담과 아이 소식이 함께 올 수 있는 흐름이에요",
+      bothWeak: "혼담과 자녀 쪽 자리가 함께 살짝 움직이는 해예요"
+    }
+  },
+  ja: {
+    dyOpenNow: (gz, hl) => `今は${gz}大運の流れ（「${hl}」）の最中です。`,
+    dyOpen: (gz, hl) => `${gz}大運の流れ（「${hl}」）の上に`,
+    open: (o) => {
+      const y = `${o.year}年${o.gz}年運`;
+      const core = o.same
+        ? `10年が押してきた${o.dyArea}が、その年にもう一度強く働きます。`
+        : `10年が押してきた${o.dyArea}の上に、その年は${o.swArea}が新しく乗って舞台を変えます。`;
+      const head = o.status === "now" ? `そこへ${y}が重なります` : o.status === "past" ? `${y}が重なった年です` : `${y}が重なる年です`;
+      return `${head}。${core}`;
+    },
+    noRel: (same, area) => same
+      ? `命式と大運のどこにも大きくぶつかる席がなく、10年の流れがその年にもう一度なめらかにつながります。`
+      : `新しく入った${area}の気が命式と大きくぶつからず、その年は${area}の舞台がなめらかに開きます。`,
+    godPair: (gc, gg, gl, zc, zg, zl) => `天干${gc}（${GOD_JA[gg] || gg}）は${gl}、地支${zc}（${GOD_JA[zg] || zg}）は${zl}。`,
+    godSame: (g, zl) => `天干・地支がともに${GOD_JA[g] || g}、${zl}。`,
+    natal: {
+      chung: (o) => `地支${o.z}が${o.pos}の${o.b}と正面からぶつかり（衝）、${o.arena}の席が揺れます。その席を守ってきたやり方が変わる年です。`,
+      hyeong: (o) => `地支${o.z}が${o.pos}の${o.b}とぶつかり（刑）、${o.arena}で細かな摩擦が起きやすいです。ひと言を整える年です。`,
+      hae: (o) => `地支${o.z}が${o.pos}の${o.b}とすれ違い（害）、${o.arena}で期待と現実が少しずつずれます。期待は言葉で確かめる年です。`,
+      yukhap: (o) => `地支${o.z}が${o.pos}の${o.b}と六合で結ばれ、${o.arena}に縁が付きます。その席に何かが根を下ろす年です。`,
+      yukhapGi: (o) => `地支${o.z}が${o.pos}の${o.b}と六合で結ばれますが忌神の席なので、${o.arena}に結ばれて窮屈になりやすいです。息抜きの約束を別に持つ年です。`,
+      hapHyeong: (o) => `地支${o.z}が${o.pos}の${o.b}と六合と刑が重なり、${o.arena}に近く結ばれるほど繊細にぶつかります。近いほど距離を置く年です。`,
+      jahyeong: (o) => `地支${o.z}が${o.pos}の${o.b}と同じ字で重なり（自刑）。同じやり方が繰り返されやすいので、${o.arena}の手順を一度見直す年です。`,
+      stemHap: (o) => `天干${o.z}が${o.pos}の${o.b}と合を結び（天干合）、人と仕事が文書で結ばれます。合意は形に残す年です。`,
+      stemChung: (o) => `天干${o.z}が${o.pos}の${o.b}とぶつかり（天干衝）、考えと現実がずれます。急な決断は一日置く年です。`,
+      samhap: (o) => `命式の${o.nb}と${o.name}三合が成り、${o.el}の気が一か所に集まります。その気を使うことを一つ決める年です。`,
+      banghap: (o) => `命式の${o.nb}と${o.name}方合が成り、${o.el}の気が一か所に集まります。その気を使うことを一つ決める年です。`
+    },
+    dyRel: {
+      chung: (o) => `大運の地支${o.dyZhi}と${o.z}がぶつかり（衝）、10年の方向がその年に一度試されます。大きな決断は手続きをもう一度確かめる年です。`,
+      hyeong: (o) => `大運の地支${o.dyZhi}と${o.z}の刑が重なり、続けてきた仕事の決まりを締め直します。ひと言を整える年です。`,
+      jahyeong: (o) => `大運の地支${o.dyZhi}と同じ字が重なり（自刑）。続けてきたやり方を見直す年です。`,
+      hae: (o) => `大運の地支${o.dyZhi}と${o.z}の害が重なり、期待とのずれが静かに積もります。期待は言葉で確かめる年です。`,
+      yukhap: (o) => `大運の地支${o.dyZhi}と${o.z}が六合で結ばれ、10年の流れとその年の仕事・縁が固く結ばれます。その縁を長く持つ年です。`,
+      stemChung: (o) => `大運の天干${o.dyGan}と${o.gan}が天干衝でぶつかり、考えと現実がずれます。急な決断は一日置く年です。`,
+      stemHap: (o) => `大運の天干${o.dyGan}と${o.gan}が天干合で結ばれ、10年の仕事と人が文書でつながります。`
+    },
+    role: {
+      yong: (ref) => `${ref}が用神の位置に入り、命式が待つ方向へ動くほど追い風になります。`,
+      yongThin: (ref, pct) => `${ref}が用神で、命式に${pct === 0 ? "まったくなかった" : `${pct}%しかなかった`}気。空いていた席がその年に埋まり、後回しのことがようやく動きます。`,
+      yongExcess: (ref, pct) => `${ref}が用神でも、命式にすでに${pct}%と厚い気。足しすぎると溢れるので、力を抜く方向に調整する年です。`,
+      hee: (ref) => `${ref}が喜神の位置に入り、先に歩み寄り試す側に機会が開きます。`,
+      heeThin: (ref, pct) => `${ref}が喜神で、命式に${pct === 0 ? "まったくなかった" : `${pct}%しかなかった`}気。空いていた席がその年に埋まり、先に動く側に機会が開きます。`,
+      heeExcess: (ref, pct) => `${ref}が喜神でも、命式にすでに${pct}%と厚い気。押し出すよりバランスを取る年です。`,
+      gi: (ref) => `${ref}が忌神の位置で、気を削がれる年です。欲張らず、体力と出費を先に整える年です。`,
+      giExcess: (ref, pct) => `${ref}が忌神で、命式にすでに${pct}%と厚い気。出費・無理な拡大・夜遅い予定は一拍遅らせる年です。`,
+      johu: (ref) => `${ref}が調候を整える席。生活リズムが整いやすい年です。`,
+      tonggwan: (ref) => `${ref}が詰まりをつなぐ通関の席。違う人や仕事をつなぐ役割が合う年です。`,
+      neutral: (ref) => `${ref}は用神・忌神のどちらにも大きく傾かない穏やかな気。続けていることを整える年です。`
+    },
+    focusDefault: "命式と大運のどこにも大きくぶつかる席がなく、流れの穏やかな年です。続けていることを落ち着いて進めるのに良い年です。",
+    tip: {
+      "비겁": { good: "周りの人と分け合ってみる年", neutral: "近い人と線を引いておく年", caution: "周りの人を気遣いながら自分の分は守る年" },
+      "식상": { good: "後回しの成果物を出してみる年", neutral: "表現の速度を合わせる年", caution: "言葉と行動の温度を下げる年" },
+      "재성": { good: "入ってくるお金の道を確かめる年", neutral: "暮らしの収入と支出を書き直す年", caution: "出費の表を書き直す年" },
+      "관성": { good: "目上の人に認められる年", neutral: "任された場所の範囲を確かめる年", caution: "責任の限界を文書に残す年" },
+      "인성": { good: "後回しの学び・資格を掴み直す年", neutral: "学びを一科目に絞る年", caution: "体のサインを先に聞く年" }
+    },
+    family: {
+      badgeStrong: "👨‍👩‍👧 家族が増える年",
+      badgeWeak: "👨‍👩‍👧 家族が増える流れ",
+      marriageStrong: "縁談が来やすい流れです",
+      marriageWeak: "縁の席が少し動く年です",
+      childStrong: "子どもを迎えやすい流れです",
+      childWeak: "子どもの席が少し動く年です",
+      bothStrong: "縁談と子どもの知らせが重なりやすい流れです",
+      bothWeak: "縁談と子どもの席がともに少し動く年です"
+    }
+  }
+};
+
+/* 천간·지지 한 글자 점수 → 톤 (대운 buildOne 과 같은 표·가중치) */
+function pillarTone(result, ganChar, zhiChar, ganGod, zhiGod, interactionScore) {
+  const ganEl = elOfChar(ganChar);
+  const zhiEl = elOfChar(zhiChar);
+  const strength = result.strength || {};
+  const dayEl = strength.dayEl || elOfChar(result.palja && result.palja.dS);
+  const ganRel = REL_OF_GOD[ganGod] || relationOf(dayEl, ganEl);
+  const zhiRel = REL_OF_GOD[zhiGod] || relationOf(dayEl, zhiEl);
+  const roleGan = roleOfElement(ganEl, result.yongsin);
+  const roleZhi = roleOfElement(zhiEl, result.yongsin);
+  const dirTable = DIR_SCORE[strength.label === "신강" ? "신강" : "신약"] || DIR_SCORE["신강"];
+  const pScore = (el, rel, role) => (ROLE_SCORE[role] || 0) + (dirTable[rel] || 0) + pctAdjust(el, result);
+  const total = 0.4 * pScore(ganEl, ganRel, roleGan) + 0.6 * pScore(zhiEl, zhiRel, roleZhi) + (interactionScore || 0);
+  return { total, ganEl, zhiEl, ganRel, zhiRel, roleGan, roleZhi };
+}
+
+/* 세운 지지·천간 ↔ 같은 대운 지지·천간의 합·충·형·해 */
+function sewunDayunRelation(d, ganChar, zhiChar) {
+  const dyGz = String((d && d.gz) || "");
+  const dyGan = dyGz[0] || "";
+  const dyZhi = dyGz[1] || "";
+  if (dyZhi) {
+    if (CHUNG[dyZhi] === zhiChar) return { type: "chung", dyGan, dyZhi };
+    if (dyZhi === zhiChar && SELF_HYEONG.includes(zhiChar)) return { type: "jahyeong", dyGan, dyZhi };
+    if (isHyeong(dyZhi, zhiChar)) return { type: "hyeong", dyGan, dyZhi };
+    if (HAE[dyZhi] === zhiChar) return { type: "hae", dyGan, dyZhi };
+    if (YUKHAP[dyZhi] === zhiChar) return { type: "yukhap", dyGan, dyZhi };
+  }
+  if (dyGan) {
+    if (STEM_CHUNG.some(([a, b]) => (a === ganChar && b === dyGan) || (b === ganChar && a === dyGan))) return { type: "stemChung", dyGan, dyZhi };
+    if (STEM_HAP.some(([a, b]) => (a === ganChar && b === dyGan) || (b === ganChar && a === dyGan))) return { type: "stemHap", dyGan, dyZhi };
+  }
+  return null;
+}
+
+/* 세운 전용 헤드라인 — 대운 context(같은 테마 여부·대운과의 합충)를 받아 뽑는다 */
+function sewunHeadline(r, ctx, lang) {
+  const H = SW_HEADLINE[lang] || SW_HEADLINE.ko;
+  const tone = r.tone || "neutral";
+  const pick = (tab) => (tab && (tab[tone] || tab.neutral)) || "";
+  if (r.dyRel && H.dy[r.dyRel.type]) {
+    const h = pick(H.dy[r.dyRel.type]);
+    if (h) return h;
+  }
+  const n0 = (r.notes || [])[0];
+  if (n0 && H.rel[n0.type]) {
+    const h = pick(H.rel[n0.type]);
+    if (h) return h;
+  }
+  if (ctx && ctx.zhiRel && ctx.zhiRel === r.zhiRel) {
+    const h = pick(H.same);
+    if (h) return h;
+  }
+  const d = H.diff[r.zhiRel];
+  return pick(d) || "";
+}
+
+/* 원국 자리(년지·월지·일지·시지)의 현실 영역을 합쳐 표기 */
+function swArena(note, lang, C) {
+  const keys = (note && note.posKeys) || [];
+  const ar = (C && C.arenaRisk) || {};
+  const out = [];
+  for (const k of keys) {
+    const v = ar[k];
+    if (v && !out.includes(v)) out.push(v);
+  }
+  return out.join(lang === "ja" ? "・" : "·");
+}
+
+function swNatalClause(r, note, lang, T) {
+  const C = CONTENT[lang] || CONTENT.ko;
+  if (note.type === "samhap" || note.type === "banghap") {
+    const nb = (note.natalBranches || []).join("");
+    return T.natal[note.type]({
+      nb, name: note.name, el: lang === "ja" ? elJa(note.el) : elKo(note.el)
+    });
+  }
+  if (note.type === "stemHap" || note.type === "stemChung") {
+    const fn = T.natal[note.type];
+    return fn ? fn({ pos: posLabel(lang, note, "stem"), b: note.stem, z: r.ganChar }) : "";
+  }
+  let key = note.type;
+  if (note.type === "yukhap" && roleOfElement(note.el, r.yongsin) === "gi") key = "yukhapGi";
+  const fn = T.natal[key] || T.natal[note.type];
+  if (!fn) return "";
+  return fn({
+    pos: posLabel(lang, note),
+    b: note.branch, z: r.zhiChar,
+    arena: swArena(note, lang, C)
+  });
+}
+
+function swDyRelClause(r, lang, T) {
+  const dr = r.dyRel;
+  if (!dr) return "";
+  const fn = T.dyRel[dr.type];
+  if (!fn) return "";
+  return fn({ dyGan: dr.dyGan, dyZhi: dr.dyZhi, gan: r.ganChar, z: r.zhiChar });
+}
+
+/* 첫 문단: 대운 흐름(헤드라인 인용) → 그 위에 얹힌 세운의 차이 → 어느 자리에 무엇이 들어와/부딪혀 무엇이 바뀌는지 */
+function sewunLead(r, ctx, lang) {
+  const T = SW_TXT[lang] || SW_TXT.ko;
+  const A = SW_AREA[lang] || SW_AREA.ko;
+  const dyArea = A[ctx.zhiRel] || A["비겁"];
+  const swArea = A[r.zhiRel] || A["비겁"];
+  const same = !!ctx.zhiRel && ctx.zhiRel === r.zhiRel;
+  const dyHead = ctx.headline || "";
+  const dyOpen = r.status === "now"
+    ? T.dyOpenNow(ctx.gz, dyHead)
+    : T.dyOpen(ctx.gz, dyHead);
+  const open = T.open({ year: r.year, gz: r.gz, status: r.status, same, dyArea, swArea });
+  let change, used;
+  const n0 = (r.notes || [])[0];
+  if (n0) {
+    change = swNatalClause(r, n0, lang, T); used = "note0";
+  } else if (r.dyRel) {
+    change = swDyRelClause(r, lang, T); used = "dyRel";
+  } else {
+    change = T.noRel(same, swArea); used = "none";
+  }
+  return { text: [dyOpen, open, change].filter(Boolean).join(lang === "ja" ? "" : " "), used };
+}
+
+/* 둘째 문단: 천간·지지 십신 장면 + 용신·희신·기신 이야기 */
+function sewunRoleSentence(r, lang) {
+  const T = SW_TXT[lang] || SW_TXT.ko;
+  const zr = r.roleZhi, gr = r.roleGan;
+  const good = (x) => x === "yong" || x === "hee";
+  let part, role, el;
+  if (good(zr)) { part = "zhi"; role = zr; el = r.zhiEl; }
+  else if (good(gr)) { part = "gan"; role = gr; el = r.ganEl; }
+  else if (zr === "gi") { part = "zhi"; role = "gi"; el = r.zhiEl; }
+  else if (gr === "gi") { part = "gan"; role = "gi"; el = r.ganEl; }
+  else if (zr === "johu" || zr === "tonggwan") { part = "zhi"; role = zr; el = r.zhiEl; }
+  else if (gr === "johu" || gr === "tonggwan") { part = "gan"; role = gr; el = r.ganEl; }
+  else { part = "zhi"; role = "neutral"; el = r.zhiEl; }
+  const ch = part === "zhi" ? r.zhiChar : r.ganChar;
+  const ref = lang === "ja"
+    ? `${part === "zhi" ? "地支" : "天干"}${ch}の${elJa(el)}`
+    : `${part === "zhi" ? "지지" : "천간"} ${ch}의 ${elKo(el)}`;
+  const pct = Math.round(Number((r.elementPcts && r.elementPcts[el]) || 0));
+  let key = role;
+  if (role === "yong") key = pct <= ZERO_PCT ? "yongThin" : pct >= EXCESS_PCT ? "yongExcess" : "yong";
+  else if (role === "hee") key = pct <= ZERO_PCT ? "heeThin" : pct >= EXCESS_PCT ? "heeExcess" : "hee";
+  else if (role === "gi") key = pct >= EXCESS_PCT ? "giExcess" : "gi";
+  const fn = T.role[key] || T.role.neutral;
+  return fn(ref, pct, el);
+}
+
+function sewunDetail(r, lang) {
+  const T = SW_TXT[lang] || SW_TXT.ko;
+  const S = SEWUN[lang] || SEWUN.ko;
+  const gj = r.ganGod, zj = r.zhiGod;
+  const gl = S.ganLink[gj] || "";
+  const zl = S.zhiScene[zj] || "";
+  const godLine = gj === zj
+    ? T.godSame(zj, zl)
+    : T.godPair(r.ganChar, gj, gl, r.zhiChar, zj, zl);
+  return `${godLine}${lang === "ja" ? "" : " "}${sewunRoleSentence(r, lang)}`.trim();
+}
+
+/* 셋째 문장: 남은 관계(대운·원국 두 번째) → 신살 → 기본 흐름 */
+function sewunFocus(r, lang, used) {
+  const T = SW_TXT[lang] || SW_TXT.ko;
+  const C = CONTENT[lang] || CONTENT.ko;
+  if (used === "note0" && r.dyRel) return swDyRelClause(r, lang, T);
+  if (used === "note0") {
+    const n1 = (r.notes || [])[1];
+    if (n1) {
+      const line = swNatalClause(r, n1, lang, T);
+      if (line) return line;
+    }
+  }
+  const sk = (r.sinsal || [])[0];
+  if (sk && C.sinsal && C.sinsal[sk]) {
+    const line = C.sinsal[sk](r.zhiChar);
+    if (line) return line;
+  }
+  return T.focusDefault;
+}
+
+/* 키워드 2~4개: 지지·천간 십신 키워드 + 관계 키워드 + 신살 */
+function sewunKeywords(r, lang) {
+  const kws = [];
+  const add = (k) => { if (k && !kws.includes(k)) kws.push(k); };
+  add(KEYWORD_SPECIFIC[lang][r.zhiGod]);
+  if (r.ganGod !== r.zhiGod) add(KEYWORD_SPECIFIC[lang][r.ganGod]);
+  const mainNote = r.notes && r.notes[0];
+  if (mainNote) add(IL_KEYWORD[lang][mainNote.type]);
+  else if (r.dyRel) add(IL_KEYWORD[lang][r.dyRel.type]);
+  const sk = (r.sinsal || [])[0];
+  if (sk) add((SEWUN[lang] || SEWUN.ko).sinsalName[sk]);
+  if (kws.length < 2) add(REL_KEYWORD[lang][r.zhiRel] || REL_KEYWORD[lang]["비겁"]);
+  return kws.slice(0, 4);
+}
+
+/* ---------- 가족이 늘어나는 해 (결혼·자녀 시점 신호) ----------
+ * 통용 기준: 배우자성(남=재성, 여=관성)·자녀성(여=식상, 남=관성)의 세운 출현,
+ * 배우자궁(일지)·자녀궁(시지)과 세운 지지의 육합·반합·충·형, 일간 천간합,
+ * 대운이 이미 배우자성·자녀성을 품었는지, 홍염살·도화살·천을귀인, 용신·희신(몸·마음 안정).
+ * 가능성·흐름 표현만 쓰고 단정하지 않는다. */
+const SW_FAM_STRONG = 4.0;
+const SW_FAM_WEAK = 2.6;
+
+function swFamilyLevel(score) {
+  return score >= SW_FAM_STRONG ? "strong" : score >= SW_FAM_WEAK ? "weak" : "none";
+}
+
+function swFamilyOf(r, result, ctx, lang) {
+  const F = (SW_TXT[lang] || SW_TXT.ko).family;
+  const gender = result && result.meta && result.meta.gender === "female" ? "female" : "male";
+  const p = (result && result.palja) || {};
+  const timeUnknown = !!(result && result.meta && result.meta.timeUnknown) || !p.hB;
+  const dayBranch = p.dB || "";
+  const hourBranch = timeUnknown ? "" : (p.hB || "");
+  const dayStem = p.dS || "";
+  const spouseGroup = gender === "female" ? "관성" : "재성";
+  const childGroup = gender === "female" ? "식상" : "관성";
+  const z = r.zhiChar, g = r.ganChar;
+  const toneAdj = r.tone === "good" ? 0.4 : r.tone === "caution" ? -0.4 : 0;
+  const ss = r.sinsal || [];
+  const notes = r.notes || [];
+  const hasSamhap = (branch) => notes.some((n) => (n.type === "samhap" || n.type === "banghap") && (n.natalBranches || []).includes(branch));
+
+  let m = 0;
+  if (r.zhiRel === spouseGroup) m += 2.0 + ((r.zhiGod === "정재" || r.zhiGod === "정관") ? 0.5 : 0);
+  if (r.ganRel === spouseGroup) m += 1.4 + ((r.ganGod === "정재" || r.ganGod === "정관") ? 0.4 : 0);
+  if (ctx && (ctx.zhiRel === spouseGroup || ctx.ganRel === spouseGroup)) m += 1.0;
+  if (dayBranch) {
+    if (YUKHAP[dayBranch] === z) m += 2.2;
+    else if (triadGroup(dayBranch) && triadGroup(dayBranch) === triadGroup(z) && dayBranch !== z) m += 0.9;
+    else if (CHUNG[dayBranch] === z) m += 0.8;
+    else if (isHyeong(dayBranch, z)) m -= 0.4;
+    if (hasSamhap(dayBranch)) m += 0.6;
+  }
+  if (dayStem && STEM_HAP.some(([a, b]) => (a === g && b === dayStem) || (b === g && a === dayStem))) m += 1.5;
+  if (ss.includes("hongyeom")) m += 0.6;
+  if (ss.includes("dohwa")) m += 0.6;
+  if (ss.includes("cheoneul")) m += 0.3;
+  m += toneAdj;
+
+  let c = 0;
+  if (r.zhiRel === childGroup) c += 2.0;
+  if (r.ganRel === childGroup) c += 1.4;
+  if (ctx && (ctx.zhiRel === childGroup || ctx.ganRel === childGroup)) c += 0.8;
+  if (hourBranch) {
+    if (YUKHAP[hourBranch] === z) c += 2.2;
+    else if (triadGroup(hourBranch) && triadGroup(hourBranch) === triadGroup(z) && hourBranch !== z) c += 0.9;
+    else if (CHUNG[hourBranch] === z) c += 0.7;
+    else if (isHyeong(hourBranch, z)) c -= 0.3;
+    if (hasSamhap(hourBranch)) c += 0.6;
+  }
+  if (r.roleZhi === "yong" || r.roleZhi === "hee" || r.roleGan === "yong" || r.roleGan === "hee") c += 0.4;
+  c += toneAdj;
+
+  const ml = swFamilyLevel(m);
+  const cl = swFamilyLevel(c);
+  const mText = ml === "strong" ? F.marriageStrong : ml === "weak" ? F.marriageWeak : "";
+  const cText = cl === "strong" ? F.childStrong : cl === "weak" ? F.childWeak : "";
+  let level = "none", kinds = [], text = "", badge = "";
+  if (ml === "strong" || cl === "strong") level = "strong";
+  else if (ml === "weak" || cl === "weak") level = "weak";
+  if (ml === "strong") kinds.push("marriage");
+  if (cl === "strong") kinds.push("child");
+  if (level === "strong") {
+    badge = F.badgeStrong;
+    text = kinds.length === 2 ? F.bothStrong : ml === "strong" ? F.marriageStrong : F.childStrong;
+  } else if (level === "weak") {
+    badge = F.badgeWeak;
+    text = (ml === "weak" && cl === "weak") ? F.bothWeak : ml === "weak" ? F.marriageWeak : F.childWeak;
+  }
+  return {
+    level, kinds, badge, text,
+    scores: { marriage: Math.round(m * 10) / 10, child: Math.round(c * 10) / 10 },
+    marriage: { level: ml, text: mText },
+    child: { level: cl, text: cText }
+  };
+}
+
+/* 세운 하나 → 해석 객체 */
+function buildSeWunOne(result, d, n, di, ni, lang, currentYear, dyCtx) {
+  const gz = String(n.gz || "");
+  const ganChar = gz[0] || "";
+  const zhiChar = gz[1] || "";
+  const ganGod = n.gan || "";
+  const zhiGod = n.zhi || "";
+  const year = Number(n.year) || 0;
+  const il = analyzeInteractions(result, ganChar, zhiChar);
+  const sc = pillarTone(result, ganChar, zhiChar, ganGod, zhiGod, il.score);
+  const tone = sc.total >= TONE_GOOD_AT ? "good" : sc.total <= TONE_CAUTION_AT ? "caution" : "neutral";
+  const status = year === currentYear ? "now" : year < currentYear ? "past" : "future";
+  const r = {
+    index: ni, dyIndex: di, year, age: n.age, gz, ganChar, zhiChar, ganGod, zhiGod,
+    ganEl: sc.ganEl, zhiEl: sc.zhiEl, ganRel: sc.ganRel, zhiRel: sc.zhiRel,
+    roleGan: sc.roleGan, roleZhi: sc.roleZhi,
+    status, tone, score: Math.round(sc.total * 100) / 100,
+    dayStem: result.palja ? result.palja.dS : "",
+    palja: result.palja || {},
+    yongsin: result.yongsin || {},
+    elementPcts: result.elementPcts || {},
+    notes: il.notes, interactionScore: Math.round(il.score * 100) / 100,
+    dyRel: sewunDayunRelation(d, ganChar, zhiChar)
+  };
+  const ctx = dyCtx || {
+    gz: String((d && d.gz) || ""), gan: d && d.gan, zhi: d && d.zhi,
+    ganRel: REL_OF_GOD[d && d.gan] || "", zhiRel: REL_OF_GOD[d && d.zhi] || "",
+    headline: "", tone: "neutral"
+  };
+  r.sinsal = daySinsalOf(r).slice(0, 1);
+  r.headline = sewunHeadline(r, ctx, lang);
+  const ld = sewunLead(r, ctx, lang);
+  const detail = sewunDetail(r, lang);
+  const focus = sewunFocus(r, lang, ld.used);
+  r.sentences = [ld.text, detail, focus].filter(Boolean);
+  r.lead = r.sentences[0] || "";
+  r.tip = ((SW_TXT[lang] || SW_TXT.ko).tip[r.zhiRel] || {})[tone] || "";
+  r.keywords = sewunKeywords(r, lang);
+  const fam = swFamilyOf(r, result, ctx, lang);
+  r.marriage = fam.marriage;
+  r.child = fam.child;
+  r.family = { level: fam.level, kinds: fam.kinds, badge: fam.badge, text: fam.text, scores: fam.scores };
+  r.oneLine = lang === "ja"
+    ? `${r.year}年 ${r.gz}年運 — ${r.headline}${r.family.level === "strong" ? `・${r.family.badge}` : ""}`
+    : `${r.year}년 ${r.gz} 세운 — ${r.headline}${r.family.level === "strong" ? ` · ${r.family.badge}` : ""}`;
+  return r;
+}
+
+/* ---------- 14) 공개 API ---------- */
 export function buildDaYunReadings(result, opts = {}) {
   const lang = opts.lang === "ja" ? "ja" : "ko";
   const currentYear = Number.isFinite(Number(opts.currentYear)) ? Number(opts.currentYear) : new Date().getFullYear();
   const luck = result && result.luck;
   if (!luck || !Array.isArray(luck.daYun) || !result.strength || !result.yongsin) return [];
   return luck.daYun.map((d, i) => buildOne(result, d, i, lang, currentYear));
+}
+
+/* 세운 해석 — 대운 배열과 같은 차례의 중첩 배열(대운[i].세운[j])로 돌려준다 */
+export function buildSeWunReadings(result, opts = {}) {
+  const lang = opts.lang === "ja" ? "ja" : "ko";
+  const currentYear = Number.isFinite(Number(opts.currentYear)) ? Number(opts.currentYear) : new Date().getFullYear();
+  const luck = result && result.luck;
+  if (!luck || !Array.isArray(luck.daYun) || !result.strength || !result.yongsin) return [];
+  return luck.daYun.map((d, di) => {
+    if (!Array.isArray(d.liuNian)) return [];
+    /* 대운 context — 대운 헤드라인·테마를 세운 해석이 인용·비교한다 */
+    const dyRd = buildOne(result, d, di, lang, currentYear);
+    const dyCtx = {
+      gz: String((d && d.gz) || ""), gan: d && d.gan, zhi: d && d.zhi,
+      ganRel: REL_OF_GOD[d && d.gan] || "", zhiRel: REL_OF_GOD[d && d.zhi] || "",
+      headline: (dyRd && dyRd.headline) || "", tone: (dyRd && dyRd.tone) || "neutral"
+    };
+    return d.liuNian.map((n, ni) => buildSeWunOne(result, d, n, di, ni, lang, currentYear, dyCtx));
+  });
 }
 
 /* 톤·상태 라벨(다른 화면·테스트용) */
