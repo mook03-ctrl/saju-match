@@ -12,7 +12,7 @@
 
 import {
   getCurrentUser, onAccountChange, signInWithGoogle, googleAuthErrorMessage, saveSavedProfile, trackLoginCta
-} from "./account.js?v=4";
+} from "./account.js?v=6";
 import {
   buildSajuSummaryFromInputs, computeCompat, buildReport, calcAppearancePopularity,
   charmDetailInnerHtml, matchReportBodyHtml, matchAdviceBodyHtml, elementBarsHtml,
@@ -453,11 +453,8 @@ async function consumePendingAfterLogin(user) {
   pending = null;
   try { sessionStorage.removeItem(PENDING_KEY); } catch (_) { /* ignore */ }
   hideGate();
-  // 내 정보는 Google 회원 저장 사주로 자동 저장·연동 (다음부터 생년월일 입력 생략)
-  try {
-    await saveSavedProfile(user, data.me);
-    HOST.onMyProfileSaved(data.me, user);
-  } catch (_) { /* 저장 실패해도 결과는 연다 */ }
+  // 내 사주(계정 기본 사주)는 궁합 입력의 '내 정보'로 자동 덮어쓰지 않는다 — 입력값이 친구 사주일 수도 있다.
+  // 저장된 내 사주는 홈 결과 화면의 '이 정보를 내 사주로 저장'을 직접 눌렀을 때만 바뀐다.
   runPairAnalysis(data);
 }
 
@@ -679,11 +676,8 @@ export function renderPairResult(data) {
       delay: 1300
     });
 
-    // Google 로그인 회원이면 입력한 내 정보를 '저장된 내 사주'로 자동 저장
-    const u = getCurrentUser();
-    if (u) {
-      saveSavedProfile(u, data.me).then(() => { try { HOST.onMyProfileSaved(data.me, u); } catch (_) { /* ignore */ } }).catch(() => {});
-    }
+    // 내 사주(계정 기본 사주)는 궁합을 실행할 때마다 자동으로 덮어쓰지 않는다.
+    // 입력한 '내 정보'가 다른 사람 사주일 수도 있으므로, 저장은 사용자가 직접 누를 때만(홈 결과 화면의 저장 버튼) 바뀐다.
     // 게시판에서 넘어온 1회용 사주 요약 표시는 계산이 끝나면 지운다(초안에는 남아 '입력 수정하기'에서도 유지)
     if (guestDp) clearGuest();
     return true;

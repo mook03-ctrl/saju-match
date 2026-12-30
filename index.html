@@ -158,8 +158,8 @@
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7863183620197765" crossorigin="anonymous"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Inter:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=58">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Inter:wght@300;400;500;700&family=Noto+Sans+KR:wght@400;500;700;800&family=Noto+Serif+KR:wght@700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=59">
     <link rel="stylesheet" href="/noble.css?v=19">
     <link rel="stylesheet" href="/tendency.css?v=5">
     <link rel="stylesheet" href="/pair.css?v=7">
@@ -199,6 +199,7 @@
       gtag('config', 'G-EBN14CPTZB');
     </script>
     <link rel="stylesheet" href="/social.css?v=2">
+    <link rel="stylesheet" href="/home-b.css?v=1">
 </head>
 <body>
     <div class="app-container">
@@ -227,110 +228,121 @@
             </div>
         </nav>
 
-        <!-- Landing / Input Section -->
+        <!-- Landing / Input Section — 홈 시안 B (2026-12-30) -->
         <section id="input-section" class="screen active">
-            <div class="header">
-                <h1>사주매치</h1>
-                <p>당신의 운명과 인연을 분석해드립니다.</p>
-            </div>
-            
-            <form id="saju-form" class="form-container" novalidate>
+            <header class="hb-hdr">
+                <a class="hb-brand" href="/" aria-label="사주매치 홈">
+                    <span class="hb-brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M33.4 30.6A15.2 15.2 0 1 1 17.4 14.6a11.8 11.8 0 0 0 16 16z" stroke="#0f172a" stroke-width="2.8" stroke-linejoin="round"/><circle cx="37.2" cy="15.6" r="1.7" fill="#b45309"/><circle cx="41.8" cy="20.8" r="1" fill="#b45309"/><circle cx="15" cy="37.5" r="1.2" fill="#b45309" opacity=".7"/></svg></span>
+                    <span class="hb-brand-name">사주매치</span>
+                </a>
+                <button type="button" class="hb-icon-btn" id="hb-settings-open" aria-label="설정" aria-haspopup="dialog" aria-controls="hb-sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1.02-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.56 1.02H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.03z"/></svg></button>
+            </header>
+
+            <section class="hb-hero" aria-label="오늘의 운세와 내 사주">
+                <p class="hb-date" id="hb-today-date">12월 30일 수요일</p>
+                <h1 class="hb-title">오늘의 흐름을 <em>사주</em>로</h1>
+            </section>
+
+            <form id="saju-form" class="hb-form-card" novalidate>
                 <p id="saju-form-hint" class="form-hint hidden" role="status"></p>
 
                 <div id="saju-form-fields" class="saju-form-fields">
-                <div class="input-group">
-                    <label>이름 (Name)</label>
-                    <input type="text" id="user-name" placeholder="이름을 입력하세요" required>
-                </div>
-                
-                <div class="input-group">
-                    <label>성별 (Gender)</label>
-                    <div class="gender-toggle">
-                        <input type="radio" id="gender-m" name="gender" value="male" checked>
-                        <label for="gender-m">남성</label>
-                        <input type="radio" id="gender-f" name="gender" value="female">
-                        <label for="gender-f">여성</label>
+                    <div class="input-group hb-field">
+                        <label for="user-name">이름</label>
+                        <input type="text" id="user-name" placeholder="이름을 입력하세요" autocomplete="name" required>
                     </div>
-                </div>
-                
-                <div class="input-group">
-                    <label for="user-dob-y">생년월일</label>
-                    <div class="dob-row" role="group" aria-label="생년월일">
-                        <input type="text" id="user-dob-y" class="dob-year" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="YYYY" aria-label="출생 연도 4자리" autocomplete="bday-year" required>
-                        <select id="user-dob-m" class="dob-month" aria-label="출생 월" required>
-                            <option value="">월</option>
+
+                    <div class="input-group hb-field">
+                        <span class="hb-field-label" id="hb-gender-label">성별</span>
+                        <div class="gender-toggle" role="group" aria-labelledby="hb-gender-label">
+                            <input type="radio" id="gender-m" name="gender" value="male" checked>
+                            <label for="gender-m">남성</label>
+                            <input type="radio" id="gender-f" name="gender" value="female">
+                            <label for="gender-f">여성</label>
+                        </div>
+                    </div>
+
+                    <div class="input-group hb-field">
+                        <label for="user-dob-y">생년월일</label>
+                        <div class="dob-row" role="group" aria-label="생년월일">
+                            <input type="text" id="user-dob-y" class="dob-year" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="YYYY" aria-label="출생 연도 4자리" autocomplete="bday-year" required>
+                            <select id="user-dob-m" class="dob-month" aria-label="출생 월" required>
+                                <option value="">월</option>
                             <option value="1">1월</option><option value="2">2월</option><option value="3">3월</option><option value="4">4월</option><option value="5">5월</option><option value="6">6월</option><option value="7">7월</option><option value="8">8월</option><option value="9">9월</option><option value="10">10월</option><option value="11">11월</option><option value="12">12월</option>
-                        </select>
-                        <select id="user-dob-d" class="dob-day" aria-label="출생 일" data-max="31" required>
-                            <option value="">일</option>
+                            </select>
+                            <select id="user-dob-d" class="dob-day" aria-label="출생 일" data-max="31" required>
+                                <option value="">일</option>
                             <option value="1">1일</option><option value="2">2일</option><option value="3">3일</option><option value="4">4일</option><option value="5">5일</option><option value="6">6일</option><option value="7">7일</option><option value="8">8일</option><option value="9">9일</option><option value="10">10일</option><option value="11">11일</option><option value="12">12일</option><option value="13">13일</option><option value="14">14일</option><option value="15">15일</option><option value="16">16일</option><option value="17">17일</option><option value="18">18일</option><option value="19">19일</option><option value="20">20일</option><option value="21">21일</option><option value="22">22일</option><option value="23">23일</option><option value="24">24일</option><option value="25">25일</option><option value="26">26일</option><option value="27">27일</option><option value="28">28일</option><option value="29">29일</option><option value="30">30일</option><option value="31">31일</option>
-                        </select>
+                            </select>
+                        </div>
+                        <input type="hidden" id="user-dob" value="">
                     </div>
-                    <input type="hidden" id="user-dob" value="">
-                </div>
-                
-                <div class="input-group">
-                    <label>태어난 시간 (HHMM - 24H)</label>
-                    <input type="text" id="user-time" placeholder="예: 1430" maxlength="5" required>
-                </div>
+
+                    <div class="input-group hb-field">
+                        <label for="user-time">태어난 시간 <small>(24시 기준)</small></label>
+                        <div class="hb-time-row">
+                            <input type="text" id="user-time" inputmode="numeric" placeholder="예: 1430" maxlength="5" required>
+                            <label class="hb-unknown-time" for="user-time-unknown"><input type="checkbox" id="user-time-unknown"><span>시간 모름</span></label>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- Google 로그인 회원: 기존 로그인 정보(저장된 내 사주)로 바로 조회 -->
-                <div id="saved-saju-bar" class="saved-saju-bar hidden" aria-label="기존 로그인 정보로 조회">
-                    <div class="saved-saju-main">
-                        <span class="saved-saju-label">기존 로그인 정보로 조회</span>
-                        <span class="saved-saju-who"><b id="saved-saju-name">회원</b> <span id="saved-saju-meta" class="saved-saju-meta">(YYYY-MM-DD HH:MM)</span> <button type="button" class="saved-saju-logout" data-google-logout>로그아웃</button></span>
-                    </div>
-                    <button type="button" id="saved-saju-use-btn" class="saved-saju-use">바로 조회</button>
-                </div>
-
-                <div class="entry-actions">
-                    <button type="button" class="btn-primary entry-btn" id="btn-open-consulting"><span class="entry-ico" aria-hidden="true">✨</span><span>오늘 운세·내 사주 보기</span></button>
-                    <a class="btn-primary entry-btn" href="/matching/"><span class="entry-ico" aria-hidden="true">💞</span><span>운명의 사랑 매칭 시작하기</span></a>
-                </div>
-                <div class="entry-tiles" role="group" aria-label="홈 추천 메뉴">
-                    <a class="entry-tile entry-tile-rose" id="btn-open-ilju" href="/ilju/">
-                        <span class="entry-tile-ico" aria-hidden="true">💘</span>
-                        <span class="entry-tile-title">나와 찰떡인<br>사주 TOP 5</span>
-                        <span class="entry-tile-desc">나와 잘 맞는<br>5가지 유형</span>
-                    </a>
-                    <a class="entry-tile entry-tile-violet" id="btn-open-pastlife" href="/pastlife/">
-                        <span class="entry-tile-ico" aria-hidden="true">🔮</span>
-                        <span class="entry-tile-title">전생 인연<br>풀이</span>
-                        <span class="entry-tile-desc">두 사람의 생일로<br>전생 인연 보기</span>
-                    </a>
-                    <a class="entry-tile entry-tile-amber" id="btn-open-invite" href="/invite/">
-                        <span class="entry-tile-ico" aria-hidden="true">💌</span>
-                        <span class="entry-tile-title">궁합 초대장<br>보내기</span>
-                        <span class="entry-tile-desc">상대가 생일만<br>넣으면 열려요</span>
-                    </a>
-                </div>
-                <div class="entry-sub-actions" role="group" aria-label="보조 메뉴">
-                    <button type="button" class="entry-sub-btn" id="btn-open-pair"><span class="entry-sub-ico" aria-hidden="true">💘</span><span class="entry-sub-label">나와 상대방 궁합 보기</span></button>
-                    <button type="submit" class="entry-sub-btn" id="btn-submit-appearance"><span class="entry-sub-ico" aria-hidden="true">🔮</span><span class="entry-sub-label">사주 외모 이상형 찾기</span></button>
-                    <button type="button" class="entry-sub-btn" id="btn-open-tendency"><span class="entry-sub-ico" aria-hidden="true">🌗</span><span class="entry-sub-label">낮사밤사 반전 분석</span></button>
-                    <a class="entry-sub-btn entry-sub-wide" id="btn-open-loveguide" href="/love-guide/"><span class="entry-sub-ico" aria-hidden="true">💘</span><span class="entry-sub-label">운명의 상대 꼬시기 가이드</span></a>
-                    <a class="entry-sub-btn entry-sub-wide" id="btn-open-manseryeok" href="/manseryeok/"><span class="entry-sub-ico" aria-hidden="true">📜</span><span class="entry-sub-label">나의 만세력 보기</span></a>
-                    <a class="entry-sub-btn entry-sub-wide" id="btn-open-seun2027" href="/2027/"><span class="entry-sub-ico" aria-hidden="true">📈</span><span class="entry-sub-label">2027년 운세</span></a>
-                    <a class="entry-sub-btn entry-sub-wide" id="btn-open-goals" href="/goals/"><span class="entry-sub-ico" aria-hidden="true">🎯</span><span class="entry-sub-label">2027 꼭 될 목표 잡기</span></a>
+                <div class="hb-form-actions">
+                    <button type="submit" class="btn-primary hb-btn-primary" id="btn-open-consulting"><span>사주 보기</span></button>
+                    <a class="hb-btn-outline" href="/matching/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.2S4 15.4 4 9.7a4.4 4.4 0 0 1 8-2.5 4.4 4.4 0 0 1 8 2.5c0 5.7-8 10.5-8 10.5z"/></svg><span>운명의 사랑 매칭 시작하기</span></a>
                 </div>
             </form>
 
-            <!-- Google 로그인 가입 유도: 무료 인연 매칭 + 내 사주·2027 목표 자동 저장 -->
-            <div id="google-login-box" class="google-login-box">
-                <div class="glb-head"><span class="glb-kicker">✨ 가입비 0원 · Google 로그인 무료</span><strong>무료 인연 매칭 + 내 사주·2027 목표 자동 저장</strong></div>
-                <ul class="glb-chips" aria-label="Google 로그인 혜택">
-                    <li>💞 운명의 사랑 매칭 무료</li>
-                    <li>🔓 상세 궁합·개운법 무료 해제</li>
-                    <li>📌 내 사주·2027 목표 자동 저장</li>
-                </ul>
-                <p class="glb-desc">한 번만 눌러 두면 생년월일 다시 칠 필요 없이 <b>오늘 운세·낮사밤사·상대방 궁합·2027 목표</b>가 계정에 자동 저장되고, 나와 궁합 맞는 인연 매칭을 무료로 시작할 수 있어요. 비회원도 직접 입력하면 내 사주·외모·이상형은 그대로 무료예요.</p>
-                <button type="button" id="google-login-btn" class="glb-btn"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Google로 무료 로그인</span></button>
-                <p class="glb-trust">🔒 비밀번호 입력·저장 없음 · Google 공식 인증만 사용</p>
-                <p class="glb-trust-sub">별도 회원가입·비밀번호를 만들거나 사이트에 보관하지 않아요. 언제든 로그아웃할 수 있어요.</p>
-                <p id="google-login-status" class="glb-status hidden" role="status"></p>
-                <button type="button" id="google-logout-btn" class="glb-logout hidden" data-google-logout>로그아웃</button>
-            </div>
+            <section class="hb-tiles" aria-labelledby="hb-tiles-title">
+                <h2 class="hb-sec-title" id="hb-tiles-title">바로 가기</h2>
+                <div class="hb-tile-grid">
+                    <a class="hb-tile" href="/today/">
+                        <span class="hb-tile-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.2M12 19v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.8 12H5M19 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></span>
+                        <span class="hb-tile-label">오늘의 운세</span>
+                    </a>
+                    <a class="hb-tile" href="/#fortune" data-saju-nav="fortune">
+                        <span class="hb-tile-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 14.2A8.5 8.5 0 1 1 9.8 3.6a6.8 6.8 0 0 0 10.6 10.6z"/></svg></span>
+                        <span class="hb-tile-label">내 사주</span>
+                    </a>
+                    <a class="hb-tile" href="/#pair" data-saju-nav="pair">
+                        <span class="hb-tile-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.2S4 15.4 4 9.7a4.4 4.4 0 0 1 8-2.5 4.4 4.4 0 0 1 8 2.5c0 5.7-8 10.5-8 10.5z"/></svg></span>
+                        <span class="hb-tile-label">궁합</span>
+                    </a>
+                    <a class="hb-tile" href="/2027/">
+                        <span class="hb-tile-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 19.5 10 9l4 5.5 2.5-3.5 3 8.5z"/><circle cx="17.5" cy="5.5" r="1.8"/></svg></span>
+                        <span class="hb-tile-label">2027 운세</span>
+                    </a>
+                    <a class="hb-tile" href="/manseryeok/">
+                        <span class="hb-tile-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3.5v3M16 3.5v3M4 10h16M8.5 14h.01M12 14h.01M15.5 14h.01M8.5 17h.01M12 17h.01"/></svg></span>
+                        <span class="hb-tile-label">만세력</span>
+                    </a>
+                    <a class="hb-tile" href="/love-guide/">
+                        <span class="hb-tile-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h11a2.5 2.5 0 0 1 2.5 2.5v12.5H7A2 2 0 0 1 5 17.5z"/><path d="M5 17.5A2 2 0 0 1 7 15.5h11.5"/><path d="M9.5 8.5h5"/></svg></span>
+                        <span class="hb-tile-label">연애 가이드</span>
+                    </a>
+                </div>
+            </section>
+
+            <section class="hb-notice" aria-label="익명 이용 안내">
+                <p class="hb-notice-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2 5 6v5.4c0 4.4 2.9 8.1 7 9.4 4.1-1.3 7-5 7-9.4V6z"/><path d="m9.2 12.2 2 2 3.7-3.9"/></svg>익명으로 이용해요</p>
+                <p class="hb-notice-body">본명·연락처 없이도 이용할 수 있어요. 입력한 생년월일·시간은 결과를 보여 줄 때만 쓰이며, 원할 때 언제든 지울 수 있어요.</p>
+            </section>
+
+            <p class="hb-disclaimer">사주·운세 결과는 전통 해석에 기반한 재미와 참고용 콘텐츠입니다. 의료·법률·투자·취업 등 중요한 결정의 근거로 사용할 수 없습니다.</p>
+
+            <section class="hb-more" aria-labelledby="hb-more-title">
+                <h2 class="hb-sec-title" id="hb-more-title">더 많은 메뉴</h2>
+                <div class="hb-more-grid">
+                    <button type="button" class="hb-more-btn" id="btn-submit-appearance">외모·이상형 찾기</button>
+                    <button type="button" class="hb-more-btn" id="btn-open-tendency">낮사밤사 반전 분석</button>
+                    <a class="hb-more-btn" id="btn-open-ilju" href="/ilju/">찰떡 사주 TOP 5</a>
+                    <a class="hb-more-btn" id="btn-open-pastlife" href="/pastlife/">전생 인연 풀이</a>
+                    <a class="hb-more-btn" id="btn-open-invite" href="/invite/">궁합 초대장</a>
+                    <a class="hb-more-btn" id="btn-open-goals" href="/goals/">2027 목표 잡기</a>
+                    <a class="hb-more-btn" href="/destiny/">운명이 이끄는 여행</a>
+                    <a class="hb-more-btn" href="/questions/">운명의 질문</a>
+                </div>
+            </section>
 
             <!-- 정적 안내 콘텐츠: 입력 폼 아래에 접지 않고 바로 노출 (JS 미실행 크롤러도 읽는다) -->
             <section class="landing-info-section" aria-labelledby="landing-info-title">
@@ -470,6 +482,18 @@
                     <h2 style="margin: 0;">사주 외모 분석 결과</h2>
                 </div>
                 <div style="width: 24px;"></div> <!-- Placeholder to balance the flex layout since download btn moved -->
+            </div>
+
+            <!-- 🧭 내 사주 ↔ 지금 보고 있는(다른 사람) 사주 전환 바 — 로그인 회원에게만 app.js 가 보여 준다 -->
+            <div class="mine-switch-bar hidden" data-mine-switch role="status">
+                <div class="mine-switch-main">
+                    <span class="mine-switch-kicker" data-mine-kicker></span>
+                    <span class="mine-switch-meta" data-mine-meta></span>
+                </div>
+                <div class="mine-switch-actions">
+                    <button type="button" class="mine-switch-btn is-primary" data-mine-back>내 사주로 돌아가기</button>
+                    <button type="button" class="mine-switch-btn" data-mine-save>이 정보를 내 사주로 저장</button>
+                </div>
             </div>
 
             <!-- The Lookbook Card -->
@@ -727,6 +751,18 @@
                 <div>
                     <h2>오늘 운세·내 사주 보기</h2>
                     <p>※ 별자리 차트는 한국(서울) 기준으로 계산되었습니다.</p>
+                </div>
+            </div>
+
+            <!-- 🧭 내 사주 ↔ 지금 보고 있는(다른 사람) 사주 전환 바 — 로그인 회원에게만 app.js 가 보여 준다 -->
+            <div class="mine-switch-bar hidden" data-mine-switch role="status">
+                <div class="mine-switch-main">
+                    <span class="mine-switch-kicker" data-mine-kicker></span>
+                    <span class="mine-switch-meta" data-mine-meta></span>
+                </div>
+                <div class="mine-switch-actions">
+                    <button type="button" class="mine-switch-btn is-primary" data-mine-back>내 사주로 돌아가기</button>
+                    <button type="button" class="mine-switch-btn" data-mine-save>이 정보를 내 사주로 저장</button>
                 </div>
             </div>
 
@@ -1062,6 +1098,18 @@
                     <p>겉바속촉 · 낮사주 밤사주 성향 점수</p>
                 </div>
             </div>
+            <!-- 🧭 내 사주 ↔ 지금 보고 있는(다른 사람) 사주 전환 바 — 로그인 회원에게만 app.js 가 보여 준다 -->
+            <div class="mine-switch-bar hidden" data-mine-switch role="status">
+                <div class="mine-switch-main">
+                    <span class="mine-switch-kicker" data-mine-kicker></span>
+                    <span class="mine-switch-meta" data-mine-meta></span>
+                </div>
+                <div class="mine-switch-actions">
+                    <button type="button" class="mine-switch-btn is-primary" data-mine-back>내 사주로 돌아가기</button>
+                    <button type="button" class="mine-switch-btn" data-mine-save>이 정보를 내 사주로 저장</button>
+                </div>
+            </div>
+
             <div id="tendency-card-standalone" class="tend-card-host"></div>
             <!-- 🌙 낮사밤사 카드 아래 — 비밀 해석(은밀한 끌림·친밀 궁합) 아코디언 (saju-noble.js 가 채움) -->
             <section id="tendency-noble-section" class="noble-section tendency-noble-section" aria-label="비밀 해석 — 은밀한 끌림 · 연애 취향 · 친밀 궁합"></section>
@@ -1095,7 +1143,62 @@
 
     </div>
 
+
+    <!-- 홈 시안 B: 하단 고정 4탭 바 (홈 화면이 활성일 때만 보임) -->
+    <nav class="hb-tabbar" id="hb-tabbar" aria-label="하단 메뉴">
+        <button type="button" class="hb-tab is-active" id="hb-tab-home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.2v-5.6H9.2V21H5a1 1 0 0 1-1-1z"/></svg><span>홈</span></button>
+        <a class="hb-tab" id="hb-tab-today" href="/today/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.2M12 19v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.8 12H5M19 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg><span>오늘의 운세</span></a>
+        <button type="button" class="hb-tab" id="hb-tab-share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.4"/><circle cx="17" cy="6" r="2.4"/><circle cx="17" cy="18" r="2.4"/><path d="m8.2 10.9 6.6-3.7M8.2 13.1l6.6 3.7"/></svg><span>공유</span></button>
+        <button type="button" class="hb-tab" id="hb-tab-settings" aria-haspopup="dialog" aria-controls="hb-sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1.02-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.56 1.02H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.03z"/></svg><span>설정</span></button>
+    </nav>
+
+    <!-- 홈 시안 B: 설정 바텀 시트 (계정 · 언어 · 저장 기록) -->
+    <div class="hb-sheet" id="hb-sheet" aria-hidden="true">
+        <div class="hb-sheet-scrim"></div>
+        <div class="hb-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="hb-sheet-title" tabindex="-1">
+            <div class="hb-sheet-head">
+                <h2 class="hb-sheet-title" id="hb-sheet-title">설정</h2>
+                <button type="button" class="hb-sheet-close" id="hb-sheet-close" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            </div>
+            <div class="hb-sheet-body">
+                <section class="hb-sheet-sec" aria-labelledby="hb-sec-account">
+                    <h3 id="hb-sec-account">계정</h3>
+                    <div id="saved-saju-bar" class="saved-saju-bar hidden" aria-label="저장된 내 사주">
+                        <div class="saved-saju-main">
+                            <span class="saved-saju-label" id="saved-saju-label">저장된 내 사주</span>
+                            <span class="saved-saju-who"><b id="saved-saju-name">회원</b> <span id="saved-saju-meta" class="saved-saju-meta">(YYYY-MM-DD HH:MM)</span> <button type="button" class="saved-saju-logout" data-google-logout>로그아웃</button></span>
+                        </div>
+                    </div>
+                    <div id="google-login-box" class="google-login-box">
+                        <div class="glb-head"><span class="glb-kicker">무료 · 가입비 0원</span><strong>Google로 로그인하고 내 사주 저장하기</strong></div>
+                        <p class="glb-desc">한 번만 로그인해 두면 내 사주·2027 목표가 계정에 저장되고, 다음부터 생년월일을 다시 입력하지 않아도 돼요. 비회원도 직접 입력하면 그대로 무료예요.</p>
+                        <button type="button" id="google-login-btn" class="glb-btn"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Google로 무료 로그인</span></button>
+                        <p class="glb-trust">🔒 비밀번호 입력·저장 없음 · Google 공식 인증만 사용</p>
+                        <p id="google-login-status" class="glb-status hidden" role="status"></p>
+                        <button type="button" id="google-logout-btn" class="glb-logout hidden" data-google-logout>로그아웃</button>
+                    </div>
+                </section>
+
+                <section class="hb-sheet-sec" aria-labelledby="hb-sec-lang">
+                    <h3 id="hb-sec-lang">언어</h3>
+                    <div class="hb-lang-seg" role="group" aria-label="언어 선택">
+                        <a class="hb-lang-btn is-on" href="/?lang=ko" hreflang="ko" lang="ko" aria-current="true">한국어</a>
+                        <a class="hb-lang-btn" href="/ja/?lang=ja" hreflang="ja" lang="ja">日本語</a>
+                    </div>
+                </section>
+
+                <section class="hb-sheet-sec" aria-labelledby="hb-sec-saved">
+                    <h3 id="hb-sec-saved">저장 기록</h3>
+                    <p class="hb-sheet-note">입력한 이름·생년월일·시간은 이 브라우저 탭에만 잠시 남고, 탭을 닫으면 지워져요. Google 로그인을 하면 내 사주가 계정에 저장돼요.</p>
+                    <button type="button" class="hb-sheet-btn" id="hb-clear-saved">이 브라우저의 최근 입력 지우기</button>
+                    <p class="hb-sheet-status" id="hb-clear-status" role="status"></p>
+                    <p class="hb-sheet-note hb-sheet-note-sm"><a href="/privacy/">개인정보처리방침</a> · <a href="/terms/">이용약관</a></p>
+                </section>
+            </div>
+        </div>
+    </div>
     <div id="pair-gate-root" class="pair-gate hidden" role="dialog" aria-modal="true" aria-labelledby="pair-gate-title"></div>
-    <script type="module" src="app.js?v=92"></script>
+    <script src="home-b.js?v=1" defer></script>
+    <script type="module" src="app.js?v=94"></script>
 </body>
 </html>

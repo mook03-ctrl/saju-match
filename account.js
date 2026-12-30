@@ -272,11 +272,42 @@ onAuthStateChanged(auth, (u) => {
   maybeTrackLoginSuccess(u);
 });
 
+/* 로그아웃 시 함께 비우는 임시·타인 조회 키 — 다른 사람 정보가 기기에 남지 않게 한다.
+ *  · 로컬: 계정별 저장 사주(sajuMatchSavedProfile:*) + 페이지별 '지난번 입력' 사주
+ *  · 세션: 홈·궁합·만세력 마지막 입력, 초안, 미리 채움, 비밀 해석 열람 기록 */
+const LOOKUP_LOCAL_KEYS = ["sajuSeun2027Last", "sajuGoals2027Last", "sajuLoveGuideLast", "sajuDestinyLast"];
+const LOOKUP_SESSION_KEYS = [
+  "sajuMatchLastInput", "sajuMatchPairDraft", "sajuMatchPairPending", "sajuMatchPairGuest",
+  "sajuManseryeokLast", "sajuMatchPrefill", "sajuAdultGatePending", "sajuNobleUnlocked:v1",
+  "sajuSearchLogRecent_v1"
+];
+export function clearAccountLookupStorage() {
+  try {
+    const drop = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf(PROFILE_PREFIX) === 0) drop.push(k);
+    }
+    drop.forEach((k) => localStorage.removeItem(k));
+    LOOKUP_LOCAL_KEYS.forEach((k) => localStorage.removeItem(k));
+  } catch (_) { /* ignore */ }
+  try {
+    LOOKUP_SESSION_KEYS.forEach((k) => sessionStorage.removeItem(k));
+    const dropS = [];
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i);
+      if (k && k.indexOf(SIGNUP_SYNC_KEY) === 0) dropS.push(k);
+    }
+    dropS.forEach((k) => sessionStorage.removeItem(k));
+  } catch (_) { /* ignore */ }
+}
+
 /* Google 로그아웃 — 비밀번호를 따로 두지 않으므로 언제든 이 한 번으로 로그아웃된다 */
 export async function signOutGoogle() {
   try {
     await signOut(auth);
     currentUser = null;
+    clearAccountLookupStorage();
     return true;
   } catch (e) {
     console.warn("google sign-out skipped:", e?.code || e);

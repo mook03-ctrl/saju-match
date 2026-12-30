@@ -9,8 +9,8 @@ import { pickHook, FORTUNE_HOOKS, APPEARANCE_HOOKS } from "./saju-hook-data.js?v
 import {
     initAccount, onAccountChange, getCurrentUser, loadSavedProfile, saveSavedProfile,
     signInWithGoogle, googleAuthErrorMessage, trackLoginCta, signOutGoogle, routeAfterLogin
-} from "./account.js?v=5";
-import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=22";
+} from "./account.js?v=6";
+import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=23";
 import { computeStrength, computeYongsin, computeLuck } from "./manseryeok/manseryeok-calc.js?v=5";
 import { buildDaYunReadings } from "./manseryeok/manseryeok-luck-readings.js?v=5";
 import { logSajuSearch } from "./saju-search-log.js?v=1";
@@ -1102,12 +1102,13 @@ document.getElementById('user-time').addEventListener('input', function(e) {
     e.target.value = val;
 });
 
-// UI Flow
+// UI Flow — 홈 시안 B: 폼 제출(주 버튼 '사주 보기') → 오늘 운세·내 사주(#fortune)
+// (기존 외모·이상형 찾기는 '더 많은 메뉴'의 #btn-submit-appearance 버튼으로 옮겼다)
 document.getElementById('saju-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     await runHomeEntry(
-        () => startAppearanceAnalysis({ push: true, save: true }),
-        () => showFormHint(entryHintFor('appearance'))
+        () => startConsultingAnalysis({ push: true }),
+        () => showFormHint(entryHintFor('fortune'))
     );
 });
 
@@ -1118,13 +1119,13 @@ async function startAppearanceAnalysis(opts = {}) {
     const dob = document.getElementById('user-dob').value;
     const time = document.getElementById('user-time').value.trim();
 
+    if (isHomeTimeUnknown()) { showFormHint('외모·이상형 풀이는 태어난 시간이 필요해요. 태어난 시간을 입력하거나 ‘시간 모름’을 해제해 주세요.', 'time'); return false; }
     if(!name || !dob || !time) { showFormHint(entryHintFor('appearance')); return false; }
     if(!isValidDobStr(dob)) { showFormHint('생년월일을 정확히 입력해주세요.', 'dob'); return false; }
     if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) { showFormHint('태어난 시간을 24시간 형식(HHMM)으로 정확히 입력해주세요.', 'time'); return false; }
     if (typeof Solar === 'undefined') { showFormHint('계산 모듈을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.', 'notice'); return false; }
 
     saveSajuSession({ name, gender, dob, time });
-    rememberMyProfileForGoogle();
 
     const navToken = beginSajuView('appearance', opts.push !== false);
     sajuViewRendered.appearance = false;
@@ -2347,14 +2348,8 @@ function renderFinanceInsight(baZi, todayStem, todayBranch, todayTenGod, todaySt
     }
 }
 
-document.getElementById('btn-open-consulting').addEventListener('click', async () => {
-    // 입력창에 새 정보가 있으면 그 정보로, 비어 있으면 저장된 로그인 정보로 바로 조회한다.
-    // 입력이 덜 됐으면 alert 대신 안내 문구 + 빈 칸으로 스크롤·포커스(인앱 브라우저에서도 반응이 보이게)
-    await runHomeEntry(
-        () => startConsultingAnalysis({ push: true }),
-        () => showFormHint(entryHintFor('fortune'))
-    );
-});
+/* 홈 시안 B: '사주 보기' 버튼(#btn-open-consulting)은 폼 제출 버튼(type="submit")이라
+   위 saju-form submit 핸들러가 오늘 운세·내 사주(#fortune)를 연다. (별도 click 핸들러 없음) */
 
 /* 💡 종합 조언 문장 조합 — 사주 총평(마침표 포함)을 그대로 살리고, 일진–원국 합충 한 문장과
    점성학 달 무드의 두 번째 문장을 '한편 …'으로 잇는다.
@@ -2379,8 +2374,9 @@ async function startConsultingAnalysis(opts = {}) {
     const genderEl = document.querySelector('input[name="gender"]:checked');
     const gender = genderEl ? genderEl.value : 'male';
     const dob = document.getElementById('user-dob').value;
+    const timeUnknown = isHomeTimeUnknown();
     const time = document.getElementById('user-time').value.trim();
-    const cleanTime = time.replace(/[^0-9]/g, '');
+    const cleanTime = timeUnknown ? '1200' : time.replace(/[^0-9]/g, '');
     
     if (!name || dob.replace(/[^0-9]/g, '').length < 8 || cleanTime.length < 4) {
         showFormHint(entryHintFor('fortune'));
@@ -2390,7 +2386,7 @@ async function startConsultingAnalysis(opts = {}) {
         showFormHint('생년월일을 정확히 입력해주세요.', 'dob');
         return false;
     }
-    if (Number(cleanTime.substring(0, 2)) > 23 || Number(cleanTime.substring(2, 4)) > 59) {
+    if (!timeUnknown && (Number(cleanTime.substring(0, 2)) > 23 || Number(cleanTime.substring(2, 4)) > 59)) {
         showFormHint('태어난 시간을 24시간 형식(HHMM)으로 정확히 입력해주세요.', 'time');
         return false;
     }
@@ -2398,8 +2394,7 @@ async function startConsultingAnalysis(opts = {}) {
         showFormHint('계산 모듈을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.', 'notice');
         return false;
     }
-    saveSajuSession({ name, gender, dob, time: cleanTime.substring(0, 2) + ':' + cleanTime.substring(2, 4) });
-    rememberMyProfileForGoogle();
+    saveSajuSession({ name, gender, dob, time: cleanTime.substring(0, 2) + ':' + cleanTime.substring(2, 4), timeUnknown });
 
     let year = 1990; let month = 1; let day = 1; let hour = 12;
     if (dob.replace(/[^0-9]/g, '').length >= 8) {
@@ -2407,8 +2402,7 @@ async function startConsultingAnalysis(opts = {}) {
         year = parseInt(cleanDob.substring(0, 4));
         month = parseInt(cleanDob.substring(4, 6));
         day = parseInt(cleanDob.substring(6, 8));
-        let cleanTime = time.replace(/[^0-9]/g, '');
-        hour = parseInt(cleanTime.substring(0, 2));
+        hour = timeUnknown ? 12 : parseInt(cleanTime.substring(0, 2));
     }
 
     const navToken = beginSajuView('fortune', opts.push !== false);
@@ -2445,13 +2439,15 @@ async function startConsultingAnalysis(opts = {}) {
         dS: baZi.getDayGan(), dB: baZi.getDayZhi(),
         hS: baZi.getTimeGan(), hB: baZi.getTimeZhi()
     };
+    // '시간 모름' — 정오(12:00) 기준으로 연·월·일을 세우고 시주(時柱)는 비운다(사이트 공통 규칙)
+    if (timeUnknown) { fortunePalja.hS = ''; fortunePalja.hB = ''; }
     let userDayStem = baZi.getDayGan();
 
     // 검색 히스토리 저장(공통 로거) — 오늘의 운세(내 사주 보기) 조회
     if (opts.save !== false) {
         const hhmm = String(cleanTime).substring(0, 2).padStart(2, '0') + ':' + String(cleanTime).substring(2, 4);
         logSajuSearch({
-            name: name, dob: dob, time: hhmm, gender: gender,
+            name: name, dob: dob, time: hhmm, gender: gender, timeUnknown: timeUnknown,
             source: "fortune", lang: currentSajuLang(),
             ...sajuLogMeta(fortunePalja)
         });
@@ -2872,13 +2868,19 @@ let authBusy = false;
 const authWaiters = [];
 let waitingAuthView = null;
 
+/* 홈 시안 B: '시간 모름' 체크 여부 */
+function isHomeTimeUnknown() {
+    const el = document.getElementById('user-time-unknown');
+    return !!(el && el.checked);
+}
+
 /* 입력창이 완전히 비어 있는지(연도·월·일 일부라도 건드렸으면 비어 있지 않은 것으로 본다) */
 function isHomeFormBlank() {
     const val = (id) => {
         const el = document.getElementById(id);
         return el ? String(el.value || '').trim() : '';
     };
-    return !val('user-name') && !val('user-dob') && !val('user-dob-y') && !val('user-dob-m') && !val('user-dob-d') && !val('user-time');
+    return !val('user-name') && !val('user-dob') && !val('user-dob-y') && !val('user-dob-m') && !val('user-dob-d') && !val('user-time') && !isHomeTimeUnknown();
 }
 
 function fillFormFromSavedProfile() {
@@ -2954,21 +2956,130 @@ function applySavedProfileUI() {
             status.classList.remove('is-error');
             status.textContent = hasSaved
                 ? `${who}님 Google 로그인됨 · 기존 로그인 정보로 바로 조회할 수 있어요.`
-                : `${who}님 Google 계정으로 로그인됐어요. 아래에 내 사주를 한 번만 입력해 조회하면 다음부터 버튼만 눌러 바로 열려요.`;
+                : `${who}님 Google 계정으로 로그인됐어요. 내 사주를 저장하려고 아래 ‘이 정보를 내 사주로 저장’을 눌러 주세요.`;
             status.classList.remove('hidden');
         }
     }
+    syncSavedBarMode();
 }
 
-function rememberMyProfileForGoogle() {
+/* ---------- 🧭 내 사주(계정 기본 사주) ↔ 지금 보고 있는 사주 분리 ----------
+ *  - 검색을 실행해도 계정에 저장된 `내 사주`는 절대 자동으로 덮어쓰지 않는다.
+ *  - 다른 사람 사주를 보고 있으면 결과 화면 위에 `내 사주로 돌아가기 / 이 정보를 내 사주로 저장` 바를 보여 준다.
+ *  - `이 정보를 내 사주로 저장`을 직접 눌렀을 때만 계정 기본 사주(로컬 + match_private)가 바뀐다. */
+function sameSajuPerson(a, b) {
+    if (!a || !b || !a.dob || !b.dob) return false;
+    if (a.dob !== b.dob) return false;
+    if ((a.time || '') !== (b.time || '')) return false;
+    if (a.gender && b.gender && a.gender !== b.gender) return false;
+    return true;
+}
+function hasSavedSajuProfile() {
+    return !!(sajuAccountUser && savedSajuProfile && savedSajuProfile.dob && savedSajuProfile.time);
+}
+function sajuMetaText(p) {
+    return p ? `${p.dob || ''} ${p.time || ''}`.trim() : '';
+}
+function clearHomeForm() {
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    set('user-name', '');
+    const m = document.getElementById('gender-m'); if (m) m.checked = true;
+    set('user-dob-y', '');
+    const mo = document.getElementById('user-dob-m'); if (mo) mo.value = '';
+    const d = document.getElementById('user-dob-d'); if (d) d.value = '';
+    set('user-dob', '');
+    // 홈 시안 B: '시간 모름' 체크도 해제하고 시간 입력칸을 다시 연다
+    const unk = document.getElementById('user-time-unknown');
+    if (unk) {
+        unk.checked = false;
+        try { unk.dispatchEvent(new Event('change', { bubbles: true })); } catch (_) { /* ignore */ }
+    }
+    const tEl = document.getElementById('user-time');
+    if (tEl) { tEl.disabled = false; tEl.value = ''; }
+}
+/* 입력창의 '기존 로그인 정보로 조회' 바 — 지금 입력한 사주가 내 사주와 다르면 '내 사주로 돌아가기' 로 문구를 바꾼다 */
+function syncSavedBarMode() {
+    const btn = document.getElementById('saved-saju-use-btn');
+    if (!btn) return;
+    const label = document.getElementById('saved-saju-label');
+    const cur = readFormInput();
+    const other = !!(hasSavedSajuProfile() && cur && !sameSajuPerson(cur, savedSajuProfile));
+    btn.textContent = other ? '내 사주로 돌아가기' : '바로 조회';
+    if (label) label.textContent = other ? '내 사주' : '기존 로그인 정보로 조회';
+}
+let mineSavedFlashUntil = 0;
+let mineSavedFlashTimer = null;
+function updateMineSwitchBar() {
+    const bars = document.querySelectorAll('[data-mine-switch]');
+    if (!bars.length) return;
+    const view = sajuCurrentView;
+    const onResult = (view === 'fortune' || view === 'appearance' || view === 'tendency');
+    const cur = onResult ? readFormInput() : null;
+    const saved = hasSavedSajuProfile() ? savedSajuProfile : null;
+    let mode = 'hide';
+    if (onResult && cur && saved && sameSajuPerson(cur, saved) && mineSavedFlashUntil && Date.now() < mineSavedFlashUntil) mode = 'flash';
+    else if (sajuAccountUser && cur) {
+        if (saved) { if (!sameSajuPerson(cur, saved)) mode = 'other'; }
+        else mode = 'unsaved';
+    }
+    bars.forEach((bar) => {
+        bar.classList.toggle('hidden', mode === 'hide');
+        if (mode === 'hide') return;
+        const kicker = bar.querySelector('[data-mine-kicker]');
+        const meta = bar.querySelector('[data-mine-meta]');
+        const backBtn = bar.querySelector('[data-mine-back]');
+        const saveBtn = bar.querySelector('[data-mine-save]');
+        const curName = escHook((cur && cur.name) || '이 사주');
+        if (mode === 'flash') {
+            if (kicker) kicker.textContent = '✓ 내 사주로 저장했어요';
+            if (meta) meta.innerHTML = `<b>${curName}</b> (${escHook(sajuMetaText(cur))}) — 다음부터 내 사주로 바로 열려요`;
+            if (backBtn) backBtn.hidden = true;
+            if (saveBtn) saveBtn.hidden = true;
+        } else if (mode === 'other') {
+            if (kicker) kicker.textContent = '지금 보고 있는 사주는 저장된 내 사주와 달라요';
+            if (meta) meta.innerHTML = `지금 <b>${curName}</b> (${escHook(sajuMetaText(cur))}) · 내 사주 <b>${escHook(saved.name || '회원')}</b> (${escHook(sajuMetaText(saved))})`;
+            if (backBtn) backBtn.hidden = false;
+            if (saveBtn) saveBtn.hidden = false;
+        } else {
+            if (kicker) kicker.textContent = '이 사주를 내 사주로 저장해 둘까요?';
+            if (meta) meta.innerHTML = `<b>${curName}</b> (${escHook(sajuMetaText(cur))}) — 저장하면 다음부터 버튼 한 번으로 열려요`;
+            if (backBtn) backBtn.hidden = true;
+            if (saveBtn) saveBtn.hidden = false;
+        }
+    });
+}
+/* `내 사주로 돌아가기` — 입력창을 저장된 내 사주로 채우고 지금 보던 결과를 내 사주로 다시 그린다 */
+function backToMySaju() {
+    if (!hasSavedSajuProfile()) return;
+    if (!fillFormFromSavedProfile()) return;
+    mineSavedFlashUntil = 0;
+    syncSavedBarMode();
+    const view = sajuCurrentView;
+    if (view === 'appearance' || view === 'tendency') { launchViewAnalysis(view, { push: false, save: false }); return; }
+    launchViewAnalysis('fortune', { push: false, save: false });
+}
+/* `이 정보를 내 사주로 저장` — 사용자가 직접 눌렀을 때만 계정 기본 사주를 바꾼다 */
+async function saveCurrentInputAsMine() {
     if (!sajuAccountUser) return;
     const me = readFormInput();
     if (!me) return;
-    // 이미 저장된 내 로그인 사주가 있으면, 입력창에 다른 사람 사주를 넣어 조회해도 기존 로그인 정보는 덮지 않는다.
-    if (savedSajuProfile) { applySavedProfileUI(); return; }
-    savedSajuProfile = { name: me.name, gender: me.gender, dob: me.dob, time: me.time };
+    const saved = hasSavedSajuProfile() ? savedSajuProfile : null;
+    if (saved && !sameSajuPerson(me, saved)) {
+        let ok = false;
+        try {
+            ok = window.confirm(`지금 보고 있는 ${me.name || '이'} 사주(${me.dob} ${me.time})를 내 사주로 저장할까요?\n저장된 내 사주(${saved.name || '회원'} · ${saved.dob} ${saved.time})는 바뀌어요.`);
+        } catch (_) { ok = false; }
+        if (!ok) return;
+    }
+    const next = { name: me.name, gender: me.gender, dob: me.dob, time: me.time };
+    const okSave = await saveSavedProfile(sajuAccountUser, next);
+    if (!okSave) return;
+    savedSajuProfile = next;
     applySavedProfileUI();
-    saveSavedProfile(sajuAccountUser, savedSajuProfile).catch(() => {});
+    mineSavedFlashUntil = Date.now() + 3600;
+    updateMineSwitchBar();
+    clearTimeout(mineSavedFlashTimer);
+    mineSavedFlashTimer = setTimeout(() => { updateMineSwitchBar(); }, 3800);
 }
 
 let accountInitApplied = false;
@@ -2979,10 +3090,26 @@ function settleAuthWaiters() {
     ws.forEach(fn => { try { fn(); } catch (_) { /* ignore */ } });
 }
 async function onSajuAccountChanged(u) {
+    const wasLoggedIn = !!sajuAccountUser;
     accountInitApplied = true;
     sajuAccountUser = u || null;
     if (!u) {
         savedSajuProfile = null;
+        if (wasLoggedIn) {
+            // 로그아웃: 이 기기에 남은 내 사주·임시 조회 키와 입력창을 비워 다른 사람 정보가 화면에 남지 않게 한다
+            try { sessionStorage.removeItem(SAJU_SESSION_KEY); } catch (_) { /* ignore */ }
+            clearHomeForm();
+            syncSavedBarMode();
+            if (sajuCurrentView !== 'home') {
+                sajuNavToken += 1;
+                sajuPendingView = null;
+                sajuCurrentView = 'home';
+                sajuIdx = 0;
+                try { history.replaceState({ sajuIdx: 0, sajuView: 'home' }, '', viewUrl('home')); } catch (_) { /* ignore */ }
+                showOnlySajuScreen('input-section');
+                updateQuickNavActive('home');
+            }
+        }
     } else {
         let prof = null;
         try {
@@ -2998,6 +3125,7 @@ async function onSajuAccountChanged(u) {
                     if (!getCurrentUser() || getCurrentUser().uid !== u.uid) return;
                     savedSajuProfile = p;
                     applySavedProfileUI();
+                    updateMineSwitchBar();
                     refreshPairFormIfOpen();
                 });
                 prof = null;
@@ -3011,6 +3139,7 @@ async function onSajuAccountChanged(u) {
     // 로그인 회원이라도 홈 입력창은 비워 둔 채 유지한다 — 새 정보를 바로 입력해 검색할 수 있도록.
     // (저장된 사주는 '기존 로그인 정보로 조회' 바와 빈칸 조회에서만 사용한다.)
     applySavedProfileUI();
+    updateMineSwitchBar();
     if (u) { try { sessionStorage.removeItem('sajuGoogleRedirectPending'); } catch (_) { /* ignore */ } }
     /* 비밀 해석 로그인 게이트 — 로그인/로그아웃에 맞춰 모든 해석 블록을 다시 그린다
      * (직전에 누른 비밀 해석 아코디언이 있으면 로그인 직후 자동으로 펼쳐지고, 로그아웃하면 다시 잠긴다) */
@@ -3063,7 +3192,7 @@ function viewFromHash() {
 }
 function currentFormSig() {
     const v = readFormInput();
-    return v ? `${v.name}|${v.gender}|${v.dob}|${v.time}` : '';
+    return v ? `${v.name}|${v.gender}|${v.dob}|${v.time}${v.timeUnknown ? '|unk' : ''}` : '';
 }
 /* 이전에 그려 둔 화면이 지금 입력값 그대로의 결과인지 — 입력값이 바뀌었으면 다시 계산한다 */
 function isViewRendered(view) {
@@ -3093,13 +3222,14 @@ function formNeedInfo() {
     const dob = document.getElementById('user-dob') ? document.getElementById('user-dob').value : '';
     const timeRaw = document.getElementById('user-time') ? document.getElementById('user-time').value.trim() : '';
     const digits = timeRaw.replace(/[^0-9]/g, '');
+    const timeUnknown = isHomeTimeUnknown();
     const missing = [];
     if (!name) missing.push('name');
     if (!dob) missing.push('dob');
-    if (digits.length < 4) missing.push('time');
+    if (!timeUnknown && digits.length < 4) missing.push('time');
     let invalid = '';
     if (dob && !isValidDobStr(dob)) invalid = 'dob';
-    else if (digits.length >= 4 && (Number(digits.substring(0, 2)) > 23 || Number(digits.substring(2, 4)) > 59)) invalid = 'time';
+    else if (!timeUnknown && digits.length >= 4 && (Number(digits.substring(0, 2)) > 23 || Number(digits.substring(2, 4)) > 59)) invalid = 'time';
     return { missing, invalid, part: invalid || missing[0] || '' };
 }
 /* 진입 버튼을 눌렀는데 입력이 덜 됐을 때: 무엇을 넣어야 하는지 안내 문구 */
@@ -3176,23 +3306,30 @@ function fillFormFromSession(sess) {
         dEl.dispatchEvent(new Event('change', { bubbles: true }));
     }
     const timeEl = document.getElementById('user-time');
-    if (timeEl) timeEl.value = sess.time || '';
+    const unkEl = document.getElementById('user-time-unknown');
+    if (unkEl) {
+        unkEl.checked = !!sess.timeUnknown;
+        unkEl.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    if (timeEl) timeEl.value = sess.timeUnknown ? '' : (sess.time || '');
 }
 function readFormInput() {
     const nameEl = document.getElementById('user-name');
     const genderEl = document.querySelector('input[name="gender"]:checked');
     const dob = document.getElementById('user-dob').value;
     const time = document.getElementById('user-time').value.trim();
+    const timeUnknown = isHomeTimeUnknown();
     const cleanTime = time.replace(/[^0-9]/g, '');
-    if (!nameEl || !nameEl.value.trim() || !isValidDobStr(dob) || cleanTime.length < 4) return null;
+    if (!nameEl || !nameEl.value.trim() || !isValidDobStr(dob) || (!timeUnknown && cleanTime.length < 4)) return null;
     const hh = Number(cleanTime.substring(0, 2));
     const mi = Number(cleanTime.substring(2, 4));
-    if (hh > 23 || mi > 59) return null;
+    if (!timeUnknown && (hh > 23 || mi > 59)) return null;
     return {
         name: nameEl.value.trim(),
         gender: genderEl ? genderEl.value : 'male',
         dob,
-        time: cleanTime.substring(0, 2) + ':' + cleanTime.substring(2, 4)
+        time: timeUnknown ? '12:00' : cleanTime.substring(0, 2) + ':' + cleanTime.substring(2, 4),
+        timeUnknown: timeUnknown
     };
 }
 function ensureFormHasInput() {
@@ -3211,6 +3348,7 @@ function showOnlySajuScreen(id) {
     if (id === 'input-section' || id === 'result-section' || id === 'consulting-result-section' || id === 'pair-section' || id === 'pair-result-section' || id === 'tendency-section' || id === 'tendency-shared-section') {
         window.scrollTo(0, 0);
     }
+    try { updateMineSwitchBar(); } catch (_) { /* ignore */ }
 }
 function updateQuickNavActive(view) {
     const key = (view === 'fortune' || view === 'appearance' || view === 'pair' || view === 'tendency') ? view : 'home';
@@ -3271,7 +3409,10 @@ function showFormHint(msg, part) {
 ['input', 'change'].forEach((evt) => {
     document.addEventListener(evt, (e) => {
         const t = e.target;
-        if (t && t.classList && t.closest && t.closest('#saju-form-fields')) t.classList.remove('is-need');
+        if (t && t.classList && t.closest && t.closest('#saju-form-fields')) {
+            t.classList.remove('is-need');
+            try { syncSavedBarMode(); } catch (_) { /* ignore */ }
+        }
     }, true);
 });
 function beginSajuView(view, push) {
@@ -3457,6 +3598,10 @@ async function startTendencyAnalysis(opts = {}) {
     const dob = document.getElementById('user-dob').value;
     const time = (document.getElementById('user-time').value || '').trim();
     const cleanTime = time.replace(/[^0-9]/g, '');
+    if (isHomeTimeUnknown()) {
+        showFormHint('낮사밤사 반전 분석은 태어난 시간이 필요해요. 태어난 시간을 입력하거나 ‘시간 모름’을 해제해 주세요.', 'time');
+        return false;
+    }
     if (!name || !isValidDobStr(dob) || cleanTime.length < 4) {
         showFormHint(entryHintFor('tendency'));
         return false;
@@ -3473,7 +3618,6 @@ async function startTendencyAnalysis(opts = {}) {
     const genderEl = document.querySelector('input[name="gender"]:checked');
     const gender = genderEl ? genderEl.value : 'male';
     saveSajuSession({ name, gender, dob, time: cleanTime.substring(0, 2) + ':' + cleanTime.substring(2, 4) });
-    rememberMyProfileForGoogle();
 
     const [year, month, day] = dob.split('-').map(Number);
     let solar = Solar.fromYmdHms(year, month, day, hh, mi, 0);
@@ -3571,6 +3715,14 @@ function initSajuRouting() {
     if (pairBtn) pairBtn.addEventListener('click', () => goSajuView('pair'));
     const tendencyBtn = document.getElementById('btn-open-tendency');
     if (tendencyBtn) tendencyBtn.addEventListener('click', () => goSajuView('tendency'));
+    // 홈 시안 B: '더 많은 메뉴'의 외모·이상형 찾기 — 폼 제출과 분리된 버튼
+    const appearanceBtn = document.getElementById('btn-submit-appearance');
+    if (appearanceBtn) appearanceBtn.addEventListener('click', () => {
+        runHomeEntry(
+            () => startAppearanceAnalysis({ push: true, save: true }),
+            () => showFormHint(entryHintFor('appearance'))
+        );
+    });
     const tendencyBack = document.getElementById('tendency-back-btn');
     if (tendencyBack) tendencyBack.addEventListener('click', () => goSajuHome());
 
@@ -3581,7 +3733,16 @@ function initSajuRouting() {
             showFormHint('저장된 정보를 불러오지 못했어요. 이름·생년월일·태어난 시간을 직접 입력해 주세요.');
             return;
         }
+        syncSavedBarMode();
         await startConsultingAnalysis({ push: true });
+    });
+
+    // 결과 화면 위 전환 바: 내 사주로 돌아가기 / 이 정보를 내 사주로 저장
+    document.addEventListener('click', (e) => {
+        const back = e.target && e.target.closest ? e.target.closest('[data-mine-back]') : null;
+        if (back) { e.preventDefault(); backToMySaju(); return; }
+        const keep = e.target && e.target.closest ? e.target.closest('[data-mine-save]') : null;
+        if (keep) { e.preventDefault(); saveCurrentInputAsMine().catch(() => {}); }
     });
 
     // 홈 Google 로그인 버튼
@@ -3621,9 +3782,11 @@ function initSajuRouting() {
             const u = await googleSignInWithCta('home_fortune_save_cta');
             if (!u) return; // 같은 탭 redirect 로 이동 중
             if (!sajuAccountUser) sajuAccountUser = u;
-            rememberMyProfileForGoogle();
             applySavedProfileUI();
-            setGoogleLoginMessage('Google 로그인 완료 — 내 사주·오늘 운세를 계정에 저장했어요.', false);
+            updateMineSwitchBar();
+            setGoogleLoginMessage(savedSajuProfile
+                ? 'Google 로그인 완료 — 저장된 내 사주가 있어요. 위의 사주가 내 사주와 다르면 ‘내 사주로 돌아가기’를 눌러 주세요.'
+                : 'Google 로그인 완료 — 이 사주가 내 사주라면 위의 ‘이 정보를 내 사주로 저장’을 눌러 주세요.', false);
         } catch (err) {
             setGoogleLoginMessage(googleAuthErrorMessage(err), true);
         } finally {
