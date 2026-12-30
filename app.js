@@ -2552,7 +2552,7 @@ async function startConsultingAnalysis(opts = {}) {
 
     const overallTraitLine = traitLineByScore(branchTenGod, 'overall', s_overall);
     const interNotes = fortune.interactionNotes || { summary: "", advice: "", areas: {} };
-    document.getElementById('c-desc-overall').innerHTML = renderScoreBar(s_overall) + renderLayerFlow(fortune)
+    document.getElementById('c-desc-overall').innerHTML = renderScoreBar(s_overall) + renderOutfitOverall() + renderLayerFlow(fortune)
         + `<strong>사주 기반:</strong> 천간 ${todayStem}(${stemTenGod}) — ${traitLineByScore(stemTenGod, 'overall', s_overall)} 지지 ${todayBranch}(${branchTenGod}) — ${overallTraitLine}<br><br>`
         + (interNotes.summary ? `<strong>일진–원국 흐름:</strong> ${interNotes.summary}<br><br>` : "")
         + `<strong>점성학 기반:</strong> ${astroData.mood_desc}<br><br>`
@@ -2560,6 +2560,17 @@ async function startConsultingAnalysis(opts = {}) {
 
     // --- Outfit Suggestion Logic — 용신·희신 기준, 기신 색은 권하지 않는다 (saju-fortune-calc.js) ---
     const outfit = fortune.outfit;
+
+    // 종합 탭 상단 한 줄 요약 — 오늘의 추천 컬러(개운 코디)를 스크롤 없이 바로 보이게
+    function renderOutfitOverall() {
+        const o = fortune.outfit;
+        if (!o || !o.color) return "";
+        return `<div class="fortune-outfit-overall" style="margin: 0 0 1rem; padding: 0.85rem 0.9rem; background: #f0fdf4; border-left: 3px solid #22c55e; border-radius: 8px; word-break: keep-all; overflow-wrap: anywhere;">
+            <div style="font-weight: bold; color: #166534; font-size: 0.85rem; margin-bottom: 0.3rem;">👕 [오늘의 추천 컬러 · 개운 코디]</div>
+            <div style="font-size: 0.95rem; font-weight: 700; color: #15803d; margin-bottom: 0.3rem; line-height: 1.45;">오늘의 컬러: ${escKey(o.color)} <span style="font-weight: 500; font-size: 0.8rem;">(${escKey(o.style)})</span></div>
+            <div style="font-size: 0.8rem; color: #15803d; opacity: 0.9; line-height: 1.55;">💡 ${escKey(o.reason)}</div>
+        </div>`;
+    }
 
     function renderOutfit(category, text) {
         return `<div style="margin-top: 1rem; padding: 1rem; background: #f0fdf4; border-left: 3px solid #22c55e; border-radius: 4px;">
