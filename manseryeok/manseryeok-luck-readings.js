@@ -2096,7 +2096,11 @@ const SW_TXT = {
       childStrong: "아이를 맞이하기 좋은 흐름이에요",
       childWeak: "자녀 자리가 살짝 움직이는 해예요",
       bothStrong: "혼담과 아이 소식이 함께 올 수 있는 흐름이에요",
-      bothWeak: "혼담과 자녀 쪽 자리가 함께 살짝 움직이는 해예요"
+      bothWeak: "혼담과 자녀 쪽 자리가 함께 살짝 움직이는 해예요",
+      childStrongPrev: "전해부터 이어진 흐름으로 아이를 맞이하기 좋은 해예요",
+      childWeakPrev: "전해의 흐름이 이어져 자녀 자리가 살짝 움직이는 해예요",
+      bothStrongPrev: "혼담과 함께, 전해부터 이어진 흐름으로 아이 소식이 올 수 있는 해예요",
+      bothWeakPrev: "혼담과 함께, 전해의 흐름이 이어져 자녀 자리도 살짝 움직이는 해예요"
     }
   },
   ja: {
@@ -2166,7 +2170,11 @@ const SW_TXT = {
       childStrong: "子どもを迎えやすい流れです",
       childWeak: "子どもの席が少し動く年です",
       bothStrong: "縁談と子どもの知らせが重なりやすい流れです",
-      bothWeak: "縁談と子どもの席がともに少し動く年です"
+      bothWeak: "縁談と子どもの席がともに少し動く年です",
+      childStrongPrev: "前年から続く流れで、子どもを迎えやすい年です",
+      childWeakPrev: "前年の流れが続き、子どもの席が少し動く年です",
+      bothStrongPrev: "縁談とともに、前年から続く流れで子どもの知らせが重なりやすい年です",
+      bothWeakPrev: "縁談とともに、前年の流れが続いて子どもの席も少し動く年です"
     }
   }
 };
@@ -2369,20 +2377,38 @@ function sewunKeywords(r, lang) {
 }
 
 /* ---------- 가족이 늘어나는 해 (결혼·자녀 시점 신호) ----------
- * 통용 기준: 배우자성(남=재성, 여=관성)·자녀성(여=식상, 남=관성)의 세운 출현,
- * 배우자궁(일지)·자녀궁(시지)과 세운 지지의 육합·반합·충·형, 일간 천간합,
- * 대운이 이미 배우자성·자녀성을 품었는지, 홍염살·도화살·천을귀인, 용신·희신(몸·마음 안정).
+ * 여성 사주만 결혼(관성 + 배우자궁 합·충)·임신·출산(식상 + 배우자궁·자녀궁 변동) 신호를 본다.
+ * 임신은 출산보다 약 10개월 앞서 이뤄지므로, 직전 해(y-1) 세운에 식상(자녀성)이 떴거나
+ * 배우자궁(일지)·자녀궁(시지)이 움직였으면 그 흐름이 해를 넘겨 이어지는 것으로 본다.
+ * 기준: 배우자성(관성)·자녀성(식상)의 세운 출현, 배우자궁(일지)·자녀궁(시지)과 세운 지지의
+ * 육합·반합·삼합·충·형, 일간 천간합, 대운이 이미 배우자성·자녀성을 품었는지,
+ * 홍염살·도화살·천을귀인, 용신·희신(몸·마음 안정).
+ * 남성 사주는 단일 세운의 재성·관성만으로 결혼·자녀 시점을 가려내기 어려워 배지를 띄우지 않는다.
  * 가능성·흐름 표현만 쓰고 단정하지 않는다. */
 const SW_FAM_STRONG = 4.0;
 const SW_FAM_WEAK = 2.6;
+const SW_PREV_STAR_ZHI = 1.0;   // 직전 해 지지 식상(자녀성)
+const SW_PREV_STAR_GAN = 0.8;   // 직전 해 천간 식상(자녀성)
+const SW_PREV_STAR_CAP = 1.4;   // 천간·지지 합산 상한
+const SW_PREV_REL = 0.3;        // 직전 해 일지·시지 충·육합·삼합 보조 가산
 
 function swFamilyLevel(score) {
   return score >= SW_FAM_STRONG ? "strong" : score >= SW_FAM_WEAK ? "weak" : "none";
 }
 
-function swFamilyOf(r, result, ctx, lang) {
+function swFamilyEmpty() {
+  return {
+    level: "none", kinds: [], badge: "", text: "",
+    scores: { marriage: 0, child: 0 },
+    marriage: { level: "none", text: "" },
+    child: { level: "none", text: "" }
+  };
+}
+
+function swFamilyOf(r, result, ctx, lang, prevYearCtx) {
   const F = (SW_TXT[lang] || SW_TXT.ko).family;
   const gender = result && result.meta && result.meta.gender === "female" ? "female" : "male";
+  if (gender !== "female") return swFamilyEmpty();
   const p = (result && result.palja) || {};
   const timeUnknown = !!(result && result.meta && result.meta.timeUnknown) || !p.hB;
   const dayBranch = p.dB || "";
@@ -2427,10 +2453,37 @@ function swFamilyOf(r, result, ctx, lang) {
   if (r.roleZhi === "yong" || r.roleZhi === "hee" || r.roleGan === "yong" || r.roleGan === "hee") c += 0.4;
   c += toneAdj;
 
+  /* 임신 시점(직전 해 y-1, 약 10개월 전) 흐름 — 직전 해 식상(자녀성)과 일지·시지 변동이 해를 넘겨 이어진다 */
+  let prevChild = 0;
+  if (prevYearCtx) {
+    let star = 0;
+    if (prevYearCtx.zhiRel === childGroup) star += SW_PREV_STAR_ZHI;
+    if (prevYearCtx.ganRel === childGroup) star += SW_PREV_STAR_GAN;
+    if (star > SW_PREV_STAR_CAP) star = SW_PREV_STAR_CAP;
+    prevChild += star;
+    const relHit = (prevYearCtx.notes || []).some((n) => {
+      if (n.type === "chung" || n.type === "yukhap") {
+        return !!n.branch && (n.branch === dayBranch || (!!hourBranch && n.branch === hourBranch));
+      }
+      if (n.type === "samhap" || n.type === "banghap") {
+        const nb = n.natalBranches || [];
+        return (!!dayBranch && nb.includes(dayBranch)) || (!!hourBranch && nb.includes(hourBranch));
+      }
+      return false;
+    });
+    if (relHit) prevChild += SW_PREV_REL;
+  }
+  const cBase = c;
+  c += prevChild;
+
   const ml = swFamilyLevel(m);
   const cl = swFamilyLevel(c);
+  const clBase = swFamilyLevel(cBase);
+  /* 직전 해 임신 흐름이 문턱을 넘게 했거나 자녀 흐름에 함께 걸렸을 때 */
+  const prevFlow = prevChild >= 0.8 && cl !== "none" && clBase !== "strong";
   const mText = ml === "strong" ? F.marriageStrong : ml === "weak" ? F.marriageWeak : "";
-  const cText = cl === "strong" ? F.childStrong : cl === "weak" ? F.childWeak : "";
+  const cText = cl === "strong" ? (prevFlow ? F.childStrongPrev : F.childStrong)
+    : cl === "weak" ? (prevFlow ? F.childWeakPrev : F.childWeak) : "";
   let level = "none", kinds = [], text = "", badge = "";
   if (ml === "strong" || cl === "strong") level = "strong";
   else if (ml === "weak" || cl === "weak") level = "weak";
@@ -2438,10 +2491,10 @@ function swFamilyOf(r, result, ctx, lang) {
   if (cl === "strong") kinds.push("child");
   if (level === "strong") {
     badge = F.badgeStrong;
-    text = kinds.length === 2 ? F.bothStrong : ml === "strong" ? F.marriageStrong : F.childStrong;
+    text = kinds.length === 2 ? (prevFlow ? F.bothStrongPrev : F.bothStrong) : ml === "strong" ? F.marriageStrong : (prevFlow ? F.childStrongPrev : F.childStrong);
   } else if (level === "weak") {
     badge = F.badgeWeak;
-    text = (ml === "weak" && cl === "weak") ? F.bothWeak : ml === "weak" ? F.marriageWeak : F.childWeak;
+    text = (ml === "weak" && cl === "weak") ? (prevFlow ? F.bothWeakPrev : F.bothWeak) : ml === "weak" ? F.marriageWeak : (prevFlow ? F.childWeakPrev : F.childWeak);
   }
   return {
     level, kinds, badge, text,
@@ -2451,8 +2504,20 @@ function swFamilyOf(r, result, ctx, lang) {
   };
 }
 
+/* 직전 해 세운의 십신 관계와 원국 합·충(임신 시점 문맥) */
+function sewunPrevYearCtx(result, n) {
+  const gz = String((n && n.gz) || "");
+  const ganChar = gz[0] || "";
+  const zhiChar = gz[1] || "";
+  const dayEl = (result.strength && result.strength.dayEl) || elOfChar(result.palja && result.palja.dS);
+  const ganRel = REL_OF_GOD[n && n.gan] || relationOf(dayEl, elOfChar(ganChar));
+  const zhiRel = REL_OF_GOD[n && n.zhi] || relationOf(dayEl, elOfChar(zhiChar));
+  const il = analyzeInteractions(result, ganChar, zhiChar);
+  return { year: Number(n.year) || 0, gz, ganRel, zhiRel, notes: il.notes };
+}
+
 /* 세운 하나 → 해석 객체 */
-function buildSeWunOne(result, d, n, di, ni, lang, currentYear, dyCtx) {
+function buildSeWunOne(result, d, n, di, ni, lang, currentYear, dyCtx, prevYearCtx) {
   const gz = String(n.gz || "");
   const ganChar = gz[0] || "";
   const zhiChar = gz[1] || "";
@@ -2489,7 +2554,7 @@ function buildSeWunOne(result, d, n, di, ni, lang, currentYear, dyCtx) {
   r.lead = r.sentences[0] || "";
   r.tip = ((SW_TXT[lang] || SW_TXT.ko).tip[r.zhiRel] || {})[tone] || "";
   r.keywords = sewunKeywords(r, lang);
-  const fam = swFamilyOf(r, result, ctx, lang);
+  const fam = swFamilyOf(r, result, ctx, lang, prevYearCtx || null);
   r.marriage = fam.marriage;
   r.child = fam.child;
   r.family = { level: fam.level, kinds: fam.kinds, badge: fam.badge, text: fam.text, scores: fam.scores };
@@ -2523,7 +2588,17 @@ export function buildSeWunReadings(result, opts = {}) {
       ganRel: REL_OF_GOD[d && d.gan] || "", zhiRel: REL_OF_GOD[d && d.zhi] || "",
       headline: (dyRd && dyRd.headline) || "", tone: (dyRd && dyRd.tone) || "neutral"
     };
-    return d.liuNian.map((n, ni) => buildSeWunOne(result, d, n, di, ni, lang, currentYear, dyCtx));
+    return d.liuNian.map((n, ni) => {
+      /* 직전 해(임신 시점) — 같은 대운의 앞 해, 대운이 바뀌면 이전 대운의 마지막 해 */
+      let prevN = null;
+      if (ni > 0) prevN = d.liuNian[ni - 1];
+      else if (di > 0) {
+        const pd = luck.daYun[di - 1];
+        if (pd && Array.isArray(pd.liuNian) && pd.liuNian.length) prevN = pd.liuNian[pd.liuNian.length - 1];
+      }
+      const prevYearCtx = prevN && Number(prevN.year) === Number(n.year) - 1 ? sewunPrevYearCtx(result, prevN) : null;
+      return buildSeWunOne(result, d, n, di, ni, lang, currentYear, dyCtx, prevYearCtx);
+    });
   });
 }
 

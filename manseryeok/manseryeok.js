@@ -14,7 +14,7 @@ import {
   SINSAL_INFO, DI_SHI_MAP, glossEntry
 } from "./manseryeok-data.js?v=6";
 import { logSajuSearch } from "/saju-search-log.js?v=1";
-import { buildDaYunReadings, buildSeWunReadings } from "./manseryeok-luck-readings.js?v=7";
+import { buildDaYunReadings, buildSeWunReadings } from "./manseryeok-luck-readings.js?v=8";
 import { evaluateNobleSaju, renderNobleBlock, setAdultGate, refreshNobleBlocks } from "../saju-noble.js?v=22";
 import { renderFortuneStory } from "../saju-story.js?v=15";
 
