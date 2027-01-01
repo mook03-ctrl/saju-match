@@ -14,6 +14,10 @@
  *          (login_inapp_blocked) ② 로그인 실패 계측 login_error · 상황별 에러 문구
  *          ③ 이메일 1회용 로그인 링크(Firebase Email Link · 비밀번호 없음) — 인앱에서도 바로 로그인
  *          (login_email_link_sent / login_success method: email_link). 비밀번호는 여전히 입력·저장하지 않는다.
+ *  - v5: 사주매치 Android 앱(v1.0.5+)의 네이티브 Google 로그인(Credential Manager) 브리지.
+ *          앱 WebView(__sajuNativeBridge.isNative && platform==='android')일 때만 signInWithGoogle() 이
+ *          네이티브 계정 선택 결과(ID 토큰)를 window.__sajuAuthBridge.signInWithGoogleIdToken(idToken) 로 받아
+ *          Firebase signInWithCredential 로 세션을 만든다. 웹 브라우저 동작은 한 글자도 바뀌지 않는다.
  * ============================================================ */
 
 import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
@@ -21,7 +25,7 @@ import {
   getAuth, onAuthStateChanged, setPersistence, browserLocalPersistence,
   GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut,
   sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink,
-  linkWithCredential, EmailAuthProvider
+  linkWithCredential, EmailAuthProvider, signInWithCredential
 } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, setDoc, serverTimestamp
@@ -1205,6 +1209,27 @@ function startEmailAltDecorator() {
  *  · 실패(취소 포함)는 login_error 로 남긴다. */
 export async function signInWithGoogle(opts = {}) {
   if (currentUser) return currentUser;
+  /* v5: 사주매치 Android 앱(v1.0.5+) — 웹뷰 안에서도 Google 정책 차단 없이 네이티브 계정 선택으로 로그인.
+     (웹 브라우저에는 __sajuNativeBridge 가 없어 이 분기를 타지 않는다 · iOS 앱도 platform 이 android 가 아니라 기존 흐름 유지) */
+  const nb = (typeof window !== "undefined") ? window.__sajuNativeBridge : null;
+  if (nb && nb.isNative === true && nb.platform === "android" && typeof nb.signInWithGoogleNative === "function") {
+    try {
+      const res = await nb.signInWithGoogleNative({ location: opts.location || "", page: opts.page || "" });
+      if (res && res.ok) {
+        const u = res.user || auth.currentUser || { uid: res.uid || "", email: res.email || "", displayName: res.displayName || "" };
+        currentUser = u;
+        return u;
+      }
+      const ne = new Error((res && res.message) || "Google sign-in failed");
+      ne.code = (res && res.code) || "auth/native-failed";
+      throw ne;
+    } catch (e) {
+      const code = (e && e.code) || "auth/native-failed";
+      if (!e.code) { try { e.code = code; } catch (_) { /* ignore */ } }
+      logLoginError(code, { method: "google_native", location: opts.location, page: opts.page });
+      throw e;
+    }
+  }
   const blocked = getInAppBlockError({ location: opts.location, page: opts.page });
   if (blocked) throw blocked;
   const provider = new GoogleAuthProvider();
@@ -1228,9 +1253,26 @@ export async function signInWithGoogle(opts = {}) {
   }
 }
 
+/* v5: 앱 네이티브(Credential Manager) Google 로그인 실패 코드별 한글 안내 */
+const NATIVE_LOGIN_ERRORS = {
+  "auth/native-cancelled": "Google 로그인을 취소했어요.",
+  "auth/native-no_credential": "이 기기의 Google 계정을 찾지 못했어요. 계정을 추가하거나 외부 브라우저에서 로그인해 주세요.",
+  "auth/native-unsupported": "이 기기에서는 앱 안 Google 로그인을 지원하지 않아요. 외부 브라우저에서 로그인해 주세요.",
+  "auth/native-interrupted": "Google 로그인이 중간에 끊겼어요. 다시 시도해 주세요.",
+  "auth/native-play_services": "Google Play 서비스를 최신으로 업데이트한 뒤 다시 시도해 주세요.",
+  "auth/native-token_error": "Google 로그인 정보를 읽지 못했어요. 다시 시도해 주세요.",
+  "auth/native-auth_bridge_missing": "로그인 처리 모듈을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.",
+  "auth/native-timeout": "Google 로그인 응답이 없어요. 다시 시도해 주세요.",
+  "auth/native-unavailable": "앱 안 Google 로그인을 시작하지 못했어요. 외부 브라우저에서 로그인해 주세요.",
+  "auth/native-not_native": "앱에서만 사용할 수 있는 로그인이에요."
+};
+
 export function googleAuthErrorMessage(e) {
   const code = e?.code || "";
   const lang = uiLang();
+  // v5: 앱 네이티브 로그인 실패는 인앱 브라우저 안내(UA 에 ; wv 포함)로 덮지 않고 코드별 문구를 그대로 보여 준다
+  if (NATIVE_LOGIN_ERRORS[code]) return NATIVE_LOGIN_ERRORS[code];
+  if (code === "auth/native-failed") return (e && e.message) || "구글 로그인에 실패했어요. 잠시 후 다시 시도해 주세요.";
   // 인앱 브라우저에서는 Google 로그인이 어떤 코드로 실패하든 외부 브라우저·이메일 링크 안내로 이어 준다
   if (code === "auth/inapp-browser-blocked" || (e && e.inapp) || isInAppBrowser()) {
     return INAPP_SHORT_MSG[lang] || INAPP_SHORT_MSG.ko;
@@ -1250,6 +1292,43 @@ export function googleAuthErrorMessage(e) {
     default:
       return "구글 로그인에 실패했어요. 잠시 후 다시 시도해 주세요.";
   }
+}
+
+/* v5(앱 v1.0.5) — Android 앱 네이티브 Credential Manager 가 준 Google ID 토큰을 Firebase 세션으로 교환한다.
+ *  · 앱 브리지(native-bridge.js)의 _onGoogleIdToken(token) → window.__sajuAuthBridge.signInWithGoogleIdToken(token)
+ *  · 성공/실패를 예외 없이 결과 객체로 돌려준다: { ok:true, uid, email, displayName, user } | { ok:false, code, message } */
+async function signInWithGoogleIdToken(idToken) {
+  if (!idToken || typeof idToken !== "string") {
+    const err = new Error("Google ID token is missing");
+    err.code = "auth/missing-google-id-token";
+    throw err;
+  }
+  try { await setPersistence(auth, browserLocalPersistence); } catch (_) { /* ignore */ }
+  const credential = GoogleAuthProvider.credential(idToken);
+  const cred = await signInWithCredential(auth, credential);
+  currentUser = cred.user;
+  try { await cred.user.getIdToken(true); } catch (_) { /* ignore */ }
+  syncSignupRecord(cred.user); // 매칭 회원가입 기록(match_users) — 관리자 페이지 목록용 최소 기록
+  return cred.user;
+}
+
+if (typeof window !== "undefined") {
+  try {
+    window.__sajuAuthBridge = Object.assign(window.__sajuAuthBridge || {}, {
+      signInWithGoogleIdToken: async function (idToken) {
+        try {
+          const user = await signInWithGoogleIdToken(idToken);
+          return { ok: true, uid: user.uid, email: user.email || "", displayName: user.displayName || "", user };
+        } catch (e) {
+          const code = (e && e.code) || "auth/unknown";
+          let message = "";
+          try { message = googleAuthErrorMessage(e); } catch (_) { /* ignore */ }
+          try { logLoginError(code, { method: "google_native", location: "native_app", page: typeof location !== "undefined" ? location.pathname : "/" }); } catch (_) { /* ignore */ }
+          return { ok: false, code, message };
+        }
+      }
+    });
+  } catch (_) { /* ignore */ }
 }
 
 /* 모듈을 불러오는 모든 페이지에서: 이메일 로그인 링크로 돌아왔으면 자동 완료 + 보조 링크 장식 */
