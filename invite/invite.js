@@ -21,7 +21,7 @@ import {
   buildSajuSummaryFromInputs, computeCompat, buildReport,
   personalityScoreLabel, wealthScoreLabel, sexualScoreLabel, elementLineText, E_SYNERGY, ELEMENT_HAN, esc
 } from "/compat-engine.js?v=8";
-import { shareElement, copyText, prepareShareImage, captureToCanvas, canvasToShareFile } from "/saju-share.js?v=1";
+import { shareElement, copyText, prepareShareImage, captureToCanvas, canvasToShareFile } from "/saju-share.js?v=2";
 import { logSajuSearch } from "/saju-search-log.js?v=1";
 
 /* ------------------------------------------------------------

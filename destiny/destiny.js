@@ -13,7 +13,7 @@ import {
 } from "./destiny-core.js?v=3";
 import { CITIES } from "./destiny-data.js";
 import { buildCardCopy } from "./destiny-copy.js?v=3";
-import { shareElement, copyText, captureToCanvas } from "/saju-share.js?v=1";
+import { shareElement, copyText, captureToCanvas } from "/saju-share.js?v=2";
 import { logSajuSearch } from "/saju-search-log.js?v=1";
 
 /* 이메일 1회용 로그인 링크로 돌아온 경우 — account.js 가 로그인을 완료한다 */

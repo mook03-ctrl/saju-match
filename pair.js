@@ -18,9 +18,9 @@ import {
   charmDetailInnerHtml, matchReportBodyHtml, matchAdviceBodyHtml, elementBarsHtml,
   elementLineHtml, esc, computeCompatTimeline
 } from "./compat-engine.js?v=8";
-import { evaluateNobleSaju, makeNobleSpecs, renderNobleBlock, refreshNobleBlocks } from "./saju-noble.js?v=22";
+import { evaluateNobleSaju, makeNobleSpecs, renderNobleBlock, refreshNobleBlocks } from "./saju-noble.js?v=23";
 import { evaluateTendency, pairTendencyHtml, tendencyShareUrl } from "./saju-tendency.js?v=11";
-import { prepareShareImage } from "./saju-share.js?v=1";
+import { prepareShareImage } from "./saju-share.js?v=2";
 import { pickHook, PAIR_HOOKS } from "./saju-hook-data.js?v=5";
 import { logSajuSearch } from "./saju-search-log.js?v=1";
 
@@ -621,7 +621,7 @@ export function renderPairResult(data) {
             data-share-url="${esc(pairShareUrl)}"
             data-share-file="saju-match-pair-summary.png"
             data-share-bg="#ffffff"
-            data-share-cache="pair-summary"><span class="sec-share-main">📤 이 궁합 카드만 공유</span><span class="sec-share-sub">“너는 몇 %?”</span></button>
+            data-share-cache="pair-summary"><span class="sec-share-main">📤 이 궁합 카드만 공유</span> <span class="sec-share-sub">“너는 몇 %?”</span></button>
         </div>
       </div>
       ${pairTendHtml ? `<div id="tendency-card-pair-wrap" class="tendency-wrap">${pairTendHtml}</div>` : ""}

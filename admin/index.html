@@ -235,6 +235,9 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const COLLECTIONS = { searches: "saju_searches", partners: "saju_partners" };
 const MATCH_COLLECTIONS = { users: "match_users", profiles: "match_profiles", privates: "match_private" };
+/* 수락 후 상대에게 공개되는 연락 수단(본인·관리자만 보는 match_private.contacts) 라벨 */
+const CONTACT_KIND_LABELS = { kakao: "카카오톡 ID", instagram: "인스타그램 ID", phone: "전화번호", email: "이메일" };
+const AUTH_PROVIDER_LABELS = { kakao: "카카오 로그인", google: "Google 로그인", email: "이메일 로그인", anonymous: "익명 계정" };
 
 /* 검색 기록(saju_searches)의 source 키 → 화면용 한글 라벨. source 가 없는 과거 문서는 '기존' */
 const SOURCE_LABELS = {
@@ -505,10 +508,19 @@ async function renderMembers(list, count) {
         }
         const joined = u ? fmtTime(u.createdAt) : "-";
         const profileAt = p && p.publishedAt ? fmtTime(p.publishedAt) : "-";
+        // 연락처(수락 시에만 상대에게 공개) — 관리자 전용 조회. 카카오 ID는 kakaoId 필드가 있으면 함께 보여 준다.
+        const ct = pr && pr.contacts && pr.contacts.value ? pr.contacts : null;
+        const contactTxt = ct ? `${CONTACT_KIND_LABELS[ct.type] || ct.type} · ${esc(ct.value)}` : "미등록";
+        const kakaoIdTxt = pr && pr.kakaoId ? esc(pr.kakaoId) : "";
+        const kakaoExtra = (kakaoIdTxt && (!ct || ct.type !== "kakao")) ? ` · 카카오 ID ${kakaoIdTxt}` : "";
+        const providerTxt = pr && pr.authProvider ? (AUTH_PROVIDER_LABELS[pr.authProvider] || pr.authProvider) : "";
+        const authMeta = [providerTxt, (pr && pr.kakaoUserId) ? `카카오 회원번호 ${esc(pr.kakaoUserId)}` : ""].filter(Boolean).join(" · ");
         return '<div class="row" data-uid="' + esc(r.uid) + '">'
             + '<div class="info">'
             + '<div class="nm">' + esc(nick) + ' <span class="sex">(' + sex + ')</span> ' + verifyBadge + '</div>'
             + '<div class="contact mail">' + email + '</div>'
+            + '<div class="contact"><b>연락 수단(수락 시 공개)</b> ' + contactTxt + kakaoExtra + '</div>'
+            + (authMeta ? '<div class="meta">로그인 ' + authMeta + '</div>' : '')
             + '<div class="meta">생년월일 ' + esc(birth || "-") + (saju ? ' · 사주 ' + esc(saju) : '') + '</div>'
             + '<div class="meta">' + esc(area || "지역·직업군 -") + '</div>'
             + '<div class="meta">' + (p ? '프로필 ' + esc(pub) + ' · 공개 프로필 등록 ' + esc(profileAt) : '프로필 미작성') + '</div>'

@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // =====================================================================
-// 사주매치 — 실제 가입자 매칭 Firestore 보안 규칙 (v1.1, 2026-12-18 · 보안 수정 2026-12-27)
+// 사주매치 — 실제 가입자 매칭 Firestore 보안 규칙 (v1.1, 2026-12-18 · 보안 수정 2026-12-27 · 카카오 ID 메타 2027-01-02)
 //
 // tellmescret 프로젝트 공용 규칙:
 //   - saju-match.com : saju_searches / saju_partners (기존) + match_* (신규 매칭)
@@ -102,12 +102,19 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // 이메일 인증을 마친 Firebase Auth 사용자, 또는 로그인 없이 시작한 익명 회원만 매칭 기능을 쓸 수 있다.
+    // 이메일 인증을 마친 Firebase Auth 사용자, 로그인 없이 시작한 익명 회원, 또는 카카오 로그인으로 연결된 회원만 매칭 기능을 쓸 수 있다.
     //  - 익명 회원(auth.token.firebase.sign_in_provider == 'anonymous')은 나중에 계정 연결(linkWithCredential·linkWithPopup)로
     //    같은 uid 를 유지한 채 이메일 로그인/Google 로그인으로 바뀐다. (2026-12-29: 익명 시작 허용)
+    //  - 카카오 로그인(2027-01-02 준비): saju-kakao-auth Worker 가 발급한 커스텀 토큰(sign_in_provider == 'custom',
+    //    커스텀 클레임 provider == 'kakao', uid = kakao:<카카오 회원번호>). 서명된 커스텀 토큰은 우리 서비스 계정만 발급할 수 있다.
+    function isKakaoAuth() {
+      return request.auth.token.firebase.sign_in_provider == 'custom'
+        && request.auth.token.provider == 'kakao';
+    }
     function isVerified() {
       return isSignedIn() && (request.auth.token.email_verified == true
-        || request.auth.token.firebase.sign_in_provider == 'anonymous');
+        || request.auth.token.firebase.sign_in_provider == 'anonymous'
+        || isKakaoAuth());
     }
 
     function myProfileIsPublic() {
@@ -378,6 +385,10 @@ service cloud.firestore {
     // ----------------------------------------------------------------
     // match_private/{uid} — 비공개 정보 (본인·관리자만)
     //   생년월일·출생시각·연락 수단 값. 상대에게는 절대 비노출.
+    //   * contacts = 수락 시 공개할 연락 수단 { type: kakao|instagram|phone|email, value } — 공개는 contact_shares 로만.
+    //   * kakaoId(선택) = contacts.type == 'kakao' 일 때의 카카오 ID(카카오톡 ID) 미러 값. contacts.value 와 같아야 한다.
+    //     · 카카오 로그인으로는 친구 검색용 카카오톡 ID를 받을 수 없어 자동으로 채우지 않는다(본인이 직접 입력).
+    //   * authProvider / kakaoUserId(선택) = 로그인 방식 메타. 카카오 회원번호(숫자, kakao_id)는 연락처가 아니라 로그인 식별 메타다.
     // ----------------------------------------------------------------
     match /match_private/{uid} {
       allow get: if (isVerified() && request.auth.uid == uid) || isAdmin();
@@ -385,7 +396,8 @@ service cloud.firestore {
       allow create, update: if isVerified()
         && request.auth.uid == uid
         && request.resource.data.keys().hasOnly([
-             'uid', 'birthDate', 'birthTime', 'contacts', 'updatedAt'
+             'uid', 'birthDate', 'birthTime', 'contacts', 'updatedAt',
+             'kakaoId', 'authProvider', 'kakaoUserId'
            ])
         && request.resource.data.uid == uid
         && request.resource.data.birthDate is string
@@ -393,6 +405,19 @@ service cloud.firestore {
         && request.resource.data.birthTime is string
         && request.resource.data.birthTime.matches('^[0-9]{2}:[0-9]{2}$')
         && validContacts(request.resource.data.contacts)
+        && (!('kakaoId' in request.resource.data)
+            || (request.resource.data.kakaoId is string
+                && request.resource.data.kakaoId.size() >= 1
+                && request.resource.data.kakaoId.size() <= 100
+                && request.resource.data.contacts != null
+                && request.resource.data.contacts.type == 'kakao'
+                && request.resource.data.contacts.value == request.resource.data.kakaoId))
+        && (!('authProvider' in request.resource.data)
+            || request.resource.data.authProvider in ['kakao', 'google', 'email', 'anonymous'])
+        && (!('kakaoUserId' in request.resource.data)
+            || (request.resource.data.authProvider == 'kakao'
+                && request.resource.data.kakaoUserId is string
+                && request.resource.data.kakaoUserId.matches('^[0-9]{1,32}$')))
         && request.resource.data.updatedAt == request.time;
       allow delete: if (isVerified() && request.auth.uid == uid) || isAdmin();
     }

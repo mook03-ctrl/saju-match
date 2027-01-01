@@ -326,5 +326,6 @@
 .nob-quote.small { font-size: 0.82rem; padding: 7px 10px; margin: 4px 0 8px; }
 .nob-sec .nob-quote { margin: 4px 0 8px; }
 .nob-w-card .nob-quote { margin: 4px 0 8px; }
-.nob-share-brand { margin: 12px 0 0; text-align: right; font-size: 0.62rem; color: #a3958d; letter-spacing: 0.02em; }
-.share-card-brand { margin: 9px 0 0; text-align: right; font-size: 0.62rem; color: #a3958d; letter-spacing: 0.02em; }
+/* 워터마크(사이트 주소)는 화면에 노출하지 않고, 이미지 캡처(html2canvas onclone) 때만 잠시 보여 준다 */
+.nob-share-brand { display: none; margin: 12px 0 0; text-align: right; font-size: 0.62rem; color: #a3958d; letter-spacing: 0.02em; }
+.share-card-brand { display: none; margin: 9px 0 0; text-align: right; font-size: 0.62rem; color: #a3958d; letter-spacing: 0.02em; }

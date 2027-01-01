@@ -8,7 +8,7 @@
 import {
   buildGoals2027, paljaFromBirth, paljaString, paljaFromString
 } from "./goals-core.js?v=4";
-import { copyText } from "/saju-share.js?v=1";
+import { copyText } from "/saju-share.js?v=2";
 import { logSajuSearch } from "/saju-search-log.js?v=1";
 
 const $ = (id) => document.getElementById(id);

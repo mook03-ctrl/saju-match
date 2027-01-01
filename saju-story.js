@@ -18,7 +18,7 @@ import {
 } from "./saju-noble-data.js?v=8";
 import { SINSAL_INFO } from "./manseryeok/manseryeok-data.js?v=5";
 import { describePalja, computeStrength, computeYongsin } from "./manseryeok/manseryeok-calc.js?v=5";
-import { getSectionMode, isSectionUnlocked, requestNobleUnlock } from "./saju-noble.js?v=22";
+import { getSectionMode, isSectionUnlocked, requestNobleUnlock } from "./saju-noble.js?v=23";
 
 const GROUP_ORDER = ["비겁", "식상", "재성", "관성", "인성"];
 const EL_CLASS = { "목": "wood", "화": "fire", "토": "earth", "금": "metal", "수": "water" };
@@ -915,7 +915,7 @@ function storyHtml(s, opts, openMore) {
     <div class="sty-mini-grid">${salCard}${moneyCard}${balCard}</div>
     ${issueCard}
     <p class="nob-share-brand">saju-match.com · 사주매치</p>
-    <div class="nob-share-row" data-html2canvas-ignore="true"><button type="button" class="sec-share-btn" data-share-btn data-share-title="내 사주 스토리 — 사주 매치" data-share-text="${esc(shareText)}" data-share-url="${esc(shareUrl)}" data-share-file="saju-match-story.png" data-share-bg="#fffdf9" data-share-cache="story-fortune"><span class="sec-share-main">📤 내 사주 스토리 공유하기</span><span class="sec-share-sub">친구는 어떤 유형일까?</span></button></div>
+    <div class="nob-share-row" data-html2canvas-ignore="true"><button type="button" class="sec-share-btn" data-share-btn data-share-title="내 사주 스토리 — 사주 매치" data-share-text="${esc(shareText)}" data-share-url="${esc(shareUrl)}" data-share-file="saju-match-story.png" data-share-bg="#fffdf9" data-share-cache="story-fortune"><span class="sec-share-main">📤 내 사주 스토리 공유하기</span> <span class="sec-share-sub">친구는 어떤 유형일까?</span></button></div>
   </div>`;
 }
 

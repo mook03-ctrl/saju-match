@@ -1001,6 +1001,17 @@ details.auth-email-details[open] > summary { color: var(--text); }
 .charm-chip b { font-weight: 700; font-size: 0.72rem; }
 .charm-chip.charm-look { background: #fdf2f8; color: #9d174d; border: 1px solid #fbcfe8; }
 .charm-chip.charm-pop { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; }
+/* 절대 외모·인기 등급 칩 (점수·상위 % 포함) — 360/375px에서도 칩 안에서는 줄바꿈되지 않고 줄 단위로만 접힌다 */
+.charm-grade-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.charm-chip.charm-grade-chip { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.charm-chip .charm-top { font-weight: 600; opacity: 0.82; }
+.deck-grade-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; margin-top: 8px; }
+.deck-grade-row > .nob-mini { margin-top: 0; gap: 4px; }
+.deck-grade-row .deck-look-chip {
+  margin: 0; flex-direction: column; align-items: flex-start; gap: 0; padding: 2px 8px 3px; line-height: 1.2;
+}
+.deck-grade-row .deck-look-main { display: block; white-space: nowrap; }
+.deck-grade-row .deck-look-sub { display: block; white-space: nowrap; font-size: 0.58rem; font-weight: 600; opacity: 0.8; line-height: 1.2; }
 .charm-me-card { background: #f8fafc; box-shadow: none; }
 .charm-me-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .charm-me-title { font-size: 0.8rem; font-weight: 700; color: var(--text); }
@@ -1018,8 +1029,9 @@ details.auth-email-details[open] > summary { color: var(--text); }
 .charm-vs-row + .charm-vs-row { border-top: 1px solid var(--line); }
 .charm-vs-row.me { background: #f8fafc; }
 .charm-vs-row .charm-vs-who { font-weight: 700; color: var(--text-light); }
-.charm-vs-row .charm-vs-cell { color: var(--text-light); white-space: nowrap; }
+.charm-vs-row .charm-vs-cell { color: var(--text-light); white-space: nowrap; line-height: 1.25; }
 .charm-vs-row .charm-vs-cell b { color: var(--text); font-weight: 700; }
+.charm-vs-row .charm-vs-cell small { display: block; margin-top: 1px; font-size: 0.62rem; color: var(--text-soft); font-variant-numeric: tabular-nums; }
 .charm-vs-row.other .charm-vs-cell b { color: var(--accent); }
 .charm-card .advice-list li { font-size: 0.77rem; }
 .charm-types { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 8px; }

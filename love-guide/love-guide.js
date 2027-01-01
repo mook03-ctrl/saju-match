@@ -8,8 +8,8 @@
 
 import { paljaFromBirthInputs, paljaString, paljaFromString } from "../destiny/destiny-core.js?v=3";
 import { buildLoveGuide } from "./love-guide-core.js?v=10";
-import { getSectionMode, isSectionUnlocked, requestNobleUnlock } from "../saju-noble.js?v=22";
-import { shareElement, copyText, captureToCanvas } from "/saju-share.js?v=1";
+import { getSectionMode, isSectionUnlocked, requestNobleUnlock } from "../saju-noble.js?v=23";
+import { shareElement, copyText, captureToCanvas } from "/saju-share.js?v=2";
 import { logSajuSearch } from "/saju-search-log.js?v=1";
 
 /* 이메일 1회용 로그인 링크로 돌아온 경우 — account.js 가 로그인을 완료한다 */

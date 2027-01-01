@@ -1,15 +1,15 @@
 import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
 import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, where, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
-import { evaluateNobleSaju, renderNobleBlock, setAdultGate, refreshNobleBlocks, openNobleSection } from "./saju-noble.js?v=22";
+import { evaluateNobleSaju, renderNobleBlock, setAdultGate, refreshNobleBlocks, openNobleSection } from "./saju-noble.js?v=23";
 import { evaluateTendency, setTendencyCard, tendencyShareUrl, tendencyCardHtml, decodeTendencyCode, tendencyCodeOf } from "./saju-tendency.js?v=11";
 import { computeTodayFortune, scoreBand, getYongsinInfo, pickSupplementEl } from "./saju-fortune-calc.js?v=7";
-import { shareElement, prepareShareImage, initShareActions } from "./saju-share.js?v=1";
+import { shareElement, prepareShareImage, initShareActions } from "./saju-share.js?v=2";
 import { pickHook, FORTUNE_HOOKS, APPEARANCE_HOOKS } from "./saju-hook-data.js?v=5";
 import {
     initAccount, onAccountChange, getCurrentUser, loadSavedProfile, saveSavedProfile,
     signInWithGoogle, googleAuthErrorMessage, trackLoginCta, signOutGoogle, routeAfterLogin
 } from "./account.js?v=6";
-import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=23";
+import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=24";
 import { computeStrength, computeYongsin, computeLuck } from "./manseryeok/manseryeok-calc.js?v=5";
 import { buildDaYunReadings } from "./manseryeok/manseryeok-luck-readings.js?v=5";
 import { logSajuSearch } from "./saju-search-log.js?v=1";
@@ -1425,7 +1425,7 @@ function shareBtnHtml({ target, title, text, url, filename, bg, cache }) {
         ` data-share-title="${escHook(title)}" data-share-text="${escHook(text)}" data-share-url="${escHook(url)}"` +
         ` data-share-file="${escHook(filename || 'saju-match-section.png')}" data-share-bg="${escHook(bg || '#ffffff')}"` +
         (cache ? ` data-share-cache="${escHook(cache)}"` : '') +
-        `><span class="sec-share-main">📤 이 섹션만 공유</span><span class="sec-share-sub">친구 결과와 비교</span></button></div>`;
+        `><span class="sec-share-main">📤 이 섹션만 공유</span> <span class="sec-share-sub">친구 결과와 비교</span></button></div>`;
 }
 
 document.getElementById('share-appearance-btn').addEventListener('click', () => {

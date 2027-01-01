@@ -24,7 +24,13 @@ export function captureToCanvas(element, backgroundColor) {
   return h2c(element, {
     scale: Math.min(2, (typeof window !== "undefined" && window.devicePixelRatio) ? Math.max(1, window.devicePixelRatio) : 2),
     useCORS: true,
-    backgroundColor: (backgroundColor === undefined) ? null : backgroundColor
+    backgroundColor: (backgroundColor === undefined) ? null : backgroundColor,
+    /* 화면에서는 숨긴 워터마크(.nob-share-brand/.share-card-brand)를 캡처 복제본에서만 보이게 한다 */
+    onclone: (clonedDoc) => {
+      try {
+        clonedDoc.querySelectorAll(".nob-share-brand, .share-card-brand").forEach(el => { el.style.display = "block"; });
+      } catch (_) { /* ignore */ }
+    }
   });
 }
 

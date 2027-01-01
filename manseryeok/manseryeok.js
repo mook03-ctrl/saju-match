@@ -15,8 +15,9 @@ import {
 } from "./manseryeok-data.js?v=6";
 import { logSajuSearch } from "/saju-search-log.js?v=1";
 import { buildDaYunReadings, buildSeWunReadings } from "./manseryeok-luck-readings.js?v=8";
-import { evaluateNobleSaju, renderNobleBlock, setAdultGate, refreshNobleBlocks } from "../saju-noble.js?v=22";
-import { renderFortuneStory } from "../saju-story.js?v=15";
+import { evaluateNobleSaju, renderNobleBlock, setAdultGate, refreshNobleBlocks } from "../saju-noble.js?v=23";
+import { renderFortuneStory } from "../saju-story.js?v=16";
+import { initShareActions } from "/saju-share.js?v=2";
 
 /* ---------- 1) 언어 ---------- */
 const LANG_KEY = "sajuSiteLang";
@@ -1537,6 +1538,7 @@ function handoffToFortune() {
 
 /* ---------- 9) 초기화 ---------- */
 function init() {
+  initShareActions(); // 섹션 공유 버튼(스토리·내 사주 분석 아코디언) — 홈과 같은 saju-share 프레임워크로 동작
   setDayOptions();
   applyI18n();
   updateSolarPreview();

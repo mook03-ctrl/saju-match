@@ -2671,7 +2671,7 @@ function buildAccordionHtml(spec, ctx, prefix, openMap, extraAttrs = "") {
     shareRowHtml = `<p class="nob-share-brand">saju-match.com · 사주매치</p>` +
       `<div class="nob-share-row" data-html2canvas-ignore="true"><button type="button" class="sec-share-btn" data-share-btn` +
       ` data-share-title="${escHtml(meta.title)}" data-share-text="${escHtml(shareText)}" data-share-url="${escHtml(shareUrl)}"` +
-      ` data-share-file="${escHtml(meta.file)}" data-share-bg="#fffdf9" data-share-cache="nob-${escHtml(prefix)}-${escHtml(id)}"><span class="sec-share-main">📤 이 섹션만 공유</span><span class="sec-share-sub">“${escHtml(invite)}”</span></button></div>`;
+      ` data-share-file="${escHtml(meta.file)}" data-share-bg="#fffdf9" data-share-cache="nob-${escHtml(prefix)}-${escHtml(id)}"><span class="sec-share-main">📤 이 섹션만 공유</span> <span class="sec-share-sub">“${escHtml(invite)}”</span></button></div>`;
   }
   return `<section class="${classes.join(" ")}" data-noble-acc="${escHtml(id)}" data-noble-card="${escHtml(id)}" data-share-scope="1" aria-label="${escHtml(spec.label || kicker)}"${extraAttrs}>
     <button type="button" class="nob-acc-head" data-noble-toggle="${escHtml(id)}" aria-expanded="${open ? "true" : "false"}" aria-controls="${bodyId}">

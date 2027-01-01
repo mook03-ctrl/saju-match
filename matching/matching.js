@@ -26,12 +26,12 @@ import {
   evaluateNobleSaju, evaluateNobleFromSummary,
   renderNobleBlock, nobleFreeCardHtml, nobleMiniHtml, nobleMeCardHtml,
   requestNobleUnlock, makeNobleSpecs, setAdultGate, refreshNobleBlocks
-} from "../saju-noble.js?v=22";
+} from "../saju-noble.js?v=23";
 import {
   TEN_GOD_SEX, SEX_TAG, EL_OVER_SEX, TOUCH_LABEL, TOUCH_PAIR_SEX, EL_STAMINA,
   SEDUCE_TEMPO, SEDUCE_TG, SEDUCE_TOUCH, SEDUCE_EL
 } from "../saju-noble-data.js?v=8";
-import { initShareActions } from "../saju-share.js?v=1";
+import { initShareActions } from "../saju-share.js?v=2";
 import {
   isInAppBrowser, getInAppBlockError, trackLoginCta as trackSharedLoginCta,
   googleAuthErrorMessage as sharedGoogleAuthErrorMessage, openEmailLinkDialog
@@ -924,6 +924,23 @@ function charmChipsHtml(charm, opts = {}) {
       <span class="charm-chip charm-pop">💫 호감 <b>${esc(charm.popGrade)}</b></span>
     </div>`;
 }
+/* 절대 외모·인기 등급 — 예전 표기(외모 S/A+… · 점수 · 상위 %) 복원 (계산식은 그대로: 도화살 핵심 + 가감점) */
+function charmGradeChipsHtml(charm, opts = {}) {
+  if (!charm) return "";
+  const cls = opts.cls ? ` ${opts.cls}` : "";
+  return `<div class="charm-grade-row${cls}" aria-label="사주 외모 등급 ${esc(charm.lookGrade)} ${charm.look}점 상위 ${charm.lookTop}% · 인기 ${esc(charm.popGrade)} ${charm.pop}점 상위 ${charm.popTop}%">
+      <span class="charm-chip charm-look charm-grade-chip">✨ 외모 <b>${esc(charm.lookGrade)}</b><span class="charm-top"> · ${charm.look}점 · 상위 ${charm.lookTop}%</span></span>
+      <span class="charm-chip charm-pop charm-grade-chip">💫 인기 <b>${esc(charm.popGrade)}</b><span class="charm-top"> · ${charm.pop}점 · 상위 ${charm.popTop}%</span></span>
+    </div>`;
+}
+/* 스와이프 카드: 귀격 미니 배지(👑 B · 별칭 · 상위 %) 오른쪽에 외모 등급 칩을 나란히 */
+function deckGradeRowHtml(p) {
+  const noble = nobleMiniHtml(nobleForProfile(p));
+  const charm = charmForProfile(p);
+  if (!charm) return noble;
+  const lookChip = `<span class="charm-chip charm-look charm-grade-chip deck-look-chip" aria-label="사주 외모 등급 ${esc(charm.lookGrade)} · ${charm.look}점 · 상위 ${charm.lookTop}%"><span class="deck-look-main">✨ 외모 <b>${esc(charm.lookGrade)}</b></span><span class="deck-look-sub">상위 ${charm.lookTop}%</span></span>`;
+  return `<div class="deck-grade-row">${noble}${lookChip}</div>`;
+}
 function myPaljaFromBirth(charmOnly = false) {
   const d = S.myPrivate?.birthDate || "";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null;
@@ -956,6 +973,7 @@ function myCharmCardHtml(basis) {
         <div class="charm-box look"><span>내 인상 분위기</span><b>${esc(c.types[0] || c.headline || "—")}</b><small>${esc(c.headline || "")}</small></div>
         <div class="charm-box pop"><span>내 호감 분위기</span><b>${esc(c.popGrade)}</b><small>표현·인기 매력 참고</small></div>
       </div>
+      ${charmGradeChipsHtml(c)}
       ${typeChips ? `<div class="charm-types"><span class="charm-types-label">매력 타입</span>${typeChips}</div>` : ""}
       ${tags ? `<div class="chips mt8">${tags}</div>` : ""}
       <p class="hint mt6">사주 원국에서 읽은 근거: <b>${esc(c.headline)}</b></p>
@@ -1092,10 +1110,10 @@ function mountNobleDetail(containerId, { target, targetNoble, myNoble, myName, k
       key: `${keyPrefix}:compat`,
       cardClass: "nob-card nob-acc-compat",
       icon: "✨",
-      kicker: "궁합 · 인상·호감 분위기 비교",
-      summary: "인상·호감 분위기와 나와의 체감 비교",
-      teaser: "상대의 인상·호감 분위기와 매력 타입, 나와 비교했을 때의 체감 포인트를 펼쳐서 확인해 보세요.",
-      label: "궁합·인상·호감 분위기 비교",
+      kicker: "궁합 · 외모 등급·인상·호감 비교",
+      summary: "외모 등급 · 점수 · 상위 %와 나와의 체감 비교",
+      teaser: "상대의 외모 등급·점수·상위 %와 인상·호감 분위기, 매력 타입, 나와 비교했을 때의 체감 포인트를 펼쳐서 확인해 보세요.",
+      label: "궁합·외모 등급·인상·호감 비교",
       bodyHtml: `<div class="match-acc-body">${charmInner}</div>`
     });
   }
@@ -1144,10 +1162,10 @@ function mountNobleDetail(containerId, { target, targetNoble, myNoble, myName, k
   renderNobleBlock(el, ctx);
 }
 
-/* 상세 비교표 — 나 vs 상대: 절대 등급은 유지하고 타고난 인상·표현·인기 매력을 나눠 보여 준다 */
+/* 상세 비교표 — 나 vs 상대: 절대 외모·인기 등급(점수·상위 %)과 타고난 인상·표현·인기 매력을 나눠 보여 준다 */
 function charmVsBlockHtml(who, charm, cls) {
   return `
-        <div class="charm-vs-row ${cls}"><span class="charm-vs-who">${esc(who)}</span><span class="charm-vs-cell">인상 <b>${esc(charm.headline || "—")}</b></span><span class="charm-vs-cell">호감 <b>${esc(charm.popGrade)}</b></span></div>
+        <div class="charm-vs-row ${cls}"><span class="charm-vs-who">${esc(who)}</span><span class="charm-vs-cell">외모 <b>${esc(charm.lookGrade)}</b><small>${charm.look}점 · 상위 ${charm.lookTop}%</small></span><span class="charm-vs-cell">인기 <b>${esc(charm.popGrade)}</b><small>${charm.pop}점 · 상위 ${charm.popTop}%</small></span></div>
         <div class="charm-vs-sub ${cls}">
           <div class="cs-line"><b>타고난 인상</b> ${esc(charm.innateText)}</div>
           <div class="cs-line"><b>표현·인기 매력</b> ${esc(charm.acquiredText)}</div>
@@ -1180,9 +1198,10 @@ function charmDetailInnerHtml(target, myCharm) {
   const fit = charmFitHtml(myCharm, target.sajuSummary, c);
   return `
       <div class="charm-grid">
-        <div class="charm-box look"><span>인상 분위기</span><b>${esc(c.types[0] || c.headline || "—")}</b><small>${esc(c.headline || "")}</small></div>
+        <div class="charm-box look"><span>외모 분위기</span><b>${esc(c.types[0] || c.headline || "—")}</b><small>${esc(c.headline || "")}</small></div>
         <div class="charm-box pop"><span>호감 분위기</span><b>${esc(c.popGrade)}</b><small>표현·인기 매력 참고</small></div>
       </div>
+      ${charmGradeChipsHtml(c)}
       ${typeChips ? `<div class="charm-types"><span class="charm-types-label">매력 타입</span>${typeChips}</div>` : ""}
       ${tags ? `<div class="chips mt8">${tags}</div>` : ""}
       ${vs}
@@ -1194,7 +1213,7 @@ function charmDetailSectionHtml(target, myCharm) {
   const inner = charmDetailInnerHtml(target, myCharm);
   if (!inner) return "";
   return `
-    <div class="section-title">사주 인상 · 호감 분위기</div>
+    <div class="section-title">사주 외모 등급 · 인상·호감 분위기</div>
     <div class="card charm-card">${inner}
     </div>`;
 }
@@ -1451,6 +1470,19 @@ const SIDO_LIST = [
 const JOB_FIELDS = ["IT·개발", "디자인·콘텐츠", "금융·회계", "의료·바이오", "교육·연구", "제조·엔지니어링", "영업·서비스", "미디어·마케팅", "공공·행정", "기타"];
 const CONTACT_KIND_LABEL = { kakao: "카카오톡 ID", instagram: "인스타그램 ID", phone: "전화번호", email: "이메일" };
 const CONTACT_KINDS = ["kakao", "instagram", "phone", "email"];
+/* 연락 수단 종류별 입력 예시·도움말 — 카카오 ID(카카오톡 ID)는 카카오 로그인으로 자동으로 가져올 수 없어(친구 검색용 ID 미제공) 직접 입력 */
+const CONTACT_KIND_PLACEHOLDER = {
+  kakao: "카카오톡 ID (예: my_kakao)",
+  instagram: "인스타그램 ID (예: my_insta)",
+  phone: "전화번호 (예: 010-1234-5678)",
+  email: "이메일 (예: name@example.com)"
+};
+const CONTACT_KIND_HINT = {
+  kakao: "카카오 로그인은 친구 검색용 카카오톡 ID를 자동으로 가져올 수 없어 직접 입력이 필요해요.",
+  instagram: "@ 없이 인스타그램 아이디만 적어 주세요.",
+  phone: "010-0000-0000 형식으로 적어 주세요.",
+  email: "연락받을 이메일 주소를 적어 주세요."
+};
 const REPORT_REASONS = [
   ["fake", "허위 프로필 · 타인 명의 도용"],
   ["fraud", "금전 요구 · 투자 권유 · 사기"],
@@ -1513,6 +1545,9 @@ const S = {
   googleAuthError: "",       // Google 간편 로그인 오류 문구
   formGender: "",
   formContactType: "kakao",
+  authClaims: null,        // ID 토큰 커스텀 클레임(provider·kakao_id·nickname 등) — 카카오 로그인 연결 시 자동 반영용 메타
+  authProvider: "",        // kakao | google | email | anonymous — match_private 에 기록(본인·관리자만 읽기)
+  kakaoUserId: "",         // 카카오 회원번호(숫자) — 친구 검색용 카카오톡 ID와는 다른 값(자동으로 kakaoId 에 채우지 않는다)
   prefill: null,       // 외모 이상형 찾기에서 sessionStorage 로 넘어온 성별·생년월일·시간
   sampleMine: null,    // 샘플 궁합을 계산할 내 사주 입력 { dob, time, gender, source: prefill|manual|default }
   sampleGender: "male",
@@ -3167,7 +3202,8 @@ function profileFieldsHtml(opts) {
       </div>
       <div class="field">
         <label for="pf-contact-value">${esc(CONTACT_KIND_LABEL[contactType] || "연락 수단")} 값</label>
-        <input class="input" id="pf-contact-value" type="text" maxlength="100" value="${esc(contactValue)}" placeholder="예) winterwood_k">
+        <input class="input" id="pf-contact-value" type="text" maxlength="100" value="${esc(contactValue)}" placeholder="${esc(CONTACT_KIND_PLACEHOLDER[contactType] || "예) winterwood_k")}" autocomplete="off">
+        <p class="hint mt6" id="pf-contact-hint">${esc(CONTACT_KIND_HINT[contactType] || "")}</p>
       </div>
       <div class="note note-soft mt10">
         <span>🔒</span>
@@ -3314,6 +3350,48 @@ function validateProfileForm(v, mode) {
   return "";
 }
 
+/* ------------------------------------------------------------
+ * 로그인 방식 메타 — 카카오 로그인 연결 시 자동 반영을 위한 자리
+ *  - 카카오 로그인(커스텀 토큰)은 친구 검색용 카카오톡 ID를 제공하지 않는다.
+ *    받을 수 있는 것은 카카오 회원번호(kakao_id, 숫자)·닉네임·프로필 사진뿐이므로
+ *    kakaoUserId/authProvider 만 기록하고, 카카오톡 ID(kakaoId·contacts.value)는 절대 자동으로 채우지 않는다.
+ *  - 기존 Google·이메일·익명 로그인에는 authProvider 만 기록한다.
+ * ------------------------------------------------------------ */
+function resolveAuthProvider(user, claims) {
+  if (!user) return "";
+  const c = claims || {};
+  if (c.provider === "kakao" || String(user.uid || "").indexOf("kakao:") === 0) return "kakao";
+  if (user.isAnonymous) return "anonymous";
+  const ids = (user.providerData || []).map(p => p && p.providerId).filter(Boolean);
+  if (ids.indexOf("google.com") >= 0) return "google";
+  if (ids.indexOf("password") >= 0) return "email";
+  if (ids.indexOf("kakao.com") >= 0) return "kakao";
+  return user.email ? "email" : "";
+}
+function resolveKakaoUserId(user, claims) {
+  const c = claims || {};
+  const uid = String((user && user.uid) || "");
+  const raw = (c.kakao_id != null) ? String(c.kakao_id) : (uid.indexOf("kakao:") === 0 ? uid.slice(6) : "");
+  return raw.replace(/[^0-9]/g, "").slice(0, 32);
+}
+function syncAuthMeta(user) {
+  S.authProvider = resolveAuthProvider(user, S.authClaims);
+  S.kakaoUserId = S.authProvider === "kakao" ? resolveKakaoUserId(user, S.authClaims) : "";
+}
+/* match_private 에 함께 저장할 메타(규칙 화이트리스트와 동일) — 없으면 아예 넣지 않는다(하위 호환) */
+function privateContactMeta(contacts) {
+  const meta = {};
+  if (S.authProvider) meta.authProvider = S.authProvider;
+  if (S.authProvider === "kakao" && S.kakaoUserId) meta.kakaoUserId = S.kakaoUserId;
+  if (contacts && contacts.type === "kakao" && contacts.value) meta.kakaoId = contacts.value;
+  return meta;
+}
+function stripPrivateMeta(priv) {
+  if (!priv) return priv;
+  const out = { ...priv };
+  delete out.kakaoId; delete out.authProvider; delete out.kakaoUserId;
+  return out;
+}
 function buildProfileDocsFromForm(v, sajuInfo) {
   const region = v.district && v.sido ? { sido: v.sido, district: v.district } : null;
   const jobField = v.job ? v.job : null;
@@ -3363,6 +3441,7 @@ function buildProfileDocsFromForm(v, sajuInfo) {
       birthDate: v.dob,
       birthTime: v.tob,
       contacts,
+      ...privateContactMeta(contacts),
       updatedAt: serverTimestamp()
     }
   };
@@ -3392,16 +3471,27 @@ async function submitRegister(e) {
   const docs = buildProfileDocsFromForm(v, sajuInfo);
   const uid = S.user.uid;
   if (btn) { btn.disabled = true; btn.textContent = "저장 중..."; }
+  const commitRegisterBatch = async (privDoc) => {
+    const batch = writeBatch(db);
+    batch.set(doc(db, "match_profiles", uid), docs.profile);
+    batch.set(doc(db, "match_details", uid), docs.details);
+    batch.set(doc(db, "match_private", uid), privDoc);
+    if (!S.myCredit) addSignupCreditToBatch(batch, uid);
+    await batch.commit();
+  };
   try {
     // 1) 동의 기록 먼저 커밋(규칙에서 공개 동의를 확인)
     await setDoc(doc(db, "match_consents", uid), docs.consent);
     // 2) 프로필·상세·비공개·(무료 열람권이 없으면) 가입 무료 1장을 한 배치로
-    const batch = writeBatch(db);
-    batch.set(doc(db, "match_profiles", uid), docs.profile);
-    batch.set(doc(db, "match_details", uid), docs.details);
-    batch.set(doc(db, "match_private", uid), docs.priv);
-    if (!S.myCredit) addSignupCreditToBatch(batch, uid);
-    await batch.commit();
+    try {
+      await commitRegisterBatch(docs.priv);
+    } catch (metaErr) {
+      // 규칙이 아직 kakaoId/authProvider/kakaoUserId 를 허용하지 않는 환경이면 메타 없이 기존 형식으로 저장(하위 호환)
+      const hasMeta = docs.priv && ("kakaoId" in docs.priv || "authProvider" in docs.priv || "kakaoUserId" in docs.priv);
+      if (metaErr?.code !== "permission-denied" || !hasMeta) throw metaErr;
+      console.warn("register meta fields rejected — retry without meta:", metaErr?.code);
+      await commitRegisterBatch(stripPrivateMeta(docs.priv));
+    }
     await loadMyData();
     S.regPrefill = null; S.regNick = ""; S.regNickTouched = false; S.loginNotice = "";
     showToast("매칭 프로필이 공개됐어요 · 이제 인연을 만나 보세요", 3200);
@@ -3416,7 +3506,7 @@ async function submitRegister(e) {
     else if (code === "already-exists") msg = "이미 등록된 정보가 있어요. 새로고침 후 다시 시도해 주세요.";
     setFormError("register-error", msg);
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = "동의하고 매칭 시작하기"; }
+    if (btn) { btn.disabled = false; btn.textContent = "확인하고 매칭 시작하기"; }
   }
 }
 
@@ -3701,7 +3791,7 @@ function listDeckCardHtml(c, idx) {
         ${activeBadge}${reqBadges}
       </div>
       ${charmChipsHtml(charmForProfile(p))}
-      ${nobleMiniHtml(nobleForProfile(p))}
+      ${deckGradeRowHtml(p)}
       <div class="deck-scores" aria-label="궁합 요약">
         <div class="ds-cell main"><span>전체</span><b>${compat.overall}<small>%</small></b></div>
         <div class="ds-cell"><span>성격</span><b>${compat.personality}<small>%</small></b></div>
@@ -4390,7 +4480,7 @@ function sampleDeckCardHtml(item, basis, idx) {
         <span class="badge badge-sample">샘플 체험</span>
       </div>
       ${charmChipsHtml(charmForProfile(p))}
-      ${nobleMiniHtml(nobleForProfile(p))}
+      ${deckGradeRowHtml(p)}
       <div class="deck-scores" aria-label="궁합 요약">
         <div class="ds-cell main"><span>전체</span><b>${compat.overall}<small>%</small></b></div>
         <div class="ds-cell"><span>성격</span><b>${compat.personality}<small>%</small></b></div>
@@ -4420,7 +4510,7 @@ function poolDeckCardHtml(item, basis, idx) {
         <span class="badge badge-pool">${esc(POOL_BADGE)}</span>
       </div>
       ${charmChipsHtml(charmForProfile(p))}
-      ${nobleMiniHtml(nobleForProfile(p))}
+      ${deckGradeRowHtml(p)}
       <div class="deck-scores" aria-label="궁합 요약">
         <div class="ds-cell main"><span>전체</span><b>${compat.overall}<small>%</small></b></div>
         <div class="ds-cell"><span>성격</span><b>${compat.personality}<small>%</small></b></div>
@@ -5247,41 +5337,53 @@ async function submitProfileEdit(e) {
     const region = v.district && v.sido ? { sido: v.sido, district: v.district } : null;
     const jobField = v.job ? v.job : null;
     const contacts = v.contactValue ? { type: v.contactType, value: v.contactValue } : null;
-    const batch = writeBatch(db);
-    batch.update(doc(db, "match_profiles", uid), {
-      nickname: v.nick,
-      region,
-      jobField,
-      introShort: v.introShort,
-      tags: { interests: v.interests.slice(0, 3) },
-      contactKinds: contacts ? [contacts.type] : [],
-      updatedAt: serverTimestamp(),
-      lastActiveAt: serverTimestamp()
-    });
-    batch.set(doc(db, "match_details", uid), {
-      uid,
-      introLong: v.introLong,
-      interests: v.interests,
-      values: v.values,
-      datingStyle: v.datingStyle,
-      sajuNote: v.sajuNote,
-      updatedAt: serverTimestamp()
-    });
-    batch.set(doc(db, "match_private", uid), {
-      uid,
-      birthDate: S.myPrivate?.birthDate || "",
-      birthTime: S.myPrivate?.birthTime || "",
-      contacts,
-      updatedAt: serverTimestamp()
-    });
-    // 이미 수락된 인연의 연락처 교환 화면에도 바뀐 내 연락 수단을 바로 반영
-    const acceptedMine = S.requests.filter(r => r.status === "accepted" && (r.fromUid === uid || r.toUid === uid));
-    for (const r of acceptedMine) {
-      const shareRef = doc(db, "match_requests", r.id, "contact_shares", uid);
-      if (contacts) batch.set(shareRef, { type: contacts.type, value: contacts.value, updatedAt: serverTimestamp() });
-      else batch.delete(shareRef);
+    const meta = privateContactMeta(contacts);
+    const buildEditBatch = (withMeta) => {
+      const batch = writeBatch(db);
+      batch.update(doc(db, "match_profiles", uid), {
+        nickname: v.nick,
+        region,
+        jobField,
+        introShort: v.introShort,
+        tags: { interests: v.interests.slice(0, 3) },
+        contactKinds: contacts ? [contacts.type] : [],
+        updatedAt: serverTimestamp(),
+        lastActiveAt: serverTimestamp()
+      });
+      batch.set(doc(db, "match_details", uid), {
+        uid,
+        introLong: v.introLong,
+        interests: v.interests,
+        values: v.values,
+        datingStyle: v.datingStyle,
+        sajuNote: v.sajuNote,
+        updatedAt: serverTimestamp()
+      });
+      batch.set(doc(db, "match_private", uid), {
+        uid,
+        birthDate: S.myPrivate?.birthDate || "",
+        birthTime: S.myPrivate?.birthTime || "",
+        contacts,
+        ...(withMeta ? meta : {}),
+        updatedAt: serverTimestamp()
+      });
+      // 이미 수락된 인연의 연락처 교환 화면에도 바뀐 내 연락 수단을 바로 반영
+      const acceptedMine = S.requests.filter(r => r.status === "accepted" && (r.fromUid === uid || r.toUid === uid));
+      for (const r of acceptedMine) {
+        const shareRef = doc(db, "match_requests", r.id, "contact_shares", uid);
+        if (contacts) batch.set(shareRef, { type: contacts.type, value: contacts.value, updatedAt: serverTimestamp() });
+        else batch.delete(shareRef);
+      }
+      return batch;
+    };
+    try {
+      await buildEditBatch(true).commit();
+    } catch (metaErr) {
+      const hasMeta = "kakaoId" in meta || "authProvider" in meta || "kakaoUserId" in meta;
+      if (metaErr?.code !== "permission-denied" || !hasMeta) throw metaErr;
+      console.warn("profile meta fields rejected — retry without meta:", metaErr?.code);
+      await buildEditBatch(false).commit();
     }
-    await batch.commit();
     await loadMyData();
     S.profileEditing = false;
     showToast("프로필을 저장했어요");
@@ -6048,9 +6150,12 @@ async function syncSignupRecord(user) {
   }
 }
 
-/* 매칭 회원 자격: 이메일 인증을 마쳤거나, 로그인 없이 시작한 익명 계정 */
+/* 매칭 회원 자격: 이메일 인증을 마쳤거나, 로그인 없이 시작한 익명 계정, 또는 카카오 로그인(커스텀 토큰 uid kakao:<회원번호>) */
+function isKakaoProviderUser(user) {
+  return !!(user && String(user.uid || "").indexOf("kakao:") === 0);
+}
 function isMemberVerified(user = S.user) {
-  return !!(user && (user.emailVerified || user.isAnonymous));
+  return !!(user && (user.emailVerified || user.isAnonymous || isKakaoProviderUser(user)));
 }
 
 async function handleUser(user) {
@@ -6060,6 +6165,7 @@ async function handleUser(user) {
     S.views = {}; S.blocks = new Set(); S.requests = []; S.ledger = []; S.profiles = {}; S.candidates = null;
     S.profileEditing = false;
     S.regPrefill = null; S.regNick = ""; S.regNickTouched = false; S.loginNotice = ""; S.lastUid = null;
+    S.authClaims = null; S.authProvider = ""; S.kakaoUserId = "";
     if (new URLSearchParams(location.search).get("verified") === "1") {
       S.authNotice = "이메일 인증이 완료됐어요. 로그인해 주세요.";
       history.replaceState(history.state, "", BASE_PATH);
@@ -6068,20 +6174,25 @@ async function handleUser(user) {
     renderAuth();
     return;
   }
+  // 카카오 로그인(커스텀 토큰 uid kakao:<회원번호>)은 먼저 ID 토큰의 커스텀 클레임(provider·kakao_id)을 읽어 둔다.
+  if (isKakaoProviderUser(user) && !S.authClaims) {
+    try { const tr = await user.getIdTokenResult(); S.authClaims = tr?.claims || null; } catch (_) { /* ignore */ }
+  }
+  syncAuthMeta(user);
   if (!isMemberVerified(user)) { await syncSignupRecord(user); await ensurePoolLoaded(); renderVerify(); return; }
 
   // 다른 기기·탭에서 인증을 마친 경우 캐시된 ID 토큰의 email_verified 클레임이 아직 false 일 수 있다.
   // Firestore 규칙(isVerified)이 새 토큰을 보도록 클레임을 확인하고 필요하면 강제로 갱신한다.
   try {
-    if (!user.isAnonymous) {
-      const tokenResult = await user.getIdTokenResult();
-      if (tokenResult?.claims?.email_verified !== true) {
-        await user.getIdToken(true);
-      }
+    const tokenResult = await user.getIdTokenResult();
+    S.authClaims = tokenResult?.claims || S.authClaims;
+    if (!user.isAnonymous && !isKakaoProviderUser(user) && tokenResult?.claims?.email_verified !== true) {
+      await user.getIdToken(true);
     }
   } catch (e) {
     console.warn("id token refresh check failed:", e);
   }
+  syncAuthMeta(user);
 
   await syncSignupRecord(user); // 인증 완료 반영
 
@@ -6095,14 +6206,17 @@ async function handleUser(user) {
     try {
       const q = new URLSearchParams(location.search);
       const fromParam = q.get("from");
-      if (fromParam === "email_link" || fromParam === "google_login" || fromParam === "anonymous") {
-        const how = fromParam === "email_link" ? "이메일 로그인" : (fromParam === "google_login" ? "Google 로그인" : "익명 시작");
+      if (fromParam === "email_link" || fromParam === "google_login" || fromParam === "anonymous" || fromParam === "kakao_login") {
+        const how = fromParam === "email_link" ? "이메일 로그인" : (fromParam === "google_login" ? "Google 로그인" : (fromParam === "kakao_login" ? "카카오 로그인" : "익명 시작"));
         S.loginNotice = `${how} 완료! 닉네임은 자동으로 채워 뒀어요. 확인만 누르면 바로 시작돼요.`;
         q.delete("from");
         const qs = q.toString();
         history.replaceState(history.state, "", BASE_PATH + (qs ? "?" + qs : "") + location.hash);
       }
     } catch (_) { /* ignore */ }
+    if (!S.loginNotice && S.authProvider === "kakao") {
+      S.loginNotice = "카카오 로그인 완료! 닉네임은 자동으로 채워 뒀어요. 확인만 누르면 바로 시작돼요.";
+    }
   }
   // 사용자가 바뀌면 등록 화면 자동 채움 상태를 새로 잡는다
   if (user.uid !== S.lastUid) {
@@ -6283,9 +6397,12 @@ document.addEventListener("click", async (e) => {
     case "contact-type-select": {
       S.formContactType = el.dataset.value;
       document.querySelectorAll('[data-action="contact-type-select"]').forEach(b => b.classList.toggle("on", b.dataset.value === S.formContactType));
-      const lbl = document.querySelector('#pf-contact-value')?.previousElementSibling;
       const label = document.querySelector('label[for="pf-contact-value"]');
       if (label) label.innerHTML = `${esc(CONTACT_KIND_LABEL[S.formContactType] || "연락 수단")} 값`;
+      const input = document.getElementById("pf-contact-value");
+      if (input) input.placeholder = CONTACT_KIND_PLACEHOLDER[S.formContactType] || "예) winterwood_k";
+      const hint = document.getElementById("pf-contact-hint");
+      if (hint) hint.textContent = CONTACT_KIND_HINT[S.formContactType] || "";
       return;
     }
     case "go-tab": { goTabBack(el.dataset.tab); return; }
