@@ -7,8 +7,9 @@ import { shareElement, prepareShareImage, initShareActions } from "./saju-share.
 import { pickHook, FORTUNE_HOOKS, APPEARANCE_HOOKS } from "./saju-hook-data.js?v=5";
 import {
     initAccount, onAccountChange, getCurrentUser, loadSavedProfile, saveSavedProfile,
-    signInWithGoogle, googleAuthErrorMessage, trackLoginCta, signOutGoogle, routeAfterLogin
-} from "./account.js?v=6";
+    signInWithGoogle, googleAuthErrorMessage, trackLoginCta, signOutGoogle, routeAfterLogin,
+    signInWithKakao, kakaoAuthErrorMessage, openEmailLinkDialog
+} from "./account.js?v=7";
 import { initPairCompat, openPairView, refreshPairFormIfOpen } from "./pair.js?v=24";
 import { computeStrength, computeYongsin, computeLuck } from "./manseryeok/manseryeok-calc.js?v=5";
 import { buildDaYunReadings } from "./manseryeok/manseryeok-luck-readings.js?v=5";
@@ -2900,6 +2901,38 @@ function setGoogleLoginMessage(msg, isError) {
     el.classList.toggle('is-error', !!isError);
 }
 
+/* 홈 우상단 로그인 아이콘 → 로그인 모달(Google·카카오·이메일 / 로그인 상태면 내 계정·로그아웃)의 상태 반영 */
+function loginProviderLabel(u) {
+    try {
+        const uid = String((u && u.uid) || '');
+        if (uid.indexOf('kakao:') === 0) return '카카오 계정';
+        const ids = ((u && u.providerData) || []).map(p => p && p.providerId).filter(Boolean);
+        if (ids.indexOf('google.com') >= 0) return 'Google 계정';
+        if (ids.indexOf('password') >= 0) return '이메일 계정';
+        return '계정';
+    } catch (_) { return '계정'; }
+}
+function syncHomeLoginModal() {
+    const sheet = document.getElementById('hb-login-sheet');
+    if (!sheet) return;
+    const u = sajuAccountUser;
+    const dot = document.getElementById('hb-login-dot');
+    if (dot) dot.hidden = !u;
+    const guest = document.getElementById('hb-login-guest');
+    const member = document.getElementById('hb-login-member');
+    if (guest) guest.classList.toggle('hidden', !!u);
+    if (member) member.classList.toggle('hidden', !u);
+    if (u) {
+        const name = u.displayName || (savedSajuProfile && savedSajuProfile.name) || '회원';
+        const nm = document.getElementById('hb-login-name');
+        const sub = document.getElementById('hb-login-sub');
+        if (nm) nm.textContent = name + '님';
+        if (sub) sub.textContent = (u.email ? u.email + ' · ' : '') + loginProviderLabel(u) + '으로 로그인됨';
+    }
+    const openBtn = document.getElementById('hb-login-open');
+    if (openBtn) openBtn.setAttribute('aria-label', u ? '내 계정' : '로그인');
+}
+
 function applySavedProfileUI() {
     const bar = document.getElementById('saved-saju-bar');
     const glbBtn = document.getElementById('google-login-btn');
@@ -2936,6 +2969,7 @@ function applySavedProfileUI() {
         }
     }
     syncSavedBarMode();
+    try { syncHomeLoginModal(); } catch (_) { /* ignore */ }
 }
 
 /* ---------- 🧭 내 사주(계정 기본 사주) ↔ 지금 보고 있는 사주 분리 ----------
@@ -3778,6 +3812,118 @@ function initSajuRouting() {
         }
     });
 
+    // 설정 시트(계정) — 카카오 로그인 버튼
+    const klbBtn = document.getElementById('kakao-login-btn');
+    if (klbBtn) klbBtn.addEventListener('click', async () => {
+        if (authBusy) return;
+        authBusy = true;
+        const lbl = klbBtn.querySelector('span');
+        klbBtn.disabled = true;
+        if (lbl) lbl.textContent = '카카오 로그인 창을 여는 중…';
+        setGoogleLoginMessage('', false);
+        try {
+            const u = await kakaoSignInWithCta('home_login_box_kakao');
+            if (!u) return; // 카카오 로그인 화면으로 이동 중
+            setGoogleLoginMessage('카카오 로그인 완료', false);
+            try { await routeAfterLogin(u, { from: 'google_login' }); } catch (_) { /* ignore */ }
+        } catch (err) {
+            setGoogleLoginMessage(kakaoAuthErrorMessage(err), true);
+        } finally {
+            authBusy = false;
+            if (document.body.contains(klbBtn)) klbBtn.disabled = false;
+            if (lbl && document.body.contains(lbl)) lbl.textContent = '카카오로 로그인';
+        }
+    });
+
+    // 홈 우상단 로그인 아이콘 → 로그인 모달 (Google·카카오·이메일 / 로그인 상태면 내 계정·로그아웃)
+    (function initHomeLoginModal() {
+        const sheet = document.getElementById('hb-login-sheet');
+        const openBtn = document.getElementById('hb-login-open');
+        if (!sheet || !openBtn) return;
+        const panel = sheet.querySelector('.hb-sheet-panel');
+        let lastFocus = null;
+        function setLoginStatus(msg, isError) {
+            const el = document.getElementById('hb-login-status');
+            if (!el) return;
+            el.textContent = msg || '';
+            el.classList.toggle('hidden', !msg);
+            el.classList.toggle('is-error', !!isError);
+        }
+        function openModal() {
+            lastFocus = document.activeElement;
+            syncHomeLoginModal();
+            setLoginStatus('', false);
+            sheet.classList.add('is-open');
+            sheet.setAttribute('aria-hidden', 'false');
+            document.body.classList.add('hb-sheet-open');
+            if (panel) { try { panel.focus({ preventScroll: true }); } catch (_) { /* ignore */ } }
+        }
+        function closeModal() {
+            if (!sheet.classList.contains('is-open')) return;
+            sheet.classList.remove('is-open');
+            sheet.setAttribute('aria-hidden', 'true');
+            document.body.classList.remove('hb-sheet-open');
+            if (lastFocus && typeof lastFocus.focus === 'function') { try { lastFocus.focus({ preventScroll: true }); } catch (_) { /* ignore */ } }
+            lastFocus = null;
+        }
+        openBtn.addEventListener('click', openModal);
+        const closeBtn = document.getElementById('hb-login-close');
+        if (closeBtn) closeBtn.addEventListener('click', closeModal);
+        const scrim = sheet.querySelector('[data-hb-login-close]');
+        if (scrim) scrim.addEventListener('click', closeModal);
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' || e.key === 'Esc') closeModal(); });
+
+        const gBtn = document.getElementById('hb-login-google');
+        const kBtn = document.getElementById('hb-login-kakao');
+        const eBtn = document.getElementById('hb-login-email');
+        async function loginFromModal(kind) {
+            if (authBusy) return;
+            if (kind === 'email') {
+                openEmailLinkDialog({ location: 'home_login_modal_email', page: location.pathname });
+                return;
+            }
+            authBusy = true;
+            setLoginStatus('', false);
+            const btns = [gBtn, kBtn, eBtn].filter(Boolean);
+            btns.forEach(b => { b.disabled = true; });
+            try {
+                if (kind === 'kakao') {
+                    const u = await kakaoSignInWithCta('home_login_modal_kakao');
+                    if (!u) return; // 카카오 로그인 화면으로 이동 중
+                    setLoginStatus('카카오 로그인 완료', false);
+                    syncHomeLoginModal();
+                    try { await routeAfterLogin(u, { from: 'google_login' }); } catch (_) { /* ignore */ }
+                } else {
+                    const u = await googleSignInWithCta('home_login_modal_google');
+                    if (!u) return; // 같은 탭 redirect 로 이동 중
+                    setLoginStatus('Google 로그인 완료', false);
+                    syncHomeLoginModal();
+                    try { await routeAfterLogin(u, { from: 'google_login' }); } catch (_) { /* ignore */ }
+                }
+            } catch (err) {
+                setLoginStatus(kind === 'kakao' ? kakaoAuthErrorMessage(err) : googleAuthErrorMessage(err), true);
+            } finally {
+                authBusy = false;
+                btns.forEach(b => { if (document.body.contains(b)) b.disabled = false; });
+            }
+        }
+        if (gBtn) gBtn.addEventListener('click', () => loginFromModal('google'));
+        if (kBtn) kBtn.addEventListener('click', () => loginFromModal('kakao'));
+        if (eBtn) eBtn.addEventListener('click', () => { closeModal(); loginFromModal('email'); });
+
+        const setBtn = document.getElementById('hb-login-settings');
+        if (setBtn) setBtn.addEventListener('click', () => {
+            closeModal();
+            const st = document.getElementById('hb-tab-settings');
+            if (st) st.click();
+        });
+        const outBtn = document.getElementById('hb-login-logout');
+        if (outBtn) outBtn.addEventListener('click', () => {
+            setLoginStatus('', false);
+            try { signOutGoogle().catch(() => {}); } catch (_) { /* ignore */ }
+        });
+    })();
+
     // 결과 직후 자동 저장 CTA (비로그인만 표시) · 로그아웃
     const fortuneCtaBtn = document.getElementById('fortune-save-cta-btn');
     if (fortuneCtaBtn) fortuneCtaBtn.addEventListener('click', async () => {
@@ -3875,6 +4021,12 @@ function initSajuRouting() {
     updateQuickNavActive('home');
     showFormHint(entryHintFor(initialView));
 }
+/* 카카오 로그인 전환 측정 래퍼 — 웹은 리다이렉트 이동(반환 null), 앱은 네이티브 로그인 결과 user */
+async function kakaoSignInWithCta(ctaLocation) {
+    trackLoginCta(ctaLocation, location.pathname || '/');
+    return await signInWithKakao({ location: ctaLocation });
+}
+
 /* 구글 로그인 전환 측정 + 리다이렉트 복귀 표시 — location 은 어느 유도 지점인지 구분하는 값 */
 async function googleSignInWithCta(ctaLocation) {
     trackLoginCta(ctaLocation, '/');

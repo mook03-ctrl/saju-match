@@ -19,7 +19,7 @@ import { getAuth, signOut } from "https://www.gstatic.com/firebasejs/10.9.0/fire
 import {
   initAccount, onAccountChange, getCurrentUser, signInWithGoogle,
   googleAuthErrorMessage, loadSavedProfile, trackLoginCta
-} from "/account.js?v=4";
+} from "/account.js?v=7";
 import { buildSajuSummaryFromInputs, calcAppearancePopularity, computeCompat } from "/compat-engine.js?v=8";
 import { evaluateNobleSaju, evaluateNobleFromSummary } from "/saju-noble.js?v=23";
 

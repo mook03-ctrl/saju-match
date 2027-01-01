@@ -34,8 +34,9 @@ import {
 import { initShareActions } from "../saju-share.js?v=2";
 import {
   isInAppBrowser, getInAppBlockError, trackLoginCta as trackSharedLoginCta,
-  googleAuthErrorMessage as sharedGoogleAuthErrorMessage, openEmailLinkDialog
-} from "../account.js?v=5";
+  googleAuthErrorMessage as sharedGoogleAuthErrorMessage, openEmailLinkDialog,
+  signInWithKakao, kakaoAuthErrorMessage, consumeKakaoRedirectError
+} from "../account.js?v=7";
 
 /* ------------------------------------------------------------
  * Firebase 설정 (기존 app.js / admin/index.html 과 동일한 tellmescret)
@@ -1543,6 +1544,7 @@ const S = {
   authNotice: "",
   authEmailOpen: false,      // 하단 접이식 이메일 로그인·가입 폼 펼침 상태
   googleAuthError: "",       // Google 간편 로그인 오류 문구
+  kakaoAuthError: "",        // 카카오 로그인 오류 문구
   formGender: "",
   formContactType: "kakao",
   authClaims: null,        // ID 토큰 커스텀 클레임(provider·kakao_id·nickname 등) — 카카오 로그인 연결 시 자동 반영용 메타
@@ -1570,6 +1572,12 @@ const S = {
   loginNotice: "",        // 로그인 직후 등록 화면으로 넘어왔을 때 보여 줄 안내
   lastUid: null
 };
+
+/* 카카오 로그인 리다이렉트에서 돌아왔을 때 실패했으면 그 문구를 오류 영역에 보여 준다(account.js 가 5분짜리로 남긴 것) */
+try {
+  const ke = consumeKakaoRedirectError();
+  if (ke) S.kakaoAuthError = kakaoAuthErrorMessage(ke);
+} catch (_) { /* ignore */ }
 
 /* ------------------------------------------------------------
  * 화면 히스토리 · 뒤로가기(휴대폰 리턴) 라우팅
@@ -1963,6 +1971,13 @@ function syncChrome() {
     badge.textContent = n > 9 ? "9+" : String(n);
     badge.classList.toggle("hidden", !S.user || n === 0);
   }
+  // 하단 5탭 '매칭' 알림 배지(웹 홈 5탭·앱 네이티브 5탭 공통) — 내가 받은 대기 중 요청 수를 그대로 알린다
+  try {
+    if (typeof window.__sajuMatchBadgeNotify === "function") {
+      if (!S.user) window.__sajuMatchBadgeNotify(0);
+      else if (isMemberVerified(S.user) && S.myProfile) window.__sajuMatchBadgeNotify(pendingReceived().length);
+    }
+  } catch (_) { /* ignore */ }
   smSyncHistory();
   syncListAutoRefresh();
 }
@@ -2784,6 +2799,11 @@ function googleLogoHtml() {
   return `<svg class="g-ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>`;
 }
 
+/* 카카오 로고(말풍선) — 카카오 로그인 버튼》(#FEE500) 안에 검은 기장으로 */
+function kakaoLogoHtml() {
+  return `<svg class="k-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#191919" d="M12 3C6.48 3 2 6.58 2 11c0 2.78 1.86 5.23 4.65 6.69-.2.72-.75 2.66-.86 3.07-.14.5.19.49.4.36.17-.11 2.51-1.7 3.54-2.4.72.1 1.47.16 2.27.16 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>`;
+}
+
 function renderAuth() {
   S.screen = "auth";
   syncChrome();
@@ -2792,6 +2812,9 @@ function renderAuth() {
   const googleError = S.googleAuthError
     ? `<div class="form-error" id="google-auth-error" role="alert">${esc(S.googleAuthError)}</div>`
     : `<div class="form-error hidden" id="google-auth-error" role="alert"></div>`;
+  const kakaoError = S.kakaoAuthError
+    ? `<div class="form-error" id="kakao-auth-error" role="alert">${esc(S.kakaoAuthError)}</div>`
+    : `<div class="form-error hidden" id="kakao-auth-error" role="alert"></div>`;
 
   screenEl.innerHTML = `
     <h1>내 사주에 딱 맞는<br>인연을 만나 보세요</h1>
@@ -2804,8 +2827,13 @@ function renderAuth() {
     ${notice}
 
     <div class="card" id="auth-card">
-      <p class="social-lead"><b>비밀번호 없이</b> Google 또는 이메일 링크, 편한 방법으로 로그인하면 가입까지 한 번에 돼요.</p>
-      <button type="button" class="btn btn-google" data-action="google-signin" id="btn-google-signin">
+      <p class="social-lead"><b>비밀번호 없이</b> 카카오·Google 또는 이메일 링크, 편한 방법으로 로그인하면 가입까지 한 번에 돼요.</p>
+      <button type="button" class="btn btn-kakao" data-action="kakao-signin" id="btn-kakao-signin">
+        ${kakaoLogoHtml()}
+        <span class="k-login-label">카카오 로그인</span>
+      </button>
+      ${kakaoError}
+      <button type="button" class="btn btn-google mt10" data-action="google-signin" id="btn-google-signin">
         ${googleLogoHtml()}
         <span class="g-login-label">Google로 계속하기</span>
       </button>
@@ -5809,6 +5837,8 @@ function setGoogleAuthError(message) {
 }
 
 function googleAuthErrorMessage(code) {
+  // 앱 네이티브(v1.0.5+) Google 로그인 실패 코드 — account.js 의 코드별 한글 안내를 그대로 쓴다
+  if (String(code || "").indexOf("auth/native-") === 0) return sharedGoogleAuthErrorMessage({ code });
   // 인앱 브라우저(인스타그램·카카오톡 등): Google OAuth 가 막힌다 → account.js 안내 문구로 분기
   if (code === "auth/inapp-browser-blocked" || isInAppBrowser()) {
     return sharedGoogleAuthErrorMessage({ code: code || "auth/inapp-browser-blocked", inapp: true });
@@ -5856,10 +5886,12 @@ function logMatchingLoginError(code) {
 }
 
 function handleGoogleAuthFailure(e) {
-  const code = e?.code || "";
-  console.warn("google sign-in failed:", code, e);
-  logMatchingLoginError(code);
-  if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return; // 사용자가 닫음
+  const code0 = e?.code || "";
+  console.warn("google sign-in failed:", code0, e);
+  logMatchingLoginError(code0);
+  if (code0 === "auth/popup-closed-by-user" || code0 === "auth/cancelled-popup-request") return; // 사용자가 닫음
+  if (code0 === "auth/native-cancelled") return; // 앱 네이티브 계정 선택 취소 — 오류 문구 없음
+  const code = code0;
   S.googleAuthError = googleAuthErrorMessage(code);
   if (code === "auth/account-exists-with-different-credential") {
     // 같은 이메일의 기존 이메일 계정 사용자: 이메일 로그인 폼을 펼치고 주소를 채워 준다.
@@ -5887,6 +5919,19 @@ async function signInWithGoogle() {
   try {
     // 계측(계정 공통 sessionStorage 호환): login_cta_click + sajuLoginCtaPending → 로그인 성공 시 login_success
     trackSharedLoginCta("matching_google", location.pathname);
+    // 앱(Android v1.0.5+ WebView): 네이티브 Google 계정 선택(Credential Manager) → ID 토큰 →
+    //   페이지의 window.__sajuAuthBridge.signInWithGoogleIdToken(account.js) 이 Firebase 로그인을 마친다.
+    const nb = (typeof window !== "undefined") ? window.__sajuNativeBridge : null;
+    if (nb && nb.isNative === true && nb.platform === "android" && typeof nb.signInWithGoogleNative === "function") {
+      const res = await nb.signInWithGoogleNative({ location: "matching_google", page: location.pathname });
+      if (res && res.ok) {
+        signedInUser = res.user || auth.currentUser || null;
+        return signedInUser;
+      }
+      const ne = new Error((res && res.message) || "Google sign-in failed");
+      ne.code = (res && res.code) || "auth/native-failed";
+      throw ne;
+    }
     // 인앱 브라우저면 팝업을 열지 않고 안내 시트(외부 브라우저 열기 + 이메일 로그인 링크) 표시
     const inAppErr = getInAppBlockError({ location: "matching_google", page: location.pathname });
     if (inAppErr) throw inAppErr;
@@ -5915,6 +5960,63 @@ async function signInWithGoogle() {
     googleSignInBusy = false;
     if (btn) { btn.disabled = false; btn.removeAttribute("aria-busy"); }
     if (label) label.textContent = "Google로 계속하기";
+  }
+  return signedInUser;
+}
+
+/* ------------------------------------------------------------
+ * 카카오 로그인
+ *  - 앱(Android v1.0.7+ WebView): 네이티브 카카오 SDK 로그인 → Worker(/auth/kakao) → Firebase 커스텀 토큰 로그인.
+ *  - 웹: Kakao JS SDK authorize 로 같은 탭 이동 → 돌아오면 account.js 가 로그인을 마치고
+ *        ?from=kakao_login 으로 이 화면에 돌아온다(handleUser 가 '카카오 로그인 완료' 안내).
+ * ------------------------------------------------------------ */
+let kakaoSignInBusy = false;
+
+function setKakaoAuthError(message) {
+  S.kakaoAuthError = message || "";
+  const el = document.getElementById("kakao-auth-error");
+  if (el) {
+    el.textContent = S.kakaoAuthError;
+    el.classList.toggle("hidden", !S.kakaoAuthError);
+  }
+}
+
+async function signInWithKakaoMatching() {
+  if (kakaoSignInBusy) return;
+  kakaoSignInBusy = true;
+  setGoogleAuthError("");
+  setKakaoAuthError("");
+  S.authNotice = "";
+  const btn = document.getElementById("btn-kakao-signin");
+  const label = btn?.querySelector(".k-login-label");
+  if (btn) { btn.disabled = true; btn.setAttribute("aria-busy", "true"); }
+  if (label) label.textContent = "카카오 로그인 확인 중…";
+  let signedInUser = null;
+  try {
+    trackSharedLoginCta("matching_kakao", location.pathname);
+    const u = await signInWithKakao({ location: "matching_kakao", page: location.pathname });
+    if (u) {
+      signedInUser = u;
+      try { await u.getIdToken(true); } catch (_) { /* onAuthStateChanged에서 처리 */ }
+    }
+  } catch (e) {
+    const code = e?.code || "auth/kakao-failed";
+    console.warn("kakao sign-in failed:", code, e);
+    if (code !== "auth/kakao-native-cancelled") {
+      try {
+        if (typeof window.gtag === "function") {
+          window.gtag("event", "login_error", { code, location: "matching_kakao", page: location.pathname, method: "kakao" });
+        }
+      } catch (_) { /* ignore */ }
+      S.kakaoAuthError = kakaoAuthErrorMessage(e);
+      if (S.screen === "auth") renderAuth();
+    }
+  } finally {
+    kakaoSignInBusy = false;
+    const b = document.getElementById("btn-kakao-signin");
+    if (b) { b.disabled = false; b.removeAttribute("aria-busy"); }
+    const l = b?.querySelector(".k-login-label");
+    if (l) l.textContent = "카카오 로그인";
   }
   return signedInUser;
 }
@@ -6362,6 +6464,7 @@ document.addEventListener("click", async (e) => {
       return;
     }
     case "google-signin": { await signInWithGoogle(); return; }
+    case "kakao-signin": { await signInWithKakaoMatching(); return; }
     case "anon-signin": { await signInAnonymousStart(); return; }
     case "profile-link-google": { await linkGoogleToAccount(); return; }
     case "profile-link-email": {
@@ -6500,6 +6603,7 @@ document.addEventListener("click", async (e) => {
       S.authMode = "signup";
       S.authNotice = "";
       S.googleAuthError = "";
+      S.kakaoAuthError = "";
       renderAuth();
       setTimeout(() => {
         const card = document.getElementById("auth-card");

@@ -14,7 +14,7 @@ import { logSajuSearch } from "/saju-search-log.js?v=1";
 const $ = (id) => document.getElementById(id);
 
 /* 이메일 1회용 로그인 링크로 돌아온 경우 — account.js 가 로그인을 완료한다 */
-try { if (/[?&]oobCode=/.test(location.search)) import("/account.js?v=4").then((m) => m.resumeEmailSignInLink()).catch(() => {}); } catch (_) { /* ignore */ }
+try { if (/[?&]oobCode=/.test(location.search)) import("/account.js?v=7").then((m) => m.resumeEmailSignInLink()).catch(() => {}); } catch (_) { /* ignore */ }
 
 /* ---------- 1) 언어 ---------- */
 const LANG_KEY = "sajuSiteLang";
@@ -597,7 +597,7 @@ async function copyResultLink() {
 /* ---------- 7) Google 로그인 · 저장된 사주 ---------- */
 async function getAccount() {
   if (accountMod) return accountMod;
-  accountMod = await import("/account.js?v=4");
+  accountMod = await import("/account.js?v=7");
   return accountMod;
 }
 function paljaFromProfile(prof) {

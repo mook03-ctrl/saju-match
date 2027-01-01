@@ -30,7 +30,7 @@ import {
 } from "./saju-noble-data.js?v=8";
 import { pickHook, NOBLE_GRADE_HOOKS, CLASSIC_HOOKS, WEALTH_HOOKS, SECRET_HOOKS } from "./saju-hook-data.js?v=5";
 import { computeStrength, computeYongsin } from "./manseryeok/manseryeok-calc.js?v=5";
-import { googleAuthErrorMessage } from "./account.js?v=4";
+import { googleAuthErrorMessage } from "./account.js?v=7";
 
 /* ------------------------------------------------------------
  * 1) 수익화 설정 — 버튼(섹션)별 독립 정책 스위치

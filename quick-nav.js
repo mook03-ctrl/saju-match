@@ -58,7 +58,7 @@
       if (msg) { msg.hidden = true; msg.textContent = ''; }
       var mod = null;
       try {
-        try { var acc = await import('/account.js?v=4'); acc.trackLoginCta('article_login_promo', location.pathname); } catch (_) { /* ignore */ }
+        try { var acc = await import('/account.js?v=7'); acc.trackLoginCta('article_login_promo', location.pathname); } catch (_) { /* ignore */ }
         mod = await import('/signin-widget.js?v=4');
         var user = await mod.startGoogleSignIn();
         if (!user) return; // 같은 탭 redirect 로 이동 중
@@ -96,7 +96,7 @@
     var hasLink = false;
     try { hasLink = /[?&]oobCode=/.test(location.search); } catch (e) { hasLink = false; }
     if (!hasLink) return;
-    import('/account.js?v=4').then(function (mod) {
+    import('/account.js?v=7').then(function (mod) {
       return mod.resumeEmailSignInLink();
     }).catch(function () { /* ignore */ });
   }

@@ -200,7 +200,7 @@
       gtag('config', 'G-EBN14CPTZB');
     </script>
     <link rel="stylesheet" href="/social.css?v=2">
-    <link rel="stylesheet" href="/home-b.css?v=2">
+    <link rel="stylesheet" href="/home-b.css?v=3">
 </head>
 <body>
     <div class="app-container">
@@ -236,7 +236,7 @@
                     <span class="hb-brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M33.4 30.6A15.2 15.2 0 1 1 17.4 14.6a11.8 11.8 0 0 0 16 16z" stroke="#0f172a" stroke-width="2.8" stroke-linejoin="round"/><circle cx="37.2" cy="15.6" r="1.7" fill="#b45309"/><circle cx="41.8" cy="20.8" r="1" fill="#b45309"/><circle cx="15" cy="37.5" r="1.2" fill="#b45309" opacity=".7"/></svg></span>
                     <span class="hb-brand-name">사주매치</span>
                 </a>
-                <button type="button" class="hb-icon-btn" id="hb-settings-open" aria-label="설정" aria-haspopup="dialog" aria-controls="hb-sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="4.2"/><path d="M4.2 20.2v-.9a5 5 0 0 1 5-5h5.6a5 5 0 0 1 5 5v.9"/></svg></button>
+                <button type="button" class="hb-icon-btn" id="hb-login-open" aria-label="로그인" aria-haspopup="dialog" aria-controls="hb-login-sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="4.2"/><path d="M4.2 20.2v-.9a5 5 0 0 1 5-5h5.6a5 5 0 0 1 5 5v.9"/></svg><span class="hb-login-dot" id="hb-login-dot" aria-hidden="true" hidden></span></button>
             </header>
 
             <section class="hb-hero" aria-label="오늘의 운세와 내 사주">
@@ -626,7 +626,7 @@
                 </div>
                 
                 <div class="card-footer" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.55rem; padding: 1.5rem 1rem;">
-                    <button type="button" class="btn-primary" id="btn-open-partner-registration" style="width: 100%; max-width: 290px; padding: 0.85rem 0.9rem; font-size: clamp(0.84rem, 4vw, 0.95rem); border-radius: 30px; line-height: 1.35; white-space: nowrap;">내 사주단자 저장하고 인연 매칭하기</button>
+                    <button type="button" class="btn-primary" id="btn-open-partner-registration" style="width: 100%; max-width: 290px; padding: 0.85rem 0.9rem; font-size: clamp(0.84rem, 4vw, 0.95rem); border-radius: 30px; line-height: 1.35; white-space: nowrap;">내 사주로 맞는 인연 만나기 →</button>
                 </div>
             </div>
             
@@ -1145,10 +1145,11 @@
     </div>
 
 
-    <!-- 홈 시안 B: 하단 고정 4탭 바 (홈 화면이 활성일 때만 보임) -->
+    <!-- 홈 시안 B: 하단 고정 5탭 바 (홈 / 만세력 / 매칭 / 공유 / 설정 — 홈 화면이 활성일 때만 보임) -->
     <nav class="hb-tabbar" id="hb-tabbar" aria-label="하단 메뉴">
         <button type="button" class="hb-tab is-active" id="hb-tab-home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.2v-5.6H9.2V21H5a1 1 0 0 1-1-1z"/></svg><span>홈</span></button>
-        <a class="hb-tab" id="hb-tab-manseryeok" href="/manseryeok/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3.5v3M16 3.5v3M4 10h16M8.5 14h.01M12 14h.01M15.5 14h.01M8.5 17h.01M12 17h.01"/></svg><span>내 사주·만세력</span></a>
+        <a class="hb-tab" id="hb-tab-manseryeok" href="/manseryeok/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3.5v3M16 3.5v3M4 10h16M8.5 14h.01M12 14h.01M15.5 14h.01M8.5 17h.01M12 17h.01"/></svg><span>만세력</span></a>
+        <a class="hb-tab" id="hb-tab-match" href="/matching/" data-match-tab><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.3 4.7 13.4a4.8 4.8 0 0 1 0-6.9 5 5 0 0 1 7.3 0 5 5 0 0 1 7.3 0 4.8 4.8 0 0 1 0 6.9z"/></svg><span>매칭</span><span class="hb-tab__badge" data-match-badge hidden>0</span></a>
         <button type="button" class="hb-tab" id="hb-tab-share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.4"/><circle cx="17" cy="6" r="2.4"/><circle cx="17" cy="18" r="2.4"/><path d="m8.2 10.9 6.6-3.7M8.2 13.1l6.6 3.7"/></svg><span>공유</span></button>
         <button type="button" class="hb-tab" id="hb-tab-settings" aria-haspopup="dialog" aria-controls="hb-sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1.02-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.56 1.02H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.03z"/></svg><span>설정</span></button>
     </nav>
@@ -1174,7 +1175,8 @@
                         <div class="glb-head"><span class="glb-kicker">무료 · 가입비 0원</span><strong>Google로 로그인하고 내 사주 저장하기</strong></div>
                         <p class="glb-desc">한 번만 로그인해 두면 내 사주·2027 목표가 계정에 저장되고, 다음부터 생년월일을 다시 입력하지 않아도 돼요. 비회원도 직접 입력하면 그대로 무료예요.</p>
                         <button type="button" id="google-login-btn" class="glb-btn"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Google로 무료 로그인</span></button>
-                        <p class="glb-trust">🔒 비밀번호 입력·저장 없음 · Google 공식 인증만 사용</p>
+                        <button type="button" id="kakao-login-btn" class="glb-btn glb-btn-kakao mt8"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#191919" d="M12 3C6.48 3 2 6.58 2 11c0 2.78 1.86 5.23 4.65 6.69-.2.72-.75 2.66-.86 3.07-.14.5.19.49.4.36.17-.11 2.51-1.7 3.54-2.4.72.1 1.47.16 2.27.16 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg><span>카카오로 로그인</span></button>
+                        <p class="glb-trust">🔒 비밀번호 입력·저장 없음 · Google·카카오 공식 인증만 사용</p>
                         <p id="google-login-status" class="glb-status hidden" role="status"></p>
                         <button type="button" id="google-logout-btn" class="glb-logout hidden" data-google-logout>로그아웃</button>
                     </div>
@@ -1198,8 +1200,36 @@
             </div>
         </div>
     </div>
+    <!-- 홈 우상단 로그인 아이콘 → 로그인 모달 (Google·카카오·이메일 / 로그인 상태면 내 계정·로그아웃) -->
+    <div class="hb-sheet" id="hb-login-sheet" aria-hidden="true">
+        <div class="hb-sheet-scrim" data-hb-login-close></div>
+        <div class="hb-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="hb-login-title" tabindex="-1">
+            <div class="hb-sheet-head">
+                <h2 class="hb-sheet-title" id="hb-login-title">로그인</h2>
+                <button type="button" class="hb-sheet-close" id="hb-login-close" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            </div>
+            <div class="hb-sheet-body">
+                <section class="hb-sheet-sec" id="hb-login-guest">
+                    <p class="hb-login-lead">비밀번호 없이 간편하게 로그인하고 내 사주·매칭 프로필을 계정에 저장하세요.</p>
+                    <button type="button" id="hb-login-google" class="glb-btn glb-btn-google"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Google로 로그인</span></button>
+                    <button type="button" id="hb-login-kakao" class="glb-btn glb-btn-kakao mt8"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#191919" d="M12 3C6.48 3 2 6.58 2 11c0 2.78 1.86 5.23 4.65 6.69-.2.72-.75 2.66-.86 3.07-.14.5.19.49.4.36.17-.11 2.51-1.7 3.54-2.4.72.1 1.47.16 2.27.16 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg><span>카카오 로그인</span></button>
+                    <button type="button" id="hb-login-email" class="glb-btn glb-btn-ghost mt8"><span>이메일로 로그인 링크 받기</span></button>
+                    <p class="glb-trust">🔒 비밀번호 입력·저장 없음 · Google·카카오 공식 인증만 사용</p>
+                    <p id="hb-login-status" class="glb-status hidden" role="status"></p>
+                </section>
+                <section class="hb-sheet-sec hidden" id="hb-login-member">
+                    <div class="hb-login-who">
+                        <span class="hb-login-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.2" r="4.2"/><path d="M4.2 20.2v-.9a5 5 0 0 1 5-5h5.6a5 5 0 0 1 5 5v.9"/></svg></span>
+                        <span class="hb-login-who-tx"><b id="hb-login-name">회원</b><span id="hb-login-sub">로그인됨</span></span>
+                    </div>
+                    <button type="button" id="hb-login-settings" class="glb-btn glb-btn-ghost mt8"><span>내 사주 저장·설정 열기</span></button>
+                    <button type="button" id="hb-login-logout" class="glb-btn glb-btn-ghost glb-logout mt8" data-google-logout><span>로그아웃</span></button>
+                </section>
+            </div>
+        </div>
+    </div>
     <div id="pair-gate-root" class="pair-gate hidden" role="dialog" aria-modal="true" aria-labelledby="pair-gate-title"></div>
-    <script src="home-b.js?v=2" defer></script>
-    <script type="module" src="app.js?v=96"></script>
+    <script src="home-b.js?v=3" defer></script>
+    <script type="module" src="app.js?v=97"></script>
 </body>
 </html>

@@ -16,7 +16,7 @@ import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.
 import { getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 import {
   initAccount, onAccountChange, getCurrentUser, signInWithGoogle, googleAuthErrorMessage, loadSavedProfile, trackLoginCta
-} from "/account.js?v=4";
+} from "/account.js?v=7";
 import {
   buildSajuSummaryFromInputs, computeCompat, buildReport,
   personalityScoreLabel, wealthScoreLabel, sexualScoreLabel, elementLineText, E_SYNERGY, ELEMENT_HAN, esc

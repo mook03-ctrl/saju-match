@@ -464,7 +464,7 @@ body.hb-home-active #saju-quick-nav { display: none; }
     line-height: 1.6;
 }
 
-/* ── 하단 고정 4탭 바 (홈에서만) ──────────────────────────── */
+/* ── 하단 고정 5탭 바 (홈에서만 · 홈·만세력·매칭·공유·설정) ── */
 .hb-tabbar {
     display: none;
     position: fixed;
@@ -478,7 +478,7 @@ body.hb-home-active #saju-quick-nav { display: none; }
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     border-top: 1px solid var(--hb-line);
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     z-index: 40;
 }
 body.hb-home-active .hb-tabbar { display: grid; }
@@ -507,9 +507,28 @@ body.hb-home-active .hb-tabbar { display: grid; }
 }
 .hb-tab svg { width: 22px; height: 22px; }
 .hb-tab > span { white-space: nowrap; }
-/* 2번째 탭 '내 사주·만세력' — 360px 폭에서도 한 줄·안 잘림 */
-#hb-tab-manseryeok { letter-spacing: -0.03em; }
-#hb-tab-manseryeok > span { font-size: clamp(10px, 2.95vw, 12px); }
+/* 5탭 균등 폭(360px에서 칸당 72px) — 라벨은 한 줄·안 잘림 */
+.hb-tab > span { font-size: clamp(10.5px, 3vw, 12px); }
+.hb-tab__badge {
+    position: absolute;
+    top: 5px;
+    left: calc(50% + 6px);
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #e11d48;
+    color: #ffffff;
+    font-family: var(--hb-sans);
+    font-size: 9.5px;
+    font-weight: 800;
+    line-height: 16px;
+    letter-spacing: 0;
+    text-align: center;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.97);
+    pointer-events: none;
+}
+.hb-tab__badge[hidden] { display: none !important; }
 .hb-tab.is-active { color: var(--hb-ink); font-weight: 700; }
 .hb-tab.is-active::before {
     content: "";
@@ -674,3 +693,59 @@ body.hb-home-active .hb-tabbar { display: grid; }
     color: #047857;
 }
 body.hb-sheet-open { overflow: hidden; }
+
+
+/* ── 홈 우상단 로그인 아이콘 · 로그인 모달 (v1.0.7) ─────────── */
+#input-section .hb-icon-btn { position: relative; }
+.hb-login-dot {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 0 2px #ffffff;
+}
+.hb-login-dot[hidden] { display: none !important; }
+.hb-sheet-sec.hidden { display: none !important; }
+.hb-login-lead {
+    margin: 0 0 12px;
+    font-family: var(--hb-sans);
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: #475569;
+    word-break: keep-all;
+}
+.glb-btn.mt8 { margin-top: 8px; }
+.glb-btn-ghost { background: #ffffff; border-color: #cbd5e1; color: #334155; }
+.glb-btn-ghost:hover { background: #f8fafc; border-color: #94a3b8; }
+.glb-btn-kakao { background: #FEE500; border-color: #FEE500; color: #191919; }
+.glb-btn-kakao:hover { background: #f6dd00; border-color: #f6dd00; }
+.hb-login-who {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background: #f8fafc;
+    margin-bottom: 4px;
+}
+.hb-login-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    color: #334155;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+}
+.hb-login-avatar svg { width: 20px; height: 20px; }
+.hb-login-who-tx { display: flex; flex-direction: column; min-width: 0; }
+.hb-login-who-tx b { font-family: var(--hb-sans); font-size: 0.95rem; color: #0f172a; }
+.hb-login-who-tx span { font-family: var(--hb-sans); font-size: 0.76rem; color: #64748b; }
+#hb-login-status { margin-top: 10px; }
+#hb-login-status.hidden { display: none !important; }

@@ -3,7 +3,7 @@
  *  - redirect 로 돌아온 경우 getRedirectResult 로 결과를 확인한다. */
 import { getApps } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
 import { getAuth, getRedirectResult } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js";
-import { signInWithGoogle, googleAuthErrorMessage } from "./account.js?v=4";
+import { signInWithGoogle, googleAuthErrorMessage } from "./account.js?v=7";
 
 export async function startGoogleSignIn() {
   const user = await signInWithGoogle({

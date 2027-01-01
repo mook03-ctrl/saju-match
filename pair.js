@@ -12,7 +12,7 @@
 
 import {
   getCurrentUser, onAccountChange, signInWithGoogle, googleAuthErrorMessage, saveSavedProfile, trackLoginCta
-} from "./account.js?v=6";
+} from "./account.js?v=7";
 import {
   buildSajuSummaryFromInputs, computeCompat, buildReport, calcAppearancePopularity,
   charmDetailInnerHtml, matchReportBodyHtml, matchAdviceBodyHtml, elementBarsHtml,

@@ -1367,7 +1367,7 @@ let savedToken = 0;
 
 async function getAccount() {
   if (accountMod) return accountMod;
-  accountMod = await import("/account.js?v=4");
+  accountMod = await import("/account.js?v=7");
   return accountMod;
 }
 

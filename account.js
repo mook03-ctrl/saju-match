@@ -18,6 +18,9 @@
  *          앱 WebView(__sajuNativeBridge.isNative && platform==='android')일 때만 signInWithGoogle() 이
  *          네이티브 계정 선택 결과(ID 토큰)를 window.__sajuAuthBridge.signInWithGoogleIdToken(idToken) 로 받아
  *          Firebase signInWithCredential 로 세션을 만든다. 웹 브라우저 동작은 한 글자도 바뀌지 않는다.
+ *  - v6: 카카오 로그인 — 웹은 Kakao JS SDK authorize(리다이렉트 → code) → Worker(/auth/kakao) →
+ *          Firebase signInWithCustomToken, 앱(Android v1.0.7+)은 __sajuNativeBridge.signInWithKakaoNative()
+ *          → 카카오톡/카카오계정 로그인 → customToken → window.__sajuAuthBridge.signInWithKakaoCustomToken().
  * ============================================================ */
 
 import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
@@ -25,10 +28,11 @@ import {
   getAuth, onAuthStateChanged, setPersistence, browserLocalPersistence,
   GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut,
   sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink,
-  linkWithCredential, EmailAuthProvider, signInWithCredential
+  linkWithCredential, EmailAuthProvider, signInWithCredential, signInWithCustomToken
 } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js";
 import {
-  getFirestore, doc, getDoc, setDoc, serverTimestamp
+  getFirestore, doc, getDoc, setDoc, serverTimestamp,
+  collection, query, where, getDocs
 } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -269,11 +273,17 @@ function maybeTrackLoginSuccess(u) {
   trackLoginSuccess(p.location);
 }
 
-/* 이 모듈을 불러온 어느 페이지에서든 Google 로그인(팝업·리다이렉트·복원)이 끝나면 1회 동기화 */
+/* 이 모듈을 불러온 어느 페이지에서든 Google·카카오 로그인(팝업·리다이렉트·복원)이 끝나면 1회 동기화 */
 onAuthStateChanged(auth, (u) => {
-  if (!u) return;
+  if (!u) {
+    try { if (hasMatchBadgeHost()) refreshMatchBadge(null); } catch (_) { /* ignore */ }
+    try { notifyNativeAuth(null); } catch (_) { /* ignore */ }
+    return;
+  }
   syncSignupRecord(u);
   maybeTrackLoginSuccess(u);
+  try { refreshMatchBadge(u); } catch (_) { /* ignore */ }
+  try { notifyNativeAuth(u); } catch (_) { /* ignore */ }
 });
 
 /* 로그아웃 시 함께 비우는 임시·타인 조회 키 — 다른 사람 정보가 기기에 남지 않게 한다.
@@ -1312,10 +1322,367 @@ async function signInWithGoogleIdToken(idToken) {
   return cred.user;
 }
 
+/* ============================================================
+ * v6) 카카오 로그인 — Kakao JS SDK(웹) · 앱 네이티브 브리지(Android v1.0.7+)
+ *  - 카카오 앱 '사주매치'(앱 ID 1721526)의 공개 클라이언트 키만 쓴다(비밀값 아님 · 앱 키는 공개 값).
+ *      · JavaScript 키  : 웹 Kakao JS SDK 초기화(Kakao.init)
+ *      · REST API 키    : Worker 가 인가 code → 토큰 교환에 사용(Worker 서버 쪽)
+ *      · 네이티브 앱 키 : Android 앱 SDK 전용(앱 코드에만 있음 · 여기서는 안내용 상수)
+ *  - 공통 마무리: Worker POST /auth/kakao → { ok, customToken, uid:"kakao:<회원번호>", profile } →
+ *      Firebase signInWithCustomToken → onAuthStateChanged 로 앱 전체 UI 갱신.
+ *      카카오는 이메일을 주지 않으므로(비즈 앱 전환 전) 회원 식별은 커스텀 토큰 uid "kakao:<회원번호>" 이다.
+ *  - 웹: Kakao.Auth.authorize({ redirectUri, state: 'saju:<돌아올 경로>' }) 로 같은 탭을 카카오 로그인 화면으로
+ *      보내고, https://saju-match.com/…?code=…&state=… 로 돌아오면 resumeKakaoRedirectSignIn() 이 마무리한다.
+ *  - 앱: __sajuNativeBridge.signInWithKakaoNative() → 네이티브 카카오 SDK 로그인 → 네이티브가 Worker 로
+ *      accessToken 전달 → _onKakaoCustomToken(customToken) → signInWithKakaoCustomToken() (Firebase 로그인 완료).
+ * ============================================================ */
+export const KAKAO_APP_ID = "1721526";
+export const KAKAO_JS_KEY = "c3402e1ab09e8b16e9e058f0f4ef42ea";
+export const KAKAO_REST_API_KEY = "1248909fb3eee84629476943b0da24ba";
+export const KAKAO_NATIVE_APP_KEY = "fc6b437ec578c28e282116a71aa53545";
+export const KAKAO_AUTH_WORKER_URL = "https://saju-kakao-auth.mook03.workers.dev/auth/kakao";
+const KAKAO_JS_SDK_URL = "https://t1.kakaocdn.net/kakao_js_sdk/2.8.0/kakao.min.js";
+const KAKAO_REDIRECT_URIS = ["https://saju-match.com/", "https://saju-match.com/matching/"];
+const KAKAO_STATE_PREFIX = "saju:";
+const KAKAO_PENDING_KEY = "sajuKakaoLoginPending";
+const KAKAO_ERROR_KEY = "sajuKakaoLoginError";
+const KAKAO_ERROR_TTL_MS = 5 * 60 * 1000;
+
+let kakaoSdkPromise = null;
+function loadKakaoSdk() {
+  if (typeof window === "undefined") return Promise.reject(new Error("no window"));
+  if (window.Kakao && window.Kakao.Auth && typeof window.Kakao.Auth.authorize === "function") {
+    try { if (typeof window.Kakao.init === "function" && typeof window.Kakao.isInitialized === "function" && !window.Kakao.isInitialized()) window.Kakao.init(KAKAO_JS_KEY); } catch (_) { /* ignore */ }
+    return Promise.resolve(window.Kakao);
+  }
+  if (kakaoSdkPromise) return kakaoSdkPromise;
+  kakaoSdkPromise = new Promise((resolve, reject) => {
+    let settled = false;
+    const done = (ok) => {
+      if (settled) return;
+      settled = true;
+      if (!ok) { kakaoSdkPromise = null; reject(new Error("Kakao JS SDK load failed")); return; }
+      try {
+        if (window.Kakao && typeof window.Kakao.init === "function" && !(typeof window.Kakao.isInitialized === "function" && window.Kakao.isInitialized())) {
+          window.Kakao.init(KAKAO_JS_KEY);
+        }
+        resolve(window.Kakao);
+      } catch (e) { kakaoSdkPromise = null; reject(e); }
+    };
+    try {
+      const s = document.createElement("script");
+      s.src = KAKAO_JS_SDK_URL;
+      s.async = true;
+      s.setAttribute("data-saju-kakao-sdk", "1");
+      s.onload = () => done(true);
+      s.onerror = () => done(false);
+      (document.head || document.documentElement).appendChild(s);
+      setTimeout(() => done(!!(window.Kakao && window.Kakao.Auth)), 8000);
+    } catch (e) { kakaoSdkPromise = null; reject(e); }
+  });
+  return kakaoSdkPromise;
+}
+
+/* 카카오 로그인 리다이렉트 URI — 등록된 두 주소(https://saju-match.com/, /matching/)만 쓴다 */
+function kakaoRedirectUri() {
+  let path = "/";
+  try { path = String(location.pathname || "/"); } catch (_) { /* ignore */ }
+  return /^\/matching(\/|$)/.test(path) ? KAKAO_REDIRECT_URIS[1] : KAKAO_REDIRECT_URIS[0];
+}
+
+/* Worker POST /auth/kakao — { code, redirectUri } 또는 { accessToken } → { ok, customToken, uid, profile } */
+async function postKakaoAuth(payload) {
+  let res;
+  try {
+    res = await fetch(KAKAO_AUTH_WORKER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {})
+    });
+  } catch (_) {
+    const err = new Error("Kakao auth worker unreachable");
+    err.code = "auth/kakao-network";
+    throw err;
+  }
+  let data = null;
+  try { data = await res.json(); } catch (_) { data = null; }
+  if (!res.ok || !data || data.ok !== true || typeof data.customToken !== "string" || !data.customToken) {
+    const reason = (data && typeof data.error === "string" && data.error) || ("http_" + res.status);
+    const err = new Error("Kakao auth failed: " + reason);
+    err.code = "auth/kakao-" + String(reason).replace(/[^a-zA-Z0-9_]+/g, "_");
+    err.status = res.status;
+    err.reason = reason;
+    throw err;
+  }
+  return data;
+}
+
+/* Firebase 커스텀 토큰 로그인 완료(공통) — 웹 리다이렉트 복귀·앱 네이티브 브리지 둘 다 이 함수를 쓴다 */
+async function signInWithCustomTokenSession(customToken) {
+  if (!customToken || typeof customToken !== "string") {
+    const err = new Error("Kakao custom token is missing");
+    err.code = "auth/missing-kakao-custom-token";
+    throw err;
+  }
+  try { await setPersistence(auth, browserLocalPersistence); } catch (_) { /* ignore */ }
+  const cred = await signInWithCustomToken(auth, customToken);
+  currentUser = cred.user;
+  try { await cred.user.getIdToken(true); } catch (_) { /* ignore */ }
+  return cred.user;
+}
+
+/* 카카오 로그인 실패 코드별 한글 안내 */
+export function kakaoAuthErrorMessage(e) {
+  const code = String((e && e.code) || "");
+  const msg = (e && e.message) || "";
+  if (code === "auth/kakao-native-cancelled" || code === "auth/native-cancelled") return "카카오 로그인을 취소했어요.";
+  if (code === "auth/kakao-native-timeout") return "카카오 로그인 응답이 없어요. 다시 시도해 주세요.";
+  if (code === "auth/kakao-native-auth_bridge_missing") return "로그인 처리 모듈을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.";
+  if (code === "auth/kakao-native-unavailable" || code === "auth/kakao-native-unsupported") return "이 기기에서는 앱 안 카카오 로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.";
+  if (code === "auth/kakao-network") return "네트워크 연결을 확인하고 다시 시도해 주세요.";
+  if (code === "auth/kakao-sdk-load" || code === "auth/kakao-authorize") return "카카오 로그인 화면을 열지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.";
+  if (code === "auth/kakao-invalid_kakao_token" || code === "auth/kakao-kakao_code_exchange_failed") return "카카오 로그인 확인에 실패했어요. 다시 시도해 주세요.";
+  if (code === "auth/kakao-invalid_redirect_uri") return "지금 주소에서는 카카오 로그인을 쓸 수 없어요. saju-match.com 공식 주소에서 다시 시도해 주세요.";
+  if (code === "auth/kakao-server_not_configured" || code === "auth/kakao-token_sign_failed") return "카카오 로그인이 아직 준비 중이에요. 잠시 후 다시 시도해 주세요.";
+  if (code === "auth/kakao-kakao_unreachable") return "카카오 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.";
+  if (/^auth\/kakao-native-/.test(code) && msg) return msg;
+  return "카카오 로그인을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.";
+}
+
+/* 카카오 로그인 — 앱(Android v1.0.7+)은 네이티브, 웹은 Kakao JS SDK 리다이렉트. */
+export async function signInWithKakao(opts = {}) {
+  if (currentUser) return currentUser;
+  const nb = (typeof window !== "undefined") ? window.__sajuNativeBridge : null;
+  if (nb && nb.isNative === true && nb.platform === "android" && typeof nb.signInWithKakaoNative === "function") {
+    try {
+      const res = await nb.signInWithKakaoNative({ location: opts.location || "", page: opts.page || "" });
+      if (res && res.ok) {
+        const u = res.user || auth.currentUser || { uid: res.uid || "", email: "", displayName: res.displayName || "" };
+        currentUser = u;
+        return u;
+      }
+      const ne = new Error((res && res.message) || "Kakao sign-in failed");
+      ne.code = (res && res.code) || "auth/kakao-native-failed";
+      throw ne;
+    } catch (e) {
+      const code = (e && e.code) || "auth/kakao-native-failed";
+      if (!e.code) { try { e.code = code; } catch (_) { /* ignore */ } }
+      logLoginError(code, { method: "kakao_native", location: opts.location, page: opts.page });
+      throw e;
+    }
+  }
+  // 웹 브라우저: Kakao JS SDK authorize 로 같은 탭 이동 → 돌아오면 resumeKakaoRedirectSignIn() 이 마무리
+  try {
+    await loadKakaoSdk();
+  } catch (_) {
+    const err = new Error("Kakao JS SDK load failed");
+    err.code = "auth/kakao-sdk-load";
+    logLoginError(err.code, { method: "kakao", location: opts.location, page: opts.page });
+    throw err;
+  }
+  const redirectUri = kakaoRedirectUri();
+  let returnTo = "/";
+  try { returnTo = String(location.pathname || "/") + String(location.search || "") + String(location.hash || ""); } catch (_) { /* ignore */ }
+  try {
+    sessionStorage.setItem(KAKAO_PENDING_KEY, JSON.stringify({ at: Date.now(), redirectUri, returnTo, location: opts.location || "" }));
+  } catch (_) { /* ignore */ }
+  try {
+    window.Kakao.Auth.authorize({ redirectUri, state: KAKAO_STATE_PREFIX + encodeURIComponent(returnTo) });
+  } catch (_) {
+    const err = new Error("Kakao authorize failed");
+    err.code = "auth/kakao-authorize";
+    logLoginError(err.code, { method: "kakao", location: opts.location, page: opts.page });
+    throw err;
+  }
+  return null; // 카카오 로그인 화면으로 이동 중
+}
+
+/* 돌아올 경로에 매칭용 from=kakao_login 을 붙인다(매칭 등록 화면의 '카카오 로그인 완료' 안내). 실패 시엔 떼어 낸다. */
+function kakaoReturnUrlWithFrom(returnTo, withFrom) {
+  try {
+    const u = new URL(returnTo, "https://saju-match.com");
+    if (/^\/matching(\/|$)/.test(u.pathname)) {
+      if (withFrom && !u.searchParams.get("from")) u.searchParams.set("from", "kakao_login");
+      if (!withFrom && u.searchParams.get("from") === "kakao_login") u.searchParams.delete("from");
+    }
+    return u.pathname + (u.search || "") + (u.hash || "");
+  } catch (_) { return returnTo; }
+}
+
+const KAKAO_RESUME_KEY = "sajuKakaoResumeInFlight";
+let kakaoResumePromise = null;
+/* 카카오 로그인 리다이렉트 복귀 처리 — URL 의 code·state(saju:…) 가 있으면 Worker → Firebase 로그인을 마치고 원래 경로로 돌아간다. */
+export function resumeKakaoRedirectSignIn() {
+  if (kakaoResumePromise) return kakaoResumePromise;
+  kakaoResumePromise = (async () => {
+    if (typeof window === "undefined" || !window.location) return null;
+    let code = "", state = "";
+    try {
+      const sp = new URLSearchParams(window.location.search || "");
+      code = sp.get("code") || "";
+      state = sp.get("state") || "";
+    } catch (_) { return null; }
+    if (!code || state.indexOf(KAKAO_STATE_PREFIX) !== 0) return null;
+    let pending = null;
+    try { pending = JSON.parse(sessionStorage.getItem(KAKAO_PENDING_KEY) || "null"); } catch (_) { pending = null; }
+    const redirectUri = (pending && KAKAO_REDIRECT_URIS.indexOf(pending.redirectUri) >= 0) ? pending.redirectUri : kakaoRedirectUri();
+    let returnTo = "";
+    try { returnTo = decodeURIComponent(state.slice(KAKAO_STATE_PREFIX.length)); } catch (_) { returnTo = ""; }
+    if (!returnTo || returnTo.charAt(0) !== "/" || returnTo.indexOf("//") === 0) returnTo = redirectUri;
+    const okUrl = kakaoReturnUrlWithFrom(returnTo, true);
+    try {
+      const data = await postKakaoAuth({ code, redirectUri });
+      await signInWithCustomTokenSession(data.customToken);
+      try { sessionStorage.removeItem(KAKAO_PENDING_KEY); sessionStorage.removeItem(KAKAO_ERROR_KEY); } catch (_) { /* ignore */ }
+      window.location.replace(okUrl);
+      return data;
+    } catch (e) {
+      const ec = (e && e.code) || "auth/kakao-failed";
+      if (ec !== "auth/missing-kakao-custom-token") {
+        logLoginError(ec, { method: "kakao", location: (pending && pending.location) || "kakao_redirect", page: (typeof location !== "undefined" ? location.pathname : "/") });
+      }
+      try { sessionStorage.removeItem(KAKAO_PENDING_KEY); } catch (_) { /* ignore */ }
+      try { sessionStorage.setItem(KAKAO_ERROR_KEY, JSON.stringify({ code: ec, at: Date.now() })); } catch (_) { /* ignore */ }
+      try { window.location.replace(kakaoReturnUrlWithFrom(returnTo, false)); } catch (_) { /* ignore */ }
+      return null;
+    }
+  })();
+  return kakaoResumePromise;
+}
+
+/* 리다이렉트로 돌아온 카카오 로그인 실패를 화면에 알린다 — /matching/ 은 자체 오류 영역에 표시하고, 다른 페이지는 토스트 */
+function showPendingKakaoError() {
+  try {
+    const raw = sessionStorage.getItem(KAKAO_ERROR_KEY);
+    if (!raw) return false;
+    let path = "/";
+    try { path = String(location.pathname || "/"); } catch (_) { /* ignore */ }
+    if (/^\/matching(\/|$)/.test(path)) return true; // matching.js 가 읽어 오류 영역에 표시
+    sessionStorage.removeItem(KAKAO_ERROR_KEY);
+    const info = JSON.parse(raw) || {};
+    if (Date.now() - (Number(info.at) || 0) > KAKAO_ERROR_TTL_MS) return false;
+    showSajuIaToast(kakaoAuthErrorMessage({ code: info.code || "" }));
+    return true;
+  } catch (_) { return false; }
+}
+/* 매칭 페이지(matching.js)가 꺼내 쓰는 최근 카카오 로그인 오류(5분 이내, 한 번 꺼내면 지워진다) */
+export function consumeKakaoRedirectError() {
+  try {
+    const raw = sessionStorage.getItem(KAKAO_ERROR_KEY);
+    if (!raw) return null;
+    sessionStorage.removeItem(KAKAO_ERROR_KEY);
+    const info = JSON.parse(raw) || {};
+    if (Date.now() - (Number(info.at) || 0) > KAKAO_ERROR_TTL_MS) return null;
+    return { code: info.code || "" };
+  } catch (_) { return null; }
+}
+
+/* ============================================================
+ * v6-b) 하단 5탭 '매칭' 알림 배지 · 앱 로그인 상태 공유 · ?login= / ?logout= 빠른 실행
+ *  - 배지: 로그인 상태일 때만 내가 받은 대기 중(pending) 매칭 요청 수를 센다.
+ *      · firestore.rules 의 본인 참여 목록 쿼리(members array-contains 내 uid)만 사용 — 규칙 밖 접근 없음.
+ *      · 웹: [data-match-badge] 요소(홈 하단 5탭의 '매칭' 탭) · 앱: __sajuNativeBridge.setMatchBadge(n) (네이티브 5탭 바).
+ *      · 매칭 페이지(matching.js)가 요청 목록을 새로 읽을 때마다 window.__sajuMatchBadgeNotify(n) 으로 즉시 맞춘다.
+ *  - 앱 상태 공유: 로그인/로그아웃 때 __sajuNativeBridge.setAuthState({uid,name,email,provider} | null) →
+ *      앱 시작 화면(로컬 셸)의 우상단 로그인 아이콘이 '내 계정·로그아웃'을 보여 줄 수 있다.
+ *  - 빠른 실행: 앱 시작 화면 로그인 아이콘에서 넘어온 /?login=google|kakao|email · /?logout=1 을 한 번 처리한다.
+ * ============================================================ */
+let matchBadgeSeq = 0;
+let matchBadgeLast = 0;
+export function setMatchBadge(count) {
+  const c = Math.max(0, Math.min(999, Number(count) || 0));
+  matchBadgeLast = c;
+  try {
+    const nb = (typeof window !== "undefined") ? window.__sajuNativeBridge : null;
+    if (nb && typeof nb.setMatchBadge === "function") nb.setMatchBadge(c);
+  } catch (_) { /* ignore */ }
+  try {
+    document.querySelectorAll("[data-match-badge]").forEach((el) => {
+      el.textContent = c > 99 ? "99+" : String(c);
+      el.hidden = !(c > 0);
+      el.classList.toggle("is-on", c > 0);
+    });
+    document.querySelectorAll("[data-match-tab]").forEach((el) => el.classList.toggle("has-badge", c > 0));
+  } catch (_) { /* ignore */ }
+  return c;
+}
+export function getMatchBadge() { return matchBadgeLast; }
+
+function hasMatchBadgeHost() {
+  try {
+    const nb = (typeof window !== "undefined") ? window.__sajuNativeBridge : null;
+    if (nb && typeof nb.setMatchBadge === "function") return true;
+    return !!document.querySelector("[data-match-badge]");
+  } catch (_) { return false; }
+}
+
+/* 내가 받은 '대기 중(pending)' 매칭 요청 수 → 배지 갱신 */
+export async function refreshMatchBadge(user) {
+  const u = user || currentUser;
+  if (!hasMatchBadgeHost()) return matchBadgeLast;
+  if (!u || !u.uid) return setMatchBadge(0);
+  const seq = ++matchBadgeSeq;
+  try {
+    const snap = await getDocs(query(collection(db, "match_requests"), where("members", "array-contains", u.uid)));
+    if (seq !== matchBadgeSeq) return matchBadgeLast;
+    if (!currentUser || currentUser.uid !== u.uid) return matchBadgeLast;
+    let n = 0;
+    snap.forEach((d) => {
+      const r = (d && d.data && d.data()) || {};
+      if (r.toUid === u.uid && r.status === "pending") n += 1;
+    });
+    return setMatchBadge(n);
+  } catch (e) {
+    console.warn("match badge refresh skipped:", (e && e.code) || e);
+    return matchBadgeLast;
+  }
+}
+
+/* 앱 네이티브 브리지(v1.0.7+)에 로그인 상태를 알린다 — 앱 시작 화면 우상단 로그인 아이콘용 */
+function notifyNativeAuth(u) {
+  const nb = (typeof window !== "undefined") ? window.__sajuNativeBridge : null;
+  if (!nb || typeof nb.setAuthState !== "function") return;
+  if (!u || !u.uid) { nb.setAuthState(null); return; }
+  let provider = "google";
+  const uid = String(u.uid || "");
+  if (uid.indexOf("kakao:") === 0) provider = "kakao";
+  else if (u.isAnonymous) provider = "anonymous";
+  else if ((u.providerData || []).some((p) => p && p.providerId === "password")) provider = "email";
+  nb.setAuthState({ uid: uid, name: u.displayName || "", email: u.email || "", provider: provider });
+}
+
+/* 앱 시작 화면에서 넘어온 빠른 로그인/로그아웃 요청 처리 (?login=google|kakao|email · ?logout=1) */
+function runQuickAuthAction(u) {
+  let sp;
+  try { sp = new URLSearchParams(location.search || ""); } catch (_) { return; }
+  const want = sp.get("login");
+  const wantLogout = sp.get("logout");
+  if (!want && !wantLogout) return;
+  try {
+    sp.delete(wantLogout ? "logout" : "login");
+    const qs = sp.toString();
+    history.replaceState(history.state, "", String(location.pathname || "/") + (qs ? "?" + qs : "") + String(location.hash || ""));
+  } catch (_) { /* ignore */ }
+  if (wantLogout) { signOutGoogle().catch(() => {}); return; }
+  if (u) return;
+  if (want === "google") { signInWithGoogle({ location: "quick_login_google" }).catch(() => {}); }
+  else if (want === "kakao") { signInWithKakao({ location: "quick_login_kakao" }).catch(() => {}); }
+  else if (want === "email") { openEmailLinkDialog({ location: "quick_login_email", page: location.pathname }); }
+}
+
+if (typeof window !== "undefined") {
+  try { window.__sajuMatchBadgeNotify = function (n) { return setMatchBadge(n); }; } catch (_) { /* ignore */ }
+  try {
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible" && currentUser && hasMatchBadgeHost()) refreshMatchBadge(currentUser);
+    });
+  } catch (_) { /* ignore */ }
+}
+
 if (typeof window !== "undefined") {
   try {
     window.__sajuAuthBridge = Object.assign(window.__sajuAuthBridge || {}, {
-      signInWithGoogleIdToken: async function (idToken) {
+      signInWithGoogleIdToken: async function (idToken) { 
         try {
           const user = await signInWithGoogleIdToken(idToken);
           return { ok: true, uid: user.uid, email: user.email || "", displayName: user.displayName || "", user };
@@ -1326,16 +1693,32 @@ if (typeof window !== "undefined") {
           try { logLoginError(code, { method: "google_native", location: "native_app", page: typeof location !== "undefined" ? location.pathname : "/" }); } catch (_) { /* ignore */ }
           return { ok: false, code, message };
         }
+      },
+      /* 앱(v1.0.7+) 네이티브 카카오 로그인 결과(Worker 가 발급한 Firebase 커스텀 토큰) → Firebase 로그인 완료 */
+      signInWithKakaoCustomToken: async function (customToken) {
+        try {
+          const user = await signInWithCustomTokenSession(customToken);
+          return { ok: true, uid: user.uid, email: user.email || "", displayName: user.displayName || "", user };
+        } catch (e) {
+          const code = (e && e.code) || "auth/kakao-unknown";
+          let message = "";
+          try { message = kakaoAuthErrorMessage(e); } catch (_) { /* ignore */ }
+          try { logLoginError(code, { method: "kakao_native", location: "native_app", page: typeof location !== "undefined" ? location.pathname : "/" }); } catch (_) { /* ignore */ }
+          return { ok: false, code, message };
+        }
       }
     });
   } catch (_) { /* ignore */ }
 }
 
-/* 모듈을 불러오는 모든 페이지에서: 이메일 로그인 링크로 돌아왔으면 자동 완료 + 보조 링크 장식 */
+/* 모듈을 불러오는 모든 페이지에서: 이메일 로그인 링크로 돌아왔으면 자동 완료 + 보조 링크 장식 + 카카오 리다이렉트 복귀 */
 if (typeof window !== "undefined" && typeof document !== "undefined") {
   const boot = () => {
     try { resumeEmailSignInLink(); } catch (_) { /* ignore */ }
+    try { resumeKakaoRedirectSignIn(); } catch (_) { /* ignore */ }
+    try { showPendingKakaoError(); } catch (_) { /* ignore */ }
     try { startEmailAltDecorator(); } catch (_) { /* ignore */ }
+    try { initAccount().then((u) => { try { runQuickAuthAction(u); } catch (_) { /* ignore */ } }); } catch (_) { /* ignore */ }
   };
   if (document.body) setTimeout(boot, 0);
   else document.addEventListener("DOMContentLoaded", boot, { once: true });

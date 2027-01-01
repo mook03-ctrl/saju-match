@@ -1,8 +1,9 @@
 /* ============================================================
    사주매치 · 홈 시안 B (2026-12-30) 동작 스크립트
    - 홈 화면(#input-section) 활성 상태에 맞춰 body.hb-home-active 를 켠다
-     (하단 4탭 바 · 풀블리드 홈 스타일은 이 클래스로만 켜진다).
-   - 헤더 설정 버튼 · 하단 설정 탭 → 설정 바텀 시트(계정·언어·저장 기록)
+     (하단 5탭 바 · 풀블리드 홈 스타일은 이 클래스로만 켜진다).
+   - 하단 설정 탭 → 설정 바텀 시트(계정·언어·저장 기록)
+   - 헤더 우상단 로그인 아이콘 → 로그인 모달(Google·카카오·이메일 / 로그인 상태면 내 계정·로그아웃) — app.js 가 연결
    - 하단 공유 탭 → Web Share API, 안 되면 링크 복사 + 토스트
    - '시간 모름' 체크 → 태어난 시간 입력칸 잠금/해제
    - 헤드라인 위 날짜를 오늘 날짜로
@@ -97,7 +98,7 @@
     }
     function isSheetOpen() { return !!(sheet && sheet.classList.contains('is-open')); }
 
-    ['hb-settings-open', 'hb-tab-settings'].forEach(function (id) {
+    ['hb-tab-settings'].forEach(function (id) {
         var b = $(id);
         if (b) b.addEventListener('click', openSheet);
     });
@@ -111,7 +112,7 @@
         if (e.key === 'Escape' || e.key === 'Esc') closeSheet();
     });
 
-    /* ── 6) 하단 4탭 — 홈 · 내 사주·만세력 · 공유 · 설정 ───── */
+    /* ── 6) 하단 5탭 — 홈 · 만세력 · 매칭(링크) · 공유 · 설정 ───── */
     var homeTab = $('hb-tab-home');
     if (homeTab) {
         homeTab.addEventListener('click', function () {

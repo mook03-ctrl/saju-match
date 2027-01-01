@@ -50,7 +50,7 @@ buttons.forEach((btn) => {
     let mod = null;
     try {
       try {
-        const acc = await import('/account.js?v=5');
+        const acc = await import('/account.js?v=7');
         acc.trackLoginCta('ja_login', location.pathname);
       } catch (_) { /* ignore */ }
       mod = await import('/signin-widget.js?v=4');
@@ -90,7 +90,7 @@ buttons.forEach((btn) => {
   let hasLink = false;
   try { hasLink = /[?&]oobCode=/.test(location.search); } catch (_) { hasLink = false; }
   if (!hasLink) return;
-  import('/account.js?v=5').then((acc) => acc.resumeEmailSignInLink()).then((user) => {
+  import('/account.js?v=7').then((acc) => acc.resumeEmailSignInLink()).then((user) => {
     if (user) location.replace(NEXT_URL);
   }).catch(() => { /* ignore */ });
 })();
@@ -111,7 +111,7 @@ buttons.forEach((btn) => {
     btn.innerHTML = mailIcon + '<span></span>';
     btn.querySelector('span').textContent = altText;
     btn.addEventListener('click', () => {
-      import('/account.js?v=5').then((acc) => {
+      import('/account.js?v=7').then((acc) => {
         acc.openEmailLinkDialog({ lang: 'ja', location: 'ja_email_link', page: location.pathname });
       }).catch(() => { /* ignore */ });
     });
